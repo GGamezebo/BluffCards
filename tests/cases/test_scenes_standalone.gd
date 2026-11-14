@@ -25,7 +25,7 @@ func test_table_demo() -> void:
 	var hand := node.get("hand") as HandView
 	expect_eq(hand.fan.get_child_count(), 7, "seven cards in the fan")
 	var trick := node.get("trick") as TrickView
-	expect_eq(trick.claim_label.text, "Три короля", "claim text")
+	expect_eq(trick.claim_label.text, "К · КОРОЛЬ", "claim text")
 	expect((node.get("check_button") as Button).visible, "«Не верю» shown on my reply")
 	expect((node.get("transfer_button") as Button).visible, "«Перевести» shown on my reply")
 	expect_eq((node.get("seats_layer") as Control).get_child_count(), 3, "three opponents at the felt")
@@ -62,3 +62,76 @@ func test_lobby_search_room_result() -> void:
 	var result := await _run_scene("res://src/game/scenes/result/result.tscn")
 	expect_eq((result.get("winner_names") as Label).text, "Маша", "winner name")
 	await _close(result)
+
+
+func test_transfer_selection_and_return_from_away() -> void:
+	var node := await _run_scene("res://src/game/scenes/table/table.tscn")
+	var hand := node.get("hand") as HandView
+	var transfer := node.get("transfer_button") as Button
+	var events := node.get("match_events") as MatchEvents
+	var view: Dictionary = (node.get("demo_view") as TableView).data.duplicate(true)
+	var away := node.get("away_dialog") as ModalDialog
+	var own := node.get("own_avatar") as Avatar
+	expect(own.ring, "own avatar marks my turn")
+	expect(transfer.disabled, "empty selection disables transfer")
+	(hand.fan.get_child(0) as CardFace).button_pressed = true
+	expect(not transfer.disabled, "selecting a card enables transfer immediately")
+	# A flight temporarily disables input but must preserve the selected cards.
+	events.ev_view.emit(view.duplicate(true), [{"t": "turn", "seat": 3, "to": 0}])
+	expect(transfer.visible and transfer.disabled, "transfer stays visible during motion")
+	expect((hand.fan.get_child(0) as CardFace).disabled, "hand input locked during motion")
+	await tree.create_timer(0.5).timeout
+	expect(not transfer.disabled, "selection usable again after motion")
+	# Timeout notification, return click, then older queued renders before the ACK.
+	view["seats"][0]["away"] = true
+	events.ev_view.emit(view.duplicate(true), [])
+	expect(away.visible, "two skips show return dialog")
+	var sent: Array = []
+	var capture := func(op: int, _payload: Dictionary) -> void: sent.append(op)
+	events.ev_intent.connect(capture)
+	away.primary_button.pressed.emit()
+	expect_eq(sent, [MatchOps.BACK], "return sends BACK exactly once")
+	node.call("_render")
+	expect(not away.visible, "stale rendered state does not reopen return dialog")
+	# ACK is received while a flight is still pending.
+	node.set("_busy", true)
+	view["seats"][0]["away"] = false
+	view["deal"]["turn_left"] = 20.0
+	events.ev_view.emit(view.duplicate(true), [])
+	expect(not away.visible, "ACK closes notification without waiting for animations")
+	node.set("_busy", false)
+	node.call("_pump")
+	await tree.process_frame
+	(hand.fan.get_child(0) as CardFace).button_pressed = true
+	expect(not transfer.disabled, "transfer works after returning")
+	expect(float(node.get("_turn_left")) > 19.0, "BACK refreshes timer for the same turn")
+	# A later independent absence must still be reported.
+	view["seats"][0]["away"] = true
+	events.ev_view.emit(view.duplicate(true), [])
+	expect(away.visible, "new absence still opens dialog")
+	events.ev_intent.disconnect(capture)
+	await _close(node)
+
+
+func test_transfer_grouped_hand_and_mandatory_check() -> void:
+	var node := await _run_scene("res://src/game/scenes/table/table.tscn")
+	var hand := node.get("hand") as HandView
+	var transfer := node.get("transfer_button") as Button
+	var events := node.get("match_events") as MatchEvents
+	var view: Dictionary = node.demo_view.data.duplicate(true)
+	view["hand"] = [8, 9, 10, 16, 17, 18, 24, 25, 26]
+	view["seats"][0]["cards"] = 9
+	events.ev_view.emit(view.duplicate(true), [])
+	await tree.process_frame
+	expect(hand.groups.visible, "large hand is grouped")
+	(hand.groups.get_child(0) as Button).pressed.emit()
+	expect(not transfer.disabled, "group selection enables transfer")
+	hand.clear_button.pressed.emit()
+	expect(transfer.disabled, "clear selection disables transfer")
+	hand.select_all_button.pressed.emit()
+	expect(not transfer.disabled, "select all enables transfer")
+	view["deal"]["mandatory"] = true
+	events.ev_view.emit(view.duplicate(true), [])
+	expect(not transfer.visible, "last packet requires check instead of transfer")
+	expect((node.get("check_button") as Button).visible, "mandatory check remains available")
+	await _close(node)

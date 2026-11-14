@@ -28,6 +28,7 @@ extends IScene
 @export var instruction_label: Label
 @export var motion_status: Label
 @export var hand_head_label: Label
+@export var own_avatar: Avatar
 @export var turn_label: Label
 @export var reactions_button: Button
 @export var hand: HandView
@@ -101,6 +102,9 @@ var _log: LogChannel
 var _view := TableView.new()
 var _queue: Array = []
 var _busy: bool = false
+var _away: bool = false
+var _return_pending: bool = false
+var _move_pending: bool = false
 var _selected: Array[int] = []
 var _claim: int = -1
 var _checking: bool = false
@@ -160,10 +164,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(block_button.pressed, _block_player)
 	_listener.add(leave_dialog.ev_primary, leave_dialog.close)
 	_listener.add(leave_dialog.ev_secondary, _leave_table)
-	_listener.add(away_dialog.ev_primary, func() -> void:
-		match_events.ev_intent.emit(MatchOps.BACK, {})
-		away_dialog.hide()
-	)
+	_listener.add(away_dialog.ev_primary, _return_to_table)
 	_listener.add(watch_dialog.ev_primary, watch_dialog.close)
 	_listener.add(watch_dialog.ev_secondary, func() -> void: match_events.ev_leave.emit(""))
 	_listener.add(round_dialog.ev_primary, _on_round_primary)
@@ -180,6 +181,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(felt_area.resized, _place_seats)
 	_listener.add(get_viewport().size_changed, _update_wide)
 	_update_wide()
+	_sync_presence(table_view.data)
 	_apply(table_view.data, [])
 	_log.info("open", {"kind": _view.kind(), "mode": _view.mode(), "seats": _view.seats().size()})
 
@@ -211,8 +213,25 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ server updates
 
 func _on_view(view: Dictionary, events: Array) -> void:
+	# Presence confirmations must not wait behind card animations.
+	_sync_presence(view)
 	_queue.append({"view": view, "events": events})
 	_pump()
+
+
+func _sync_presence(view: Dictionary) -> void:
+	var latest := TableView.new()
+	latest.set_view(view)
+	_away = latest.phase() == "playing" and bool(latest.seat(latest.me()).get("away", false))
+	if not _away:
+		_return_pending = false
+		away_dialog.hide()
+
+
+func _return_to_table() -> void:
+	_return_pending = true
+	away_dialog.hide()
+	match_events.ev_intent.emit(MatchOps.BACK, {})
 
 
 func _pump() -> void:
@@ -239,6 +258,7 @@ func _has_motion(events: Array) -> bool:
 
 
 func _apply(view: Dictionary, _events: Array) -> void:
+	_move_pending = false
 	_view.set_view(view)
 	var d := _view.deal()
 	var key := "%d:%d:%s:%d:%d" % [int(view.get("deal_no", 0)), int(d.get("round", 0)), str(d.get("phase", "")), int(d.get("actor", -1)), int(d.get("packet", 0))]
@@ -247,8 +267,9 @@ func _apply(view: Dictionary, _events: Array) -> void:
 		_selected.clear()
 		_claim = -1
 		_checking = false
-		_turn_total = float(d.get("turn_total", 0))
-		_turn_left = float(d.get("turn_left", 0))
+	# BACK can restart the same player's timer without changing the turn key.
+	_turn_total = float(d.get("turn_total", 0))
+	_turn_left = float(d.get("turn_left", 0))
 	_render()
 
 
@@ -265,16 +286,19 @@ func _render() -> void:
 	deal_label.text = "Миссия" if v.kind() == "lesson" else ("Раздача %d" % deal_no if v.mode() == "series" else "")
 	var claim := int(d.get("claim", -1)) if dphase == "reply" or dphase == "reveal" else -1
 	rank_strip.set_state(v.dead_ranks(), claim)
-	deck_label.text = str(int(d.get("deck", 0)))
+	deck_label.text = "Колода · %d" % int(d.get("deck", 0))
 	_render_seats()
 	trick.render(v, _checking and _can_check())
 	var me := v.seat(v.me())
+	own_avatar.visible = v.me() >= 0
+	own_avatar.setup(int(me.get("avatar", 0)), str(me.get("name", "")))
+	own_avatar.ring = v.is_my_turn() and v.phase() == "playing"
 	if v.me() < 0:
 		hand_head_label.text = "Вы наблюдаете"
 	elif not bool(me.get("alive", true)):
 		hand_head_label.text = "Вы выбыли · наблюдаете"
 	else:
-		hand_head_label.text = "Ваша рука · %d · −%d" % [v.hand().size(), (me.get("minus", []) as Array).size()]
+		hand_head_label.text = "На руках · %d\nМинусы · −%d" % [v.hand().size(), (me.get("minus", []) as Array).size()]
 	hand.setup(v.hand(), _can_select(), _selected)
 	_render_controls()
 	_render_side()
@@ -335,7 +359,7 @@ func _opponents() -> Array:
 
 
 func _my_turn() -> bool:
-	return _view.is_my_turn() and not _busy and not bool(_view.seat(_view.me()).get("away", false))
+	return _view.is_my_turn() and not _busy and not _away and not _return_pending and not _move_pending
 
 
 func _can_check() -> bool:
@@ -356,17 +380,19 @@ func _render_controls() -> void:
 	var mine := _my_turn()
 	var mandatory := bool(d.get("mandatory", false))
 	var lesson := v.kind() == "lesson"
-	var opening := mine and dphase == "open"
-	var replying := mine and dphase == "reply"
+	var opening := v.is_my_turn() and dphase == "open"
+	var replying := v.is_my_turn() and dphase == "reply"
+	hand.set_selectable(_can_select())
 	picker.visible = opening and not lesson
 	picker.set_state(v.dead_ranks(), _claim)
 	declare_button.visible = opening
 	declare_button.text = "Объявить · %d" % _selected.size()
-	declare_button.disabled = _selected.is_empty() or _claim < 0
+	declare_button.disabled = not mine or _selected.is_empty() or _claim < 0
 	check_button.visible = replying and not _checking
+	check_button.disabled = not mine
 	transfer_button.visible = replying and not _checking and not mandatory and not lesson
-	transfer_button.text = "Перевести · %d" % _selected.size()
-	transfer_button.disabled = _selected.is_empty()
+	transfer_button.text = "Перевести · %d" % _selected.size() if not _selected.is_empty() else "Перевести"
+	transfer_button.disabled = not _can_select() or _selected.is_empty()
 	back_button.visible = replying and _checking and not lesson
 	var text := ""
 	if _checking and replying:
@@ -395,7 +421,7 @@ func _render_controls() -> void:
 
 
 func _update_timer() -> void:
-	if _turn_total <= 0.0 or _busy:
+	if _turn_total <= 0.0 or _busy or _view.deal_phase() not in ["open", "reply"]:
 		return
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
 	var base := "Ваш ход" if _view.is_my_turn() else "Ход · %s" % _view.seat_name(_view.actor())
@@ -421,7 +447,7 @@ func _render_overlays() -> void:
 	var v := _view
 	var me := v.seat(v.me())
 	var deal_no := int(v.data.get("deal_no", 0))
-	var away := bool(me.get("away", false)) and v.phase() == "playing"
+	var away := _away and not _return_pending and v.phase() == "playing"
 	if away and not away_dialog.visible:
 		away_dialog.open_dialog("Вы отошли", "Два хода подряд пропущены. За вас играет бот, пока вы не вернётесь.", "Я тут")
 	elif not away and away_dialog.visible:
@@ -466,20 +492,24 @@ func _on_pick(index: int) -> void:
 		return
 	_log.info("check", {"pick": index})
 	_checking = false
+	_move_pending = true
 	match_events.ev_intent.emit(MatchOps.CHECK, {"index": index})
+	_render_controls()
 
 
 func _submit_play() -> void:
-	if not _my_turn() or _selected.is_empty():
+	if not _can_select() or _selected.is_empty():
 		return
 	var opening := _view.deal_phase() == "open"
 	if opening and _claim < 0:
 		return
 	var rank := _claim if opening else int(_view.deal().get("claim", -1))
 	_log.info("play", {"open": opening, "count": _selected.size()})
+	_move_pending = true
 	match_events.ev_intent.emit(MatchOps.PLAY, {"cards": _selected.duplicate(), "rank": rank})
 	_selected.clear()
 	_claim = -1
+	_render_controls()
 
 
 # ------------------------------------------------------------------ animations
@@ -726,6 +756,9 @@ func _on_round_primary() -> void:
 # ------------------------------------------------------------------ misc
 
 func _on_error(code: String) -> void:
+	_move_pending = false
+	_return_pending = false
+	_render()
 	if code == "offline":
 		return
 	online_events.ev_toast.emit(MatchOps.error_text(code))

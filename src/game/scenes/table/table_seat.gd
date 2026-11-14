@@ -51,6 +51,8 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 		status = "отошёл"
 	elif not bool(info.get("connected", true)):
 		status = "нет связи"
+	if is_actor:
+		status = "ХОДИТ"
 	status_label.text = status
 	status_label.visible = not status.is_empty()
 	timer_bar.visible = is_actor and turn_ratio >= 0.0

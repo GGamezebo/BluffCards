@@ -26,7 +26,7 @@ theme_override_constants/separation = 6
 alignment = 1
 script = ExtResource("1_s")
 subtitle_label = NodePath("Subtitle")
-claim_label = NodePath("Claim")
+claim_label = NodePath("ClaimPanel/Claim")
 verdict = NodePath("Verdict")
 verdict_icon = NodePath("Verdict/Row/Icon")
 verdict_label = NodePath("Verdict/Row/Text")
@@ -40,14 +40,20 @@ lie_icon = ExtResource("5_crack")
 
 [node name="Subtitle" type="Label" parent="."]
 layout_mode = 2
-theme_type_variation = &"SmallLightLabel"
+theme_type_variation = &"LightLabel"
 text = "Маша объявляет"
 horizontal_alignment = 1
 
-[node name="Claim" type="Label" parent="."]
+[node name="ClaimPanel" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"DeckBadge"
+
+[node name="Claim" type="Label" parent="ClaimPanel"]
 layout_mode = 2
 theme_type_variation = &"ClaimLabel"
-text = "Три короля"
+text = "КОРОЛИ"
 horizontal_alignment = 1
 
 [node name="Verdict" type="PanelContainer" parent="."]

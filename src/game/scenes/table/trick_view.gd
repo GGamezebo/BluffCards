@@ -41,9 +41,10 @@ func render(view: TableView, checking: bool) -> void:
 	backs.visible = true
 	if phase == "reveal" and reveal is Dictionary:
 		var truth := bool(reveal.get("truth", false))
-		subtitle_label.text = "Заявка · %s" % Cards.plural(int(reveal.get("rank", 0)))
+		subtitle_label.text = "Проверяется заявка"
 		var checker := int(reveal.get("checker", -1))
-		claim_label.text = "Вы проверяете" if checker == view.me() else view.seat_name(checker) + " проверяет"
+		claim_label.text = "%s · %s" % [Cards.label(claim), Cards.noun_for(claim, 1).to_upper()]
+		subtitle_label.text += " · " + ("Вы" if checker == view.me() else view.seat_name(checker))
 		_show_reveal(reveal, truth)
 		pile_label.text = "Стопку забирает %s · %s" % [view.seat_name(int(reveal.get("loser", -1))), Cards.cards_word(int(reveal.get("count", 0)))]
 		_fill_backs(0, false)
@@ -54,8 +55,8 @@ func render(view: TableView, checking: bool) -> void:
 		claim_label.text = "Новый круг" if phase == "open" else ""
 		_fill_backs(0, false)
 	else:
-		subtitle_label.text = "%s объявляет" % view.seat_name(last)
-		claim_label.text = Cards.claim_text(claim, packet)
+		subtitle_label.text = "%s · последняя пачка %s" % [view.seat_name(last), Cards.cards_word(packet)]
+		claim_label.text = "%s · %s" % [Cards.label(claim), Cards.noun_for(claim, 1).to_upper()]
 		_fill_backs(packet if checking else mini(packet, shown_backs), checking)
 	var pile := int(deal.get("pile", 0))
 	pile_label.text = "В стопке %d" % pile if pile > 0 else "Стопка пуста"

@@ -7,6 +7,8 @@ extends Control
 
 @export var token_scene: PackedScene
 @export var card_sec: float = 0.38
+## Give the player time to follow each recipient during the deal and refill.
+@export var draw_sec: float = 0.85
 @export var turn_sec: float = 0.28
 @export var arc_px: float = 34.0
 ## Colors per token kind.
@@ -29,6 +31,8 @@ func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
 	token.position = start
 	token.rotation = -0.2
 	var seconds := turn_sec if kind == "turn" else card_sec
+	if kind == "draw":
+		seconds = draw_sec
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
 		var p := start.lerp(finish, t)

@@ -51,6 +51,15 @@ func selected() -> Array[int]:
 	return _selected.duplicate()
 
 
+## Lock input during flights without rebuilding the hand or losing its selection.
+func set_selectable(value: bool) -> void:
+	_selectable = value
+	for container in [fan, groups]:
+		for button in container.get_children():
+			(button as BaseButton).disabled = not value
+	tools.visible = _hand.size() > fan_limit and value
+
+
 func global_center() -> Vector2:
 	return global_position + size * 0.5
 
