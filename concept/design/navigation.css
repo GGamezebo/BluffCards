@@ -1,0 +1,115 @@
+/* Shared navigation and fixed match slots. Hand growth never moves the match centre. */
+.club-mode {overflow:hidden;padding:0!important}
+.club-mode main {position:fixed;inset:0;max-width:none;padding:0}
+.club-mode .club-stage {height:100%;align-items:center}
+.club-mode .club-stage .screen {height:100dvh;max-width:620px;border:0;border-radius:0}
+.club-mode .atlas-return {display:none}
+.club-mode .club-stage:has(.club-table) .screen {max-width:none}
+#screen .club-app {height:100%;display:flex;flex-direction:column;min-height:0}
+#screen .appbar {flex:none;min-height:72px;padding-top:max(10px,env(safe-area-inset-top));gap:8px}
+#screen .appbody {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;position:relative}
+#screen .club-dock {flex:none;display:flex;gap:6px;padding:8px 12px max(10px,env(safe-area-inset-bottom));background:#173c46}
+#screen .club-dock button {flex:1;min-height:48px;border-radius:18px;display:flex;justify-content:center;align-items:center;gap:8px;color:#f4e9ca;font:700 13px var(--label)}
+#screen .club-dock svg {width:23px;height:23px;flex:none}
+#screen .club-dock [aria-current] {background:linear-gradient(135deg,#ffe6a4,#f2c471);color:#263e40;box-shadow:0 2px 0 #ac783b}
+#screen .room-heading {padding-left:48px;min-height:52px;margin-bottom:18px}
+#screen .room-heading .room-stamp {display:none}
+#screen .room-back {position:absolute;top:20px;left:18px;width:44px;height:44px;border-radius:16px;background:#f3e2be;box-shadow:0 2px 0 #d3b787;font-size:24px;z-index:1}
+#screen .app-actions {flex:none;background:#fff4d9;border-top:1px solid #e9d8b7;padding:12px 18px max(14px,env(safe-area-inset-bottom))}
+#screen .app-actions .stack {gap:10px}
+#screen .app-actions .btn {min-height:48px}
+#screen .seg {flex-wrap:nowrap;gap:5px}
+#screen .seg button {flex:1;min-height:44px}
+#screen .screen-home .appbody,#screen .screen-welcome .appbody {padding:0;display:block}
+#screen .club-doors {padding:14px;gap:12px}
+#screen .club-door {min-height:74px}
+#screen .friend-seat {min-height:66px;padding:10px 12px}
+#screen .standings li {min-height:66px;border-color:#e9d8b7}
+#screen .own-standing {background:#f7e4b9;border-radius:16px;padding:14px;margin-top:12px}
+#screen .pro-seat {min-height:86px;border-radius:20px}
+#screen .winners-banner {padding:24px 16px;border-radius:28px;background:radial-gradient(ellipse at 50% 0,#527776,#193e48);box-shadow:inset 0 0 0 1px #cba264}
+#screen .winners-banner .face {width:68px;height:68px}
+
+#screen:has(.club-table) {height:820px}
+.club-mode #screen:has(.club-table) {height:100dvh}
+#screen .club-table {
+  display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;
+  padding:max(12px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));
+  background:repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 0,#405d96,#172b55 80%);
+}
+#screen .gamebar {flex:none;min-height:44px;background:#122e4944;box-shadow:none;border:0;padding:0 14px}
+#screen .gamebar .iconbtn {min-width:44px;min-height:44px;border-radius:15px}
+#screen .gamegrid {flex:1;min-height:0;display:flex;justify-content:center;gap:20px}
+#screen .playing-area {display:flex;flex-direction:column;min-height:0;min-width:0;flex:1;max-width:780px;height:100%;background:transparent}
+#screen .rankstrip {flex:none;height:34px;margin:4px 10px 8px;gap:3px;overflow:visible}
+#screen .rankstrip button {min-width:0;flex:1;font-size:14px;border-radius:7px;padding:0}
+#screen .felt {
+  --rail:80px;--packet:138px;
+  flex:none;height:calc(var(--rail) + var(--packet) + 158px);min-height:0;
+  margin:0;padding:0 10px;border:0;border-radius:0;box-shadow:none;background:transparent;
+  display:grid;grid-template-rows:var(--rail) 32px 1fr;position:relative;
+}
+#screen .felt.dense {--rail:152px}
+#screen .felt::before {display:none}
+#screen .felt .seats {grid-row:1;position:static;display:flex;justify-content:space-around;align-content:start;flex-wrap:wrap;gap:6px 0;padding:2px 0}
+#screen .felt .seat {position:static;transform:none;width:19%;min-width:0;max-width:125px;height:70px;gap:2px;padding:0;overflow:visible}
+#screen .felt .seat .face {width:38px;height:38px;flex:none}
+#screen .felt .seat b {font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:3px}
+#screen .felt .seat small {font-size:11px;white-space:nowrap}
+#screen .felt .motion-status {grid-row:2;position:static;height:32px;display:grid;place-items:center;padding:0;margin:0;background:transparent;color:#ffe7b0;font:700 13px/1.2 var(--label)}
+#screen .felt .trick {grid-row:3;position:static;inset:auto;transform:none;width:100%;padding:0;display:grid;grid-template-rows:34px var(--packet) 24px 58px;align-items:center;isolation:isolate}
+#screen .felt .trick>small {display:none}
+#screen .felt .claimtext {grid-row:1;margin:0;padding:0;background:transparent;color:#fff1cc;font-size:24px;border:0;box-shadow:none}
+#screen .felt .backcards {grid-row:2;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;align-items:center;height:var(--packet);min-height:0;overflow:auto;padding:8px;gap:8px;scrollbar-width:thin;scrollbar-color:#d4bb83 transparent}
+#screen .felt .backcards.many {align-content:start}
+#screen .felt .back {width:76px;height:110px;margin:0;transform:none;flex:none;border-radius:10px;box-sizing:border-box}
+#screen .felt .back.pick {width:80px;height:116px;box-shadow:0 0 0 2px #f9d381,0 0 18px #ffd36e55;outline:0}
+#screen .felt .back.pick:only-child {width:80px;height:116px}
+#screen .felt .pileline {grid-row:3;font-size:12px;line-height:1.2;margin:0}
+#screen .felt .table-action {grid-row:4;position:static;display:flex;justify-content:center;padding:5px 0;margin:0;background:transparent;min-height:58px}
+#screen .felt .table-action .btn {flex:0 1 230px;max-width:calc(100% - 108px);min-height:48px;margin:0;border-radius:28px;font-size:16px}
+#screen .felt .draw-deck {position:absolute;left:16px;bottom:9px;top:auto;transform:none;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;padding:0;background:transparent;border:0;color:#eace8d;font-size:13px;z-index:1}
+#screen .felt .draw-deck i {width:24px;height:34px}
+#screen .felt .largecard {width:80px;height:116px;margin:0;transform:none}
+#screen .felt .ranksel {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;gap:5px;margin:0;padding:3px}
+#screen .felt .backcards.opening-slot {padding:0}
+#screen .felt .opening-slot .ranksel {gap:3px;padding:0}
+#screen .felt .ranksel button {min-width:0;min-height:44px;height:48px;border-radius:10px;font-size:18px;font-weight:800}
+#screen .felt .ranksel button.active {background:#ffce75;box-shadow:inset 0 -3px 0 #b58135;outline:2px solid #ffeab9}
+#screen .handzone {display:flex;flex-direction:column;flex:1;min-height:0;padding:4px 10px 0;border-top:1px solid #fce0a32b;background:linear-gradient(#081b3722,transparent 70px)}
+#screen .handhead {flex:none;min-height:44px;gap:6px;margin:0;font-size:12px}
+#screen .handhead>span:first-child {min-width:0;flex:1}
+#screen .handhead .turn-label {color:#ffe4a3;white-space:nowrap}
+#screen .handhead .reaction-shortcut {min-width:44px;height:44px;border-radius:15px;border:1px solid #e8cf9266;text-decoration:none;font-size:26px}
+#screen .hand-tools {flex:none;min-height:44px;margin:0;font-size:12px}
+#screen .hand-tools.idle {color:#c4d1dc}
+#screen .hand-spread {flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cab27e transparent;padding-bottom:8px}
+#screen .sidegame {display:none;flex:0 0 210px;min-width:0;border-radius:24px;padding:20px;background:#102c4844;font-size:13px;color:#e3e7e6;overflow:auto;scrollbar-width:thin}
+#screen .sidegame>b {color:#ffe2a8}
+#screen .sidegame button {min-height:44px;width:100%;border:1px solid #e3d3a54d;border-radius:14px;padding:10px}
+#screen .reaction-bubble {position:absolute;right:12px;top:0;max-width:55%;z-index:3}
+@media(min-width:1100px) {
+  .club-mode #screen .sidegame {display:block}
+  .club-mode #screen .gamegrid {padding:8px 24px 0}
+  .club-mode #screen .gamebar {padding-inline:30px}
+  .club-mode .club-stage:has(.screen-home) .screen,.club-mode .club-stage:has(.screen-welcome) .screen {max-width:980px}
+  #screen .screen-home .appbody,#screen .screen-welcome .appbody {display:grid;grid-template-columns:1.4fr 1fr;align-items:center}
+}
+@media(max-height:740px) {
+  #screen .felt {--rail:74px;--packet:112px;height:calc(var(--rail) + var(--packet) + 148px);grid-template-rows:var(--rail) 26px 1fr}
+  #screen .felt.dense {--rail:146px}
+  #screen .felt .motion-status {height:26px;font-size:12px}
+  #screen .felt .trick {grid-template-rows:30px var(--packet) 22px 58px}
+  #screen .felt .back,#screen .felt .back.pick,#screen .felt .back.pick:only-child {width:64px;height:94px}
+  #screen .felt .largecard {width:64px;height:94px}
+  #screen .felt .ranksel {gap:4px}
+  #screen .felt .ranksel button {height:44px}
+  #screen .felt .claimtext {font-size:21px}
+  #screen .hand-tools {min-height:36px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #screen button {transition:background .16s,box-shadow .16s,filter .16s}
+  #screen .club-dock button:hover {filter:brightness(1.12)}
+  #screen .hand-spread .card {transition:transform .16s ease-out,box-shadow .16s ease-out}
+  #screen .club-table .checking .back.pick {animation:check-glow 1.4s ease-in-out 2 alternate}
+}

@@ -115,7 +115,15 @@ function prep(id){
 }
 function go(id,preview=false,write=true){
   cancelTableMotion();
-  if(id==='large'){sample('large');id='table';preview=false;}
+  if(id==='large'){
+    sample('large');
+    const previewRanks=Number(new URLSearchParams(location.search).get('handRanks'));
+    if(previewRanks>=1&&previewRanks<=13){
+      const me=s.table.players.find(p=>p.id===0);
+      me.hand=me.hand.filter(c=>rankOf(c)<previewRanks);
+    }
+    id='table';preview=false;
+  }
   if(Object.hasOwn(MAP_DIALOGS,id)){
     const dialog=MAP_DIALOGS[id];
     go(dialog.host,true,false);
@@ -178,13 +186,15 @@ function controls(){
   if(t.phase==='done')return btn('openRound','Итог раздачи','gold');
   if(t.phase==='reveal')return btn('collect','Забрать стопку и добрать','gold');
   if(!me)return clubMode?'':btn('bot','Ход соперника →','gold');
-  if(action==='check')return '';
-  if(action==='transfer'||action==='declare'||t.phase==='open')return btn('submit',action==='transfer'?'Перевести · '+s.selected.size:'Объявить · '+s.selected.size,'gold',!s.selected.size||(t.phase==='open'&&s.claim===null))+(t.phase==='reply'?btn('go:table','Назад','light'):'');
-  return btn('go:check','Не верю','hot')+(s.selected.size?btn('submit','Перевести '+s.selected.size,'gold'):btn('go:transfer','Перевести','gold',t.mandatory));
+  if(t.mandatory&&t.phase==='reply')return '';
+  if(t.phase==='reply')return '<button class="btn gold transfer-pill" data-act="submit" aria-label="Перевести'+(s.selected.size?' '+s.selected.size+' карт':'')+'" '+(!s.selected.size?'disabled':'')+'><span>Перевести</span>'+(s.selected.size?'<b class="transfer-count" aria-hidden="true">'+s.selected.size+'</b>':'')+'</button>';
+  return btn('submit',(t.phase==='open'?'Объявить':'Перевести')+(s.selected.size?' · '+s.selected.size:''),'gold',!s.selected.size||(t.phase==='open'&&s.claim===null));
 }
 function tableHtml(){
-  const t=s.table,me=t.players.find(p=>p.id===0),actor=t.players[t.actor],last=t.players[t.last],checking=s.id==='check';
-  const mine=actor.id===0,selecting=mine && !checking && s.id!=='draw' && (t.phase==='open'||(t.phase==='reply'&&!t.mandatory));
+  const t=s.table,me=t.players.find(p=>p.id===0),actor=t.players[t.actor],last=t.players[t.last];
+  const mine=actor.id===0,selecting=mine && s.id!=='draw' && (t.phase==='open'||(t.phase==='reply'&&!t.mandatory));
+  const canCheck=mine&&t.phase==='reply'&&s.id!=='draw';
+  const transferAtTable=canCheck&&!t.mandatory;
   const revealed=t.phase==='reveal',drawing=s.id==='draw',r=t.reveal;
   const claim=t.rank===11 && t.packet.length===3?'Три короля':(RANKS[t.rank]||'')+' × '+t.packet.length;
   const statement=drawing?'Добор завершён':revealed?(r.truth?'✓ Правда':'✦ Поймали на блефе'):t.phase==='open'?'Новый круг':claim;
@@ -193,10 +203,10 @@ function tableHtml(){
   let center='';
   if(revealed)center=card(r.card,'',false,true);
   else if(drawing)center='<div class="instruction">'+(s.settleNotes?.length?s.settleNotes.map(esc).join('<br>'):'Новых четвёрок в руках нет')+'</div>';
-  else if(t.packet.length)center=range(checking?t.packet.length:Math.min(t.packet.length,5)).map(i=>checking?'<button class="back pick" aria-label="Открыть карту '+(i+1)+'" data-act="pick:'+i+'">'+(t.packet.length>7?i+1:eyes)+'</button>':back).join('');
+  else if(t.packet.length)center=range(canCheck?t.packet.length:Math.min(t.packet.length,5)).map(i=>canCheck?'<button class="back pick" aria-label="Проверить карту '+(i+1)+'" data-act="pick:'+i+'">'+(t.packet.length>7?i+1:eyes)+'</button>':back).join('');
   else center='<span class="token">Стопка пуста</span>';
   const status=revealed?'Стопку забирает '+t.players[r.loser].name+' · '+r.count:'В стопке <b data-pile-count>'+t.pile.length+'</b>';
-  const instruction=checking?'Открой одну карту':t.mandatory&&t.phase==='reply'?'Последние карты! Проверка обязательна.':selecting&&t.phase==='open'?'Выбери карты и объяви номинал':s.id==='transfer'?'Выбери карты для перевода':'';
+  const instruction=drawing?'Карты возвращаются игрокам':revealed?'Результат проверки':selecting&&t.phase==='open'?(!s.selected.size?'Выберите карты в руке':s.claim===null?'Выберите номинал':'Готово — объявите свой ход'):canCheck?(s.selected.size&&!t.mandatory?'Переведите выбранные карты':'Откройте одну карту'):'Ходит '+actor.name;
   const hand=me?[...me.hand].sort((a,b)=>a-b):[];
   const timer=s.time>0?' · <span id="clock">'+s.time+' с</span>':'';
   const ranks=RANKS.map((v,i)=>'<button data-act="rankinfo:'+i+'" class="'+(t.dead.includes(i)?'retired':t.rank===i?'claim':'')+'">'+v+'</button>').join('');
@@ -206,27 +216,31 @@ function tableHtml(){
     <header class="gamebar"><div><span class="game-suit">♠</span> ${namesOf(s.mode)} <small>· ${t.players.length} мест</small></div><button class="iconbtn" data-act="menu" aria-label="Меню стола">···</button></header>
     <div class="gamegrid"><aside class="sidegame"><b>История ходов</b>${t.log.slice(-9).map(x=>'<p>'+esc(x)+'</p>').join('')}</aside>
     <div class="playing-area"><div class="rankstrip">${ranks}</div>
-      <div class="felt ${opp.length>5?'dense':''} ${checking?'checking':''} ${checking&&t.packet.length>7?'spread-packet':''}">
+      <div class="felt ${opp.length>5?'dense':''} ${canCheck?'checking':''} ${canCheck&&t.packet.length>4?'spread-packet':''}">
         <span class="draw-deck" aria-label="Колода"><i>▧</i> <b data-deck-count>${t.deck.length}</b></span>
         <div class="seats">${seated}</div>
+        <div class="motion-status" role="status">${instruction}</div>
         <div class="trick"><small>${subtitle}</small><div class="claimtext">${statement}</div>
-          <div class="backcards ${checking&&t.packet.length>3?'many':''}">${center}</div>
+          <div class="backcards ${canCheck&&t.packet.length>3?'many':''} ${picker?'opening-slot':''}">${picker||center}</div>
           <div class="pileline">${status}</div>${s.reaction?'<div class="reaction-bubble">'+esc(s.reaction)+'</div>':''}
+          <div class="gamefoot table-action">${controls()}</div>
         </div>
       </div>
-      ${instruction?'<div class="instruction">'+instruction+'</div>':''}
-      ${s.lesson!==null?'<div class="instruction">Миссия · проверь заявку Маши</div>':''}
-      <div class="motion-status" role="status"></div>
+      
       <div class="handzone"><div class="handhead"><span data-place="0" class="${mine && !revealed && !drawing?'my-turn':''}">${me?'Ваша рука · <b data-hand-count="0">'+hand.length+'</b> · −<b data-minus="0">'+me.minus.length+'</b>':'Вы наблюдаете'}</span>
-        <span class="turn-label">${t.phase==='done'?'Раздача окончена':mine?'Ваш ход':'Ход · '+actor.name}${s.timed&&['open','reply'].includes(t.phase)?timer:''}</span><button data-act="go:reactions">Реакции</button></div>
-        ${handMarkup(hand,selecting)}</div>${picker}<div class="gamefoot">${controls()}</div>
+        <span class="turn-label">${t.phase==='done'?'Раздача окончена':mine?'Ваш ход':'Ход · '+actor.name}${s.timed&&['open','reply'].includes(t.phase)?timer:''}</span><button class="reaction-shortcut" data-act="go:reactions" aria-label="Реакции" title="Реакции">☺</button></div>
+        ${handMarkup(hand,selecting)}</div>
     </div><aside class="sidegame"><b>Реакции</b>${['Ну-ну','Проверяй, не бойся','Хорошая игра'].map(v=>'<p><button data-act="say:'+v+'">'+v+'</button></p>').join('')}</aside></div></section>`;
 }
 function handMarkup(hand,selecting){
-  const cards=hand.map(c=>card(c,selecting?'select:'+c:'',s.selected.has(c))).join('');
-  const longHand=hand.length>7;
-  const toolbar=longHand&&selecting?'<div class="hand-tools"><strong aria-live="polite">Выбрано '+s.selected.size+'</strong>'+btn('selectAll','Выбрать все','light slim',s.selected.size===hand.length)+btn('clearHand','Сбросить','light slim',!s.selected.size)+'</div>':'';
-  return toolbar+'<div id="player-hand" class="hand-spread'+(longHand?' hand-rows':'')+'" style="--count:'+hand.length+'">'+cards+'</div>';
+  const groups=RANKS.map((rank,index)=>{
+    const cards=hand.filter(c=>rankOf(c)===index);
+    if(!cards.length)return '';
+    return '<div class="rank-stack" role="group" aria-label="'+rank+' · '+cards.length+' карт" style="--stack-count:'+cards.length+'">'+cards.map((c,i)=>'<div class="stack-card" style="--stack-index:'+i+'">'+card(c,selecting?'select:'+c:'',s.selected.has(c))+'</div>').join('')+'</div>';
+  }).join('');
+  const toolbar=selecting?'<div class="hand-tools"><strong aria-live="polite">Выбрано '+s.selected.size+'</strong><button class="clear-hand" data-act="clearHand" aria-label="Снять выбор со всех карт" title="Снять выбор" '+(!s.selected.size?'disabled':'')+'>↺</button><small>Зажми и проведи по картам</small></div>':'<div class="hand-tools idle"><strong>Ваши карты</strong></div>';
+  const rankCount=new Set(hand.map(rankOf)).size;
+  return toolbar+'<div id="player-hand" class="hand-spread rank-stacks" style="--rank-count:'+Math.max(1,rankCount)+';--count:'+hand.length+'">'+groups+'</div>';
 }
 function updateHandSelection(){
   const hand=$('#player-hand');
@@ -238,10 +252,12 @@ function updateHandSelection(){
   const tools=$('.hand-tools');
   if(tools){
     tools.querySelector('strong').textContent='Выбрано '+s.selected.size;
-    tools.querySelector('[data-act="selectAll"]').disabled=s.selected.size===hand.children.length;
     tools.querySelector('[data-act="clearHand"]').disabled=!s.selected.size;
+    tools.querySelector('small').textContent=s.selected.size?'Зажми выбранную — снимай проведением':'Зажми и проведи по картам';
   }
   $('.gamefoot').innerHTML=controls();
+  const instruction=$('.motion-status');
+  if(instruction)instruction.textContent=s.table.phase==='open'?(!s.selected.size?'Выберите карты в руке':s.claim===null?'Выберите номинал':'Готово — объявите свой ход'):(s.selected.size?'Переведите выбранные карты':'Откройте одну карту');
 }
 function appBody(id){
   const t=s.table;
@@ -374,7 +390,6 @@ function showInviteLink(){
 function act(raw){
   const [key,arg]=raw.split(':'),n=Number(arg),t=s.table;
   switch(key){
-    case 'selectAll':t.players[t.actor].hand.forEach(c=>s.selected.add(c));updateHandSelection();return;
     case 'clearHand':s.selected.clear();updateHandSelection();return;
     case 'queueFree':enterQueue(arg);return;
     case 'paidSeat':if(PRO_FEES.includes(n)&&s.balance>=n)modal('Стол на вылет',line('Взнос',num(n)+' ◈')+line('Призовой фонд',num(6*n)+' ◈')+btn('confirmSeat:'+n,'Войти за '+num(n)+' ◈','hot'));return;
@@ -387,7 +402,7 @@ function act(raw){
     case 'claim':s.claim=n;break;
     case 'submit':
       if(t.play([...s.selected],s.claim)){s.selected.clear();s.claim=null;s.skips=0;resetClock();go('table');}return;
-    case 'pick':t.check(n);if(t.phase==='reveal'){s.skips=0;if(!t.reveal.truth)s.catches=Math.min(3,(s.catches||0)+1);go('reveal');}return;
+    case 'pick':if(t.players[t.actor].id!==0||t.phase!=='reply')return;t.check(n);if(t.phase==='reveal'){s.selected.clear();s.skips=0;if(!t.reveal.truth)s.catches=Math.min(3,(s.catches||0)+1);go('reveal');}return;
     case 'collect':settle();go('draw');return;
     case 'afterDraw':if(s.lesson!==null){completeLesson();return;}if(t.phase!=='done'&&t.players.find(p=>p.id===0)?.exit<Infinity){go('watch');return;}resume();return;
     case 'bot':bot();return;
@@ -435,6 +450,66 @@ function act(raw){
   }
   refreshScreen();
 }
+let handHold=null;
+let heldClick=null;
+function cancelHandHold(){
+  if(!handHold)return;
+  clearTimeout(handHold.timer);
+  handHold.card.classList.remove('holding');
+  handHold=null;
+}
+document.addEventListener('pointerdown',e=>{
+  cancelHandHold();
+  heldClick=null;
+  const card=e.target.closest('#player-hand button[data-act^="select:"]');
+  if(!card||e.button!==0||!e.isPrimary)return;
+  const hold={card,pointer:e.pointerId,x:e.clientX,y:e.clientY,selected:card.classList.contains('selected')};
+  handHold=hold;
+  card.classList.add('holding');
+  hold.timer=setTimeout(()=>{
+    if(handHold!==hold||!card.isConnected||card.closest('[inert]'))return cancelHandHold();
+    hold.active=true;
+    hold.visited=new Set();
+    paintHandCard(card);
+    heldClick={card,until:Infinity};
+  },450);
+});
+document.addEventListener('pointermove',e=>{
+  const hold=handHold;
+  if(!hold||e.pointerId!==hold.pointer)return;
+  if(!hold.active){
+    if(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)cancelHandHold();
+    return;
+  }
+  const steps=Math.max(1,Math.ceil(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)/8));
+  for(let i=1;i<=steps;i++)paintHandCard(document.elementFromPoint(hold.x+(e.clientX-hold.x)*i/steps,hold.y+(e.clientY-hold.y)*i/steps)?.closest('#player-hand button'));
+  hold.x=e.clientX;hold.y=e.clientY;
+});
+function paintHandCard(card){
+  const hold=handHold;
+  if(!hold?.active||!card||card.disabled||hold.visited.has(card))return;
+  hold.visited.add(card);
+  const id=Number(card.dataset.act.split(':')[1]);
+  if(hold.selected)s.selected.delete(id);else s.selected.add(id);
+  updateHandSelection();
+}
+document.addEventListener('touchmove',e=>{
+  if(handHold?.active)e.preventDefault();
+},{passive:false});
+document.addEventListener('pointerup',()=>{
+  cancelHandHold();
+  if(heldClick)heldClick.until=performance.now()+800;
+});
+document.addEventListener('pointercancel',()=>{cancelHandHold();heldClick=null;});
+window.addEventListener('blur',cancelHandHold);
+document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('#player-hand button'))e.preventDefault();
+});
+document.addEventListener('click',e=>{
+  if(e.detail&&heldClick&&performance.now()<heldClick.until){
+    heldClick=null;e.preventDefault();e.stopImmediatePropagation();
+  }
+},true);
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#"]');
   if(a && !e.ctrlKey && !e.metaKey){e.preventDefault();go(a.hash.slice(1),true);return;}

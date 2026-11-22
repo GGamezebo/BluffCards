@@ -19,7 +19,11 @@ for(const [id,dialog] of Object.entries(MAP_DIALOGS)){
 }
 // Shared actions on the board and in the application header/footer.
 const boardScreens=['table','declare','transfer','check','reveal','draw'];
-const commonNav=['home','account'];
+const commonNav=['home'];
+const dockScreens=['home','welcome','pro','friends','join','leaders','account'];
+for(const id of dockScreens){
+  for(const dest of ['home','friends','leaders','account'])if(dest!==id)mapNodes[id].links.add(dest);
+}
 for(const id of boardScreens){
   for(const dest of ['table-menu','rank-info','player','reactions'])mapNodes[id].links.add(dest);
 }

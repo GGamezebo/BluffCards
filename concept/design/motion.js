@@ -45,7 +45,7 @@ function paintMotionCounts(run){
   board.querySelector('[data-deck-count]').textContent=run.deck;
   const pile=board.querySelector('[data-pile-count]');if(pile)pile.textContent=run.pile;
   const hand=board.querySelector('.handzone');
-  for(const child of [...hand.children])if(!child.classList.contains('handhead'))child.remove();
+  for(const child of hand.querySelectorAll('.hand-tools,#player-hand'))child.remove();
   hand.insertAdjacentHTML('beforeend',handMarkup(run.hand.sort((a,b)=>a-b),false));
 }
 function place(board,id){
@@ -67,6 +67,11 @@ async function playTableEvents(run,events){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const board=run.board,status=board.querySelector('.motion-status');
   try{
+    if(events[0]?.type==='draw'&&!reduced){
+      status.textContent='Тасуем и раздаём карты';
+      run.animation=board.querySelector('.draw-deck').animate([{rotate:'-8deg'},{rotate:'8deg'},{rotate:'0deg'}],{duration:800,iterations:1});
+      await run.animation.finished;
+    }
     for(const e of events){
       if(motionRun!==run || !board.isConnected)return;
       const [from,to,token,label]=motionStep(run,e);status.textContent=label;
@@ -80,7 +85,7 @@ async function playTableEvents(run,events){
         {translate:(x-u)+'px '+(y-v)+'px',rotate:'-12deg',opacity:.65},
         {translate:((x-u)*.5)+'px '+((y-v)*.5-13)+'px',opacity:1,offset:.45},
         {translate:'0px 0px',rotate:'0deg',opacity:1,offset:.82},{translate:'0px 0px',opacity:.9}];
-      run.animation=el.animate(frames,{duration:reduced?120:e.type==='turn'?360:430,easing:'ease-in-out'});
+      run.animation=el.animate(frames,{duration:reduced?120:e.type==='turn'?550:e.type==='draw'?850:700,easing:'ease-in-out'});
       await run.animation.finished;
       el.remove();
       if(motionRun!==run || !board.isConnected)return;

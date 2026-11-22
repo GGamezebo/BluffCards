@@ -26,6 +26,7 @@ async function restorePlatformProfile(){
 }
 function clubEmblem(kind){
   const shapes={
+    home:'<path d="M3 16 18 3l15 13-3 3-3-3v16H9V16l-3 3zm12 6v10h6V22z"/>',
     friends:'<path d="M5 29c0-5 3-8 8-8s8 3 8 8v2H5zm16-7c4-2 9 1 10 6v3h-7v-2c0-3-1-5-3-7z"/><circle cx="13" cy="13" r="6"/><circle cx="25" cy="15" r="4.5"/>',
     leaders:'<path fill-rule="evenodd" d="M10 5h16v3h6v4c0 5-4 9-9 9-1 2-2 3-3.5 4v3H25v3H11v-3h5.5v-3c-1.5-1-3-2-4-4-5 0-9-4-9-9V8H10zm0 6H6.5v1c0 3 1.7 5.2 4.6 6-.6-2-.9-4.3-1.1-7zm16 0c-.2 3-.5 5-1.1 7 2.9-.8 4.6-3 4.6-6v-1z"/>',
     account:'<circle cx="18" cy="12" r="6"/><path d="M6 31c0-7 5-11 12-11s12 4 12 11z"/>',
@@ -62,12 +63,23 @@ function applicationHtml(id){
   const group=VIEWS[id].group;
   const emblem=id==='pro'?'crown':({entry:'cards',play:'cards',social:'friends',meta:'leaders',system:'account'})[group];
   const title=lobby?'':`<header class="room-heading"><span class="room-stamp">${clubEmblem(emblem)}</span><h2>${VIEWS[id].title}</h2></header>`;
+  const destinations=[['home','Главная'],['friends','Друзья'],['leaders','Лидеры']];
+  const hasDock=['home','welcome','pro','friends','join','leaders','account'].includes(id);
+  const current=id==='welcome'?'home':id==='join'?'friends':id;
+  const dock=hasDock?`<nav class="club-dock" aria-label="Основная навигация">${destinations.map(([dest,label])=>`<button data-act="go:${dest}" ${current===dest?'aria-current="page"':''}>${clubEmblem(dest)}<span>${label}</span></button>`).join('')}</nav>`:'';
+  const parents={pro:'home',friends:'home',leaders:'home',account:'home',join:'friends',room:'friends',invite:'room',queue:'friends',search:s.paid?'pro':'home'};
+  const backAction=['player','reactions','away','offline','leave'].includes(id)?'resume':parents[id]?'go:'+parents[id]:'';
+  let body=appBody(id),actions='';
+  if(['room','final'].includes(id)){
+    const start=body.lastIndexOf('<div class="stack">');
+    if(start>=0){actions='<footer class="app-actions">'+body.slice(start)+'</footer>';body=body.slice(0,start);}
+  }
   return `<article class="application club-app screen-${id}" data-room="${group}"><header class="appbar">
     <button class="club-logo" data-act="go:home" aria-label="Главная"><span class="brandcard">${eyes}</span>BluffCards</button>
     <div class="club-shortcuts"><span class="chip-total">${num(s.balance)} ◈</span>
       ${lobby?'<button class="how-to-play" data-act="tutorial"><b aria-hidden="true">?</b><span>Как играть</span></button>':''}
-      <button class="account-medal" data-act="go:account" title="Аккаунт" aria-label="Аккаунт">${clubEmblem('account')}</button></div>
-    </header><div class="appbody">${title}${appBody(id)}</div></article>`;
+      ${hasDock?`<button class="account-medal" data-act="go:account" title="Аккаунт" aria-label="Аккаунт">${clubEmblem('account')}</button>`:''}</div>
+    </header><div class="appbody">${backAction?`<button class="room-back" data-act="${backAction}" aria-label="Назад">←</button>`:''}${title}${body}</div>${actions}${dock}</article>`;
 }
 function seatsAroundTable(players,actor,last){
   const positions={
@@ -85,9 +97,9 @@ function seatsAroundTable(players,actor,last){
   }).join('');
 }
 function searchClub(){
-  const count=s.mode==='quick'?4:6,joined=1;
-  return `<div class="waiting-table"><div class="waiting-seats">${range(count).map(i=>i<joined?face(i):'<span class="empty-seat">·</span>').join('')}</div>
-    <strong>${namesOf(s.mode)}</strong><p>Поиск · <span data-search-time>${s.searchTime}</span> / 20 с</p></div>
+  return `<div class="waiting-table luxury-search"><div class="shuffle-deck" aria-hidden="true">${range(4).map(()=>back).join('')}</div>
+    <strong>${namesOf(s.mode)}</strong><p role="status">Подбираем соперников…<span data-search-time hidden>${s.searchTime}</span></p></div>
+    <p class="search-tip">Коснись карты соперника, чтобы проверить.<br>Выбери свои карты, чтобы перевести.</p>
     ${progress(s.searchTime*5)}${btn(s.paid?'go:pro':'go:home','Отмена')}`;
 }
 function roomSeats(){

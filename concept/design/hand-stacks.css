@@ -1,0 +1,35 @@
+/* One rank per column, duplicate ranks stacked vertically. All thirteen fit. */
+#screen .hand-spread.rank-stacks {
+  --stack-step:clamp(52px,calc(76px - var(--rank-count) * 2px),74px);--stack-height:clamp(116px,calc(246px - var(--rank-count) * 10px),216px);
+  --corner-width:min(42px,calc((100cqw - 20px) / var(--rank-count)));
+  display:grid;grid-template-columns:repeat(var(--rank-count),minmax(0,1fr));grid-auto-rows:auto;
+  width:100%;max-width:calc(var(--rank-count) * 100px + 56px);gap:0;margin:0 auto;padding:8px 0;
+  align-content:start;align-items:start;isolation:isolate;overflow:hidden!important;
+  scrollbar-width:none;touch-action:manipulation;
+}
+.rank-stacks .rank-stack {position:relative;min-width:0;height:calc(var(--stack-height) + (var(--stack-count) - 1) * var(--stack-step))}
+.rank-stacks .rank-stack.empty {height:var(--stack-height);border:1px dashed #e5d2a324;border-radius:7px;text-align:center;padding-top:12px;color:#dbdfef44;font-size:15px}
+.rank-stacks .stack-card {position:absolute;top:calc(var(--stack-index) * var(--stack-step));left:0;width:min(156px,max(80px,calc(100% + 42px)));height:var(--stack-height)}
+#screen .rank-stacks .card {
+  width:100%;height:var(--stack-height);min-width:0;margin:0;padding:4px 0 0;
+  border-radius:9px;align-items:flex-start;justify-content:start;overflow:hidden;
+  box-shadow:inset 0 0 0 1px #fffdf0,-3px 2px 6px #07152f66;
+}
+#screen .rank-stacks .card b,#screen .rank-stacks .card small {width:var(--corner-width);align-self:flex-start;text-align:center;letter-spacing:-1px;pointer-events:none}
+#screen .rank-stacks .card b {font-size:clamp(19px,calc(34px - var(--rank-count) * 1px),32px);line-height:1}
+#screen .rank-stacks .card small {font-size:clamp(17px,calc(29px - var(--rank-count) * .8px),26px);line-height:1}
+#screen .rank-stacks .card::before {right:8px;bottom:12px;font-size:60px;opacity:.24}
+#screen .rank-stacks .card.selected {transform:translateY(-3px);border-color:#c88524;box-shadow:inset 0 0 0 2px #edae39,0 0 8px #ffce7544}
+#screen .rank-stacks .card.selected::after {left:auto;right:1px;top:auto;bottom:2px;font-size:12px}
+#screen .rank-stacks .card:focus-visible {outline:2px solid #e69c26;outline-offset:-2px}
+@media(max-width:400px) {
+  #screen .hand-spread.rank-stacks {gap:0}
+}
+@media(max-height:740px) {
+  #screen .club-table:has(.rank-stacks) .felt {--rail:66px;--packet:80px}
+  #screen .club-table:has(.rank-stacks) .felt.dense {--rail:138px}
+  #screen .club-table:has(.rank-stacks) .felt .back,
+  #screen .club-table:has(.rank-stacks) .felt .back.pick,
+  #screen .club-table:has(.rank-stacks) .felt .back.pick:only-child {width:48px;height:70px}
+  #screen .hand-spread.rank-stacks {--stack-step:clamp(48px,calc(76px - var(--rank-count) * 2px),74px)}
+}

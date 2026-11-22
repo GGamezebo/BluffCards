@@ -142,6 +142,50 @@ button,.brand,.navlink,.gamebar,.listline b {font-family:var(--label)}
 .club-table .sidegame {padding:18px 12px}
 .club-table .sidegame>b {color:#ffdfa3;font:700 18px var(--display)}
 .club-table .gamefoot .btn {min-height:48px}
+.club-table .handzone .gamefoot {position:static;padding:4px 0 8px;background:transparent}
+.club-table .handzone .gamefoot:empty {display:none}
+.hand-tools {gap:4px;margin:0 0 2px}
+.hand-tools strong {margin-right:0;white-space:nowrap}
+.hand-tools .clear-hand {display:grid;place-items:center;width:44px;height:44px;flex:none;color:#ffe3a3;font-size:26px;border-radius:50%}
+.hand-tools small {margin-left:auto;max-width:165px;color:#c7d7d4;font:11px/1.3 var(--label);text-align:right}
+.hand-spread {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hand-spread .card.holding {box-shadow:inset 0 0 0 3px #efb850,-2px 2px 4px #172b3340}
+.club-table .felt.checking {
+  display:flex;flex-direction:column;min-height:0;margin-top:14px;padding:12px 8px 16px;
+  border-radius:38% 38% 43% 43% / 16% 16% 19% 19%;
+}
+.club-table .checking .seats {display:flex;justify-content:space-around;flex-wrap:wrap;gap:10px 4px;padding:0 8px}
+.club-table .checking .seat {position:static;transform:none;width:60px}
+.club-table .checking .seat:active:enabled {transform:translateY(1px)}
+.club-table .checking .trick {position:static;transform:none;width:100%;padding-top:14px}
+.club-table .checking .backcards {
+  display:flex;justify-content:center;flex-wrap:wrap;gap:10px;overflow:visible;padding:20px 8px 14px;
+}
+.club-table .checking .back.pick {
+  width:clamp(60px,19cqw,82px);height:clamp(88px,27cqw,118px);margin:0;transform:none;
+  border:2px solid #fff1b5;border-radius:10px;background-color:#fa9749;
+  box-shadow:inset 0 0 0 3px #c96a30,0 0 0 3px #ffd66c66,0 0 22px #ffce7280,0 6px 9px #15274980;
+}
+.club-table .checking .back.pick:only-child {width:92px;height:130px}
+.club-table .checking .back.pick .eyes {font-size:20px}
+.club-table .checking .draw-deck {position:static;transform:none;align-self:center;order:1;margin-top:8px}
+.club-table .checking .table-action {
+  position:static;display:flex;justify-content:center;padding:12px 0 0;background:transparent;
+}
+.club-table .table-action .transfer-pill {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:12px;
+  flex:0 1 190px;width:190px;height:58px;min-height:58px;padding:8px 22px;border-radius:999px;
+  border:3px solid #fff0b3;background:radial-gradient(circle at 38% 25%,#fff2a2,#ffc23f 65%,#ff9d25);
+  color:#573614;font:700 16px/1.15 var(--label);
+  box-shadow:inset 0 0 0 3px #ffda6c,0 4px 0 #a96627,0 0 22px #ffd35c55;
+}
+.club-table .transfer-pill:disabled {opacity:1;filter:saturate(.65)}
+.transfer-count {
+  position:absolute;right:-5px;top:0;display:grid;place-items:center;min-width:27px;height:27px;
+  padding:0 5px;background:#fff9dc;border:2px solid #dc8534;border-radius:50%;color:#573614;font-size:13px;
+}
+.in-motion .checking .back.pick {box-shadow:inset 0 0 0 3px #c96a30,0 4px 8px #15274980}
+.club-table .checking .back.pick:focus-visible {outline:3px solid #fff4c4;outline-offset:3px}
 .club-table .pileline {font:700 12px var(--label)}
 .club-table .draw-deck {left:18%;bottom:8%;background:#203c65;color:#fff1cb}
 .club-table .spread-packet .draw-deck {align-self:center}
@@ -164,6 +208,58 @@ dialog .close {width:38px;height:38px;border-radius:50%;font:700 24px var(--labe
   .topline h1 {font-size:clamp(25px,7vw,33px)}
 }
 .application {animation:none}
+.club-mode:has(.club-table) {overflow:hidden;background:#233971}
+.club-mode:has(.club-table) main {position:fixed;inset:0;padding:0;max-width:none}
+.club-mode .club-stage:has(.club-table) .screen {max-width:none;height:100dvh;border:0;border-radius:0}
+.club-mode:has(.club-table) .atlas-return {display:none}
+.club-mode .club-table {
+  display:flex;flex-direction:column;height:100%;min-height:0;
+  background:radial-gradient(ellipse at 50% 0%,#405f9b,#172b60);
+}
+.club-mode .club-table .gamegrid {flex:1;min-height:0}
+.club-mode .club-table .playing-area {display:flex;flex-direction:column;min-height:0;height:100%;background:transparent}
+.club-mode .club-table .felt {
+  flex:none;margin:0;padding:8px 8px 12px;min-height:0;border:0;border-radius:0;
+  background:transparent;box-shadow:none;
+}
+.club-mode .club-table .felt::before {display:none}
+.club-mode .club-table .handzone {display:flex;flex-direction:column;flex:1;min-height:0;padding-bottom:8px}
+.club-mode .club-table .hand-spread {flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;scrollbar-width:thin;scrollbar-color:#c6b17e transparent}
+.club-mode .club-table .handhead,.club-mode .club-table .hand-tools {flex:none}
+.club-mode .club-table .sidegame {background:#172b6033}
+.club-mode .club-table .felt {height:390px;position:relative;display:block}
+.club-mode .club-table .felt .seats {display:flex;justify-content:space-around;flex-wrap:wrap;gap:4px;padding:0 8px}
+.club-mode .club-table .felt .seat {position:static;transform:none;width:60px}
+.club-mode .club-table .felt .trick {
+  position:absolute;top:82px;left:8px;right:8px;width:auto;padding:0;transform:none;
+  display:grid;grid-template-rows:18px 30px 138px 20px 66px;align-items:center;
+}
+.club-mode .club-table .felt .trick>small {grid-row:1}
+.club-mode .club-table .felt .claimtext {grid-row:2;margin:0}
+.club-mode .club-table .felt .backcards {
+  grid-row:3;box-sizing:border-box;min-height:0;height:138px;overflow:auto;
+  display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:10px;padding:4px 8px;
+}
+.club-mode .club-table .felt .pileline {grid-row:4}
+.club-mode .club-table .felt .table-action {grid-row:5;padding:0}
+.club-mode .club-table .felt .draw-deck {position:absolute;top:auto;bottom:8px;left:50%;transform:translateX(-50%);margin:0}
+.club-mode .club-table .felt .largecard {width:80px;height:118px;margin:auto}
+@media(max-height:740px) {
+  .club-mode .club-table .felt {height:350px}
+  .club-mode .club-table .felt .trick {top:68px;grid-template-rows:16px 26px 112px 18px 62px}
+  .club-mode .club-table .felt .backcards {height:112px}
+  .club-mode .club-table .felt .seat .face {width:32px;height:32px}
+}
+.club-mode .club-table .checking .trick {padding-top:8px}
+.club-mode .club-table .checking .backcards {padding-block:10px}
+.club-mode .club-table .checking .table-action {padding-top:8px}
+.club-mode .club-table .checking .draw-deck {margin-top:4px}
+@media(max-height:740px) {
+  .club-mode .club-table .checking .back.pick {width:60px;height:86px}
+  .club-mode .club-table .checking .back.pick:only-child {width:64px;height:92px}
+  .club-mode .club-table .checking .backcards {padding-block:7px}
+  .club-mode .club-table .checking .seat .face {width:32px;height:32px}
+}
 @media (hover:hover) {
   .club-door:enabled:hover,.pro-seat:enabled:hover {filter:brightness(1.06)}
   .table-sign:hover .sign-medal {translate:0 -3px}
@@ -186,7 +282,9 @@ dialog .close {width:38px;height:38px;border-radius:50%;font:700 24px var(--labe
 @keyframes lamplight {from {opacity:.25}to {opacity:1}}
 @keyframes find-seat {0%,100% {border-color:#b2c0db}50% {border-color:#ffd382;box-shadow:0 0 0 4px #ffd38222}}
 @keyframes crown-arrival {from {transform:translateY(-8px) rotate(-8deg)}to {transform:none}}
+@keyframes check-glow {from {filter:brightness(1)}to {filter:brightness(1.13)}}
 @media (prefers-reduced-motion:no-preference) {
+  .club-table:not(.in-motion) .checking .back.pick {animation:check-glow 1.4s ease-in-out 4 alternate}
   .enter-room {animation:enter-room .22s ease-out}
   .lobby-scene::after {animation:lamplight 2.4s ease-out both}
   .screen-search .empty-seat {animation:find-seat 2.4s ease-in-out infinite}
@@ -198,3 +296,53 @@ dialog .close {width:38px;height:38px;border-radius:50%;font:700 24px var(--labe
 @media (prefers-reduced-motion:reduce) {
   .screen-search .progress i,.sign-medal,.sign-ribbon {transition:none}
 }
+.club-mode .club-table .felt .trick {padding-top:0}
+.club-mode .club-table {
+  box-sizing:border-box;padding-top:max(12px,env(safe-area-inset-top));
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+}
+.club-mode .club-table .felt .motion-status {
+  display:block;position:absolute;top:62px;left:12px;right:12px;height:30px;margin:0;padding:3px 8px;
+  background:transparent;color:#ffe5ad;font:700 12px/1.25 var(--label);text-align:center;
+}
+.club-mode .club-table .felt .trick {top:96px}
+.club-mode .club-table .felt .draw-deck {
+  left:30px;bottom:14px;transform:none;display:flex;flex-direction:column;gap:4px;
+  border:0;background:transparent;
+}
+.club-table .draw-deck i {
+  position:relative;width:28px;height:40px;font-size:0;border:2px solid #ffe4af;border-radius:5px;
+  background:repeating-linear-gradient(45deg,#f39a54 0 2px,#e47e38 2px 5px);
+  box-shadow:-3px 3px 0 #ffe4af,-6px 6px 0 #c77e48;
+}
+.flight-token.draw,.flight-token.play,.flight-token.collect {
+  box-sizing:border-box;width:46px;height:66px;display:flex;align-items:end;justify-content:center;
+  background:repeating-linear-gradient(45deg,#f49d59 0 2px,#e47e38 2px 5px);color:#fff4d0;
+  border:2px solid #ffdea0;box-shadow:-3px 3px 0 #dcb47a,0 5px 12px #10244766;
+}
+.screen-search .appbody {background:radial-gradient(ellipse at 50% 30%,#315e67,#12333e);color:#fff1cb;min-height:520px}
+.screen-search .room-heading {background:transparent;border:0}
+.screen-search .luxury-search {background:transparent;border:0;box-shadow:none;border-radius:0;padding:12px}
+.shuffle-deck {position:relative;height:210px;display:grid;place-items:center}
+.shuffle-deck .back {position:absolute;width:92px;height:132px;border:2px solid #ffe2a1;box-shadow:0 14px 30px #061f3c66}
+.shuffle-deck .back:nth-child(1){transform:translate(-20px,8px) rotate(-14deg)}
+.shuffle-deck .back:nth-child(2){transform:translate(16px,0) rotate(12deg)}
+.shuffle-deck .back:nth-child(3){transform:translate(-4px,-6px) rotate(-5deg)}
+.shuffle-deck .back:nth-child(4){transform:translate(4px,-12px) rotate(4deg)}
+.search-tip {text-align:center;font:14px/1.6 var(--label);color:#ead9b5;margin:20px 0}
+@keyframes shuffle-cards {50% {translate:22px -6px;rotate:10deg}100% {translate:0 0;rotate:0deg}}
+@media(prefers-reduced-motion:no-preference) {
+  .shuffle-deck .back {animation:shuffle-cards 2.6s ease-in-out infinite}
+  .shuffle-deck .back:nth-child(2n){animation-delay:-1.3s;animation-direction:reverse}
+}
+@media(max-height:740px){
+  .club-mode .club-table .felt .trick {top:84px}
+  .club-mode .club-table .felt .motion-status {top:76px;font-size:11px}
+}
+.club-mode .club-table .felt .trick>small {visibility:hidden}
+.club-mode .club-table .felt .backcards {padding:4px 8px;scrollbar-width:thin}
+.club-mode .club-table .felt .back {box-sizing:border-box}
+@media(min-height:741px) {
+  .club-mode .club-table .felt .motion-status {top:90px}
+}
+.club-mode:has(.screen-search) {padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
