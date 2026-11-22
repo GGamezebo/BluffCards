@@ -29,7 +29,7 @@ corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
 [node name="TableSeat" type="Button" node_paths=PackedStringArray("avatar", "name_label", "info_label", "status_label", "timer_bar", "target_mark", "bubble", "bubble_label", "bubble_icon")]
-custom_minimum_size = Vector2(118, 136)
+custom_minimum_size = Vector2(118, 130)
 offset_right = 118.0
 offset_bottom = 136.0
 focus_mode = 0
@@ -88,6 +88,8 @@ theme_type_variation = &"SeatTag"
 layout_mode = 2
 theme_type_variation = &"LightLabel"
 theme_override_font_sizes/font_size = 18
+custom_minimum_size = Vector2(100, 0)
+text_overrun_behavior = 3
 text = "Маша"
 horizontal_alignment = 1
 
@@ -100,7 +102,7 @@ theme_type_variation = &"SeatInfo"
 [node name="Text" type="Label" parent="Box/Info"]
 layout_mode = 2
 theme_type_variation = &"LightLabel"
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "5 карт · −1"
 horizontal_alignment = 1
 
@@ -108,7 +110,8 @@ horizontal_alignment = 1
 visible = false
 layout_mode = 2
 theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 16
+text_overrun_behavior = 3
 text = "отошёл"
 horizontal_alignment = 1
 

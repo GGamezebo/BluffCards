@@ -28,6 +28,7 @@ func initialize(data: Dictionary) -> void:
 	_match_id = str(data.get("match_id", ""))
 	_request = data.duplicate()
 	table_view.set_view({})
+	table_view.entrance_events.clear()
 	_listener.add(match_events.ev_intent, _send)
 	_listener.add(match_events.ev_leave, _leave)
 	_listener.add(online_link.ev_socket_changed, _on_socket_changed)
@@ -94,6 +95,10 @@ func _on_match_state(state: NakamaRTAPI.MatchData) -> void:
 		MatchOps.VIEW:
 			var view: Dictionary = parsed.get("view", {})
 			var events: Array = parsed.get("events", [])
+			if _screen_for(view) != "ev.open_table":
+				table_view.entrance_events.clear()
+			if _screen != "ev.open_table" and events.any(func(e: Dictionary) -> bool: return str(e.get("t", "")) == "deal"):
+				table_view.entrance_events = events.duplicate(true)
 			table_view.set_view(view)
 			match_events.ev_view.emit(view, events)
 			_log.debug("view", {"phase": view.get("phase", ""), "events": events.size()})

@@ -4,11 +4,15 @@
 [ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
 [ext_resource type="Texture2D" path="res://assets/art/cards/card_back.svg" id="3_back"]
 
+[ext_resource type="Script" path="res://src/ui/components/deck_view/deck_view.gd" id="90_deck"]
+
+[ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
+
 [node name="LoadingScreen" type="CanvasLayer" node_paths=PackedStringArray("root", "progress_bar")]
 layer = 100
 script = ExtResource("1_ls")
 root = NodePath("Root")
-progress_bar = NodePath("Root/Center/Box/Progress")
+progress_bar = NodePath("Root/Safe/Center/Box/Progress")
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
@@ -28,7 +32,14 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.0863, 0.2275, 0.2627, 1)
 
-[node name="Center" type="CenterContainer" parent="Root"]
+[node name="Safe" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("91_safe")
+
+[node name="Center" type="CenterContainer" parent="Root/Safe"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,31 +47,31 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Box" type="VBoxContainer" parent="Root/Center"]
+[node name="Box" type="VBoxContainer" parent="Root/Safe/Center"]
 layout_mode = 2
 theme_override_constants/separation = 30
 
-[node name="Card" type="TextureRect" parent="Root/Center/Box"]
-custom_minimum_size = Vector2(150, 212)
+[node name="Card" type="Control" parent="Root/Safe/Center/Box"]
 layout_mode = 2
 size_flags_horizontal = 4
-texture = ExtResource("3_back")
-expand_mode = 1
-stretch_mode = 5
 
-[node name="Title" type="Label" parent="Root/Center/Box"]
+custom_minimum_size = Vector2(300, 280)
+script = ExtResource("90_deck")
+shuffling = true
+
+[node name="Title" type="Label" parent="Root/Safe/Center/Box"]
 layout_mode = 2
 theme_type_variation = &"HeroLabel"
 text = "BluffCards"
 horizontal_alignment = 1
 
-[node name="Progress" type="ProgressBar" parent="Root/Center/Box"]
+[node name="Progress" type="ProgressBar" parent="Root/Safe/Center/Box"]
 custom_minimum_size = Vector2(420, 16)
 layout_mode = 2
 size_flags_horizontal = 4
 show_percentage = false
 
-[node name="Hint" type="Label" parent="Root/Center/Box"]
+[node name="Hint" type="Label" parent="Root/Safe/Center/Box"]
 layout_mode = 2
 theme_type_variation = &"SmallLightLabel"
 text = "Тасуем колоду…"

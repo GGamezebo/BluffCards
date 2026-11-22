@@ -43,11 +43,18 @@ func _gui_input(event: InputEvent) -> void:
 		hide()
 		accept_event()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		hide()
+		get_viewport().set_input_as_handled()
+
 
 func _rebuild() -> void:
 	for child in grid.get_children():
+		grid.remove_child(child)
 		child.queue_free()
 	for child in targets.get_children():
+		targets.remove_child(child)
 		child.queue_free()
 	targets_box.visible = _kind == "throw"
 	grid.columns = 2 if _kind == "phrase" else 4

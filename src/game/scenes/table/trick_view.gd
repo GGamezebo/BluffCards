@@ -1,5 +1,5 @@
 class_name TrickView
-extends VBoxContainer
+extends Control
 
 ## Middle of the felt: who claims what, the last packet face down (spread and pickable during
 ## «Не верю»), the revealed card with the verdict, the pile counter.
@@ -27,6 +27,7 @@ signal ev_pick(index: int)
 @export var flip_sec: float = 0.7
 
 var _reveal_key: String = ""
+var _backs_key: String = ""
 
 
 func render(view: TableView, checking: bool) -> void:
@@ -43,7 +44,7 @@ func render(view: TableView, checking: bool) -> void:
 		var truth := bool(reveal.get("truth", false))
 		subtitle_label.text = "Проверяется заявка"
 		var checker := int(reveal.get("checker", -1))
-		claim_label.text = "%s · %s" % [Cards.label(claim), Cards.noun_for(claim, 1).to_upper()]
+		claim_label.text = Cards.claim_text(claim, packet)
 		subtitle_label.text += " · " + ("Вы" if checker == view.me() else view.seat_name(checker))
 		_show_reveal(reveal, truth)
 		pile_label.text = "Стопку забирает %s · %s" % [view.seat_name(int(reveal.get("loser", -1))), Cards.cards_word(int(reveal.get("count", 0)))]
@@ -56,24 +57,60 @@ func render(view: TableView, checking: bool) -> void:
 		_fill_backs(0, false)
 	else:
 		subtitle_label.text = "%s · последняя пачка %s" % [view.seat_name(last), Cards.cards_word(packet)]
-		claim_label.text = "%s · %s" % [Cards.label(claim), Cards.noun_for(claim, 1).to_upper()]
+		claim_label.text = Cards.claim_text(claim, packet)
 		_fill_backs(packet if checking else mini(packet, shown_backs), checking)
 	var pile := int(deal.get("pile", 0))
 	pile_label.text = "В стопке %d" % pile if pile > 0 else "Стопка пуста"
 
 
 func center_global() -> Vector2:
-	return backs.global_position + backs.size * 0.5
+	var slot := backs.get_parent() as Control
+	return slot.global_position + slot.size * 0.5
+
+
+func prepare_landing(count: int) -> Array:
+	_reveal_key = ""
+	_backs_key = ""
+	reveal_slot.hide()
+	verdict.hide()
+	backs.get_parent().show()
+	backs.show()
+	_fill_backs(mini(count, shown_backs), false)
+	var targets: Array = []
+	for back in backs.get_children():
+		back.modulate.a = 0.0
+		targets.append(back)
+	return targets
 
 
 func _fill_backs(count: int, pickable: bool) -> void:
+	var key := "%d:%s" % [count, pickable]
+	if key == _backs_key:
+		return
+	_backs_key = key
 	for child in backs.get_children():
+		backs.remove_child(child)
 		child.queue_free()
 	for i in count:
 		var back := back_scene.instantiate() as CardBack
 		backs.add_child(back)
+		back.custom_minimum_size = Vector2(120, 172)
 		back.setup(i, pickable, pickable and count >= numbered_from)
+		back.focus_mode = Control.FOCUS_ALL if pickable else Control.FOCUS_NONE
 		if pickable:
+			back.custom_minimum_size = Vector2(120, 172)
+			var glow := StyleBoxFlat.new()
+			glow.bg_color = Color("#ffd572")
+			glow.border_color = Color("#ffe7a3")
+			glow.set_border_width_all(4)
+			glow.set_corner_radius_all(16)
+			glow.shadow_color = Color(1, 0.74, 0.3, 0.55)
+			glow.shadow_size = 14
+			for state in ["normal", "hover", "pressed", "focus"]:
+				back.add_theme_stylebox_override(state, glow)
+			var pulse := back.create_tween().set_loops(2)
+			pulse.tween_property(back, "modulate", Color(1.12, 1.08, 1.0), 0.7)
+			pulse.tween_property(back, "modulate", Color.WHITE, 0.7)
 			back.ev_picked.connect(func(index: int) -> void: ev_pick.emit(index))
 
 

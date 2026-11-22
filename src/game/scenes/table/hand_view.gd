@@ -1,136 +1,217 @@
 class_name HandView
 extends VBoxContainer
 
-## «Ваша рука» (concept/design «Раздача с 39 картами»): up to `fan_limit` cards → a fan of single
-## cards; more → groups by rank where each tap adds one card of the group (after the full group the
-## next tap clears it), plus «Выбрать все» / «Сбросить». Selection is local until the move is sent.
-
 signal ev_selection_changed(selected: Array)
-
-@export var fan_limit: int = 7
-@export var fan: HBoxContainer
-@export var groups: GridContainer
+@export var fan: Control
 @export var tools: Control
 @export var count_label: Label
-@export var select_all_button: Button
 @export var clear_button: Button
 @export var card_scene: PackedScene
-@export var stack_scene: PackedScene
-
+## Scene units (720-wide phone canvas): match the HTML hand at twice its CSS size.
+@export var max_card_size := Vector2(312, 432)
+@export var overlap: float = 84.0
+@export var hold_seconds: float = 0.45
 var _hand: Array = []
 var _selected: Array[int] = []
-var _selectable: bool = false
-
+var _selectable := false
+var _held: CardFace
+var _hold_start := Vector2.ZERO
+var _elapsed := 0.0
+var _suppress_click := false
+var _painting := false
+var _erase := false
+var _visited: Array[int] = []
 
 func _ready() -> void:
-	select_all_button.pressed.connect(func() -> void:
-		_selected.clear()
-		for c in _hand:
-			_selected.append(int(c))
-		_changed()
-	)
 	clear_button.pressed.connect(func() -> void:
 		_selected.clear()
 		_changed()
 	)
+	fan.resized.connect(_layout_cards)
 
-
-func setup(hand: Array, selectable: bool, selected: Array[int]) -> void:
-	_hand.clear()
-	for c in hand:
-		_hand.append(int(c))
-	_selectable = selectable
+func setup(hand: Array, selectable: bool, selection: Array[int]) -> void:
+	_held = null
+	_painting = false
+	_hand = hand.duplicate()
+	_hand.sort()
 	_selected.clear()
-	for c in selected:
+	for c in selection:
 		if _hand.has(c):
 			_selected.append(c)
-	_rebuild()
+	for child in fan.get_children():
+		fan.remove_child(child)
+		child.queue_free()
+	for c in _hand:
+		var card := card_scene.instantiate() as CardFace
+		fan.add_child(card)
+		card.card = int(c)
+		card.focus_mode = Control.FOCUS_ALL
+		card.lift_px = 8
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.rank_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.custom_minimum_size = Vector2.ZERO
+		card.ev_card_toggled.connect(_on_card_toggled)
+		card.button_down.connect(_begin_hold.bind(card))
 
+	set_selectable(selectable)
+	_changed(false)
+	_layout_cards()
 
 func selected() -> Array[int]:
 	return _selected.duplicate()
 
-
-## Lock input during flights without rebuilding the hand or losing its selection.
 func set_selectable(value: bool) -> void:
 	_selectable = value
-	for container in [fan, groups]:
-		for button in container.get_children():
-			(button as BaseButton).disabled = not value
-	tools.visible = _hand.size() > fan_limit and value
-
+	if not value:
+		_held = null
+	for card in fan.get_children():
+		(card as BaseButton).disabled = not value
+	# Keep the toolbar slot while watching: cards must not jump at turn boundaries.
+	tools.visible = not _hand.is_empty()
+	clear_button.disabled = not value or _selected.is_empty()
+	clear_button.modulate.a = 1.0 if value else 0.0
+	count_label.text = "Выбрано %d" % _selected.size() if value else "Ваши карты"
+	var hint := tools.get_node_or_null("Hint") as Label
+	if hint != null:
+		hint.modulate.a = 0.65 if value else 0.0
 
 func global_center() -> Vector2:
 	return global_position + size * 0.5
 
-
-func _rebuild() -> void:
+## Hide confirmed played cards without reflowing the hand during the flight.
+func take_flight_sources(cards: Array) -> Array:
+	var sources: Array = []
 	for child in fan.get_children():
-		child.queue_free()
-	for child in groups.get_children():
-		child.queue_free()
-	var as_groups := _hand.size() > fan_limit
-	fan.visible = not as_groups
-	groups.visible = as_groups
-	tools.visible = as_groups and _selectable
-	if as_groups:
-		_build_groups()
-	else:
-		for c in _hand:
-			var card := card_scene.instantiate() as CardFace
-			fan.add_child(card)
-			card.card = int(c)
-			card.disabled = not _selectable
-			card.set_selected(_selected.has(int(c)))
-			card.ev_card_toggled.connect(_on_card_toggled)
-	count_label.text = "Выбрано %d" % _selected.size()
-	select_all_button.disabled = _selected.size() == _hand.size()
-	clear_button.disabled = _selected.is_empty()
+		var card := child as CardFace
+		if cards.has(card.card):
+			sources.append({"rect": card.get_global_rect(), "card": card.card})
+			card.modulate.a = 0.0
+	return sources
 
 
-func _build_groups() -> void:
-	for rank in Cards.RANK_COUNT:
-		var cards := _cards_of(rank)
-		if cards.is_empty():
-			continue
-		var stack := stack_scene.instantiate() as Button
-		groups.add_child(stack)
-		var picked := cards.filter(func(c: int) -> bool: return _selected.has(c)).size()
-		stack.text = "%s\n%d/%d" % [Cards.label(rank), picked, cards.size()]
-		stack.disabled = not _selectable
-		stack.set_pressed_no_signal(picked > 0)
-		stack.tooltip_text = "%s · выбрано %d из %d" % [Cards.label(rank), picked, cards.size()]
-		stack.pressed.connect(_on_group_pressed.bind(rank))
+func _layout_cards() -> void:
+	var ranks: Array[int] = []
+	for value in _hand:
+		var rank := Cards.rank_of(int(value))
+		if not ranks.has(rank):
+			ranks.append(rank)
+	if ranks.is_empty() or fan.size.x <= 0:
+		return
+	var count := ranks.size()
+	var width := minf(fan.size.x, count * 200.0 + 112.0)
+	var pitch := width / count
+	var left := (fan.size.x - width) * 0.5
+	var face_size := Vector2(minf(max_card_size.x, maxf(160.0, pitch + overlap)), clampf(492.0 - count * 20.0, 232.0, max_card_size.y))
+	var step := clampf(152.0 - count * 4.0, 104.0, 148.0)
+	var corner := minf(84.0, pitch)
+	var rank_font := clampi(68 - count * 2, 38, 64)
+	var suit_size := clampf(58.0 - count * 1.6, 34.0, 52.0)
+	var stack_counts := {}
+	var deepest := 1
+	for value in _hand:
+		var rank := Cards.rank_of(int(value))
+		stack_counts[rank] = int(stack_counts.get(rank, 0)) + 1
+		deepest = maxi(deepest, stack_counts[rank])
+	# Bodies may be cropped, but reserve a readable, clickable corner for each card.
+	var band := maxf(48.0, (fan.size.y - 20.0) / deepest)
+	step = minf(step, band)
+	rank_font = mini(rank_font, floori(band * 0.52))
+	suit_size = minf(suit_size, band * 0.38)
+	var in_rank := {}
+	for child in fan.get_children():
+		var card := child as CardFace
+		var rank := Cards.rank_of(card.card)
+		var row: int = in_rank.get(rank, 0)
+		in_rank[rank] = row + 1
+		# Sorted sibling order is the draw AND hit order: higher ranks cover lower ranks.
+		card.position = Vector2(left + ranks.find(rank) * pitch, row * step + 16.0)
+		card.size = face_size
+		card.rank_label.add_theme_font_size_override("font_size", rank_font)
+		card.rank_label.position = Vector2(0, 0)
+		card.rank_label.size = Vector2(corner, rank_font * 1.25)
+		card.rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card.corner_suit.position = Vector2((corner - suit_size) * 0.5, rank_font * 1.12)
+		card.corner_suit.size = Vector2(suit_size, suit_size)
+		card.center_suit.modulate.a = 0.24
+		card.center_suit.offset_left = -120.0
+		card.center_suit.offset_top = -128.0
+		card.center_suit.offset_right = -16.0
+		card.center_suit.offset_bottom = -24.0
 
+func _begin_hold(card: CardFace) -> void:
+	_held = card
+	_hold_start = get_global_mouse_position()
+	_elapsed = 0
+	_suppress_click = false
+	_painting = false
+	_visited.clear()
+	_erase = _selected.has(card.card)
 
-func _cards_of(rank: int) -> Array[int]:
-	var out: Array[int] = []
-	for c in _hand:
-		if Cards.rank_of(int(c)) == rank:
-			out.append(int(c))
-	out.sort()
-	return out
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton or event is InputEventScreenTouch:
+		if not event.pressed:
+			_held = null
+			_painting = false
+	if _held == null:
+		return
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		var point := get_global_mouse_position()
+		if event is InputEventScreenDrag:
+			point = event.position
+		if not _painting:
+			if point.distance_to(_hold_start) > 20:
+				_held = null
+			return
+		var steps := maxi(1, ceili(point.distance_to(_hold_start) / 12.0))
+		for i in range(1, steps + 1):
+			_paint_at(_hold_start.lerp(point, float(i) / steps))
+		_hold_start = point
+		get_viewport().set_input_as_handled()
 
+func _process(delta: float) -> void:
+	if _held == null or not _selectable or _painting:
+		return
+	_elapsed += delta
+	if _elapsed < hold_seconds:
+		return
+	_painting = true
+	_suppress_click = true
+	_paint_card(_held)
 
-func _on_group_pressed(rank: int) -> void:
-	var cards := _cards_of(rank)
-	var picked := cards.filter(func(c: int) -> bool: return _selected.has(c)).size()
-	var next := (picked + 1) % (cards.size() + 1)
-	for i in cards.size():
-		_selected.erase(cards[i])
-		if i < next:
-			_selected.append(cards[i])
+func _paint_at(point: Vector2) -> void:
+	var viewport_rect := (fan.get_parent() as Control).get_global_rect()
+	if not viewport_rect.has_point(point):
+		return
+	var cards := fan.get_children()
+	cards.reverse()
+	for card in cards:
+		if (card as Control).get_global_rect().has_point(point):
+			_paint_card(card as CardFace)
+			return
+
+func _paint_card(card: CardFace) -> void:
+	if _visited.has(card.card):
+		return
+	_visited.append(card.card)
+	_selected.erase(card.card)
+	if not _erase:
+		_selected.append(card.card)
 	_changed()
 
-
 func _on_card_toggled(card: int, on: bool) -> void:
-	_selected.erase(card)
-	if on:
-		_selected.append(card)
-	count_label.text = "Выбрано %d" % _selected.size()
-	ev_selection_changed.emit(_selected.duplicate())
+	if _suppress_click:
+		_suppress_click = false
+	else:
+		_selected.erase(card)
+		if on:
+			_selected.append(card)
+	_changed()
 
-
-func _changed() -> void:
-	_rebuild()
-	ev_selection_changed.emit(_selected.duplicate())
+func _changed(emit_change: bool = true) -> void:
+	for card in fan.get_children():
+		(card as CardFace).set_selected(_selected.has(card.card))
+		(card as CardFace).body.get_node("Face").self_modulate = Color("#ffda87") if _selected.has(card.card) else Color.WHITE
+	count_label.text = "Выбрано %d" % _selected.size() if _selectable else "Ваши карты"
+	clear_button.disabled = not _selectable or _selected.is_empty()
+	if emit_change:
+		ev_selection_changed.emit(_selected.duplicate())

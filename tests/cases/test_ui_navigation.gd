@@ -1,0 +1,138 @@
+extends TestCase
+
+func _open(path: String, viewport_size := Vector2i(720, 1280)) -> Node:
+	var viewport := SubViewport.new()
+	viewport.size = viewport_size
+	tree.root.add_child(viewport)
+	var scene: Node = load(path).instantiate()
+	viewport.add_child(scene)
+	scene.initialize(scene._default_data())
+	await _layout()
+	return scene
+
+func _layout() -> void:
+	for i in 4:
+		await tree.process_frame
+
+func _close(scene: Node) -> void:
+	scene.deinit()
+	scene.get_parent().queue_free()
+	await tree.process_frame
+
+func test_match_slots_phone_and_desktop() -> void:
+	for viewport_size in [Vector2i(720, 1280), Vector2i(720, 1560), Vector2i(2048, 1280)]:
+		var scene := await _open("res://src/game/scenes/table/table.tscn", viewport_size)
+		var view: Dictionary = scene.demo_view.data.duplicate(true)
+		view["hand"] = range(39)
+		for count in [4, 6, 10]:
+			while view["seats"].size() < count:
+				var seat: Dictionary = view["seats"][1].duplicate(true)
+				seat["seat"] = view["seats"].size()
+				seat["name"] = "Очень длинное имя игрока"
+				view["seats"].append(seat)
+			view["deal"]["phase"] = "reply"
+			scene.match_events.ev_view.emit(view.duplicate(true), [])
+			await _layout()
+			var centre: Vector2 = scene.trick.center_global()
+			var hand_rect: Rect2 = scene.hand.get_global_rect()
+			expect(hand_rect.end.y <= viewport_size.y - 20, "hand stays inside safe bottom at %s/%d" % [viewport_size, count])
+			expect(scene.transfer_button.get_global_rect().end.y <= hand_rect.position.y, "action does not cover hand")
+			for seat in scene.seats_layer.get_children():
+				expect(seat.get_global_rect().end.y <= scene.trick.global_position.y, "opponent does not cover match stage")
+			var clip := scene.hand.fan.get_parent() as Control
+			expect(not clip is ScrollContainer and clip.clip_contents, "hand clips edges without scrolling")
+			view["deal"]["phase"] = "open"
+			scene.match_events.ev_view.emit(view.duplicate(true), [])
+			await _layout()
+			expect(scene.trick.center_global().distance_to(centre) < 1, "opening does not move match centre")
+			for rank in scene.picker.get_children():
+				expect(scene.picker.get_global_rect().encloses(rank.get_global_rect()), "all thirteen rank choices fit")
+			expect(scene.declare_button.get_global_rect().end.y <= scene.hand.global_position.y, "declare stays above hand")
+		await _close(scene)
+
+func test_navigation_and_foreground_escape() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var dock := scene.get_node("Column/Frame/Dock")
+	dock.get_child(1).pressed.emit()
+	expect(scene.friends_window.visible, "friends is reachable from persistent dock")
+	dock.get_child(2).pressed.emit()
+	expect(scene.leaders_window.visible, "leaders replaces previous destination")
+	expect_eq(scene.window_stack.window_stack.size(), 2, "top-level navigation does not accumulate a back chain")
+	scene.fee_dialog.open_dialog("Проверка", "", "Готово")
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	scene.window_stack._input(escape)
+	expect(scene.leaders_window.visible, "escape does not navigate underneath a dialog")
+	scene.fee_dialog._unhandled_input(escape)
+	expect(not scene.fee_dialog.visible, "escape closes foreground dialog")
+	scene.window_stack._input(escape)
+	expect(scene.home_window.visible, "next escape returns to home")
+	await _close(scene)
+
+func test_primary_actions_stay_on_screen() -> void:
+	for kind in ["room", "result"]:
+		var scene := await _open("res://src/game/scenes/%s/%s.tscn" % [kind, kind])
+		var button: Button = scene.start_button if kind == "room" else scene.again_button
+		expect(button.get_global_rect().end.y < 1280, "primary action is above the safe bottom")
+		var scroll := scene.get_node("Column/Frame/Paper/Scroll") as ScrollContainer
+		var before := button.global_position
+		scroll.scroll_vertical = 10000
+		await _layout()
+		expect_eq(button.global_position, before, "scrolling content does not move primary action")
+		await _close(scene)
+
+func test_connection_shutdown_after_table_detaches() -> void:
+	var scene := await _open("res://src/game/scenes/table/table.tscn")
+	var dialog := scene.offline_dialog as ModalDialog
+	var events := scene.match_events as MatchEvents
+	events.ev_connection.emit(false)
+	expect(dialog.visible, "live disconnect still opens reconnect dialog")
+	dialog.close()
+	var viewport := scene.get_parent()
+	viewport.remove_child(scene)
+	# Reproduce socket shutdown before the registry calls table.deinit().
+	events.ev_connection.emit(false)
+	expect(not dialog.visible, "detached table no longer listens to socket changes")
+	scene._on_connection(false)
+	expect(not dialog.visible, "late direct connection callback is ignored")
+	dialog.open_dialog("Late shutdown event", "", "OK")
+	expect(not dialog.visible, "detached modal ignores opening without a viewport")
+	scene.deinit()
+	scene.free()
+	viewport.queue_free()
+	await tree.process_frame
+
+func test_rank_stacks_one_to_thirteen() -> void:
+	for viewport_size in [Vector2i(720, 1280), Vector2i(2048, 1280)]:
+		var scene := await _open("res://src/game/scenes/table/table.tscn", viewport_size)
+		var hand := scene.hand as HandView
+		var previous_width := 10000.0
+		for count in range(1, 14):
+			var cards: Array = []
+			for rank in count:
+				for suit in 3:
+					cards.append(rank * 4 + suit)
+			hand.setup(cards, true, [])
+			await _layout()
+			var first := hand.fan.get_child(0) as CardFace
+			expect(first.size.x <= previous_width, "cards get larger as ranks disappear")
+			previous_width = first.size.x
+			for rank in count:
+				var top := hand.fan.get_child(rank * 3) as CardFace
+				var lower := hand.fan.get_child(rank * 3 + 1) as CardFace
+				expect(is_equal_approx(top.position.y, first.position.y), "all ranks share one row")
+				expect(is_equal_approx(top.position.x, lower.position.x) and lower.position.y > top.position.y, "duplicates stack vertically")
+				if rank + 1 < count:
+					var next := hand.fan.get_child((rank + 1) * 3) as CardFace
+					expect(top.get_rect().end.x > next.position.x, "higher rank overlaps lower rank")
+			for child in hand.fan.get_children():
+				var card := child as CardFace
+				var point := card.corner_suit.global_position + card.corner_suit.size * 0.5
+				expect(hand.fan.get_parent().get_global_rect().has_point(point), "every card has a visible suit corner")
+				hand._visited.clear()
+				hand._selected.clear()
+				hand._erase = false
+				hand._paint_at(point)
+				expect_eq(hand.selected(), [card.card], "painting hits the exposed card rather than a covered neighbour")
+		await _close(scene)

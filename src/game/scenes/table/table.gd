@@ -93,9 +93,9 @@ extends IScene
 @export var dense_from: int = 6
 ## A pile at least this big shakes the felt when taken.
 @export var big_pile: int = 10
-## Landscape window at least this wide shows history and phrases beside the table.
-@export var wide_px: float = 1500.0
 @export var own_reaction_sec: float = 2.0
+## Match content stays at this scene-space Y across phases and hand sizes.
+@export var match_top: float = 300.0
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -179,11 +179,35 @@ func initialize(data: Dictionary) -> void:
 		if reason != null:
 			_listener.add(reason.pressed, _report.bind(reason.text))
 	_listener.add(felt_area.resized, _place_seats)
-	_listener.add(get_viewport().size_changed, _update_wide)
+	_listener.add(side_left.visibility_changed, _update_wide)
 	_update_wide()
 	_sync_presence(table_view.data)
 	_apply(table_view.data, [])
+	if not table_view.entrance_events.is_empty():
+		var entrance := table_view.entrance_events.duplicate(true)
+		table_view.entrance_events.clear()
+		_deal_entrance(entrance)
 	_log.info("open", {"kind": _view.kind(), "mode": _view.mode(), "seats": _view.seats().size()})
+
+
+func _deal_entrance(events: Array) -> void:
+	_busy = true
+	hand.modulate.a = 0.0
+	_render_controls()
+	motion_status.text = "Тасуем и раздаём карты"
+	var deck_art := deck_label.get_parent().get_node("Icon")
+	deck_art.set("shuffling", true)
+	await get_tree().create_timer(0.8).timeout
+	if not is_inside_tree():
+		return
+	deck_art.set("shuffling", false)
+	await _animate(events)
+	if not is_inside_tree():
+		return
+	hand.modulate.a = 1.0
+	_busy = false
+	_render()
+	_pump()
 
 
 func deinit() -> void:
@@ -192,8 +216,22 @@ func deinit() -> void:
 	super.deinit()
 
 
+func _exit_tree() -> void:
+	# During application shutdown tree exit precedes the HFSM registry's deinit.
+	_listener.deinit()
+
+
 func _default_data() -> Dictionary:
 	return {"demo": true}
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		for child in get_children():
+			if child is ModalDialog and child.visible:
+				get_viewport().set_input_as_handled()
+				return
+		menu_dialog.open_dialog("Меню стола")
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -207,7 +245,7 @@ func _process(delta: float) -> void:
 	if _own_reaction_until > 0.0 and Time.get_ticks_msec() / 1000.0 > _own_reaction_until:
 		_own_reaction_until = 0.0
 		if not _busy:
-			motion_status.text = ""
+			_render_controls()
 
 
 # ------------------------------------------------------------------ server updates
@@ -286,9 +324,9 @@ func _render() -> void:
 	deal_label.text = "Миссия" if v.kind() == "lesson" else ("Раздача %d" % deal_no if v.mode() == "series" else "")
 	var claim := int(d.get("claim", -1)) if dphase == "reply" or dphase == "reveal" else -1
 	rank_strip.set_state(v.dead_ranks(), claim)
-	deck_label.text = "Колода · %d" % int(d.get("deck", 0))
+	deck_label.text = "%d" % int(d.get("deck", 0))
 	_render_seats()
-	trick.render(v, _checking and _can_check())
+	trick.render(v, _can_check())
 	var me := v.seat(v.me())
 	own_avatar.visible = v.me() >= 0
 	own_avatar.setup(int(me.get("avatar", 0)), str(me.get("name", "")))
@@ -335,15 +373,22 @@ func _render_seats() -> void:
 
 func _place_seats() -> void:
 	var order := _opponents()
-	var spots: Array = seat_positions.get(clampi(order.size(), 1, 9), [])
 	var area := seats_layer.size
+	var rows := ceili(float(order.size()) / 5.0)
+	var center := trick.get_parent() as Control
+	# Reserved seat rail + match stage. Neither hand size nor phase changes these slots.
+	var rail_height := 160.0 if rows <= 1 else 280.0
+	center.offset_top = rail_height
+	center.offset_bottom = rail_height + 436.0
+	felt_area.custom_minimum_size.y = rail_height + 436.0
 	for i in order.size():
 		var node: TableSeat = _seat_nodes.get(int(order[i]["seat"]))
-		if node == null or i >= spots.size():
+		if node == null:
 			continue
-		var p: Vector2 = spots[i]
-		node.reset_size()
-		node.position = Vector2(p.x * area.x, p.y * area.y) - node.size * 0.5
+		node.size = Vector2(128, 146 if rows <= 1 else 130)
+		var row := floori(float(i) / 5.0)
+		var count_in_row := mini(5, order.size() - row * 5)
+		node.position = Vector2((float(i % 5) + 0.5) * area.x / count_in_row - node.size.x * 0.5, 4 + row * 136)
 
 
 ## Opponents clockwise, starting with the player after me.
@@ -367,7 +412,7 @@ func _can_check() -> bool:
 
 
 func _can_select() -> bool:
-	if not _my_turn() or _checking or _view.kind() == "lesson":
+	if not _my_turn() or _view.kind() == "lesson":
 		return false
 	var d := _view.deal()
 	return _view.deal_phase() == "open" or (_view.deal_phase() == "reply" and not bool(d.get("mandatory", false)))
@@ -386,27 +431,25 @@ func _render_controls() -> void:
 	picker.visible = opening and not lesson
 	picker.set_state(v.dead_ranks(), _claim)
 	declare_button.visible = opening
-	declare_button.text = "Объявить · %d" % _selected.size()
+	declare_button.text = "Объявить · %d" % _selected.size() if not _selected.is_empty() else "Объявить"
 	declare_button.disabled = not mine or _selected.is_empty() or _claim < 0
-	check_button.visible = replying and not _checking
+	check_button.visible = false
 	check_button.disabled = not mine
-	transfer_button.visible = replying and not _checking and not mandatory and not lesson
+	transfer_button.visible = mine and replying and not mandatory and not lesson
 	transfer_button.text = "Перевести · %d" % _selected.size() if not _selected.is_empty() else "Перевести"
 	transfer_button.disabled = not _can_select() or _selected.is_empty()
-	back_button.visible = replying and _checking and not lesson
+	back_button.visible = false
 	var text := ""
-	if _checking and replying:
-		text = "Открой одну карту из последней пачки"
-	elif lesson and replying:
-		text = "Миссия · проверь заявку Маши: нажми «Не верю» и открой одну карту"
-	elif replying and mandatory:
-		text = "Последние карты! Проверка обязательна."
-	elif opening:
-		text = "Выбери карты и объяви номинал"
-	elif replying:
-		text = "Переведи карты под ту же заявку или скажи «Не верю»"
+	if opening:
+		text = "Выберите карты в руке" if _selected.is_empty() else ("Выберите номинал" if _claim < 0 else "Готово — объявите свой ход")
+	elif replying and mine:
+		text = "Откройте одну карту" if mandatory or lesson or _selected.is_empty() else "Переведите выбранные карты"
+	elif dphase == "reveal":
+		text = "Проверка завершена · стопка отправится проигравшему"
+	elif dphase == "reply" or dphase == "open":
+		text = "Ходит " + v.seat_name(v.actor())
 	instruction_label.text = text
-	instruction_panel.visible = not text.is_empty()
+	instruction_panel.visible = true
 	if _busy:
 		turn_label.text = ""
 	elif dphase == "done" or v.phase() == "interlude":
@@ -418,6 +461,9 @@ func _render_controls() -> void:
 	else:
 		turn_label.text = "Ход · %s" % v.seat_name(v.actor())
 	_update_timer()
+	# The opening picker occupies the packet slot; the action rail never changes height.
+	picker.visible = opening and not lesson
+	trick.backs.get_parent().visible = not picker.visible
 
 
 func _update_timer() -> void:
@@ -524,7 +570,20 @@ func _animate(events: Array) -> void:
 		match t:
 			"play":
 				motion_status.text = "%s → стопка · %d" % [_view.seat_name(seat), count]
-				await motion.fly(_place_of(seat), trick.center_global(), "×%d" % count, t)
+				var sources: Array = []
+				if seat == _view.me():
+					sources = hand.take_flight_sources(e.get("cards", []))
+				if sources.is_empty():
+					sources.append({"rect": Rect2(_place_of(seat) - Vector2(36, 52), Vector2(72, 104))})
+				picker.hide()
+				trick.claim_label.text = Cards.claim_text(int(e.get("rank", _view.deal().get("claim", 0))), count)
+				var targets := trick.prepare_landing(count)
+				# Wait for the containers to assign the actual landing positions.
+				await get_tree().process_frame
+				await get_tree().process_frame
+				if not is_inside_tree():
+					return
+				await motion.fly_packet(sources, targets)
 			"reveal":
 				motion_status.text = "%s · проверка одной карты" % _view.seat_name(seat)
 				await motion.fly(_place_of(seat), trick.center_global(), "?", t)
@@ -765,6 +824,8 @@ func _on_error(code: String) -> void:
 
 
 func _on_connection(online: bool) -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
 	if online:
 		offline_dialog.hide()
 	else:
@@ -772,8 +833,5 @@ func _on_connection(online: bool) -> void:
 
 
 func _update_wide() -> void:
-	var wide := get_viewport().get_visible_rect().size.x >= wide_px
-	side_left.visible = wide
-	side_right.visible = wide
-	if wide:
+	if side_left.visible:
 		_render_side()

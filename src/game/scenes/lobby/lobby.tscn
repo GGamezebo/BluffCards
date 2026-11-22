@@ -1,5 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/ui/components/responsive_lobby_frame.gd" id="97_frame"]
+[ext_resource type="Script" path="res://src/ui/components/responsive_home_layout.gd" id="98_home_layout"]
+
+[ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
+
 [ext_resource type="Script" path="res://src/game/scenes/lobby/lobby.gd" id="1_lobby"]
 [ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
 [ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="3_oev"]
@@ -20,12 +25,32 @@
 [ext_resource type="Script" path="res://src/game/scenes/lobby/leaders_window.gd" id="18_lead"]
 [ext_resource type="PackedScene" path="res://src/ui/components/list_line/list_line.tscn" id="19_line"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="20_acc"]
-[ext_resource type="Script" path="res://core/lib/window_stack_manager/window_stack_manager.gd" id="21_wsm"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/lobby_navigation.gd" id="21_wsm"]
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_stack_transition.gd" id="22_fwd"]
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_back.gd" id="23_back"]
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="24_modal"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/bolt.svg" id="25_bolt"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="26_crown"]
+
+[ext_resource type="Texture2D" path="res://assets/art/icons/home.svg" id="96_home"]
+
+[sub_resource type="StyleBoxFlat" id="dock_normal"]
+bg_color = Color(0.09, 0.22, 0.26, 1)
+content_margin_left = 16.0
+content_margin_right = 16.0
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+
+[sub_resource type="StyleBoxFlat" id="dock_active"]
+bg_color = Color(1, 0.84, 0.5, 1)
+content_margin_left = 16.0
+content_margin_right = 16.0
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
 
 [node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "pro_window", "friends_window", "join_window", "leaders_window", "account_window", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog")]
 layout_mode = 3
@@ -70,9 +95,12 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("6_col")
+wide_max_width = 1800.0
+wide_min_width = 1400.0
 
-[node name="Frame" type="VBoxContainer" parent="Column"]
+[node name="Frame" type="Container" parent="Column"]
 layout_mode = 2
+script = ExtResource("97_frame")
 theme_override_constants/separation = 0
 
 [node name="AppBar" parent="Column/Frame" instance=ExtResource("7_bar")]
@@ -115,14 +143,16 @@ grow_horizontal = 2
 grow_vertical = 2
 horizontal_scroll_mode = 0
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Home/Scroll"]
+[node name="Box" type="Container" parent="Column/Frame/Windows/Home/Scroll"]
 layout_mode = 2
+script = ExtResource("98_home_layout")
+size_flags_vertical = 3
 size_flags_horizontal = 3
 theme_override_constants/separation = 0
 
 [node name="Hero" type="Control" parent="Column/Frame/Windows/Home/Scroll/Box"]
 clip_contents = true
-custom_minimum_size = Vector2(0, 470)
+custom_minimum_size = Vector2(0, 400)
 layout_mode = 2
 
 [node name="Art" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Hero"]
@@ -166,6 +196,26 @@ text = "Лидерборд"
 icon = ExtResource("11_tr")
 expand_icon = true
 
+[node name="Welcome" type="VBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 200)
+metadata/wide_only = true
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Welcome"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 46
+text = "Ваш стол на вечер"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Welcome"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Одна карта. Проверка. Кто блефует?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="Marquee" type="PanelContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
 theme_type_variation = &"PosterPanel"
@@ -183,7 +233,7 @@ horizontal_alignment = 1
 [node name="Sub" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Marquee/Box"]
 layout_mode = 2
 theme_type_variation = &"LightLabel"
-text = "6 мест · Бесплатно · серия до одного победителя"
+text = "Бесплатно · 6 игроков · один победитель"
 horizontal_alignment = 1
 
 [node name="Play" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Marquee/Box"]
@@ -209,6 +259,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Quick" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Doors/Margin/Row"]
+theme_override_constants/icon_max_width = 48
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -218,6 +269,7 @@ text = "Быстрая игра"
 alignment = 0
 
 [node name="Pro" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Doors/Margin/Row"]
+theme_override_constants/icon_max_width = 48
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -262,7 +314,7 @@ theme_type_variation = &"NoticePanel"
 
 [node name="Text" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Hint"]
 layout_mode = 2
-text = "Первый раз за столом? Нажми «Как играть» — проверим заявку Маши и откроем одну карту."
+text = "Первый раз? «Как играть» — короткая пробная раздача."
 autowrap_mode = 3
 
 [node name="Pro" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("list")]
@@ -302,7 +354,7 @@ theme_override_constants/separation = 14
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Pro/Scroll/Margin/Box/Header"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
@@ -334,7 +386,7 @@ script = ExtResource("15_friends")
 tabs = NodePath("Margin/Box/Tabs")
 list = NodePath("Margin/Box/Scroll/List")
 tile_scene = ExtResource("12_tile")
-empty_label = NodePath("Margin/Box/Empty")
+empty_label = NodePath("Margin/Box/Scroll/List/Empty")
 main_button = NodePath("Margin/Box/Main")
 new_company_button = NodePath("Margin/Box/NewCompany")
 
@@ -358,7 +410,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Friends/Margin/Box/Header"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
@@ -372,7 +424,7 @@ text = "Друзья и компании"
 [node name="Note" type="Label" parent="Column/Frame/Windows/Friends/Margin/Box"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "Друзья играют за отдельными столами, только с друзьями и ботами. Игры с друзьями бесплатны."
+text = "Свой стол, свои правила. Бесплатно."
 autowrap_mode = 3
 
 [node name="Tabs" parent="Column/Frame/Windows/Friends/Margin/Box" instance=ExtResource("16_seg")]
@@ -389,7 +441,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="Empty" type="Label" parent="Column/Frame/Windows/Friends/Margin/Box"]
+[node name="Empty" type="Label" parent="Column/Frame/Windows/Friends/Margin/Box/Scroll/List"]
+custom_minimum_size = Vector2(0, 240)
+vertical_alignment = 1
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "Друзей пока нет."
@@ -446,7 +500,7 @@ theme_override_constants/separation = 16
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Join/Margin/Box/Header"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
@@ -515,7 +569,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Leaders/Margin/Box/Header"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
@@ -595,7 +649,7 @@ theme_override_constants/separation = 12
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/Header"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
@@ -625,31 +679,103 @@ text = "Привяжи вход, чтобы не потерять фишки п�
 autowrap_mode = 3
 
 [node name="Google" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 text = "Google"
 
 [node name="Apple" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 text = "Apple"
 
 [node name="Telegram" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 text = "Telegram"
 
 [node name="Lesson" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_type_variation = &"GoldButton"
 text = "Учебная раздача"
 
 [node name="Delete" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
-theme_type_variation = &"PinkButton"
+theme_override_colors/font_color = Color(0.5, 0.29, 0.23, 1)
+theme_override_font_sizes/font_size = 20
 text = "Удалить аккаунт"
+
+[node name="Dock" type="BoxContainer" parent="Column/Frame"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Home" type="Button" parent="Column/Frame/Dock"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 88)
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 32
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("dock_normal")
+theme_override_styles/hover = SubResource("dock_normal")
+theme_override_styles/pressed = SubResource("dock_active")
+theme_override_styles/hover_pressed = SubResource("dock_active")
+theme_override_colors/font_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/font_hover_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/font_pressed_color = Color(0.15, 0.24, 0.25, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.15, 0.24, 0.25, 1)
+theme_override_colors/icon_normal_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.95, 0.83, 1)
+toggle_mode = true
+text = "Главная"
+icon = ExtResource("96_home")
+expand_icon = true
+
+[node name="Friends" type="Button" parent="Column/Frame/Dock"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 88)
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 32
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("dock_normal")
+theme_override_styles/hover = SubResource("dock_normal")
+theme_override_styles/pressed = SubResource("dock_active")
+theme_override_styles/hover_pressed = SubResource("dock_active")
+theme_override_colors/font_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/font_hover_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/font_pressed_color = Color(0.15, 0.24, 0.25, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.15, 0.24, 0.25, 1)
+theme_override_colors/icon_normal_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.95, 0.83, 1)
+toggle_mode = true
+text = "Друзья"
+icon = ExtResource("10_fr")
+expand_icon = true
+
+[node name="Leaders" type="Button" parent="Column/Frame/Dock"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 88)
+theme_type_variation = &"TabButton"
+theme_override_constants/icon_max_width = 32
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("dock_normal")
+theme_override_styles/hover = SubResource("dock_normal")
+theme_override_styles/pressed = SubResource("dock_active")
+theme_override_styles/hover_pressed = SubResource("dock_active")
+theme_override_colors/font_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/font_hover_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/font_pressed_color = Color(0.15, 0.24, 0.25, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.15, 0.24, 0.25, 1)
+theme_override_colors/icon_normal_color = Color(1, 0.95, 0.83, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.95, 0.83, 1)
+toggle_mode = true
+text = "Лидеры"
+icon = ExtResource("11_tr")
+expand_icon = true
 
 [node name="WindowStack" type="Node" parent="." node_paths=PackedStringArray("default_window")]
 script = ExtResource("21_wsm")
@@ -717,3 +843,8 @@ max_length = 24
 [node name="DeleteDialog" parent="." instance=ExtResource("24_modal")]
 visible = false
 layout_mode = 1
+
+[node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
+script = ExtResource("95_motion")
+pages = Array[NodePath]([NodePath("../Column/Frame/Windows/Home"), NodePath("../Column/Frame/Windows/Pro"), NodePath("../Column/Frame/Windows/Friends"), NodePath("../Column/Frame/Windows/Join"), NodePath("../Column/Frame/Windows/Leaders"), NodePath("../Column/Frame/Windows/Account")])
+safe_column = NodePath("../Column")

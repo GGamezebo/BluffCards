@@ -6,6 +6,7 @@ extends Resource
 ## Never holds other players' cards: the server does not send them.
 
 @export var data: Dictionary = {}
+var entrance_events: Array = []
 
 
 func set_view(view: Dictionary) -> void:

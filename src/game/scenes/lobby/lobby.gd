@@ -29,6 +29,20 @@ var _pending_members: Array = []
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("lobby", log_settings)
+	var destinations: Array[Control] = [home_window, friends_window, leaders_window]
+	var dock := get_node("Column/Frame/Dock")
+	for i in destinations.size():
+		var destination := destinations[i]
+		var button := dock.get_child(i) as Button
+		_listener.add(button.pressed, func() -> void:
+			window_stack.open_stacked_window(home_window)
+			if destination != home_window:
+				window_stack.open_stacked_window(destination)
+		)
+		_listener.add(destination.visibility_changed, func() -> void:
+			button.set_pressed_no_signal(destination.visible)
+		)
+		button.set_pressed_no_signal(destination.visible)
 	_listener.add(profile.changed, _on_profile_changed)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(app_bar.ev_help, _start_lesson)

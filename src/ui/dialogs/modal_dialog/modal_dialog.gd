@@ -17,6 +17,8 @@ signal ev_closed
 @export var close_button: Button
 ## Tap on the dim background closes the dialog.
 @export var dismissable: bool = true
+var _arrival: Tween
+var _previous_focus: WeakRef
 
 
 func _ready() -> void:
@@ -28,6 +30,15 @@ func _ready() -> void:
 
 
 func open_dialog(title: String, body: String = "", primary: String = "", secondary: String = "") -> void:
+	# Socket shutdown can reach a detached scene before its registry releases it.
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var entering := not visible
+	if entering:
+		_previous_focus = weakref(viewport.gui_get_focus_owner())
 	title_label.text = title
 	body_label.text = body
 	body_label.visible = not body.is_empty()
@@ -35,15 +46,28 @@ func open_dialog(title: String, body: String = "", primary: String = "", seconda
 	primary_button.visible = not primary.is_empty()
 	secondary_button.text = secondary
 	secondary_button.visible = not secondary.is_empty()
+	close_button.visible = dismissable
 	show()
-	if primary_button.visible:
+	if entering:
+		if _arrival != null:
+			_arrival.kill()
+		modulate.a = 0.0
+		_arrival = create_tween()
+		_arrival.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_SINE)
+	if primary_button.visible and entering:
 		primary_button.grab_focus()
+	elif entering and dismissable:
+		close_button.grab_focus()
 
 
 func close() -> void:
 	if not visible:
 		return
 	hide()
+	if _previous_focus != null:
+		var previous := _previous_focus.get_ref() as Control
+		if previous != null and previous.is_visible_in_tree():
+			previous.grab_focus()
 	ev_closed.emit()
 
 
@@ -51,6 +75,22 @@ func _gui_input(event: InputEvent) -> void:
 	if dismissable and event is InputEventMouseButton and event.pressed:
 		close()
 		accept_event()
+
+func _input(event: InputEvent) -> void:
+	if not visible or not (event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev")):
+		return
+	var controls: Array[Control] = []
+	for node in find_children("*", "Control", true, false):
+		var control := node as Control
+		if control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
+			if control is BaseButton and control.disabled:
+				continue
+			controls.append(control)
+	if not controls.is_empty():
+		var current := controls.find(get_viewport().gui_get_focus_owner())
+		var direction := -1 if event.is_action_pressed("ui_focus_prev") else 1
+		controls[posmod(current + direction, controls.size())].grab_focus()
+	get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:

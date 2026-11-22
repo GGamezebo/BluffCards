@@ -20,6 +20,7 @@ signal ev_card_toggled(card: int, selected: bool)
 @export var center_suit: TextureRect
 @export var body: Control
 @export var selected_frame: Control
+var _lift_tween: Tween
 
 
 func _ready() -> void:
@@ -53,6 +54,13 @@ func _on_toggled(on: bool) -> void:
 
 func _apply_lift() -> void:
 	if body != null:
-		body.position.y = -lift_px if button_pressed else 0.0
+		var y := -lift_px if button_pressed else 0.0
+		if Engine.is_editor_hint() or not is_inside_tree():
+			body.position.y = y
+		elif not is_equal_approx(body.position.y, y):
+			if _lift_tween != null:
+				_lift_tween.kill()
+			_lift_tween = create_tween()
+			_lift_tween.tween_property(body, "position:y", y, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if selected_frame != null:
 		selected_frame.visible = button_pressed

@@ -25,8 +25,8 @@ func test_table_demo() -> void:
 	var hand := node.get("hand") as HandView
 	expect_eq(hand.fan.get_child_count(), 7, "seven cards in the fan")
 	var trick := node.get("trick") as TrickView
-	expect_eq(trick.claim_label.text, "К · КОРОЛЬ", "claim text")
-	expect((node.get("check_button") as Button).visible, "«Не верю» shown on my reply")
+	expect_eq(trick.claim_label.text, "Три короля", "claim includes packet size")
+	expect(not (node.get("check_button") as Button).visible, "check uses packet cards")
 	expect((node.get("transfer_button") as Button).visible, "«Перевести» shown on my reply")
 	expect_eq((node.get("seats_layer") as Control).get_child_count(), 3, "three opponents at the felt")
 	# «Не верю» → the packet spreads into three pickable backs.
@@ -53,7 +53,7 @@ func test_lobby_search_room_result() -> void:
 	expect((lobby.get("home_window") as Control).visible, "home window open")
 	await _close(lobby)
 	var search := await _run_scene("res://src/game/scenes/search/search.tscn")
-	expect_eq((search.get("seats_box") as Container).get_child_count(), 6, "six seats while searching")
+	expect(bool(search.get("seats_box").get("shuffling")), "search shows animated deck")
 	await _close(search)
 	var room := await _run_scene("res://src/game/scenes/room/room.tscn")
 	expect_eq((room.get("seats_box") as Container).get_child_count(), 4, "four room seats")
@@ -78,9 +78,9 @@ func test_transfer_selection_and_return_from_away() -> void:
 	expect(not transfer.disabled, "selecting a card enables transfer immediately")
 	# A flight temporarily disables input but must preserve the selected cards.
 	events.ev_view.emit(view.duplicate(true), [{"t": "turn", "seat": 3, "to": 0}])
-	expect(transfer.visible and transfer.disabled, "transfer stays visible during motion")
+	expect(not transfer.visible, "transfer hidden during motion")
 	expect((hand.fan.get_child(0) as CardFace).disabled, "hand input locked during motion")
-	await tree.create_timer(0.5).timeout
+	await tree.create_timer(0.8).timeout
 	expect(not transfer.disabled, "selection usable again after motion")
 	# Timeout notification, return click, then older queued renders before the ACK.
 	view["seats"][0]["away"] = true
@@ -123,15 +123,30 @@ func test_transfer_grouped_hand_and_mandatory_check() -> void:
 	view["seats"][0]["cards"] = 9
 	events.ev_view.emit(view.duplicate(true), [])
 	await tree.process_frame
-	expect(hand.groups.visible, "large hand is grouped")
-	(hand.groups.get_child(0) as Button).pressed.emit()
+	expect_eq(hand.fan.get_child_count(), 9, "every large-hand card is available")
+	(hand.fan.get_child(0) as CardFace).button_pressed = true
 	expect(not transfer.disabled, "group selection enables transfer")
 	hand.clear_button.pressed.emit()
 	expect(transfer.disabled, "clear selection disables transfer")
-	hand.select_all_button.pressed.emit()
-	expect(not transfer.disabled, "select all enables transfer")
+	hand.call("_begin_hold", hand.fan.get_child(0))
+	hand.call("_process", 0.5)
+	expect_eq(hand.selected().size(), 1, "holding selects only the starting card")
+	hand.call("_paint_card", hand.fan.get_child(1))
+	hand.call("_paint_card", hand.fan.get_child(1))
+	expect_eq(hand.selected().size(), 2, "painting adds visited cards once")
+	hand.call("_begin_hold", hand.fan.get_child(0))
+	hand.call("_process", 0.5)
+	expect_eq(hand.selected().size(), 1, "holding selected card erases only that card")
+	hand.call("_paint_card", hand.fan.get_child(1))
+	expect(hand.selected().is_empty(), "erase gesture clears visited cards")
+	hand.call("_paint_card", hand.fan.get_child(2))
+	expect(hand.selected().is_empty(), "erase gesture never selects unselected cards")
 	view["deal"]["mandatory"] = true
 	events.ev_view.emit(view.duplicate(true), [])
 	expect(not transfer.visible, "last packet requires check instead of transfer")
-	expect((node.get("check_button") as Button).visible, "mandatory check remains available")
+	expect(not (trick_card(node) as BaseButton).disabled, "mandatory packet remains pickable")
 	await _close(node)
+
+
+func trick_card(node: Node) -> Node:
+	return (node.get("trick") as TrickView).backs.get_child(0)

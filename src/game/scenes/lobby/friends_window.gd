@@ -32,6 +32,7 @@ func _ready() -> void:
 
 
 func on_window_enter() -> void:
+	_render()
 	ev_refresh.emit()
 
 
@@ -42,6 +43,9 @@ func setup(data: Dictionary) -> void:
 
 func _render() -> void:
 	for child in list.get_children():
+		if child == empty_label:
+			continue
+		list.remove_child(child)
 		child.queue_free()
 	var count := 0
 	match _tab:
@@ -62,9 +66,9 @@ func _render() -> void:
 				tile.setup(str(r["id"]), str(r["name"]), "Недавний соперник · добавить в друзья", "+")
 				tile.ev_tile_pressed.connect(func(key: String) -> void: ev_add_friend.emit(key))
 	empty_label.visible = count == 0
-	empty_label.text = ["Друзей пока нет. Добавь недавних соперников или позови по ссылке.",
-		"Компаний пока нет. Отметь друзей и создай компанию.",
-		"Здесь появятся соперники по прошлым столам."][_tab]
+	empty_label.text = ["Соберите свой стол\nСоздайте комнату и отправьте друзьям ссылку.",
+		"Ваша постоянная компания\nСоздайте комнату, в которую удобно возвращаться.",
+		"Знакомства начинаются за столом\nПосле игры здесь появятся ваши соперники."][_tab]
 	new_company_button.visible = _tab == 1
 	main_button.text = "Позвать выбранных · %d" % _invited.size() if not _invited.is_empty() else "Создать комнату"
 
@@ -77,7 +81,7 @@ func _add_friend_tile(f: Dictionary) -> void:
 		0:
 			var picked := _invited.has(id)
 			var online := "В сети" if bool(f.get("online", false)) else "Не в сети"
-			tile.setup(id, str(f["name"]), "%s · %s" % [online, "выбрано для приглашения" if picked else "добавить в приглашение"], "✓" if picked else "+", picked)
+			tile.setup(id, str(f["name"]), "Выбран для приглашения" if picked else online, "✓" if picked else "+", picked)
 			tile.ev_tile_pressed.connect(_toggle_invite)
 		1:
 			tile.setup(id, str(f["name"]), "Заявка отправлена", "…")

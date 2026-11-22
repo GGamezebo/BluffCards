@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
+
 [ext_resource type="Script" path="res://src/game/scenes/room/room.gd" id="1_s"]
 [ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
@@ -46,9 +48,9 @@ size_label = NodePath("Column/Frame/Paper/Scroll/Box/Host/SizeRow/Value")
 size_minus = NodePath("Column/Frame/Paper/Scroll/Box/Host/SizeRow/Minus")
 size_plus = NodePath("Column/Frame/Paper/Scroll/Box/Host/SizeRow/Plus")
 timer_tabs = NodePath("Column/Frame/Paper/Scroll/Box/Host/Timer")
-invite_button = NodePath("Column/Frame/Paper/Scroll/Box/Invite")
-add_bot_button = NodePath("Column/Frame/Paper/Scroll/Box/AddBot")
-start_button = NodePath("Column/Frame/Paper/Scroll/Box/Start")
+invite_button = NodePath("Column/Frame/ActionDock/Actions/Secondary/Invite")
+add_bot_button = NodePath("Column/Frame/ActionDock/Actions/Secondary/AddBot")
+start_button = NodePath("Column/Frame/ActionDock/Actions/Start")
 invite_dialog = NodePath("InviteDialog")
 copy_button = NodePath("InviteDialog/Center/Panel/Box/Content/Copy")
 friends_list = NodePath("InviteDialog/Center/Panel/Box/Content/Scroll/List")
@@ -100,7 +102,7 @@ theme_override_constants/separation = 16
 layout_mode = 2
 
 [node name="Back" type="Button" parent="Column/Frame/Paper/Scroll/Box/Header"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 80)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
@@ -171,7 +173,7 @@ size_flags_horizontal = 3
 text = "Мест за столом"
 
 [node name="Minus" type="Button" parent="Column/Frame/Paper/Scroll/Box/Host/SizeRow"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 80)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "−"
@@ -184,7 +186,7 @@ text = "4"
 horizontal_alignment = 1
 
 [node name="Plus" type="Button" parent="Column/Frame/Paper/Scroll/Box/Host/SizeRow"]
-custom_minimum_size = Vector2(64, 56)
+custom_minimum_size = Vector2(88, 80)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "+"
@@ -205,28 +207,43 @@ theme_type_variation = &"MutedLabel"
 text = "Хозяин выбирает формат"
 autowrap_mode = 3
 
-[node name="Invite" type="Button" parent="Column/Frame/Paper/Scroll/Box"]
-custom_minimum_size = Vector2(0, 68)
-layout_mode = 2
-theme_type_variation = &"PinkButton"
-text = "Пригласить по ссылке"
-
-[node name="AddBot" type="Button" parent="Column/Frame/Paper/Scroll/Box"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-text = "Добавить бота"
-
-[node name="Start" type="Button" parent="Column/Frame/Paper/Scroll/Box"]
-custom_minimum_size = Vector2(0, 76)
-layout_mode = 2
-theme_type_variation = &"HotButton"
-text = "Начать"
-
 [node name="Note" type="Label" parent="Column/Frame/Paper/Scroll/Box"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 text = "Комната сохраняется между партиями. Хост может убрать бота, нажав на него."
 autowrap_mode = 3
+
+[node name="ActionDock" type="PanelContainer" parent="Column/Frame"]
+layout_mode = 2
+theme_type_variation = &"ScreenPanel"
+
+[node name="Actions" type="VBoxContainer" parent="Column/Frame/ActionDock"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Secondary" type="HBoxContainer" parent="Column/Frame/ActionDock/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Invite" type="Button" parent="Column/Frame/ActionDock/Actions/Secondary"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PinkButton"
+text = "Пригласить"
+
+[node name="AddBot" type="Button" parent="Column/Frame/ActionDock/Actions/Secondary"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Добавить бота"
+
+[node name="Start" type="Button" parent="Column/Frame/ActionDock/Actions"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HotButton"
+text = "Начать"
 
 [node name="InviteDialog" parent="." instance=ExtResource("14_modal")]
 visible = false
@@ -258,3 +275,8 @@ custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 theme_type_variation = &"HotButton"
 text = "Позвать выбранных"
+
+[node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
+script = ExtResource("95_motion")
+pages = Array[NodePath]([NodePath("../Column/Frame")])
+safe_column = NodePath("../Column")

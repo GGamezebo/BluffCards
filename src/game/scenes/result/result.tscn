@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
+
 [ext_resource type="Script" path="res://src/game/scenes/result/result.gd" id="1_s"]
 [ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
@@ -37,8 +39,8 @@ winner_sub = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Sub")
 places_box = NodePath("Column/Frame/Paper/Scroll/Box/Places")
 coins_line = NodePath("Column/Frame/Paper/Scroll/Box/Coins")
 respect_box = NodePath("Column/Frame/Paper/Scroll/Box/Respect")
-again_button = NodePath("Column/Frame/Paper/Scroll/Box/Again")
-home_button = NodePath("Column/Frame/Paper/Scroll/Box/Home")
+again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
+home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
 avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
 respect_scene = ExtResource("13_resp")
@@ -142,13 +144,28 @@ layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
-[node name="Again" type="Button" parent="Column/Frame/Paper/Scroll/Box"]
-custom_minimum_size = Vector2(0, 76)
+[node name="ActionDock" type="PanelContainer" parent="Column/Frame"]
 layout_mode = 2
+theme_type_variation = &"ScreenPanel"
+
+[node name="Actions" type="VBoxContainer" parent="Column/Frame/ActionDock"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Again" type="Button" parent="Column/Frame/ActionDock/Actions"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"HotButton"
 text = "Ещё раз"
 
-[node name="Home" type="Button" parent="Column/Frame/Paper/Scroll/Box"]
-custom_minimum_size = Vector2(0, 68)
+[node name="Home" type="Button" parent="Column/Frame/ActionDock/Actions"]
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
+size_flags_horizontal = 3
 text = "На главную"
+
+[node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
+script = ExtResource("95_motion")
+pages = Array[NodePath]([NodePath("../Column/Frame")])
+safe_column = NodePath("../Column")

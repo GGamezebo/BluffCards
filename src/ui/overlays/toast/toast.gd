@@ -13,6 +13,7 @@ signal ev_action(payload: String)
 
 var _payload: String = ""
 var _timer: SceneTreeTimer
+var _fade: Tween
 
 
 func _ready() -> void:
@@ -34,15 +35,24 @@ func _show(text: String, action_text: String, payload: String, seconds: float) -
 	action_button.visible = not action_text.is_empty()
 	_payload = payload
 	panel.show()
-	panel.modulate.a = 1.0
+	if _fade != null:
+		_fade.kill()
+	panel.modulate.a = 0.0
+	_fade = create_tween()
+	_fade.tween_property(panel, "modulate:a", 1.0, 0.18)
 	var timer := get_tree().create_timer(seconds)
 	_timer = timer
 	timer.timeout.connect(func() -> void:
 		if _timer == timer:
-			panel.hide()
+			_fade = create_tween()
+			_fade.tween_property(panel, "modulate:a", 0.0, 0.2)
+			_fade.tween_callback(panel.hide)
 	)
 
 
 func _on_action() -> void:
+	_timer = null
+	if _fade != null:
+		_fade.kill()
 	panel.hide()
 	ev_action.emit(_payload)

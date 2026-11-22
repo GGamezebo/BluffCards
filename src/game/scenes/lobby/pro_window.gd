@@ -12,6 +12,7 @@ signal ev_fee_chosen(fee: int)
 
 func setup(fees: Array[int], balance: int) -> void:
 	for child in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
 	for fee in fees:
 		var row := row_scene.instantiate() as Tile

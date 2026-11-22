@@ -50,6 +50,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
 	_listener.add(match_events.ev_error, func(code: String) -> void: online_events.ev_toast.emit(MatchOps.error_text(code)))
 	_listener.add(back_button.pressed, func() -> void: match_events.ev_leave.emit("friends"))
+	_listener.add(app_bar.ev_home, func() -> void: match_events.ev_leave.emit(""))
+	app_bar.account_button.hide()
 	_listener.add(mode_tabs.ev_selected, func(i: int) -> void: _config({"mode": MODES[i]}))
 	_listener.add(timer_tabs.ev_selected, func(i: int) -> void: _config({"timer": TIMERS[i]}))
 	_listener.add(size_minus.pressed, func() -> void: _config({"size": _size() - 1}))
@@ -75,6 +77,11 @@ func deinit() -> void:
 func _default_data() -> Dictionary:
 	return {"demo": true}
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		match_events.ev_leave.emit("friends")
+		get_viewport().set_input_as_handled()
+
 
 func _size() -> int:
 	return int(table_view.data.get("size", 4))
@@ -91,6 +98,7 @@ func _render() -> void:
 	var host := view.is_host()
 	var waiting := view.phase() == "waiting"
 	for child in seats_box.get_children():
+		seats_box.remove_child(child)
 		child.queue_free()
 	for i in size:
 		var seat := seat_scene.instantiate() as RoomSeat
@@ -120,6 +128,7 @@ func _render() -> void:
 	add_bot_button.disabled = seats.size() >= size
 	start_button.visible = host and waiting
 	start_button.disabled = seats.size() < 2
+	start_button.text = "Нужен ещё один игрок" if seats.size() < 2 else "Начать игру"
 	var watchers: Array = view.data.get("watchers", [])
 	if not watchers.is_empty():
 		info_label.text += " · ждут: %s" % ", ".join(PackedStringArray(watchers))

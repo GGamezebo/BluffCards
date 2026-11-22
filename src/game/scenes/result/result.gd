@@ -37,6 +37,9 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(home_button.pressed, func() -> void: match_events.ev_leave.emit(""))
 	_listener.add(profile.changed, func() -> void: app_bar.set_balance(profile.balance))
 	app_bar.set_balance(profile.balance)
+	_listener.add(app_bar.ev_home, func() -> void: match_events.ev_leave.emit(""))
+	# No inactive account affordance after a match: return to the lobby first.
+	app_bar.account_button.hide()
 	_render()
 	var res := table_view.result()
 	_log.info("open", {"place": res.get("place", 0), "coins": res.get("coins", 0), "kind": table_view.kind()})
@@ -56,6 +59,7 @@ func _render() -> void:
 	var res := view.result()
 	var placements: Array = res.get("placements", [])
 	for child in winner_faces.get_children():
+		winner_faces.remove_child(child)
 		child.queue_free()
 	var names: PackedStringArray = []
 	if not placements.is_empty():
@@ -64,11 +68,13 @@ func _render() -> void:
 			winner_faces.add_child(avatar)
 			var s := view.seat(int(seat))
 			avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
+			avatar.custom_minimum_size = Vector2(100, 100)
 			names.append(view.seat_name(int(seat)))
 	winner_names.text = " и ".join(names) if not names.is_empty() else "Стол завершён"
 	var place := int(res.get("place", 0))
-	winner_sub.text = "Первое место · ваше место %d" % place if place > 0 else "Первое место"
+	winner_sub.text = "Вы победили!" if place == 1 else ("Ваше место · %d" % place if place > 0 else "Победитель стола")
 	for child in places_box.get_children():
+		places_box.remove_child(child)
 		child.queue_free()
 	var start := 1
 	for group in placements:
@@ -78,9 +84,13 @@ func _render() -> void:
 		for seat in group:
 			who.append(view.seat_name(int(seat)))
 		line.setup("%d место" % start, ", ".join(who))
+		if group.has(view.me()) or group.has(float(view.me())):
+			line.caption_label.add_theme_color_override("font_color", Color("#c36b28"))
+			line.value_label.add_theme_color_override("font_color", Color("#c36b28"))
 		start += (group as Array).size()
 	coins_line.setup("Фишки", "+%s" % Cards.chips(int(res.get("coins", 0))) if view.kind() == "public" else "без фишек · стол друзей")
 	for child in respect_box.get_children():
+		respect_box.remove_child(child)
 		child.queue_free()
 	for i in view.seats().size():
 		if i == view.me():
@@ -96,6 +106,7 @@ func _render() -> void:
 func _on_respect(seat: int, button: Button) -> void:
 	_respected.append(seat)
 	button.disabled = true
+	button.text = "✓ " + table_view.seat_name(seat)
 	match_events.ev_intent.emit(MatchOps.RESPECT, {"seat": seat})
 
 

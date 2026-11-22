@@ -33,7 +33,7 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	avatar.ring = is_actor
 	var gone := bool(info.get("out", false)) or not bool(info.get("alive", true))
 	avatar.dimmed = gone
-	avatar.custom_minimum_size = Vector2(52, 52) if dense else Vector2(66, 66)
+	avatar.custom_minimum_size = Vector2(48, 48) if dense else Vector2(62, 62)
 	name_label.text = title
 	var minus: Array = info.get("minus", [])
 	if not bool(info.get("alive", true)):
@@ -41,7 +41,8 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	elif bool(info.get("out", false)):
 		info_label.text = "вышел · −%d" % minus.size()
 	else:
-		info_label.text = "%d карт · −%d" % [int(info.get("cards", 0)), minus.size()]
+		info_label.text = "%d ▱ · −%d" % [int(info.get("cards", 0)), minus.size()]
+	tooltip_text = "%s · %d карт · %d минусов" % [title, int(info.get("cards", 0)), minus.size()]
 	var status := ""
 	if bool(info.get("bot", false)):
 		status = "бот"
@@ -54,8 +55,10 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	if is_actor:
 		status = "ХОДИТ"
 	status_label.text = status
-	status_label.visible = not status.is_empty()
-	timer_bar.visible = is_actor and turn_ratio >= 0.0
+	status_label.visible = true
+	status_label.text = status if not status.is_empty() else " "
+	timer_bar.visible = true
+	timer_bar.modulate.a = 1.0 if is_actor and turn_ratio >= 0.0 else 0.0
 	timer_bar.value = clampf(turn_ratio, 0.0, 1.0) * 100.0
 	target_mark.visible = is_target
 

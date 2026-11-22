@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/icons/shield.svg" id="4_shield"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/crack.svg" id="5_crack"]
 
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
 [sub_resource type="StyleBoxFlat" id="verdict"]
 content_margin_left = 16.0
 content_margin_top = 4.0
@@ -17,8 +19,8 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
-[node name="TrickView" type="VBoxContainer" node_paths=PackedStringArray("subtitle_label", "claim_label", "verdict", "verdict_icon", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label")]
-custom_minimum_size = Vector2(380, 0)
+[node name="TrickView" type="Control" node_paths=PackedStringArray("subtitle_label", "claim_label", "verdict", "verdict_icon", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label")]
+custom_minimum_size = Vector2(380, 350)
 offset_right = 380.0
 offset_bottom = 260.0
 mouse_filter = 2
@@ -30,7 +32,7 @@ claim_label = NodePath("ClaimPanel/Claim")
 verdict = NodePath("Verdict")
 verdict_icon = NodePath("Verdict/Row/Icon")
 verdict_label = NodePath("Verdict/Row/Text")
-backs = NodePath("Backs")
+backs = NodePath("Backs/Cards")
 reveal_slot = NodePath("Reveal")
 reveal_card = NodePath("Reveal/Card")
 pile_label = NodePath("Pile")
@@ -39,16 +41,26 @@ truth_icon = ExtResource("4_shield")
 lie_icon = ExtResource("5_crack")
 
 [node name="Subtitle" type="Label" parent="."]
-layout_mode = 2
+layout_mode = 0
 theme_type_variation = &"LightLabel"
 text = "Маша объявляет"
 horizontal_alignment = 1
 
+anchor_right = 1.0
+offset_top = 0.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
 [node name="ClaimPanel" type="PanelContainer" parent="."]
-layout_mode = 2
+layout_mode = 0
 size_flags_horizontal = 4
 mouse_filter = 2
-theme_type_variation = &"DeckBadge"
+theme_override_styles/panel = SubResource("clear")
+
+anchor_right = 1.0
+offset_top = 46.0
+offset_bottom = 94.0
 
 [node name="Claim" type="Label" parent="ClaimPanel"]
 layout_mode = 2
@@ -58,10 +70,14 @@ horizontal_alignment = 1
 
 [node name="Verdict" type="PanelContainer" parent="."]
 visible = false
-layout_mode = 2
+layout_mode = 0
 size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("verdict")
+
+anchor_right = 1.0
+offset_top = 280.0
+offset_bottom = 314.0
 
 [node name="Row" type="HBoxContainer" parent="Verdict"]
 layout_mode = 2
@@ -81,18 +97,33 @@ theme_type_variation = &"LightLabel"
 theme_override_font_sizes/font_size = 26
 text = "Правда"
 
-[node name="Backs" type="HFlowContainer" parent="."]
+[node name="Backs" type="ScrollContainer" parent="."]
 custom_minimum_size = Vector2(0, 90)
-layout_mode = 2
+layout_mode = 0
 mouse_filter = 2
-theme_override_constants/h_separation = 6
+horizontal_scroll_mode = 0
 theme_override_constants/v_separation = 6
 alignment = 1
 
+anchor_right = 1.0
+offset_top = 100.0
+offset_bottom = 274.0
+
+[node name="Cards" type="HFlowContainer" parent="Backs"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+
 [node name="Reveal" type="CenterContainer" parent="."]
 visible = false
-layout_mode = 2
+layout_mode = 0
 mouse_filter = 2
+
+anchor_right = 1.0
+offset_top = 100.0
+offset_bottom = 274.0
 
 [node name="Card" parent="Reveal" instance=ExtResource("3_face")]
 custom_minimum_size = Vector2(96, 138)
@@ -100,7 +131,11 @@ layout_mode = 2
 disabled = true
 
 [node name="Pile" type="Label" parent="."]
-layout_mode = 2
+layout_mode = 0
 theme_type_variation = &"LightLabel"
 text = "В стопке 11"
 horizontal_alignment = 1
+anchor_right = 1.0
+offset_top = 316.0
+offset_bottom = 350.0
+

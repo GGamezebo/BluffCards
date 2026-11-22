@@ -1,5 +1,5 @@
 class_name RankRow
-extends HBoxContainer
+extends Container
 
 ## 13 ranks «2 … Т». Strip mode (above the felt): the claim is lit, collected ranks fade, a tap
 ## asks for the rank info. Picker mode (opening a round): choose the claim; collected ranks are closed.

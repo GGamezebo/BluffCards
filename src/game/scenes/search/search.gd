@@ -10,7 +10,7 @@ extends IScene
 ## Shown when the scene runs alone (F6).
 @export var demo_view: TableView
 @export var app_bar: AppBar
-@export var seats_box: Container
+@export var seats_box: Control
 @export var mode_label: Label
 @export var timer_label: Label
 @export var progress: ProgressBar
@@ -22,7 +22,7 @@ extends IScene
 @export var tip_sec: float = 4.0
 @export var tips: PackedStringArray = [
 	"Проверить можно ровно одну карту из последней пачки.",
-	"Пасовать нельзя: «Не верю» или «Перевести».",
+	"Коснись карты соперника, чтобы проверить её.",
 	"Четыре одинаковые карты в руке сразу уходят в минус.",
 	"Положил последние карты — следующий обязан проверить.",
 	"Ошибся с проверкой — забираешь всю стопку.",
@@ -34,6 +34,7 @@ var _left: float = 0.0
 var _total: float = 20.0
 var _tip_time: float = 0.0
 var _tip_index: int = 0
+var _tip_fade: Tween
 
 
 func initialize(data: Dictionary) -> void:
@@ -42,6 +43,8 @@ func initialize(data: Dictionary) -> void:
 		table_view.set_view(demo_view.data.duplicate(true))
 	_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
 	_listener.add(cancel_button.pressed, _on_cancel)
+	_listener.add(app_bar.ev_home, _on_cancel)
+	app_bar.account_button.hide()
 	_listener.add(profile.changed, func() -> void: app_bar.set_balance(profile.balance))
 	app_bar.set_balance(profile.balance)
 	_render()
@@ -56,16 +59,26 @@ func deinit() -> void:
 func _default_data() -> Dictionary:
 	return {"demo": true}
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_on_cancel()
+		get_viewport().set_input_as_handled()
+
 
 func _process(delta: float) -> void:
 	_left = maxf(0.0, _left - delta)
-	timer_label.text = "Поиск · %d / %d с" % [int(_total - ceilf(_left)), int(_total)]
+	timer_label.text = "Подбираем соперников…"
 	progress.value = (1.0 - _left / maxf(_total, 0.01)) * 100.0
 	_tip_time += delta
 	if _tip_time >= tip_sec and not tips.is_empty():
 		_tip_time = 0.0
 		_tip_index = (_tip_index + 1) % tips.size()
 		tip_label.text = tips[_tip_index]
+		if _tip_fade != null:
+			_tip_fade.kill()
+		tip_label.modulate.a = 0.0
+		_tip_fade = create_tween()
+		_tip_fade.tween_property(tip_label, "modulate:a", 1.0, 0.3)
 
 
 func _render() -> void:
@@ -73,17 +86,6 @@ func _render() -> void:
 	mode_label.text = view.title()
 	_total = float(view.data.get("search_total", 20))
 	_left = float(view.data.get("search_left", _total))
-	var size := int(view.data.get("size", 4))
-	var seats := view.seats()
-	for child in seats_box.get_children():
-		child.queue_free()
-	for i in size:
-		if i < seats.size():
-			var avatar := avatar_scene.instantiate() as Avatar
-			seats_box.add_child(avatar)
-			avatar.setup(int(seats[i].get("avatar", 0)), str(seats[i].get("name", "")))
-		else:
-			seats_box.add_child(empty_seat_scene.instantiate())
 	if not tips.is_empty():
 		tip_label.text = tips[_tip_index]
 
