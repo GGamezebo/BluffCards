@@ -1,8 +1,8 @@
 class_name TrickView
 extends Control
 
-## Middle of the felt: who claims what, the last packet face down (spread and pickable during
-## «Не верю»), the revealed card with the verdict, the pile counter.
+## Middle of the felt: who claims what, the last packet face down (every card of it, overlapped or
+## in rows when it is wide; pickable during «Не верю»), the revealed card with the verdict, the pile.
 
 signal ev_pick(index: int)
 
@@ -11,7 +11,7 @@ signal ev_pick(index: int)
 @export var verdict: PanelContainer
 @export var verdict_icon: TextureRect
 @export var verdict_label: Label
-@export var backs: HFlowContainer
+@export var backs: Control
 @export var reveal_slot: Control
 @export var reveal_card: CardFace
 @export var pile_label: Label
@@ -21,15 +21,29 @@ signal ev_pick(index: int)
 @export var lie_icon: Texture2D
 @export var truth_color: Color = Color("#2f9e55")
 @export var lie_color: Color = Color("#d8432f")
-## Backs shown for a packet while nobody checks it.
-@export var shown_backs: int = 5
 ## Packets wider than this get numbered backs while picking.
 @export var numbered_from: int = 8
 @export var flip_sec: float = 0.7
+@export_group("Packet layout")
+## One back on the felt at full size.
+@export var back_size: Vector2 = Vector2(120, 172)
+## Gap between backs while the whole packet fits side by side.
+@export var back_gap: float = 6.0
+## Narrowest visible strip of an overlapped back (a finger must hit it); below it the packet
+## splits into rows of smaller cards.
+@export var min_strip_px: float = 52.0
+## A lower row covers the row above except this share of a card's height.
+@export var row_reveal: float = 0.42
+## Most rows a packet may take.
+@export var max_rows: int = 3
 
 var _reveal_key: String = ""
 var _backs_key: String = ""
 var packet_count: int = 0
+
+
+func _ready() -> void:
+	backs.resized.connect(_layout_backs)
 
 
 func render(view: TableView, checking: bool) -> void:
@@ -62,7 +76,7 @@ func render(view: TableView, checking: bool) -> void:
 	else:
 		subtitle_label.text = "%s · последняя пачка %s" % [view.seat_name(last), Cards.cards_word(packet)]
 		claim_label.text = Cards.claim_text(claim, packet)
-		_fill_backs(packet if checking else mini(packet, shown_backs), checking)
+		_fill_backs(packet, checking)
 	var pile := int(deal.get("pile", 0))
 	pile_label.text = "В стопке %d" % pile if pile > 0 else "Стопка пуста"
 
@@ -80,7 +94,7 @@ func prepare_landing(count: int) -> Array:
 	verdict.hide()
 	backs.get_parent().show()
 	backs.show()
-	_fill_backs(mini(count, shown_backs), false)
+	_fill_backs(count, false)
 	var targets: Array = []
 	for back in backs.get_children():
 		back.modulate.a = 0.0
@@ -128,11 +142,10 @@ func _fill_backs(count: int, pickable: bool) -> void:
 	for i in count:
 		var back := back_scene.instantiate() as CardBack
 		backs.add_child(back)
-		back.custom_minimum_size = Vector2(120, 172)
+		back.custom_minimum_size = back_size
 		back.setup(i, pickable, pickable and count >= numbered_from)
 		back.focus_mode = Control.FOCUS_ALL if pickable else Control.FOCUS_NONE
 		if pickable:
-			back.custom_minimum_size = Vector2(120, 172)
 			var glow := StyleBoxFlat.new()
 			glow.bg_color = Color("#ffd572")
 			glow.border_color = Color("#ffe7a3")
@@ -146,6 +159,41 @@ func _fill_backs(count: int, pickable: bool) -> void:
 			pulse.tween_property(back, "modulate", Color(1.12, 1.08, 1.0), 0.7)
 			pulse.tween_property(back, "modulate", Color.WHITE, 0.7)
 			back.ev_picked.connect(func(index: int) -> void: ev_pick.emit(index))
+	_layout_backs()
+
+
+## Every card of the packet stays on the felt: side by side while it fits, then overlapped (the
+## left strip of each back shows), then in rows of smaller cards, each row covering the lower
+## part of the row above.
+func _layout_backs() -> void:
+	var cards := backs.get_children()
+	var n := cards.size()
+	if n == 0:
+		return
+	var area := backs.size
+	var rows := 1
+	var fit := 1.0
+	var per_row := n
+	var step := 0.0
+	for r in range(1, maxi(1, max_rows) + 1):
+		rows = r
+		per_row = ceili(float(n) / r)
+		fit = minf(1.0, area.y / (back_size.y * (1.0 + (r - 1) * row_reveal)))
+		var width := back_size.x * fit
+		step = minf(width + back_gap, (area.x - width) / maxf(1.0, per_row - 1.0))
+		if step >= min_strip_px:
+			break
+	var card := back_size * fit
+	var row_step := card.y * row_reveal
+	var top := (area.y - card.y - (rows - 1) * row_step) * 0.5
+	for i in n:
+		var row := floori(float(i) / per_row)
+		var in_row := mini(per_row, n - row * per_row)
+		var left := (area.x - card.x - (in_row - 1) * step) * 0.5
+		var back := cards[i] as Control
+		back.size = back_size
+		back.scale = Vector2(fit, fit)
+		back.position = Vector2(left + (i % per_row) * step, top + row * row_step)
 
 
 func _show_reveal(reveal: Dictionary, truth: bool) -> void:

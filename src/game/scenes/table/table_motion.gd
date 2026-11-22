@@ -10,6 +10,8 @@ extends Control
 @export_group("Packet flight")
 @export var play_sec: float = 0.76
 @export var stagger_sec: float = 0.055
+## A big packet leaves within this time, however many cards it has.
+@export var packet_span_sec: float = 0.6
 @export var lift_px: float = 100.0
 @export var lift_scale: float = 1.18
 @export var stack_sec: float = 0.54
@@ -54,9 +56,10 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 	if pile != null and not outgoing.is_empty():
 		_stack_packet(tween, outgoing, pile, stored_count)
 	var flights: Array = []
+	var gap := spacing(targets.size(), stagger_sec, packet_span_sec)
 	for i in targets.size():
 		var source: Dictionary = sources[mini(i, sources.size() - 1)]
-		var flight := {"from": source["rect"], "target": targets[i], "delay": i * stagger_sec}
+		var flight := {"from": source["rect"], "target": targets[i], "delay": i * gap}
 		if source.has("card"):
 			flight["card"] = int(source["card"])
 			flight["face_from"] = true
