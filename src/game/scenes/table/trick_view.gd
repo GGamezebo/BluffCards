@@ -36,6 +36,13 @@ signal ev_pick(index: int)
 @export var row_reveal: float = 0.42
 ## Most rows a packet may take.
 @export var max_rows: int = 3
+@export_group("Last cards")
+## The packet flares with this tint when a player's hand empties into it.
+@export var alarm_tint: Color = Color(1.5, 0.92, 0.78)
+@export var alarm_beats: int = 3
+@export var alarm_beat_sec: float = 0.26
+## Each back rocks by this much per beat (radians), neighbours in opposite directions.
+@export var alarm_wiggle: float = 0.08
 
 var _reveal_key: String = ""
 var _backs_key: String = ""
@@ -81,6 +88,26 @@ func render(view: TableView, checking: bool) -> void:
 	pile_label.text = "В стопке %d" % pile if pile > 0 else "Стопка пуста"
 
 
+## Where the packet lies (also when it is empty).
+func packet_rect_global() -> Rect2:
+	return (backs.get_parent() as Control).get_global_rect()
+
+
+## Where the opened card and its verdict lie.
+func reveal_rect_global() -> Rect2:
+	return reveal_slot.get_global_rect().merge(verdict.get_global_rect())
+
+
+## Replays a check: the packet leaves the slot and the opened card turns over with its verdict.
+## Await it for the flip; the reveal view that lands afterwards keeps the card as it is.
+func show_check(reveal: Dictionary) -> void:
+	packet_count = 0
+	_fill_backs(0, false)
+	var flip := _show_reveal(reveal, bool(reveal.get("truth", false)))
+	if flip != null:
+		await flip.finished
+
+
 func center_global() -> Vector2:
 	var slot := backs.get_parent() as Control
 	return slot.global_position + slot.size * 0.5
@@ -112,6 +139,21 @@ func outgoing_packet() -> Array:
 		if slot.get_global_rect().encloses(back.get_global_rect()):
 			sources.append({"rect": back.get_global_rect()})
 	return sources
+
+
+## «Последние карты»: the packet on the felt flares and rocks a few beats (not awaited).
+func alarm_packet() -> void:
+	var cards := backs.get_children()
+	for i in cards.size():
+		var back := cards[i] as Control
+		back.pivot_offset = back.size * 0.5
+		var tween := back.create_tween()
+		for beat in alarm_beats:
+			var side := alarm_wiggle * (1.0 if (beat + i) % 2 == 0 else -1.0)
+			tween.tween_property(back, "modulate", alarm_tint, alarm_beat_sec * 0.4)
+			tween.parallel().tween_property(back, "rotation", side, alarm_beat_sec * 0.4)
+			tween.tween_property(back, "modulate", Color.WHITE, alarm_beat_sec * 0.6)
+			tween.parallel().tween_property(back, "rotation", 0.0, alarm_beat_sec * 0.6)
 
 
 ## What leaves the felt first when the pile is taken: the opened card, then packet backs on the
@@ -196,7 +238,8 @@ func _layout_backs() -> void:
 		back.position = Vector2(left + (i % per_row) * step, top + row * row_step)
 
 
-func _show_reveal(reveal: Dictionary, truth: bool) -> void:
+## Shows the opened card; returns the flip tween the first time this reveal is shown, else null.
+func _show_reveal(reveal: Dictionary, truth: bool) -> Tween:
 	reveal_slot.visible = true
 	reveal_card.modulate.a = 1.0
 	reveal_card.card = int(reveal.get("card", 0))
@@ -206,7 +249,7 @@ func _show_reveal(reveal: Dictionary, truth: bool) -> void:
 	verdict.self_modulate = truth_color if truth else lie_color
 	var key := "%d:%d" % [int(reveal.get("card", 0)), int(reveal.get("count", 0))]
 	if key == _reveal_key:
-		return
+		return null
 	_reveal_key = key
 	# Slow flip: the card turns over, then the verdict appears.
 	reveal_card.pivot_offset = reveal_card.size * 0.5
@@ -215,3 +258,4 @@ func _show_reveal(reveal: Dictionary, truth: bool) -> void:
 	var tween := create_tween()
 	tween.tween_property(reveal_card, "scale", Vector2.ONE, flip_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(verdict, "modulate:a", 1.0, 0.2)
+	return tween

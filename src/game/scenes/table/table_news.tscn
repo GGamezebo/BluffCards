@@ -1,0 +1,131 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/table_news.gd" id="1_s"]
+
+[sub_resource type="StyleBoxFlat" id="stamp"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+shadow_color = Color(0.02, 0.035, 0.07, 0.5)
+shadow_size = 18
+shadow_offset = Vector2(0, 8)
+anti_aliasing = true
+
+[sub_resource type="StyleBoxFlat" id="rim"]
+content_margin_left = 30.0
+content_margin_top = 12.0
+content_margin_right = 30.0
+content_margin_bottom = 16.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.93, 0.78, 0.9)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+anti_aliasing = true
+
+[sub_resource type="StyleBoxFlat" id="ring"]
+draw_center = false
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 100
+corner_radius_top_right = 100
+corner_radius_bottom_right = 100
+corner_radius_bottom_left = 100
+anti_aliasing = true
+
+[node name="TableNews" type="Control" node_paths=PackedStringArray("flash", "stamp", "title_label", "who_label", "note_label", "rings")]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_s")
+flash = NodePath("Flash")
+stamp = NodePath("Stamp")
+title_label = NodePath("Stamp/Rim/Box/Title")
+who_label = NodePath("Stamp/Rim/Box/Who")
+note_label = NodePath("Stamp/Rim/Box/Note")
+rings = [NodePath("Ring0"), NodePath("Ring1")]
+
+[node name="Flash" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.847, 0.263, 0.184, 0)
+
+[node name="Ring0" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 140.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ring")
+
+[node name="Ring1" type="Panel" parent="."]
+layout_mode = 0
+offset_right = 140.0
+offset_bottom = 140.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("ring")
+
+[node name="Stamp" type="PanelContainer" parent="."]
+self_modulate = Color(0.847, 0.263, 0.184, 1)
+layout_mode = 0
+offset_left = 80.0
+offset_top = 400.0
+offset_right = 640.0
+offset_bottom = 610.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("stamp")
+
+[node name="Rim" type="PanelContainer" parent="Stamp"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("rim")
+
+[node name="Box" type="VBoxContainer" parent="Stamp/Rim"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Title" type="Label" parent="Stamp/Rim/Box"]
+layout_mode = 2
+theme_type_variation = &"HeroLabel"
+theme_override_font_sizes/font_size = 58
+text = "Последние карты!"
+horizontal_alignment = 1
+
+[node name="Who" type="Label" parent="Stamp/Rim/Box"]
+layout_mode = 2
+theme_type_variation = &"ClaimLabel"
+theme_override_font_sizes/font_size = 30
+text = "Маша · рука пуста"
+horizontal_alignment = 1
+
+[node name="Note" type="Label" parent="Stamp/Rim/Box"]
+layout_mode = 2
+theme_type_variation = &"SmallLightLabel"
+theme_override_font_sizes/font_size = 22
+text = "Следующий ход — только проверка"
+horizontal_alignment = 1

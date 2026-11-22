@@ -117,6 +117,17 @@ func cards_shown() -> int:
 	return _cards
 
 
+func minus_shown() -> int:
+	return _minus
+
+
+## The player has just left the deal: the seat greys out before the next view says so.
+func show_gone(text: String) -> void:
+	_gone_text = text
+	avatar.dimmed = true
+	show_counts(_cards, _minus)
+
+
 ## Departures leave from the top card.
 func stack_rect() -> Rect2:
 	return hand_stack.top_rect_global()

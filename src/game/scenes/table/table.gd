@@ -44,6 +44,7 @@ extends IScene
 @export var quick_side: VBoxContainer
 @export var motion: TableMotion
 @export var four_burst: FourBurst
+@export var table_news: TableNews
 @export var reactions_sheet: ReactionsSheet
 
 @export_group("Dialogs")
@@ -96,6 +97,16 @@ extends IScene
 ## A pile at least this big shakes the felt when taken.
 @export var big_pile: int = 10
 @export var own_reaction_sec: float = 2.0
+## «Последние карты!»: a hand emptied into the packet, the next player must check.
+@export var last_cards_color: Color = Color("#d8432f")
+## «Без карт!»: a player leaves the deal with an empty hand and an empty deck.
+@export var out_color: Color = Color("#2f9e55")
+## «Блеф!»: the opened card is not the claimed rank, the player who claimed it takes the pile.
+@export var bluff_color: Color = Color("#d8432f")
+## «Правда!»: the opened card is the claimed rank, the checker takes the pile.
+@export var truth_color: Color = Color("#2f9e55")
+## Checks come every round: their stamp holds shorter than the rare news.
+@export var verdict_hold_sec: float = 0.7
 ## Match content stays at this scene-space Y across phases and hand sizes.
 @export var match_top: float = 300.0
 
@@ -297,7 +308,7 @@ func _pump() -> void:
 
 func _has_motion(events: Array) -> bool:
 	for e in events:
-		if str(e.get("t", "")) in ["play", "reveal", "collect", "draw", "four", "turn"]:
+		if str(e.get("t", "")) in ["play", "reveal", "collect", "draw", "four", "out", "turn"]:
 			return true
 	return false
 
@@ -603,7 +614,8 @@ func _clear_for_deal() -> void:
 
 
 func _animate(events: Array) -> void:
-	for e in events:
+	for index in events.size():
+		var e: Dictionary = events[index]
 		if not is_inside_tree():
 			return
 		var t := str(e.get("t", ""))
@@ -618,15 +630,20 @@ func _animate(events: Array) -> void:
 		match t:
 			"play":
 				await _animate_play(e, seat, count)
+				if _hand_emptied(seat):
+					await _animate_last_cards(seat, _next_turn(events, index))
 			"reveal":
 				motion_status.text = "%s · проверка одной карты" % _view.seat_name(seat)
 				await motion.fly(_place_of(seat), trick.center_global(), "?", t)
+				await _animate_verdict(e)
 			"collect":
 				await _animate_collect(e, seat, count)
 			"draw":
 				await _animate_draw(e, seat, count)
 			"four":
 				await _animate_four(e, seat)
+			"out":
+				await _animate_out(seat)
 			"turn":
 				var to := int(e.get("to", -1))
 				motion_status.text = "Ваш ход" if to == _view.me() else "Ходит %s" % _view.seat_name(to)
@@ -817,6 +834,73 @@ func _animate_four(e: Dictionary, seat: int) -> void:
 		_show_own_counts(_shown_cards, _shown_minus)
 	elif node != null:
 		node.add_minus(1)
+
+
+## After a play: the player's hand on screen is empty, so the next move can only be a check.
+func _hand_emptied(seat: int) -> bool:
+	if seat < 0:
+		return false
+	if seat == _view.me():
+		return _shown_hand.is_empty()
+	var node: TableSeat = _seat_nodes.get(seat)
+	return node != null and node.cards_shown() == 0
+
+
+## Seat the next `turn` event after `index` passes the move to (-1 when none follows).
+static func _next_turn(events: Array, index: int) -> int:
+	for i in range(index + 1, events.size()):
+		if str(events[i].get("t", "")) == "turn":
+			return int(events[i].get("to", -1))
+	return -1
+
+
+## «Блеф!» / «Правда!»: the opened card turns over, then the stamp says whose claim it was and
+## who takes the pile; the rings spread from the player who takes it.
+func _animate_verdict(e: Dictionary) -> void:
+	var truth := bool(e.get("truth", false))
+	var loser := int(e.get("loser", -1))
+	# The view before the check still names the player whose claim is checked.
+	var claimant := int(_view.deal().get("last", -1)) if truth else loser
+	await trick.show_check(e)
+	if not is_inside_tree():
+		return
+	var me := _view.me()
+	motion_status.text = "%s · %s" % [_view.seat_name(claimant), "правда" if truth else "блеф"]
+	_log.info("verdict", {"truth": truth, "claimant": claimant, "loser": loser, "count": int(e.get("count", 0))})
+	var who: String
+	if truth:
+		who = "Ваша заявка — правда" if claimant == me else "%s · чистая правда" % _view.seat_name(claimant)
+	else:
+		who = "Ваш блеф раскрыт" if claimant == me else "%s · блеф раскрыт" % _view.seat_name(claimant)
+	var pile := Cards.cards_word(int(e.get("count", 0)))
+	var note := "Стопку забираете вы · %s" % pile if loser == me else "Стопку забирает %s · %s" % [_view.seat_name(loser), pile]
+	await table_news.play("Правда!" if truth else "Блеф!", who, note, truth_color if truth else bluff_color,
+		trick.reveal_rect_global(), _place_of(loser), verdict_hold_sec)
+
+
+## «Последние карты!»: the packet flares, rings spread from the player, the stamp says the next
+## move is a check.
+func _animate_last_cards(seat: int, next: int) -> void:
+	var mine := seat == _view.me()
+	motion_status.text = "%s · последние карты" % _view.seat_name(seat)
+	_log.info("last_cards", {"seat": seat, "next": next})
+	trick.alarm_packet()
+	var who := "Ваша рука пуста" if mine else "%s · рука пуста" % _view.seat_name(seat)
+	var note := "Ваш ход — только проверка" if next >= 0 and next == _view.me() else "Следующий ход — только проверка"
+	await table_news.play("Последние карты!", who, note, last_cards_color, trick.packet_rect_global(), _place_of(seat))
+
+
+## «Без карт!»: the player leaves the deal; their seat greys out once the stamp lifts.
+func _animate_out(seat: int) -> void:
+	var mine := seat == _view.me() and seat >= 0
+	var node: TableSeat = _seat_nodes.get(seat)
+	var minus := _shown_minus if mine else (node.minus_shown() if node != null else 0)
+	motion_status.text = "%s · выход из раздачи" % _view.seat_name(seat)
+	_log.info("out", {"seat": seat, "minus": minus})
+	var who := "Вы выходите из раздачи" if mine else "%s выходит из раздачи" % _view.seat_name(seat)
+	await table_news.play("Без карт!", who, "Минусы · −%d" % minus, out_color, trick.packet_rect_global(), _place_of(seat))
+	if node != null and is_inside_tree():
+		node.show_gone("вышел")
 
 
 func _deal_one() -> void:

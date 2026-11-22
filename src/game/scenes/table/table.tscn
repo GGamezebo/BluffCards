@@ -30,6 +30,7 @@
 
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/card_stack.tscn" id="90_stack"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/four_burst.tscn" id="98_four"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/table_news.tscn" id="99_news"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_picker.tscn" id="92_picker"]
 
@@ -77,7 +78,7 @@ shadow_size = 10
 
 
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hand_head_label", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hand_head_label", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -121,6 +122,7 @@ history_side = NodePath("Layout/SideLeft/Box/Scroll/List")
 quick_side = NodePath("Layout/SideRight/Box/Quick")
 motion = NodePath("Motion")
 four_burst = NodePath("FourBurst")
+table_news = NodePath("TableNews")
 reactions_sheet = NodePath("ReactionsSheet")
 menu_dialog = NodePath("MenuDialog")
 menu_history = NodePath("MenuDialog/Center/Panel/Box/Content/History")
@@ -493,6 +495,9 @@ script = ExtResource("15_motion")
 token_scene = ExtResource("16_token")
 
 [node name="FourBurst" parent="." instance=ExtResource("98_four")]
+layout_mode = 1
+
+[node name="TableNews" parent="." instance=ExtResource("99_news")]
 layout_mode = 1
 
 [node name="ReactionsSheet" parent="." instance=ExtResource("17_sheet")]
