@@ -18,12 +18,24 @@ func _run() -> void:
 		next["seats"][0]["cards"] = 4
 		next["deal"]["last"] = 0
 		next["deal"]["actor"] = 1
+		next["deal"]["pile"] = 14
 		for frame in 72:
 			if frame == 8:
 				scene.match_events.ev_view.emit(next, [{"t": "play", "seat": 0, "count": 3, "cards": [8, 17, 27], "rank": 11}, {"t": "turn", "seat": 0, "to": 1}])
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png(folder + "/%03d.png" % frame)
 			await process_frame
+		next["deal"]["pile"] = 42
+		scene.match_events.ev_view.emit(next.duplicate(true), [])
+		await create_timer(0.2).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(folder + "/pile-large.png")
+		next["deal"]["phase"] = "reveal"
+		next["deal"]["reveal"] = {"card": 8, "truth": true, "checker": 1, "loser": 1, "count": 42}
+		scene.match_events.ev_view.emit(next, [])
+		await create_timer(1.0).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(folder + "/pile-reveal.png")
 		scene.deinit()
 		scene.queue_free()
 		await process_frame

@@ -42,6 +42,22 @@ func _refresh() -> void:
 	_apply_lift()
 
 
+## Take over another face's corner layout (sizes set by its owner), so a stand-in card matches it.
+func match_look(other: CardFace) -> void:
+	if rank_label == null or other == null or other.rank_label == null:
+		return
+	if other.rank_label.has_theme_font_size_override("font_size"):
+		rank_label.add_theme_font_size_override("font_size", other.rank_label.get_theme_font_size("font_size"))
+	rank_label.horizontal_alignment = other.rank_label.horizontal_alignment
+	rank_label.position = other.rank_label.position
+	rank_label.size = other.rank_label.size
+	corner_suit.position = other.corner_suit.position
+	corner_suit.size = other.corner_suit.size
+	center_suit.modulate = other.center_suit.modulate
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		center_suit.set_offset(side, other.center_suit.get_offset(side))
+
+
 func set_selected(value: bool) -> void:
 	set_pressed_no_signal(value)
 	_apply_lift()

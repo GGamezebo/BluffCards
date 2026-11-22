@@ -1,9 +1,9 @@
 class_name TableMotion
 extends Control
 
-## Flight layer over the table (concept/art-direction «При раздаче и доборе»): a token flies from
-## one place to another along an arc — packets to the pile, the pile to its new owner, the deck to
-## the players, a four to its rank, the turn marker to the next player. Await `fly`.
+## Flight layer over the table (concept/art-direction «При раздаче и доборе»): cards fly from one
+## place to another along an arc — packets to the pile, the pile to its new owner, the deck to the
+## players; tokens mark the check and pass the turn. Await `fly_packet`/`fly`, or the tween of `fly_cards`.
 
 @export var token_scene: PackedScene
 @export var flying_card_scene: PackedScene = preload("res://src/game/scenes/table/flying_card.tscn")
@@ -12,6 +12,26 @@ extends Control
 @export var stagger_sec: float = 0.055
 @export var lift_px: float = 100.0
 @export var lift_scale: float = 1.18
+@export var stack_sec: float = 0.54
+@export_group("Hand flights")
+## Deck → a player: flight time of one card.
+@export var deal_sec: float = 0.56
+## Deck → a player: gap between departures (also the hand-off to the next player).
+@export var deal_stagger_sec: float = 0.07
+## Deck → a player: arc height.
+@export var deal_lift_px: float = 56.0
+## Pile → its new owner: flight time of one card.
+@export var collect_sec: float = 0.66
+## A big pile leaves within this time, however many cards it has.
+@export var collect_span_sec: float = 0.75
+## Pile → its new owner: arc height.
+@export var collect_lift_px: float = 90.0
+## Cards in the air towards an opponent's stack; their counter takes the rest.
+@export var max_flying: int = 10
+## Cards landing narrower than this keep their departure layout and shrink (a seat's stack).
+@export var min_layout_width: float = 60.0
+## A look-matched card hands over to its resting place from this point of the flight.
+@export var match_handover: float = 0.94
 @export_group("Other flights")
 @export var card_sec: float = 0.7
 ## Give the player time to follow each recipient during the deal and refill.
@@ -26,59 +46,157 @@ extends Control
 
 
 ## Land on the actual table controls, retaining them until the next server render.
-## Only local-hand sources may carry a private card id.
-func fly_packet(sources: Array, targets: Array) -> void:
+## Only local-hand sources may carry a private card id; a source `depart` runs as its card lifts off.
+func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Control = null, stored_count: int = 0) -> void:
 	if targets.is_empty() or sources.is_empty():
 		return
 	var tween := create_tween().set_parallel(true)
+	if pile != null and not outgoing.is_empty():
+		_stack_packet(tween, outgoing, pile, stored_count)
+	var flights: Array = []
 	for i in targets.size():
-		var target := targets[i] as Control
 		var source: Dictionary = sources[mini(i, sources.size() - 1)]
-		var flight := flying_card_scene.instantiate() as Control
-		add_child(flight)
-		flight.set_meta("packet_flight", true)
-		flight.visible = false
-		var face := flight.get_node("Card/Face") as CardFace
-		var known := source.has("card")
-		if known:
-			face.card = int(source["card"])
-		var start: Rect2 = source["rect"]
-		var update := func(t: float) -> void:
-			flight.visible = true
-			_pose_card(flight, start, target, known, i, t)
-		tween.tween_method(update, 0.0, 1.0, play_sec).set_delay(i * stagger_sec)
-		tween.tween_callback(func() -> void:
-			target.modulate.a = 1.0
-			flight.queue_free()
-		).set_delay(i * stagger_sec + play_sec)
+		var flight := {"from": source["rect"], "target": targets[i], "delay": i * stagger_sec}
+		if source.has("card"):
+			flight["card"] = int(source["card"])
+			flight["face_from"] = true
+		if source.has("depart") and i < sources.size():
+			flight["depart"] = source["depart"]
+		flights.append(flight)
+	_add_flights(tween, flights, play_sec, lift_px, "packet_flight")
 	await tween.finished
 
 
-func _pose_card(flight: Control, start: Rect2, target: Control, known: bool, index: int, t: float) -> void:
+## Cards travel rect → rect on one timeline; returns its tween (null for no flights), so the caller
+## may await it or start the next batch meanwhile. Flight keys:
+## `from` Rect2/Callable (read once at lift-off) · `to` Rect2/Callable (followed) or `target` Control
+## (faded in at contact) · `card` id with `face_from`/`face_to` (the card turns over on the way) ·
+## `turn` start rotation · `delay` · `depart`/`land` callbacks that hand counters over ·
+## `match` copies a CardFace target's look and hands over in a blink (no grey crossfade).
+func fly_cards(flights: Array, sec: float, lift: float) -> Tween:
+	if flights.is_empty():
+		return null
+	var tween := create_tween().set_parallel(true)
+	_add_flights(tween, flights, sec, lift, "card_flight")
+	return tween
+
+
+## Spacing that keeps `count` departures within `span` seconds.
+func spacing(count: int, base: float, span: float) -> float:
+	return minf(base, span / maxf(1.0, count - 1.0))
+
+
+func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: String) -> void:
+	for i in flights.size():
+		var f: Dictionary = flights[i]
+		var node := flying_card_scene.instantiate() as Control
+		add_child(node)
+		node.set_meta(meta, true)
+		node.visible = false
+		var face := node.get_node("Card/Face") as CardFace
+		if int(f.get("card", -1)) >= 0:
+			face.card = int(f["card"])
+		if bool(f.get("match", false)) and f.get("target") is CardFace:
+			face.match_look(f["target"])
+		var delay := float(f.get("delay", 0.0))
+		tween.tween_method(func(t: float) -> void:
+			if not node.visible:
+				node.visible = true
+				f["start"] = _resolve(f["from"])
+				if f.has("depart"):
+					(f["depart"] as Callable).call()
+			_pose(node, f, i, t, lift)
+		, 0.0, 1.0, sec).set_delay(delay)
+		tween.tween_callback(func() -> void:
+			var target: Variant = f.get("target")
+			if is_instance_valid(target):
+				(target as Control).modulate.a = 1.0
+			if f.has("land"):
+				(f["land"] as Callable).call()
+			node.queue_free()
+		).set_delay(delay + sec)
+
+
+## Added to the same parallel timeline as the incoming cards, behind them.
+func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: int) -> void:
+	for i in outgoing.size():
+		var flight := flying_card_scene.instantiate() as Control
+		add_child(flight)
+		flight.set_meta("stack_flight", true)
+		flight.visible = false
+		var start: Rect2 = outgoing[i]["rect"]
+		var delay := i * 0.035
+		tween.tween_method(func(t: float) -> void:
+			flight.visible = true
+			var progress := smoothstep(0.0, 1.0, t)
+			var inverse := get_global_transform().affine_inverse()
+			var end: Vector2 = inverse * pile.top_center_global()
+			var center := (inverse * start.get_center()).lerp(end, progress)
+			center.y -= sin(t * PI) * 18.0
+			var final_size: Vector2 = pile.card_size
+			flight.size = final_size
+			flight.position = center - final_size * 0.5
+			var card := flight.get_node("Card") as Control
+			card.size = final_size
+			card.pivot_offset = final_size * 0.5
+			card.rotation = progress * PI * 0.5
+			card.scale = start.size.lerp(final_size, progress) / final_size
+			flight.get_node("Card/Face").hide()
+			flight.get_node("Card/Back").show()
+			var shadow := flight.get_node("Shadow") as Control
+			shadow.size = final_size
+			shadow.pivot_offset = final_size * 0.5
+			shadow.rotation = card.rotation
+			shadow.scale = card.scale
+			shadow.position = Vector2(3, 4 + sin(t * PI) * 8)
+			shadow.modulate.a = 1.0 - progress
+		, 0.0, 1.0, stack_sec).set_delay(delay)
+	# Retain all landed visuals until the last one arrives, then hand off atomically.
+	tween.tween_callback(func() -> void:
+		pile.card_count = stored_count
+		for child in get_children():
+			if child.has_meta("stack_flight"):
+				child.queue_free()
+	).set_delay(stack_sec + (outgoing.size() - 1) * 0.035)
+
+
+func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> void:
+	var start: Rect2 = f["start"]
+	var target: Variant = f.get("target")
+	var has_target := is_instance_valid(target)
+	var end: Rect2 = (target as Control).get_global_rect() if has_target else _resolve(f.get("to", start))
 	var travel := smoothstep(0.0, 0.86, t)
 	var height := sin(PI * clampf(t / 0.86, 0.0, 1.0))
 	var inverse := get_global_transform().affine_inverse()
 	var departure := inverse * start.get_center()
-	var arrival := inverse * target.get_global_rect().get_center()
-	var center := departure.lerp(arrival, travel) - Vector2(0, height * lift_px)
-	var end_size := target.size
-	var card_size := start.size.lerp(end_size, travel)
+	var arrival := inverse * end.get_center()
+	var center := departure.lerp(arrival, travel) - Vector2(0, height * lift)
+	# The card is laid out once at its landing size (or its departure size for a tiny landing) and scaled.
+	var end_size := end.size if end.size.x >= min_layout_width else start.size
+	var card_size := start.size.lerp(end.size, travel)
 	card_size *= 1.0 + (lift_scale - 1.0) * height
-	flight.position = center - end_size * 0.5
-	flight.size = end_size
-	var card := flight.get_node("Card") as Control
+	node.position = center - end_size * 0.5
+	node.size = end_size
+	var card := node.get_node("Card") as Control
 	var face := card.get_node("Face") as CardFace
 	var back := card.get_node("Back") as Control
-	var shadow := flight.get_node("Shadow") as Control
+	var shadow := node.get_node("Shadow") as Control
 	card.size = end_size
 	card.pivot_offset = end_size * 0.5
-	var flip := clampf(t / 0.52, 0.0, 1.0)
-	face.visible = known and flip < 0.5
-	back.visible = not face.visible
-	var turn_width := maxf(0.035, absf(cos(flip * PI))) if known else 1.0
+	# A known card turns over where its side changes: early when hiding, late when opening.
+	var face_from := bool(f.get("face_from", false))
+	var face_to := bool(f.get("face_to", false))
+	var showing := face_from
+	var turn_width := 1.0
+	if face_from != face_to:
+		var flip := clampf(t / 0.52, 0.0, 1.0) if face_from else clampf((t - 0.3) / 0.5, 0.0, 1.0)
+		showing = face_from if flip < 0.5 else face_to
+		turn_width = maxf(0.035, absf(cos(flip * PI)))
+	face.visible = showing
+	back.visible = not showing
 	card.scale = card_size / end_size * Vector2(turn_width, 1.0 - height * 0.09)
 	var direction := -1.0 if index % 2 == 0 else 1.0
-	card.rotation = direction * (0.12 * (1.0 - travel) + 0.08 * height)
+	card.rotation = lerpf(float(f.get("turn", 0.0)), 0.0, travel) + direction * (0.12 * (1.0 - travel) + 0.08 * height)
 	# Shadow separates from the airborne card and tightens at contact.
 	shadow.size = end_size
 	shadow.pivot_offset = end_size * 0.5
@@ -86,9 +204,21 @@ func _pose_card(flight: Control, start: Rect2, target: Control, known: bool, ind
 	shadow.scale = card_size / end_size * (1.0 + height * 0.08)
 	shadow.rotation = card.rotation
 	shadow.modulate.a = (1.0 - height * 0.5) * (1.0 - smoothstep(0.86, 1.0, t))
-	var contact := smoothstep(0.86, 1.0, t)
-	card.modulate.a = 1.0 - contact
-	target.modulate.a = contact
+	if has_target:
+		# Hand over to the resting control: one fades out as the other fades in.
+		var contact := smoothstep(match_handover if bool(f.get("match", false)) else 0.86, 1.0, t)
+		card.modulate.a = 1.0 - contact
+		(target as Control).modulate.a = contact
+
+
+func _resolve(value: Variant) -> Rect2:
+	if value is Rect2:
+		return value
+	if value is Callable:
+		return (value as Callable).call()
+	if value is Control and is_instance_valid(value):
+		return (value as Control).get_global_rect()
+	return Rect2()
 
 
 func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:

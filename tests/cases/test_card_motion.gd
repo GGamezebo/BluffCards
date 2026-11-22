@@ -19,13 +19,18 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	next["seats"][0]["cards"] = 4
 	next["deal"]["last"] = 0
 	next["deal"]["actor"] = 1
+	next["deal"]["pile"] = 14
 	var first := scene.hand.fan.get_child(0) as CardFace
 	scene.match_events.ev_view.emit(next, [{"t": "play", "seat": 0, "count": 3, "cards": played, "rank": 11}])
 	expect(first.modulate.a == 0.0, "confirmed played card leaves the hand visually")
 	expect((scene.hand.fan.get_child(3) as Control).modulate.a == 1.0, "unplayed cards stay visible")
 	await tree.create_timer(0.35).timeout
 	expect(scene.get("_busy"), "input stays locked while cards travel")
-	expect_eq(scene.motion.get_child_count(), 3, "packet uses individual flying cards")
+	var incoming: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("packet_flight"))
+	var outgoing: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
+	expect_eq(incoming.size(), 3, "packet uses individual flying cards")
+	expect_eq(outgoing.size(), 3, "previous packet stacks concurrently with incoming cards")
+	expect_eq(scene.trick.pile_view.card_count, 8, "stored pile excludes the last packet before landing")
 	var target := scene.trick.backs.get_child(0) as Control
 	var landing := target.get_global_rect()
 	# An update arriving mid-flight must wait, not replace the landing controls.
@@ -39,6 +44,31 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	expect_eq(scene.trick.backs.get_child_count(), 3, "three resting cards remain on table")
 	expect_eq((scene.trick.backs.get_child(0) as Control).get_global_rect(), landing, "landing matches final table geometry")
 	expect_eq(scene.trick.pile_label.text, "В стопке 14", "queued server update is not lost")
+	expect_eq(scene.trick.pile_view.card_count, 11, "old packet joins pile exactly once")
+	scene.deinit()
+	scene.get_parent().queue_free()
+	await tree.process_frame
+
+
+func test_pile_growth_and_reset_follow_server_state() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	var pile := scene.trick.pile_view as Control
+	var previous_depth := 0.0
+	for count in [1, 8, 20, 39]:
+		view["deal"]["pile"] = count + 3
+		scene.match_events.ev_view.emit(view.duplicate(true), [])
+		expect_eq(pile.card_count, count, "pile renders only older packets")
+		var depth: float = pile.call("_depth", count)
+		expect(depth >= previous_depth, "more cards make a thicker pile")
+		expect(pile.global_position.y + pile.card_size.x + depth <= scene.trick.pile_label.global_position.y, "pile never overlaps its counter")
+		previous_depth = depth
+	view["deal"]["pile"] = 0
+	view["deal"]["packet"] = 0
+	view["deal"]["phase"] = "open"
+	scene.match_events.ev_view.emit(view, [])
+	expect_eq(pile.card_count, 0, "new round clears the accumulated pile")
+	expect(scene.trick.outgoing_packet().is_empty(), "new round has no old packet to stack")
 	scene.deinit()
 	scene.get_parent().queue_free()
 	await tree.process_frame

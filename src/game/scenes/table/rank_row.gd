@@ -8,6 +8,9 @@ signal ev_rank_pressed(rank: int)
 
 @export var picker: bool = false
 @export var dead_alpha: float = 0.32
+## Punch of a rank cell when its four arrives.
+@export var pulse_scale: float = 1.45
+@export var pulse_sec: float = 0.45
 
 var _buttons: Array[Button] = []
 var _claim: int = -1
@@ -45,6 +48,16 @@ func global_center(rank: int) -> Vector2:
 		return global_position + size * 0.5
 	var button := _buttons[rank]
 	return button.global_position + button.size * 0.5
+
+
+## A rank just collected: its cell punches once.
+func pulse(rank: int) -> void:
+	if rank < 0 or rank >= _buttons.size():
+		return
+	var button := _buttons[rank]
+	button.pivot_offset = button.size * 0.5
+	button.scale = Vector2.ONE * pulse_scale
+	button.create_tween().tween_property(button, "scale", Vector2.ONE, pulse_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _on_pressed(rank: int) -> void:

@@ -55,8 +55,9 @@ func _run() -> void:
 	(lobby.get("app_bar") as AppBar).help_button.pressed.emit()
 	var table := await _wait_scene("Table")
 	await _wait(func() -> bool: return view.kind() == "lesson" and view.is_my_turn(), "lesson turn")
+	# The table ignores input while the entrance deal is still on screen.
+	await _wait(func() -> bool: return not bool(table.get("_busy")), "lesson deal shown")
 	await _frames(30)
-	(table.get("check_button") as Button).pressed.emit()
 	await _frames(5)
 	_shot("lesson_check")
 	var trick := table.get("trick") as TrickView
@@ -139,7 +140,6 @@ func _play_until_done(table: Node, view: TableView) -> void:
 			continue
 		moves += 1
 		if view.deal_phase() == "reply":
-			(table.get("check_button") as Button).pressed.emit()
 			await _frames(3)
 			if not shot_check:
 				shot_check = true

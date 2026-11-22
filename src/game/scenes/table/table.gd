@@ -23,6 +23,7 @@ extends IScene
 @export var felt: Control
 @export var seats_layer: Control
 @export var deck_label: Label
+@export var deck_stack: CardStack
 @export var trick: TrickView
 @export var instruction_panel: Control
 @export var instruction_label: Label
@@ -42,6 +43,7 @@ extends IScene
 @export var history_side: VBoxContainer
 @export var quick_side: VBoxContainer
 @export var motion: TableMotion
+@export var four_burst: FourBurst
 @export var reactions_sheet: ReactionsSheet
 
 @export_group("Dialogs")
@@ -121,6 +123,13 @@ var _next_left: float = 0.0
 var _lesson_shown: bool = false
 var _eliminated_shown: bool = false
 var _own_reaction_until: float = 0.0
+## Event replay: what the table shows while cards are in the air (the view lands afterwards).
+var _shown_hand: Array[int] = []
+var _shown_cards: int = 0
+var _shown_minus: int = 0
+var _shown_deck: int = 0
+var _shown_dead: Dictionary = {}
+var _in_air: Array[Tween] = []
 
 
 func initialize(data: Dictionary) -> void:
@@ -192,19 +201,16 @@ func initialize(data: Dictionary) -> void:
 
 func _deal_entrance(events: Array) -> void:
 	_busy = true
-	hand.modulate.a = 0.0
 	_render_controls()
 	motion_status.text = "Тасуем и раздаём карты"
-	var deck_art := deck_label.get_parent().get_node("Icon")
-	deck_art.set("shuffling", true)
-	await get_tree().create_timer(0.8).timeout
+	# The dealt view is already on screen: rewind to an empty table, shuffle, deal it out.
+	_begin_replay(events, table_view.data)
+	await deck_stack.shuffle()
 	if not is_inside_tree():
 		return
-	deck_art.set("shuffling", false)
 	await _animate(events)
 	if not is_inside_tree():
 		return
-	hand.modulate.a = 1.0
 	_busy = false
 	_render()
 	_pump()
@@ -281,6 +287,7 @@ func _pump() -> void:
 		if not _view.is_empty() and _has_motion(events):
 			_busy = true
 			_render_controls()
+			_begin_replay(events, item["view"])
 			await _animate(events)
 			_busy = false
 			if not is_inside_tree():
@@ -315,7 +322,8 @@ func _apply(view: Dictionary, _events: Array) -> void:
 
 func _render() -> void:
 	var v := _view
-	if v.is_empty():
+	# While cards fly the replay owns the visuals; the view lands when they do.
+	if v.is_empty() or _busy:
 		return
 	var d := v.deal()
 	var dphase := v.deal_phase()
@@ -324,7 +332,7 @@ func _render() -> void:
 	deal_label.text = "Миссия" if v.kind() == "lesson" else ("Раздача %d" % deal_no if v.mode() == "series" else "")
 	var claim := int(d.get("claim", -1)) if dphase == "reply" or dphase == "reveal" else -1
 	rank_strip.set_state(v.dead_ranks(), claim)
-	deck_label.text = "%d" % int(d.get("deck", 0))
+	_show_deck(int(d.get("deck", 0)))
 	_render_seats()
 	trick.render(v, _can_check())
 	var me := v.seat(v.me())
@@ -336,7 +344,7 @@ func _render() -> void:
 	elif not bool(me.get("alive", true)):
 		hand_head_label.text = "Вы выбыли · наблюдаете"
 	else:
-		hand_head_label.text = "На руках · %d\nМинусы · −%d" % [v.hand().size(), (me.get("minus", []) as Array).size()]
+		_show_own_counts(v.hand().size(), (me.get("minus", []) as Array).size())
 	hand.setup(v.hand(), _can_select(), _selected)
 	_render_controls()
 	_render_side()
@@ -560,6 +568,40 @@ func _submit_play() -> void:
 
 # ------------------------------------------------------------------ animations
 
+## Replay starts from what the screen shows now; the deck holds the cards still to be dealt.
+func _begin_replay(events: Array, view: Dictionary) -> void:
+	_shown_hand = _view.hand()
+	_shown_cards = _shown_hand.size()
+	_shown_minus = (_view.seat(_view.me()).get("minus", []) as Array).size()
+	_shown_dead = _view.dead_ranks()
+	var drawn := 0
+	var new_deal := false
+	for e in events:
+		match str(e.get("t", "")):
+			"draw":
+				drawn += int(e.get("count", 0))
+			"deal":
+				new_deal = true
+	var deal: Variant = view.get("deal", null)
+	var deck := int((deal as Dictionary).get("deck", 0)) if deal is Dictionary else int(_view.deal().get("deck", 0))
+	_show_deck(deck + drawn)
+	if new_deal:
+		_clear_for_deal()
+
+
+## A new deal starts from empty hands, no minuses and no collected ranks.
+func _clear_for_deal() -> void:
+	_shown_hand.clear()
+	_shown_cards = 0
+	_shown_minus = 0
+	_shown_dead = {}
+	hand.show_incoming([], [])
+	_show_own_counts(0, 0)
+	for node in _seat_nodes.values():
+		(node as TableSeat).show_counts(0, 0)
+	rank_strip.set_state({}, -1)
+
+
 func _animate(events: Array) -> void:
 	for e in events:
 		if not is_inside_tree():
@@ -567,44 +609,251 @@ func _animate(events: Array) -> void:
 		var t := str(e.get("t", ""))
 		var seat := int(e.get("seat", -1))
 		var count := int(e.get("count", 0))
+		_log.debug("motion", {"t": t, "seat": seat, "count": count})
+		# Deal flights overlap one another; anything else waits for the cards to land.
+		if t != "draw":
+			await _land_all()
+			if not is_inside_tree():
+				return
 		match t:
 			"play":
-				motion_status.text = "%s → стопка · %d" % [_view.seat_name(seat), count]
-				var sources: Array = []
-				if seat == _view.me():
-					sources = hand.take_flight_sources(e.get("cards", []))
-				if sources.is_empty():
-					sources.append({"rect": Rect2(_place_of(seat) - Vector2(36, 52), Vector2(72, 104))})
-				picker.hide()
-				trick.claim_label.text = Cards.claim_text(int(e.get("rank", _view.deal().get("claim", 0))), count)
-				var targets := trick.prepare_landing(count)
-				# Wait for the containers to assign the actual landing positions.
-				await get_tree().process_frame
-				await get_tree().process_frame
-				if not is_inside_tree():
-					return
-				await motion.fly_packet(sources, targets)
+				await _animate_play(e, seat, count)
 			"reveal":
 				motion_status.text = "%s · проверка одной карты" % _view.seat_name(seat)
 				await motion.fly(_place_of(seat), trick.center_global(), "?", t)
 			"collect":
-				motion_status.text = "Стопка → %s · %d" % [_view.seat_name(seat), count]
-				if count >= big_pile:
-					motion.shake(felt)
-				await motion.fly(trick.center_global(), _place_of(seat), "×%d" % count, t)
+				await _animate_collect(e, seat, count)
 			"draw":
-				motion_status.text = "Колода → %s · +%d" % [_view.seat_name(seat), count]
-				await motion.fly(deck_label.global_position + deck_label.size * 0.5, _place_of(seat), "+%d" % count, t)
+				await _animate_draw(e, seat, count)
 			"four":
-				var rank := int(e.get("rank", 0))
-				motion_status.text = "%s · четвёрка %s · −1" % [_view.seat_name(seat), Cards.plural(rank)]
-				await motion.fly(_place_of(seat), rank_strip.global_center(rank), "%s×4" % Cards.label(rank), t)
+				await _animate_four(e, seat)
 			"turn":
 				var to := int(e.get("to", -1))
 				motion_status.text = "Ваш ход" if to == _view.me() else "Ходит %s" % _view.seat_name(to)
 				var from := trick.center_global() if seat < 0 else _place_of(seat)
 				await motion.fly(from, _place_of(to), "•", t)
+	await _land_all()
 	motion_status.text = ""
+
+
+func _land_all() -> void:
+	for tween in _in_air:
+		if tween != null and tween.is_valid() and tween.is_running():
+			await tween.finished
+	_in_air.clear()
+
+
+## Own cards leave the hand; an opponent's leave the top of their stack.
+func _animate_play(e: Dictionary, seat: int, count: int) -> void:
+	motion_status.text = "%s → стопка · %d" % [_view.seat_name(seat), count]
+	var mine := seat == _view.me() and seat >= 0
+	var sources: Array = []
+	if mine:
+		var played := _ints(e.get("cards", []))
+		sources = hand.take_flight_sources(played)
+		for c in played:
+			_shown_hand.erase(c)
+	picker.hide()
+	trick.claim_label.text = Cards.claim_text(int(e.get("rank", _view.deal().get("claim", 0))), count)
+	var outgoing := trick.outgoing_packet()
+	var stored_count := int(trick.pile_view.card_count) + trick.packet_count
+	var targets := trick.prepare_landing(count)
+	if sources.is_empty():
+		sources = _stack_sources(seat, count, targets.size())
+	# Wait for the containers to assign the actual landing positions.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await motion.fly_packet(sources, targets, outgoing, trick.pile_view, stored_count)
+	if mine and is_inside_tree():
+		# The rest of the hand closes the gaps.
+		hand.show_incoming(_shown_hand, [])
+		_shown_cards = _shown_hand.size()
+		_show_own_counts(_shown_cards, _shown_minus)
+
+
+## `n` flights carry `count` cards off an opponent's hand stack between them.
+func _stack_sources(seat: int, count: int, n: int) -> Array:
+	var node: TableSeat = _seat_nodes.get(seat)
+	var shares := _shares(count, n)
+	var sources: Array = []
+	for i in n:
+		if node == null:
+			sources.append({"rect": Rect2(_place_of(seat) - Vector2(36, 52), Vector2(72, 104))})
+		else:
+			sources.append({"rect": node.stack_rect, "depart": node.add_cards.bind(-shares[i])})
+	return sources
+
+
+## The pile flies to the loser: the opened card first, then the stack peels off from the top.
+## Own cards open up on the way and land on their places in the hand.
+func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
+	motion_status.text = "Стопка → %s · %d" % [_view.seat_name(seat), count]
+	var loose := trick.loose_sources()
+	var node: TableSeat = _seat_nodes.get(seat)
+	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
+	var flights: Array = []
+	if mine:
+		var cards := _ints(e["cards"])
+		var opened := int(loose[0].get("card", -1)) if not loose.is_empty() else -1
+		if cards.has(opened):
+			# The opened card lies on top: it leads.
+			cards.erase(opened)
+			cards.push_front(opened)
+		_shown_hand.append_array(cards)
+		var targets := hand.show_incoming(_shown_hand, cards)
+		var gap := motion.spacing(cards.size(), motion.deal_stagger_sec, motion.collect_span_sec)
+		for i in cards.size():
+			var flight := {"target": targets[i], "card": cards[i], "face_to": true, "match": true, "delay": i * gap, "land": _own_card_landed}
+			_take_from_table(flight, loose, i, 1)
+			flights.append(flight)
+	else:
+		var n := mini(count, motion.max_flying)
+		var shares := _shares(count, n)
+		var gap := motion.spacing(n, motion.deal_stagger_sec, motion.collect_span_sec)
+		for i in n:
+			var flight := {"delay": i * gap}
+			if node != null:
+				flight["to"] = node.landing_rect
+				flight["land"] = node.add_cards.bind(shares[i])
+			else:
+				flight["to"] = Rect2(_place_of(seat) - Vector2(20, 28), Vector2(40, 56))
+			_take_from_table(flight, loose, i, shares[i])
+			flights.append(flight)
+	var tween := motion.fly_cards(flights, motion.collect_sec, motion.collect_lift_px)
+	if tween != null:
+		await tween.finished
+	if not is_inside_tree():
+		return
+	trick.pile_view.card_count = 0
+	if count >= big_pile:
+		var receiver: Control = hand.fan if node == null else node
+		motion.shake(receiver)
+
+
+## The i-th card off the felt: loose pieces first, then the pile's top layers (`share` cards each).
+func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> void:
+	if i < loose.size():
+		var piece: Dictionary = loose[i]
+		flight["from"] = piece["rect"]
+		flight["depart"] = piece["depart"]
+		if piece.has("card") and int(flight.get("card", piece["card"])) == int(piece["card"]):
+			flight["card"] = int(piece["card"])
+			flight["face_from"] = true
+		return
+	var pile := trick.pile_view
+	flight["from"] = pile.top_rect_global
+	flight["turn"] = PI * 0.5
+	flight["depart"] = func() -> void: pile.card_count -= share
+
+
+## Deck → player, one card after another. The next player's cards leave as soon as these are off
+## the deck, so a deal flows round the table.
+func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
+	motion_status.text = "Колода → %s · +%d" % [_view.seat_name(seat), count]
+	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
+	var gap := motion.deal_stagger_sec
+	var flights: Array = []
+	if mine:
+		var cards := _ints(e["cards"])
+		_shown_hand.append_array(cards)
+		var targets := hand.show_incoming(_shown_hand, cards)
+		for i in cards.size():
+			flights.append({"from": deck_stack.top_rect_global, "target": targets[i], "card": cards[i], "face_to": true,
+				"match": true, "delay": i * gap, "depart": _deal_one, "land": _own_card_landed})
+	else:
+		var node: TableSeat = _seat_nodes.get(seat)
+		for i in count:
+			var flight := {"from": deck_stack.top_rect_global, "delay": i * gap, "depart": _deal_one}
+			if node != null:
+				flight["to"] = node.landing_rect
+				flight["land"] = node.add_cards.bind(1)
+			else:
+				flight["to"] = Rect2(_place_of(seat) - Vector2(20, 28), Vector2(40, 56))
+			flights.append(flight)
+	var tween := motion.fly_cards(flights, motion.deal_sec, motion.deal_lift_px)
+	if tween == null:
+		return
+	_in_air.append(tween)
+	await get_tree().create_timer(flights.size() * gap).timeout
+
+
+## «Четвёрка»: everybody sees it full screen; the cards fold and leave towards their rank.
+func _animate_four(e: Dictionary, seat: int) -> void:
+	var rank := int(e.get("rank", 0))
+	motion_status.text = "%s · четвёрка %s · −1" % [_view.seat_name(seat), Cards.plural(rank)]
+	var cards: Array[int] = []
+	for suit in 4:
+		cards.append(rank * 4 + suit)
+	var mine := seat == _view.me() and seat >= 0
+	var node: TableSeat = _seat_nodes.get(seat)
+	var sources: Array = []
+	if mine:
+		for source in hand.take_flight_sources(cards):
+			sources.append(source["rect"])
+		for c in cards:
+			_shown_hand.erase(c)
+		_shown_cards = _shown_hand.size()
+		_show_own_counts(_shown_cards, _shown_minus)
+		# The rest of the hand closes up behind the dimmed screen.
+		hand.show_incoming(_shown_hand, [])
+	elif node != null:
+		var top := node.stack_rect()
+		for i in 4:
+			sources.append(top)
+		node.add_cards(-4)
+	if sources.is_empty():
+		sources.append(Rect2(_place_of(seat) - Vector2(36, 52), Vector2(72, 104)))
+	var who := "%s · %s" % [_view.seat_name(seat), Cards.claim_text(rank, 4)]
+	await four_burst.play("Четвёрка!", who, "−1 · карты выбывают из игры", cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank))
+	if not is_inside_tree():
+		return
+	_shown_dead[rank] = seat
+	rank_strip.set_state(_shown_dead, -1)
+	rank_strip.pulse(rank)
+	if mine:
+		_shown_minus += 1
+		_show_own_counts(_shown_cards, _shown_minus)
+	elif node != null:
+		node.add_minus(1)
+
+
+func _deal_one() -> void:
+	_show_deck(_shown_deck - 1)
+
+
+func _own_card_landed() -> void:
+	_shown_cards += 1
+	_show_own_counts(_shown_cards, _shown_minus)
+
+
+func _show_deck(count: int) -> void:
+	_shown_deck = maxi(0, count)
+	deck_stack.count = _shown_deck
+	deck_label.text = "%d" % _shown_deck
+
+
+func _show_own_counts(cards: int, minus: int) -> void:
+	var me := _view.seat(_view.me())
+	if _view.me() < 0 or not bool(me.get("alive", true)):
+		return
+	hand_head_label.text = "На руках · %d\nМинусы · −%d" % [cards, minus]
+
+
+## `total` split into `parts` near-equal whole shares.
+static func _shares(total: int, parts: int) -> Array[int]:
+	var out: Array[int] = []
+	for i in parts:
+		out.append(floori(float((i + 1) * total) / parts) - floori(float(i * total) / parts))
+	return out
+
+
+static func _ints(values: Array) -> Array[int]:
+	var out: Array[int] = []
+	for v in values:
+		out.append(int(v))
+	return out
 
 
 func _place_of(seat: int) -> Vector2:

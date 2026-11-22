@@ -11,6 +11,8 @@ signal ev_selection_changed(selected: Array)
 @export var max_card_size := Vector2(312, 432)
 @export var overlap: float = 84.0
 @export var hold_seconds: float = 0.45
+## Cards already in hand slide to their new places when cards arrive or leave.
+@export var glide_sec: float = 0.32
 var _hand: Array = []
 var _selected: Array[int] = []
 var _selectable := false
@@ -32,12 +34,20 @@ func _ready() -> void:
 func setup(hand: Array, selectable: bool, selection: Array[int]) -> void:
 	_held = null
 	_painting = false
-	_hand = hand.duplicate()
-	_hand.sort()
+	var sorted := hand.duplicate()
+	sorted.sort()
 	_selected.clear()
 	for c in selection:
-		if _hand.has(c):
+		if sorted.has(c):
 			_selected.append(c)
+	if sorted == _hand and fan.get_child_count() == _hand.size():
+		# Same cards: keep the nodes, so a glide in progress finishes smoothly.
+		for card in fan.get_children():
+			(card as Control).modulate.a = 1.0
+		set_selectable(selectable)
+		_changed(false)
+		return
+	_hand = sorted
 	for child in fan.get_children():
 		fan.remove_child(child)
 		child.queue_free()
@@ -77,6 +87,41 @@ func set_selectable(value: bool) -> void:
 
 func global_center() -> Vector2:
 	return global_position + size * 0.5
+
+## Replay step: show `cards` with the `incoming` ones hidden for flights to land on; cards that
+## stay glide from their old places. Returns the landing controls in `incoming` order.
+func show_incoming(cards: Array, incoming: Array) -> Array:
+	var old := {}
+	for child in fan.get_children():
+		var face := child as CardFace
+		if face.modulate.a > 0.0 and not face.is_queued_for_deletion():
+			old[face.card] = Rect2(face.position, face.size)
+	_hand = []
+	setup(cards, false, [])
+	var by_card := {}
+	for child in fan.get_children():
+		var face := child as CardFace
+		by_card[face.card] = face
+		if incoming.has(face.card):
+			face.modulate.a = 0.0
+		elif old.has(face.card):
+			_glide(face, old[face.card])
+	var targets: Array = []
+	for c in incoming:
+		targets.append(by_card.get(int(c)))
+	return targets
+
+
+func _glide(face: CardFace, from: Rect2) -> void:
+	var to := Rect2(face.position, face.size)
+	if from.is_equal_approx(to):
+		return
+	face.position = from.position
+	face.size = from.size
+	var tween := face.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(face, "position", to.position, glide_sec)
+	tween.tween_property(face, "size", to.size, glide_sec)
+
 
 ## Hide confirmed played cards without reflowing the hand during the flight.
 func take_flight_sources(cards: Array) -> Array:

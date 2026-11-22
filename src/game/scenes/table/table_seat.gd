@@ -1,14 +1,16 @@
 class_name TableSeat
 extends Button
 
-## An opponent at the felt: face, name, cards in hand and open minuses, turn ring + timer bar,
-## «объявил» mark for the author of the last packet, reaction bubble.
+## An opponent at the felt: face, name, a face-down stack of the cards in hand with its count and
+## open minuses, turn ring + timer bar, «объявил» mark for the author of the last packet, reaction
+## bubble. During table animations the counts follow the flying cards (`add_cards`, `add_minus`).
 
 signal ev_seat_pressed(seat: int)
 
 @export var avatar: Avatar
 @export var name_label: Label
 @export var info_label: Label
+@export var hand_stack: CardStack
 @export var status_label: Label
 @export var timer_bar: ProgressBar
 @export var target_mark: Control
@@ -19,6 +21,9 @@ signal ev_seat_pressed(seat: int)
 
 var seat: int = -1
 var _bubble_token: int = 0
+var _cards: int = 0
+var _minus: int = 0
+var _gone_text: String = ""
 
 
 func _ready() -> void:
@@ -36,12 +41,12 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	avatar.custom_minimum_size = Vector2(48, 48) if dense else Vector2(62, 62)
 	name_label.text = title
 	var minus: Array = info.get("minus", [])
+	_gone_text = ""
 	if not bool(info.get("alive", true)):
-		info_label.text = "выбыл · −%d" % minus.size()
+		_gone_text = "выбыл"
 	elif bool(info.get("out", false)):
-		info_label.text = "вышел · −%d" % minus.size()
-	else:
-		info_label.text = "%d ▱ · −%d" % [int(info.get("cards", 0)), minus.size()]
+		_gone_text = "вышел"
+	show_counts(int(info.get("cards", 0)), minus.size())
 	tooltip_text = "%s · %d карт · %d минусов" % [title, int(info.get("cards", 0)), minus.size()]
 	var status := ""
 	if bool(info.get("bot", false)):
@@ -84,3 +89,38 @@ func show_reaction(text: String, icon: Texture2D) -> void:
 
 func center_global() -> Vector2:
 	return avatar.global_position + avatar.size * 0.5
+
+
+func show_counts(cards: int, minus: int) -> void:
+	_cards = maxi(0, cards)
+	_minus = maxi(0, minus)
+	hand_stack.count = _cards
+	hand_stack.visible = _gone_text.is_empty() or _cards > 0
+	if _gone_text.is_empty() or _cards > 0:
+		info_label.text = "%d · −%d" % [_cards, _minus]
+	else:
+		info_label.text = "%s · −%d" % [_gone_text, _minus]
+
+
+## A card leaves (negative) or lands on the hand stack.
+func add_cards(delta: int) -> void:
+	show_counts(_cards + delta, _minus)
+	if delta > 0:
+		hand_stack.bump()
+
+
+func add_minus(delta: int = 1) -> void:
+	show_counts(_cards, _minus + delta)
+
+
+func cards_shown() -> int:
+	return _cards
+
+
+## Departures leave from the top card.
+func stack_rect() -> Rect2:
+	return hand_stack.top_rect_global()
+
+
+func landing_rect() -> Rect2:
+	return hand_stack.next_rect_global()

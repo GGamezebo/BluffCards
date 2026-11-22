@@ -15,6 +15,7 @@ signal ev_pick(index: int)
 @export var reveal_slot: Control
 @export var reveal_card: CardFace
 @export var pile_label: Label
+@export var pile_view: PileView
 @export var back_scene: PackedScene
 @export var truth_icon: Texture2D
 @export var lie_icon: Texture2D
@@ -28,6 +29,7 @@ signal ev_pick(index: int)
 
 var _reveal_key: String = ""
 var _backs_key: String = ""
+var packet_count: int = 0
 
 
 func render(view: TableView, checking: bool) -> void:
@@ -35,6 +37,8 @@ func render(view: TableView, checking: bool) -> void:
 	var phase := str(deal.get("phase", ""))
 	var claim := int(deal.get("claim", -1))
 	var packet := int(deal.get("packet", 0))
+	packet_count = packet
+	pile_view.card_count = maxi(0, int(deal.get("pile", 0)) - packet)
 	var last := int(deal.get("last", -1))
 	var reveal: Variant = deal.get("reveal", null)
 	verdict.visible = false
@@ -69,6 +73,7 @@ func center_global() -> Vector2:
 
 
 func prepare_landing(count: int) -> Array:
+	packet_count = count
 	_reveal_key = ""
 	_backs_key = ""
 	reveal_slot.hide()
@@ -81,6 +86,35 @@ func prepare_landing(count: int) -> Array:
 		back.modulate.a = 0.0
 		targets.append(back)
 	return targets
+
+
+## Capture the outgoing packet before its controls are replaced by the new one.
+func outgoing_packet() -> Array:
+	var sources: Array = []
+	if not backs.is_visible_in_tree():
+		return sources
+	var slot := backs.get_parent() as Control
+	for back in backs.get_children():
+		if slot.get_global_rect().encloses(back.get_global_rect()):
+			sources.append({"rect": back.get_global_rect()})
+	return sources
+
+
+## What leaves the felt first when the pile is taken: the opened card, then packet backs on the
+## felt. Each `depart` hides its piece; the rest of the pile leaves from `pile_view`.
+func loose_sources() -> Array:
+	var sources: Array = []
+	if reveal_slot.visible:
+		var face := reveal_card
+		sources.append({"rect": face.get_global_rect(), "card": face.card, "depart": func() -> void:
+			face.modulate.a = 0.0
+			verdict.hide()
+		})
+	if backs.is_visible_in_tree():
+		for child in backs.get_children():
+			var back := child as Control
+			sources.append({"rect": back.get_global_rect(), "depart": func() -> void: back.modulate.a = 0.0})
+	return sources
 
 
 func _fill_backs(count: int, pickable: bool) -> void:
@@ -116,6 +150,7 @@ func _fill_backs(count: int, pickable: bool) -> void:
 
 func _show_reveal(reveal: Dictionary, truth: bool) -> void:
 	reveal_slot.visible = true
+	reveal_card.modulate.a = 1.0
 	reveal_card.card = int(reveal.get("card", 0))
 	verdict.visible = true
 	verdict_icon.texture = truth_icon if truth else lie_icon
