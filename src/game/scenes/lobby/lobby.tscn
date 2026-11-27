@@ -17,8 +17,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/icons/friends.svg" id="10_fr"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/trophy.svg" id="11_tr"]
 [ext_resource type="PackedScene" path="res://src/ui/components/tile/tile.tscn" id="12_tile"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/pro_window.gd" id="13_pro"]
-[ext_resource type="PackedScene" path="res://src/ui/components/poster/poster.tscn" id="14_poster"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/tournaments_window.gd" id="13_tour"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/table_card.tscn" id="27_card"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/friends_window.gd" id="15_friends"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="16_seg"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/join_window.gd" id="17_join"]
@@ -29,8 +29,6 @@
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_stack_transition.gd" id="22_fwd"]
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_back.gd" id="23_back"]
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="24_modal"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/bolt.svg" id="25_bolt"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="26_crown"]
 
 [ext_resource type="Texture2D" path="res://assets/art/icons/home.svg" id="96_home"]
 
@@ -52,7 +50,7 @@ corner_radius_top_right = 24
 corner_radius_bottom_left = 24
 corner_radius_bottom_right = 24
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "pro_window", "friends_window", "join_window", "leaders_window", "account_window", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "join_window", "leaders_window", "account_window", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -67,7 +65,7 @@ log_settings = ExtResource("5_log")
 app_bar = NodePath("Column/Frame/AppBar")
 window_stack = NodePath("WindowStack")
 home_window = NodePath("Column/Frame/Windows/Home")
-pro_window = NodePath("Column/Frame/Windows/Pro")
+tournaments_window = NodePath("Column/Frame/Windows/Tournaments")
 friends_window = NodePath("Column/Frame/Windows/Friends")
 join_window = NodePath("Column/Frame/Windows/Join")
 leaders_window = NodePath("Column/Frame/Windows/Leaders")
@@ -121,7 +119,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0.9569, 0.851, 1)
 
-[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("series_button", "quick_button", "status_label", "first_visit_hint")]
+[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("quick_cards", "focus_button", "status_label", "first_visit_hint")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -129,8 +127,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("8_home")
-series_button = NodePath("Scroll/Box/Marquee/Box/Play")
-quick_button = NodePath("Scroll/Box/Doors/Margin/Row/Quick")
+quick_cards = [NodePath("Scroll/Box/Quick/Margin/Row/Quick4"), NodePath("Scroll/Box/Quick/Margin/Row/Quick6")]
+focus_button = NodePath("Scroll/Box/Quick/Margin/Row/Quick4/Box/Play")
 status_label = NodePath("Scroll/Box/Status")
 first_visit_hint = NodePath("Scroll/Box/Hint")
 
@@ -167,35 +165,6 @@ texture = ExtResource("9_art")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Signs" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Hero"]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -112.0
-offset_bottom = -24.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="FriendsSign" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Hero/Signs"]
-custom_minimum_size = Vector2(250, 84)
-layout_mode = 2
-theme_type_variation = &"GoldButton"
-text = "С друзьями"
-icon = ExtResource("10_fr")
-expand_icon = true
-
-[node name="LeadersSign" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Hero/Signs"]
-custom_minimum_size = Vector2(250, 84)
-layout_mode = 2
-theme_type_variation = &"GoldButton"
-text = "Лидерборд"
-icon = ExtResource("11_tr")
-expand_icon = true
-
 [node name="Welcome" type="VBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 visible = false
 layout_mode = 2
@@ -216,87 +185,79 @@ text = "Одна карта. Проверка. Кто блефует?"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Marquee" type="PanelContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+[node name="QuickHeader" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
-theme_type_variation = &"PosterPanel"
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Marquee"]
+[node name="Row" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Marquee/Box"]
+[node name="Title" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
 layout_mode = 2
-theme_type_variation = &"HeroLabel"
-text = "На вылет"
-horizontal_alignment = 1
-
-[node name="Sub" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Marquee/Box"]
-layout_mode = 2
-theme_type_variation = &"LightLabel"
-text = "Бесплатно · 6 игроков · один победитель"
-horizontal_alignment = 1
-
-[node name="Play" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Marquee/Box"]
-custom_minimum_size = Vector2(320, 80)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"HotButton"
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 30
-text = "Играть →"
+text = "Быстрая игра"
 
-[node name="Doors" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+[node name="Note" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Одна партия · бесплатно"
+
+[node name="Quick" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
 
-[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Doors"]
+[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Quick"]
 layout_mode = 2
 theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 18
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 6
 
-[node name="Row" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Doors/Margin"]
+[node name="Row" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Quick/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Quick" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Doors/Margin/Row"]
-theme_override_constants/icon_max_width = 48
-custom_minimum_size = Vector2(0, 110)
+[node name="Quick4" parent="Column/Frame/Windows/Home/Scroll/Box/Quick/Margin/Row" instance=ExtResource("27_card")]
 layout_mode = 2
-size_flags_horizontal = 3
-icon = ExtResource("25_bolt")
-expand_icon = true
-text = "Быстрая игра"
-alignment = 0
+mode = "quick"
+seats = 4
+title = "4 игрока"
 
-[node name="Pro" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Doors/Margin/Row"]
+[node name="Quick6" parent="Column/Frame/Windows/Home/Scroll/Box/Quick/Margin/Row" instance=ExtResource("27_card")]
+layout_mode = 2
+mode = "quick"
+seats = 6
+title = "6 игроков"
+
+[node name="Tournaments" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 6
+
+[node name="Door" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments"]
 theme_override_constants/icon_max_width = 48
 custom_minimum_size = Vector2(0, 110)
 layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"GoldButton"
-theme_override_font_sizes/font_size = 22
-icon = ExtResource("26_crown")
+theme_override_font_sizes/font_size = 30
+icon = ExtResource("11_tr")
 expand_icon = true
-text = "Клуб профи"
+text = "Турниры"
 alignment = 0
 
-[node name="DoorNotes" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+[node name="TournamentsNote" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="QuickNote" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/DoorNotes"]
-layout_mode = 2
-size_flags_horizontal = 3
 theme_type_variation = &"MutedLabel"
-text = "4 места · Бесплатно"
+text = "На вылет · бесплатно и со взносом · 4 или 6 мест"
 horizontal_alignment = 1
-
-[node name="ProNote" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/DoorNotes"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"MutedLabel"
-text = "Столы со взносом"
-horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Status" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box"]
 visible = false
@@ -317,7 +278,7 @@ layout_mode = 2
 text = "Первый раз? «Как играть» — короткая пробная раздача."
 autowrap_mode = 3
 
-[node name="Pro" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("list")]
+[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("free_cards", "seats_tabs", "note_label", "list")]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -325,11 +286,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("13_pro")
+script = ExtResource("13_tour")
+free_cards = [NodePath("Scroll/Margin/Box/Free/Series4"), NodePath("Scroll/Margin/Box/Free/Series6")]
+seats_tabs = NodePath("Scroll/Margin/Box/Seats")
+note_label = NodePath("Scroll/Margin/Box/ProNote")
 list = NodePath("Scroll/Margin/Box/List")
 row_scene = ExtResource("12_tile")
 
-[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Pro"]
+[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Tournaments"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -338,7 +302,7 @@ grow_horizontal = 2
 grow_vertical = 2
 horizontal_scroll_mode = 0
 
-[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Pro/Scroll"]
+[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Tournaments/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/margin_left = 24
@@ -346,31 +310,76 @@ theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 24
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Pro/Scroll/Margin"]
+[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Pro/Scroll/Margin/Box"]
+[node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
 layout_mode = 2
 
-[node name="Back" type="Button" parent="Column/Frame/Windows/Pro/Scroll/Margin/Box/Header"]
+[node name="Back" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Header"]
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "←"
 
-[node name="Title" type="Label" parent="Column/Frame/Windows/Pro/Scroll/Margin/Box/Header"]
+[node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Header"]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 34
-text = "Клуб профессионалов"
+text = "Турниры"
 
-[node name="Poster" parent="Column/Frame/Windows/Pro/Scroll/Margin/Box" instance=ExtResource("14_poster")]
+[node name="FreeHeader" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
 layout_mode = 2
-title = "На вылет · 6 мест"
-subtitle = "Банк — шесть взносов. Призы: 55 %, 30 %, 15 %. Отмена поиска возвращает взнос."
+theme_override_constants/separation = 12
 
-[node name="List" type="VBoxContainer" parent="Column/Frame/Windows/Pro/Scroll/Margin/Box"]
+[node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/FreeHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 30
+text = "Бесплатный вход"
+
+[node name="Note" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/FreeHeader"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "На вылет · до победителя"
+
+[node name="Free" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Series4" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Free" instance=ExtResource("27_card")]
+layout_mode = 2
+mode = "series"
+seats = 4
+title = "4 игрока"
+
+[node name="Series6" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Free" instance=ExtResource("27_card")]
+layout_mode = 2
+mode = "series"
+seats = 6
+title = "6 игроков"
+
+[node name="ProTitle" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 30
+text = "Клуб профи"
+
+[node name="Seats" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box" instance=ExtResource("16_seg")]
+layout_mode = 2
+options = PackedStringArray("4 места", "6 мест")
+selected = 1
+
+[node name="ProNote" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Банк — все 6 взносов. Призы: 1-е место 55 %, 2-е 30 %, 3-е 15 %. Отмена поиска возвращает взнос."
+autowrap_mode = 3
+
+[node name="List" type="VBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
@@ -781,20 +790,10 @@ expand_icon = true
 script = ExtResource("21_wsm")
 default_window = NodePath("../Column/Frame/Windows/Home")
 
-[node name="ToPro" type="Node" parent="WindowStack" node_paths=PackedStringArray("button", "target_window")]
+[node name="ToTournaments" type="Node" parent="WindowStack" node_paths=PackedStringArray("button", "target_window")]
 script = ExtResource("22_fwd")
-button = NodePath("../../Column/Frame/Windows/Home/Scroll/Box/Doors/Margin/Row/Pro")
-target_window = NodePath("../../Column/Frame/Windows/Pro")
-
-[node name="ToFriends" type="Node" parent="WindowStack" node_paths=PackedStringArray("button", "target_window")]
-script = ExtResource("22_fwd")
-button = NodePath("../../Column/Frame/Windows/Home/Scroll/Box/Hero/Signs/FriendsSign")
-target_window = NodePath("../../Column/Frame/Windows/Friends")
-
-[node name="ToLeaders" type="Node" parent="WindowStack" node_paths=PackedStringArray("button", "target_window")]
-script = ExtResource("22_fwd")
-button = NodePath("../../Column/Frame/Windows/Home/Scroll/Box/Hero/Signs/LeadersSign")
-target_window = NodePath("../../Column/Frame/Windows/Leaders")
+button = NodePath("../../Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door")
+target_window = NodePath("../../Column/Frame/Windows/Tournaments")
 
 [node name="ToAccount" type="Node" parent="WindowStack" node_paths=PackedStringArray("button", "target_window")]
 script = ExtResource("22_fwd")
@@ -806,9 +805,9 @@ script = ExtResource("22_fwd")
 button = NodePath("../../Column/Frame/Windows/Friends/Margin/Box/JoinCode")
 target_window = NodePath("../../Column/Frame/Windows/Join")
 
-[node name="BackPro" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
+[node name="BackTournaments" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
 script = ExtResource("23_back")
-button = NodePath("../../Column/Frame/Windows/Pro/Scroll/Margin/Box/Header/Back")
+button = NodePath("../../Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Header/Back")
 
 [node name="BackFriends" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
 script = ExtResource("23_back")
@@ -846,5 +845,5 @@ layout_mode = 1
 
 [node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
 script = ExtResource("95_motion")
-pages = Array[NodePath]([NodePath("../Column/Frame/Windows/Home"), NodePath("../Column/Frame/Windows/Pro"), NodePath("../Column/Frame/Windows/Friends"), NodePath("../Column/Frame/Windows/Join"), NodePath("../Column/Frame/Windows/Leaders"), NodePath("../Column/Frame/Windows/Account")])
+pages = Array[NodePath]([NodePath("../Column/Frame/Windows/Home"), NodePath("../Column/Frame/Windows/Tournaments"), NodePath("../Column/Frame/Windows/Friends"), NodePath("../Column/Frame/Windows/Join"), NodePath("../Column/Frame/Windows/Leaders"), NodePath("../Column/Frame/Windows/Account")])
 safe_column = NodePath("../Column")

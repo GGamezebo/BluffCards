@@ -18,6 +18,15 @@ extends Resource
 @export var active_match: String = ""
 ## Entry fees of the club of professionals.
 @export var fees: Array[int] = [100, 500, 2500, 10000, 50000]
+## Free public tables from the server catalog: {mode, size, prize} (prize = first place, chips).
+@export var free_tables: Array[Dictionary] = [
+	{"mode": "quick", "size": 4, "prize": 30}, {"mode": "quick", "size": 6, "prize": 40},
+	{"mode": "series", "size": 4, "prize": 120}, {"mode": "series", "size": 6, "prize": 180},
+]
+## Seat counts of the paid club from the server catalog: {size, shares} (bank shares by place, percent).
+@export var paid_tables: Array[Dictionary] = [
+	{"size": 4, "shares": [70, 30]}, {"size": 6, "shares": [55, 30, 15]},
+]
 
 
 func apply(data: Dictionary) -> void:
@@ -37,7 +46,43 @@ func apply(data: Dictionary) -> void:
 		for f in fee_list:
 			parsed.append(int(f))
 		fees = parsed
+	free_tables = _dicts(data.get("free_tables", null), free_tables)
+	paid_tables = _dicts(data.get("paid_tables", null), paid_tables)
 	emit_changed()
+
+
+## First prize of a free table, 0 when the catalog has no such table.
+func free_prize(mode: String, size: int) -> int:
+	for table in free_tables:
+		if str(table.get("mode", "")) == mode and int(table.get("size", 0)) == size:
+			return int(table.get("prize", 0))
+	return 0
+
+
+## Seat counts of the paid club, in catalog order.
+func paid_sizes() -> Array[int]:
+	var out: Array[int] = []
+	for table in paid_tables:
+		out.append(int(table.get("size", 0)))
+	return out
+
+
+## Bank shares (percent, by place) of a paid table with this many seats; [] when unknown.
+func paid_shares(size: int) -> Array:
+	for table in paid_tables:
+		if int(table.get("size", 0)) == size:
+			return table.get("shares", []) as Array
+	return []
+
+
+static func _dicts(value: Variant, fallback: Array[Dictionary]) -> Array[Dictionary]:
+	if not value is Array:
+		return fallback
+	var out: Array[Dictionary] = []
+	for entry in value:
+		if entry is Dictionary:
+			out.append(entry)
+	return out if not out.is_empty() else fallback
 
 
 func provider_title() -> String:

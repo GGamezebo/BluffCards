@@ -1,9 +1,9 @@
 extends IScene
 
-## Lobby context (concept/design «Главная» and its windows): club hall, club of professionals,
-## friends & companies, room code, leaderboard, account. Windows go through one WindowStackManager;
-## every request leaves through OnlineEvents (tables, rooms and data live in App/Online).
-## Payload: {"window": "pro" | "friends" | ""} opens that window (e.g. after a cancelled search).
+## Lobby context (concept/design «Главная» and its windows): club hall, tournaments (free and the
+## club of professionals), friends & companies, room code, leaderboard, account. Windows go through
+## one WindowStackManager; every request leaves through OnlineEvents (tables, rooms and data live in App/Online).
+## Payload: {"window": "tournaments" | "friends" | ""} opens that window (e.g. after a cancelled search).
 
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
@@ -11,7 +11,7 @@ extends IScene
 @export var app_bar: AppBar
 @export var window_stack: WindowStackManager
 @export var home_window: HomeWindow
-@export var pro_window: ProWindow
+@export var tournaments_window: TournamentsWindow
 @export var friends_window: FriendsWindow
 @export var join_window: JoinWindow
 @export var leaders_window: LeadersWindow
@@ -24,6 +24,7 @@ extends IScene
 var _listener := EventListener.new()
 var _log: LogChannel
 var _pending_fee: int = 0
+var _pending_seats: int = 0
 var _pending_members: Array = []
 
 
@@ -47,7 +48,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(app_bar.ev_help, _start_lesson)
 	_listener.add(home_window.ev_play, _on_play)
-	_listener.add(pro_window.ev_fee_chosen, _on_fee_chosen)
+	_listener.add(tournaments_window.ev_play, _on_play)
+	_listener.add(tournaments_window.ev_fee_chosen, _on_fee_chosen)
 	_listener.add(fee_dialog.ev_primary, _on_fee_confirmed)
 	_listener.add(fee_dialog.ev_secondary, fee_dialog.close)
 	_listener.add(friends_window.ev_refresh, func() -> void: online_events.ev_load_social.emit())
@@ -72,8 +74,8 @@ func initialize(data: Dictionary) -> void:
 	_on_profile_changed()
 	online_events.ev_refresh_profile.emit()
 	var window := str(data.get("window", ""))
-	if window == "pro":
-		window_stack.open_stacked_window(pro_window)
+	if window == "tournaments":
+		window_stack.open_stacked_window(tournaments_window)
 	elif window == "friends":
 		window_stack.open_stacked_window(friends_window)
 	_log.info("open", {"window": window, "balance": profile.balance})
@@ -87,29 +89,32 @@ func deinit() -> void:
 func _on_profile_changed() -> void:
 	app_bar.set_balance(profile.balance)
 	home_window.set_first_visit(profile.signed_in and not profile.visited and not profile.lesson_done)
-	pro_window.setup(profile.fees, profile.balance)
+	home_window.set_prizes(profile)
+	tournaments_window.setup(profile)
 	account_window.setup(profile)
 
 
-func _on_play(mode: String) -> void:
+func _on_play(mode: String, seats: int) -> void:
 	online_events.ev_mark_visited.emit()
-	_log.info("play", {"mode": mode})
-	online_events.ev_find_table.emit(mode, 0)
+	_log.info("play", {"mode": mode, "seats": seats})
+	online_events.ev_find_table.emit(mode, seats, 0)
 
 
-func _on_fee_chosen(fee: int) -> void:
+func _on_fee_chosen(fee: int, seats: int) -> void:
 	if profile.balance < fee:
 		return
 	_pending_fee = fee
-	fee_dialog.open_dialog("Стол на вылет",
-		"Взнос %s фишек · призовой фонд %s фишек.\nПризы: 1-е место 55 %%, 2-е 30 %%, 3-е 15 %%. Отмена поиска возвращает взнос." % [Cards.chips(fee), Cards.chips(fee * 6)],
+	_pending_seats = seats
+	fee_dialog.open_dialog("Стол на вылет · %s" % Cards.seats_word(seats),
+		"Взнос %s фишек · призовой фонд %s фишек.\nПризы: %s. Отмена поиска возвращает взнос." % [
+			Cards.chips(fee), Cards.chips(fee * seats), Cards.shares_text(profile.paid_shares(seats))],
 		"Войти за %s" % Cards.chips(fee), "Отмена")
 
 
 func _on_fee_confirmed() -> void:
 	fee_dialog.close()
-	_log.info("play_paid", {"fee": _pending_fee})
-	online_events.ev_find_table.emit("series", _pending_fee)
+	_log.info("play_paid", {"fee": _pending_fee, "seats": _pending_seats})
+	online_events.ev_find_table.emit("series", _pending_seats, _pending_fee)
 
 
 func _on_new_company(member_ids: Array) -> void:

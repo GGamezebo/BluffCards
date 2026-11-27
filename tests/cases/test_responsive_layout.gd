@@ -59,7 +59,7 @@ func test_lobby_navigation_survives_layout_changes() -> void:
 		dock.get_child(0).pressed.emit()
 		await _settle()
 		var hero := scene.get_node("Column/Frame/Windows/Home/Scroll/Box/Hero") as Control
-		var play := scene.home_window.series_button as Button
+		var play := scene.home_window.focus_button as Button
 		expect(not hero.get_global_rect().intersects(play.get_global_rect()), "play action is separate from illustration")
 		expect(windows.get_global_rect().encloses(play.get_global_rect()), "play action is visible without scrolling")
 		dock.get_child(1).pressed.emit()

@@ -4,7 +4,7 @@ func _grab_focus_in(window: Control) -> void:
 	if OS.has_feature("mobile"):
 		return
 	if window is HomeWindow:
-		window.series_button.grab_focus()
+		window.focus_button.grab_focus()
 	elif window is JoinWindow:
 		window.code_edit.grab_focus()
 	else:

@@ -72,7 +72,7 @@ func _run() -> void:
 
 	# Public quick table: search, then bots fill the seats after 20 s.
 	lobby = await _wait_scene("Lobby")
-	(lobby.get("home_window") as HomeWindow).quick_button.pressed.emit()
+	(lobby.get("home_window") as HomeWindow).focus_button.pressed.emit()
 	await _wait_scene("Search")
 	await _frames(60)
 	_shot("search")

@@ -5,8 +5,9 @@ extends Resource
 ## tables, rooms and lobby data here; nobody holds a reference to the context.
 
 # --- requests (screens → online) ---
+## Public table: mode "quick" | "series", seats 4 | 6, fee 0 = free, > 0 = club of professionals.
 @warning_ignore("unused_signal")
-signal ev_find_table(mode: String, fee: int)
+signal ev_find_table(mode: String, size: int, fee: int)
 ## New friends room; `invite_ids` get an in-app invite once it exists.
 @warning_ignore("unused_signal")
 signal ev_create_room(invite_ids: Array)

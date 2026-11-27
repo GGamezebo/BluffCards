@@ -140,15 +140,15 @@ func _open_match(data: Dictionary) -> void:
 
 # ------------------------------------------------------------- tables
 
-func _on_find_table(mode: String, fee: int) -> void:
+func _on_find_table(mode: String, size: int, fee: int) -> void:
 	if not _online_or_toast():
 		return
-	_log.info("find_table", {"mode": mode, "fee": fee})
-	var data := await _client.rpc_async("bc_find_table", {"mode": mode, "fee": fee})
+	_log.info("find_table", {"mode": mode, "size": size, "fee": fee})
+	var data := await _client.rpc_async("bc_find_table", {"mode": mode, "size": size, "fee": fee})
 	if data.has("error"):
 		online_events.ev_toast.emit(MatchOps.error_text(str(data["error"])) if data["error"] == "not_enough_chips" else "Не удалось найти стол")
 		return
-	_open_match({"match_id": str(data["match_id"]), "mode": mode, "fee": fee})
+	_open_match({"match_id": str(data["match_id"]), "mode": mode, "size": size, "fee": fee})
 
 
 func _on_create_room(invite_ids: Array) -> void:

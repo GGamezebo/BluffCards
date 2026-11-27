@@ -92,4 +92,4 @@ func _render() -> void:
 
 func _on_cancel() -> void:
 	_log.info("cancel", {"fee": table_view.fee()})
-	match_events.ev_leave.emit("pro" if table_view.fee() > 0 else "")
+	match_events.ev_leave.emit("tournaments" if table_view.fee() > 0 else "")

@@ -34,6 +34,11 @@ func fee() -> int:
 	return int(data.get("fee", 0))
 
 
+## Seats of the table (public: 4 | 6), 0 when the view has none.
+func size() -> int:
+	return int(data.get("size", 0))
+
+
 func me() -> int:
 	return int(data.get("me", -1))
 

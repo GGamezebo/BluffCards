@@ -82,6 +82,35 @@ static func cards_word(count: int) -> String:
 	return "%d карт" % count
 
 
+## «4 места», «6 мест».
+static func seats_word(count: int) -> String:
+	return _counted(count, "место", "места", "мест")
+
+
+## «4 взноса», «6 взносов».
+static func fees_word(count: int) -> String:
+	return _counted(count, "взнос", "взноса", "взносов")
+
+
+## Bank shares by place, percent: «1-е место 55 %, 2-е 30 %, 3-е 15 %».
+static func shares_text(shares: Array) -> String:
+	var parts: PackedStringArray = []
+	for i in shares.size():
+		parts.append("%d-е%s %d %%" % [i + 1, " место" if i == 0 else "", int(shares[i])])
+	return ", ".join(parts)
+
+
+## «1 место», «2 места», «5 мест» from the three Russian plural forms.
+static func _counted(count: int, one: String, few: String, many: String) -> String:
+	var n10 := count % 10
+	var n100 := count % 100
+	if n10 == 1 and n100 != 11:
+		return "%d %s" % [count, one]
+	if n10 >= 2 and n10 <= 4 and (n100 < 12 or n100 > 14):
+		return "%d %s" % [count, few]
+	return "%d %s" % [count, many]
+
+
 static func chips(amount: int) -> String:
 	var text := str(absi(amount))
 	var out := ""

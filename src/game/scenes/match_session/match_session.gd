@@ -64,7 +64,7 @@ func _join() -> void:
 		var message := str(result.get_exception().message)
 		_log.warn("join_failed", {"match": _match_id, "error": message})
 		if message.contains("table_full") and _request.has("mode"):
-			online_events.ev_find_table.emit(str(_request["mode"]), int(_request.get("fee", 0)))
+			online_events.ev_find_table.emit(str(_request["mode"]), int(_request.get("size", 0)), int(_request.get("fee", 0)))
 			return
 		online_events.ev_toast.emit(MatchOps.error_text("not_enough_chips") if message.contains("not_enough_chips") else "Стол больше недоступен")
 		add_event("ev.open_menu")

@@ -112,10 +112,10 @@ func _on_respect(seat: int, button: Button) -> void:
 
 func _on_again() -> void:
 	var view := table_view
-	_log.info("again", {"kind": view.kind(), "mode": view.mode(), "fee": view.fee()})
+	_log.info("again", {"kind": view.kind(), "mode": view.mode(), "size": view.size(), "fee": view.fee()})
 	if view.kind() == "friends":
 		match_events.ev_intent.emit(MatchOps.AGAIN, {})
 	elif view.fee() > 0:
-		match_events.ev_leave.emit("pro")
+		match_events.ev_leave.emit("tournaments")
 	else:
-		online_events.ev_find_table.emit(view.mode(), 0)
+		online_events.ev_find_table.emit(view.mode(), view.size(), 0)
