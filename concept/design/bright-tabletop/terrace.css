@@ -1,6 +1,6 @@
 /* Type and materials shared by the club and its interactive atlas. */
 @font-face {
-  font-family:Nunito; src:url("../../assets/fonts/Nunito-Bold.ttf") format("truetype");
+  font-family:Nunito; src:url("../../../assets/fonts/Nunito-Bold.ttf") format("truetype");
   font-style:normal; font-weight:700; font-display:swap;
 }
 :root {

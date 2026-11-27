@@ -26,7 +26,7 @@ const s={view:'screens',id:'table',wide:false,filter:'',balance:1250,mode:'quick
   ledger:[],respect:new Set(),target:3,reactTab:'phrase',sent:[],reaction:null,roomBot:0,
   time:20,timed:false,skips:0,searchTime:0,txn:false,entryPaid:0};
 const tableViews=['table','declare','transfer','check','reveal','draw'];
-const source = (id,label=SOURCES[id]) => '<a href="../'+id+'.md" target="_blank" rel="noopener">'+label+' ↗</a>';
+const source = (id,label=SOURCES[id]) => '<a href="../../'+id+'.md" target="_blank" rel="noopener">'+label+' ↗</a>';
 function toast(message){$('#toast').textContent=message;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').textContent='',2700);}
 function modal(title,content){$('#modalContent').innerHTML='<h2>'+title+'</h2>'+content;if(!$('#modal').open)$('#modal').showModal();}
 function closeModal(){if($('#modal').open)$('#modal').close();}
