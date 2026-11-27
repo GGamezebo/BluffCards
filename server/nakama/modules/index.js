@@ -18,7 +18,8 @@ var CONFIG = {
     interludeSec: 15,
     finishedSec: 90,
     emptyRoomSec: 30,
-    publicSeats: { quick: 4, series: 6 },
+    publicSizes: [4, 6],
+    defaultSeats: { quick: 4, series: 6 },
     maxSeats: 10,
     minSeats: 2,
     startingChips: 1000,
@@ -30,6 +31,13 @@ var CONFIG = {
     maxDealRounds: 1500,
     recentSize: 20,
 };
+/** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
+function publicSizeFor(mode, size) {
+    if (!size)
+        return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
+    var seats = Number(size);
+    return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
+}
 function applyEnvConfig(env) {
     if (!env)
         return;
@@ -387,22 +395,26 @@ var Series = /** @class */ (function () {
     };
     return Series;
 }());
-/** Free public tables (concept/economy.md): coins by place. */
+/** Free public tables (concept/economy.md): coins by place, per mode and seat count. */
 var FREE_PRIZES = {
-    quick: [30, 15, 5, 5],
-    series: [120, 60, 30, 10, 10, 10, 10, 10, 10, 10],
+    quick: { 4: [30, 15, 5, 5], 6: [40, 20, 10, 5, 5, 5] },
+    series: { 4: [120, 60, 20, 10], 6: [180, 90, 45, 15, 15, 15] },
 };
-/** Paid club: shares of the bank by place. */
-var PAID_SHARES = [0.55, 0.3, 0.15];
-var PAID_SEATS = 6;
+/** Paid club: the bank is every seat's fee; shares of it by place, per seat count. */
+var PAID_SHARES = {
+    4: [0.7, 0.3],
+    6: [0.55, 0.3, 0.15],
+};
 var PAID_FEES = [100, 500, 2500, 10000, 50000];
 /**
  * Coins per seat. Tied players share the prizes of the places they occupy;
  * the remainder goes to the first seats of the group.
- * kind: public | friends | lesson; fee > 0 only for the paid club.
+ * kind: public | friends | lesson; fee > 0 only for the paid club; seats = table size.
  */
-function prizesFor(placements, kind, mode, fee) {
+function prizesFor(placements, kind, mode, fee, seats) {
     var coins = {};
+    var shares = PAID_SHARES[seats] || [];
+    var prizes = (FREE_PRIZES[mode] || {})[seats] || [];
     var start = 0;
     for (var g = 0; g < placements.length; g++) {
         var group = placements[g];
@@ -412,9 +424,9 @@ function prizesFor(placements, kind, mode, fee) {
             if (kind !== 'public')
                 continue;
             if (fee > 0)
-                pool += Math.round(fee * PAID_SEATS * (PAID_SHARES[place] || 0));
+                pool += Math.round(fee * seats * (shares[place] || 0));
             else
-                pool += (FREE_PRIZES[mode] || [])[place] || 0;
+                pool += prizes[place] || 0;
         }
         var each = Math.floor(pool / group.length);
         var rest = pool % group.length;
@@ -423,6 +435,26 @@ function prizesFor(placements, kind, mode, fee) {
         start += group.length;
     }
     return coins;
+}
+/**
+ * Lobby catalog of the public tables for the given seat counts: the first prize of every free table
+ * and the bank shares (percent) of the paid club. The client shows these numbers and keeps no rules.
+ */
+function tableCatalog(sizes) {
+    var free = [];
+    var paid = [];
+    var modes = ['quick', 'series'];
+    for (var m = 0; m < modes.length; m++) {
+        for (var i = 0; i < sizes.length; i++) {
+            var prizes = (FREE_PRIZES[modes[m]] || {})[sizes[i]] || [];
+            free.push({ mode: modes[m], size: sizes[i], prize: prizes[0] || 0 });
+        }
+    }
+    for (var j = 0; j < sizes.length; j++) {
+        var shares = PAID_SHARES[sizes[j]] || [];
+        paid.push({ size: sizes[j], shares: shares.map(function (x) { return Math.round(x * 100); }) });
+    }
+    return { free_tables: free, paid_tables: paid };
 }
 /** 1-based place of a seat in the placements (shared places get the group's best place). */
 function placeOf(placements, seat) {
@@ -733,7 +765,7 @@ function seatOfUser(state, userId) {
 }
 function updateLabel(state, dispatcher) {
     var label = JSON.stringify({
-        k: state.kind, m: state.mode, f: state.fee,
+        k: state.kind, m: state.mode, s: state.size, f: state.fee,
         o: state.kind === 'public' && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
         u: humansSeated(state).map(function (s) { return s.id; }),
     });
@@ -1001,7 +1033,7 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
 function finishTable(state, nk, logger, ctx) {
     var series = state.series;
     var placements = series.placements();
-    var prizes = prizesFor(placements, state.kind, state.mode, state.fee);
+    var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
     var paid = {};
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
@@ -1321,9 +1353,10 @@ var matchInit = function (ctx, logger, nk, params) {
     var fee = Number(params.fee || 0);
     if (kind === 'public' && fee > 0)
         mode = 'series';
+    var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4);
     var state = {
         kind: kind, mode: mode, fee: fee,
-        size: kind === 'public' ? CONFIG.publicSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4),
+        size: size,
         timer: kind === 'public' ? CONFIG.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
         phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
         company: String(params.company || ''), owner: String(params.owner || ''),
@@ -1331,8 +1364,8 @@ var matchInit = function (ctx, logger, nk, params) {
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
         history: [], result: null, reactQueue: [], label: '', tick: 0,
     };
-    state.label = JSON.stringify({ k: kind, m: mode, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
-    logger.info('match init kind=%s mode=%s fee=%d code=%s', kind, mode, fee, state.code);
+    state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
+    logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s', kind, mode, size, fee, state.code);
     return { state: state, tickRate: CONFIG.tickRate, label: state.label };
 };
 var matchJoinAttempt = function (ctx, logger, nk, dispatcher, tick, state, presence) {
@@ -1560,6 +1593,7 @@ var rpcProfile = function (ctx, logger, nk) {
     var userId = ctx.userId;
     var account = nk.accountGetId(userId);
     var profile = readProfile(nk, userId);
+    var catalog = tableCatalog(CONFIG.publicSizes);
     return ok({
         user_id: userId,
         name: account.user.displayName || account.user.username,
@@ -1571,6 +1605,8 @@ var rpcProfile = function (ctx, logger, nk) {
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
         fees: PAID_FEES,
+        free_tables: catalog.free_tables,
+        paid_tables: catalog.paid_tables,
     });
 };
 var rpcMarkVisited = function (ctx, logger, nk) {
@@ -1590,9 +1626,12 @@ var rpcFindTable = function (ctx, logger, nk, payload) {
         if (chipsOf(nk, userId) < fee)
             return fail('not_enough_chips');
     }
+    var size = publicSizeFor(mode, req.size);
+    if (size <= 0)
+        return fail('bad_size');
     var blocked = readBlocked(nk, userId);
-    var query = '+label.k:public +label.m:' + mode + ' +label.f:' + fee + ' +label.o:1';
-    var matches = nk.matchList(20, true, null, 0, CONFIG.publicSeats[mode], query) || [];
+    var query = '+label.k:public +label.m:' + mode + ' +label.s:' + size + ' +label.f:' + fee + ' +label.o:1';
+    var matches = nk.matchList(20, true, null, 0, size, query) || [];
     for (var i = 0; i < matches.length; i++) {
         var label = {};
         try {
@@ -1608,8 +1647,8 @@ var rpcFindTable = function (ctx, logger, nk, payload) {
         if (!clash)
             return ok({ match_id: matches[i].matchId });
     }
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'public', mode: mode, fee: fee });
-    logger.info('rpc find_table created match=%s mode=%s fee=%d user=%s', matchId, mode, fee, userId);
+    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'public', mode: mode, size: size, fee: fee });
+    logger.info('rpc find_table created match=%s mode=%s size=%d fee=%d user=%s', matchId, mode, size, fee, userId);
     return ok({ match_id: matchId });
 };
 function createRoomMatch(nk, logger, userId, code, company) {

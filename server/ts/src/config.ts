@@ -32,8 +32,10 @@ interface ServerConfig {
   finishedSec: number;
   /** Empty friends room (or lobby) closes after this many seconds. */
   emptyRoomSec: number;
-  /** Seats of the public tables («Быстрая игра» 4, «На вылет» 6). */
-  publicSeats: {[mode: string]: number};
+  /** Seats a public table may have; the player picks one for «Быстрая игра» and «На вылет», free or paid. */
+  publicSizes: number[];
+  /** Seats of a public table when the client sends no size (older clients). */
+  defaultSeats: {[mode: string]: number};
   maxSeats: number;
   minSeats: number;
   startingChips: number;
@@ -66,7 +68,8 @@ var CONFIG: ServerConfig = {
   interludeSec: 15,
   finishedSec: 90,
   emptyRoomSec: 30,
-  publicSeats: {quick: 4, series: 6},
+  publicSizes: [4, 6],
+  defaultSeats: {quick: 4, series: 6},
   maxSeats: 10,
   minSeats: 2,
   startingChips: 1000,
@@ -78,6 +81,13 @@ var CONFIG: ServerConfig = {
   maxDealRounds: 1500,
   recentSize: 20,
 };
+
+/** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
+function publicSizeFor(mode: string, size: any): number {
+  if (!size) return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
+  var seats = Number(size);
+  return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
+}
 
 function applyEnvConfig(env: {[key: string]: string}): void {
   if (!env) return;

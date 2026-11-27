@@ -43,6 +43,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   var account = nk.accountGetId(userId);
   var profile = readProfile(nk, userId);
+  var catalog = tableCatalog(CONFIG.publicSizes);
   return ok({
     user_id: userId,
     name: account.user.displayName || account.user.username,
@@ -54,6 +55,8 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
     fees: PAID_FEES,
+    free_tables: catalog.free_tables,
+    paid_tables: catalog.paid_tables,
   });
 };
 
@@ -73,9 +76,11 @@ var rpcFindTable: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
     mode = 'series';
     if (chipsOf(nk, userId) < fee) return fail('not_enough_chips');
   }
+  var size = publicSizeFor(mode, req.size);
+  if (size <= 0) return fail('bad_size');
   var blocked = readBlocked(nk, userId);
-  var query = '+label.k:public +label.m:' + mode + ' +label.f:' + fee + ' +label.o:1';
-  var matches = nk.matchList(20, true, null, 0, CONFIG.publicSeats[mode], query) || [];
+  var query = '+label.k:public +label.m:' + mode + ' +label.s:' + size + ' +label.f:' + fee + ' +label.o:1';
+  var matches = nk.matchList(20, true, null, 0, size, query) || [];
   for (var i = 0; i < matches.length; i++) {
     var label: any = {};
     try {
@@ -88,8 +93,8 @@ var rpcFindTable: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
     var clash = users.some(function (u) { return blocked.indexOf(u) >= 0 || readBlocked(nk, u).indexOf(userId) >= 0; });
     if (!clash) return ok({match_id: matches[i].matchId});
   }
-  var matchId = nk.matchCreate(MATCH_MODULE, {kind: 'public', mode: mode, fee: fee});
-  logger.info('rpc find_table created match=%s mode=%s fee=%d user=%s', matchId, mode, fee, userId);
+  var matchId = nk.matchCreate(MATCH_MODULE, {kind: 'public', mode: mode, size: size, fee: fee});
+  logger.info('rpc find_table created match=%s mode=%s size=%d fee=%d user=%s', matchId, mode, size, fee, userId);
   return ok({match_id: matchId});
 };
 

@@ -388,23 +388,27 @@ class Series {
   }
 }
 
-/** Free public tables (concept/economy.md): coins by place. */
-var FREE_PRIZES: {[mode: string]: number[]} = {
-  quick: [30, 15, 5, 5],
-  series: [120, 60, 30, 10, 10, 10, 10, 10, 10, 10],
+/** Free public tables (concept/economy.md): coins by place, per mode and seat count. */
+var FREE_PRIZES: {[mode: string]: {[seats: number]: number[]}} = {
+  quick: {4: [30, 15, 5, 5], 6: [40, 20, 10, 5, 5, 5]},
+  series: {4: [120, 60, 20, 10], 6: [180, 90, 45, 15, 15, 15]},
 };
-/** Paid club: shares of the bank by place. */
-var PAID_SHARES = [0.55, 0.3, 0.15];
-var PAID_SEATS = 6;
+/** Paid club: the bank is every seat's fee; shares of it by place, per seat count. */
+var PAID_SHARES: {[seats: number]: number[]} = {
+  4: [0.7, 0.3],
+  6: [0.55, 0.3, 0.15],
+};
 var PAID_FEES = [100, 500, 2500, 10000, 50000];
 
 /**
  * Coins per seat. Tied players share the prizes of the places they occupy;
  * the remainder goes to the first seats of the group.
- * kind: public | friends | lesson; fee > 0 only for the paid club.
+ * kind: public | friends | lesson; fee > 0 only for the paid club; seats = table size.
  */
-function prizesFor(placements: number[][], kind: string, mode: string, fee: number): {[seat: number]: number} {
+function prizesFor(placements: number[][], kind: string, mode: string, fee: number, seats: number): {[seat: number]: number} {
   var coins: {[seat: number]: number} = {};
+  var shares = PAID_SHARES[seats] || [];
+  var prizes = (FREE_PRIZES[mode] || {})[seats] || [];
   var start = 0;
   for (var g = 0; g < placements.length; g++) {
     var group = placements[g];
@@ -412,8 +416,8 @@ function prizesFor(placements: number[][], kind: string, mode: string, fee: numb
     for (var k = 0; k < group.length; k++) {
       var place = start + k;
       if (kind !== 'public') continue;
-      if (fee > 0) pool += Math.round(fee * PAID_SEATS * (PAID_SHARES[place] || 0));
-      else pool += (FREE_PRIZES[mode] || [])[place] || 0;
+      if (fee > 0) pool += Math.round(fee * seats * (shares[place] || 0));
+      else pool += prizes[place] || 0;
     }
     var each = Math.floor(pool / group.length);
     var rest = pool % group.length;
@@ -421,6 +425,27 @@ function prizesFor(placements: number[][], kind: string, mode: string, fee: numb
     start += group.length;
   }
   return coins;
+}
+
+/**
+ * Lobby catalog of the public tables for the given seat counts: the first prize of every free table
+ * and the bank shares (percent) of the paid club. The client shows these numbers and keeps no rules.
+ */
+function tableCatalog(sizes: number[]): {free_tables: {mode: string, size: number, prize: number}[], paid_tables: {size: number, shares: number[]}[]} {
+  var free: {mode: string, size: number, prize: number}[] = [];
+  var paid: {size: number, shares: number[]}[] = [];
+  var modes = ['quick', 'series'];
+  for (var m = 0; m < modes.length; m++) {
+    for (var i = 0; i < sizes.length; i++) {
+      var prizes = (FREE_PRIZES[modes[m]] || {})[sizes[i]] || [];
+      free.push({mode: modes[m], size: sizes[i], prize: prizes[0] || 0});
+    }
+  }
+  for (var j = 0; j < sizes.length; j++) {
+    var shares = PAID_SHARES[sizes[j]] || [];
+    paid.push({size: sizes[j], shares: shares.map(function (x) { return Math.round(x * 100); })});
+  }
+  return {free_tables: free, paid_tables: paid};
 }
 
 /** 1-based place of a seat in the placements (shared places get the group's best place). */

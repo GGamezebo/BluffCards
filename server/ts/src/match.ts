@@ -121,7 +121,7 @@ function seatOfUser(state: TableState, userId: string): number {
 
 function updateLabel(state: TableState, dispatcher: nkruntime.MatchDispatcher): void {
   var label = JSON.stringify({
-    k: state.kind, m: state.mode, f: state.fee,
+    k: state.kind, m: state.mode, s: state.size, f: state.fee,
     o: state.kind === 'public' && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
     u: humansSeated(state).map(function (s) { return s.id; }),
   });
@@ -384,7 +384,7 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
 function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): DealEvent[] {
   var series = state.series as Series;
   var placements = series.placements();
-  var prizes = prizesFor(placements, state.kind, state.mode, state.fee);
+  var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
   var paid: {[seat: number]: number} = {};
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
@@ -682,9 +682,10 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
   var mode = params.mode === 'series' ? 'series' : 'quick';
   var fee = Number(params.fee || 0);
   if (kind === 'public' && fee > 0) mode = 'series';
+  var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4);
   var state: TableState = {
     kind: kind, mode: mode, fee: fee,
-    size: kind === 'public' ? CONFIG.publicSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4),
+    size: size,
     timer: kind === 'public' ? CONFIG.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
     phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
     company: String(params.company || ''), owner: String(params.owner || ''),
@@ -692,8 +693,8 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
     history: [], result: null, reactQueue: [], label: '', tick: 0,
   };
-  state.label = JSON.stringify({k: kind, m: mode, f: fee, o: kind === 'public' ? 1 : 0, u: []});
-  logger.info('match init kind=%s mode=%s fee=%d code=%s', kind, mode, fee, state.code);
+  state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
+  logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s', kind, mode, size, fee, state.code);
   return {state: state, tickRate: CONFIG.tickRate, label: state.label};
 };
 

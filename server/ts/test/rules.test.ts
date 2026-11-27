@@ -230,13 +230,30 @@ test('quick game places by minuses then exit order', function () {
 });
 
 test('prizes: free, paid, ties, friends', function () {
-  expectEq(prizesFor([[2], [0], [1], [3]], 'public', 'quick', 0), {2: 30, 0: 15, 1: 5, 3: 5}, 'free quick');
-  var paid = prizesFor([[4], [1, 2], [0], [3], [5]], 'public', 'series', 100);
-  expectEq(paid[4], 330, 'paid first = 55% of 600');
+  expectEq(prizesFor([[2], [0], [1], [3]], 'public', 'quick', 0, 4), {2: 30, 0: 15, 1: 5, 3: 5}, 'free quick 4');
+  expectEq(prizesFor([[5], [4], [3], [2], [1], [0]], 'public', 'quick', 0, 6),
+    {5: 40, 4: 20, 3: 10, 2: 5, 1: 5, 0: 5}, 'free quick 6');
+  expectEq(prizesFor([[1], [0], [3], [2]], 'public', 'series', 0, 4), {1: 120, 0: 60, 3: 20, 2: 10}, 'free series 4');
+  expectEq(prizesFor([[0], [1], [2], [3, 4, 5]], 'public', 'series', 0, 6),
+    {0: 180, 1: 90, 2: 45, 3: 15, 4: 15, 5: 15}, 'free series 6, last three share');
+  var paid = prizesFor([[4], [1, 2], [0], [3], [5]], 'public', 'series', 100, 6);
+  expectEq(paid[4], 330, 'paid 6: first = 55% of 600');
   expectEq(paid[1] + paid[2], 180 + 90, 'tie shares 2nd and 3rd');
   expectEq(paid[0] || 0, 0, '4th gets nothing');
-  expectEq(prizesFor([[0], [1]], 'friends', 'quick', 0), {0: 0, 1: 0}, 'friends play for free');
+  var paid4 = prizesFor([[2], [0], [1, 3]], 'public', 'series', 500, 4);
+  expectEq(paid4, {2: 1400, 0: 600, 1: 0, 3: 0}, 'paid 4: bank 2000 split 70/30');
+  expectEq(prizesFor([[0], [1]], 'friends', 'quick', 0, 4), {0: 0, 1: 0}, 'friends play for free');
+  expectEq(prizesFor([[0], [1]], 'public', 'quick', 0, 5), {0: 0, 1: 0}, 'unknown size pays nothing');
   expectEq(placeOf([[4], [1, 2], [0]], 2), 2, 'shared place');
+});
+
+test('lobby catalog lists every public table', function () {
+  var catalog = tableCatalog([4, 6]);
+  expectEq(catalog.free_tables, [
+    {mode: 'quick', size: 4, prize: 30}, {mode: 'quick', size: 6, prize: 40},
+    {mode: 'series', size: 4, prize: 120}, {mode: 'series', size: 6, prize: 180},
+  ], 'first prizes of free tables');
+  expectEq(catalog.paid_tables, [{size: 4, shares: [70, 30]}, {size: 6, shares: [55, 30, 15]}], 'paid shares in percent');
 });
 
 for (var f = 0; f < failures.length; f++) console.log('[FAIL] ' + failures[f]);
