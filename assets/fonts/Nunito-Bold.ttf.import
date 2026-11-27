@@ -2,7 +2,7 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cf6px7qnrvvwq"
+uid="uid://douauiyvcrdec"
 path="res://.godot/imported/Nunito-Bold.ttf-e301dd6fbe168d4b494ffe849f591c35.fontdata"
 
 [deps]
@@ -27,7 +27,7 @@ subpixel_positioning=4
 keep_rounding_remainders=true
 oversampling=0.0
 Fallbacks=null
-fallbacks=[]
+fallbacks=[Resource("uid://d2mymifii6xew", "res://assets/fonts/BluffSymbols-Bold.ttf")]
 Compress=null
 compress=true
 preload=[]
