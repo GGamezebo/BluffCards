@@ -8,7 +8,7 @@ Commands:
 - server: `cd server/ts && npm install && npm run build && npm test`; `cd server && docker compose up -d`
 - live smoke vs local server: `godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>`
 Read docs ONLY when the task needs them:
-- first release scope, screens, transitions → `concept/design/bright-tabletop/index.html` (catalog.js, map.js, atlas.js) + `concept/README.md`
+- first release scope, screens, transitions → `concept/design/bright-tabletop/index.html` (catalog.js, map.js, atlas.js) + `concept/README.md`; possible «Закрытый клуб» restyle → `concept/design/noir-club/`
 - game rules, table types → `concept/rules.md`
 - game formats (lesson, friends, matchmaking, timer) → `concept/formats.md`
 - chips economy, paid club, leaderboard → `concept/economy.md`

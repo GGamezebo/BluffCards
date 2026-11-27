@@ -1,0 +1,69 @@
+/* Player hand: all present ranks in one row, equal ranks stacked downward. Higher ranks lie on top
+   of lower ones and leave the left corner index (and the bottom card's pip) visible. The hand box
+   never grows with its content and never scrolls: the bottom and the right edge may clip.
+   Its height comes from the parent (flex:1 in the table's .handzone) or --hand-zone-h on its own.
+   Card size: the free width over --rank-count (fewer ranks → bigger cards), capped so a stack of
+   --max-stack cards still shows its bottom corner and the top of its pip inside the box. */
+
+/* ── Tools: selected count and ↺ reset (no captions) ─────────────────────── */
+.hand-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:34px;padding:0 12px;flex:none}
+.hand-tools.idle .clear-hand{visibility:hidden}
+.hand-count{
+  display:inline-flex;align-items:center;gap:5px;min-width:34px;height:28px;padding:0 11px;border-radius:999px;
+  font:700 14px/1 var(--font-ui);font-variant-numeric:tabular-nums;color:var(--ink);
+  background:var(--gold-grad);box-shadow:0 0 0 1px var(--gold-lo),inset 0 1px 0 color-mix(in srgb,var(--cream-hi) 70%,transparent),0 0 14px color-mix(in srgb,var(--gold) 35%,transparent);
+}
+.hand-count .ico{width:16px;height:16px;--icon-cut:var(--gold-hi)}
+.hand-count[hidden]{display:none}
+.hand-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.clear-hand{
+  width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--gold-hi);
+  border:1px solid var(--gold-line);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--gold) 18%,transparent),color-mix(in srgb,var(--night-0) 55%,transparent) 70%);
+  box-shadow:var(--inset-gold);transition:opacity var(--t-fast),filter var(--t-fast);
+}
+.clear-hand .ico{width:19px;height:19px;transform:scaleX(-1)}
+.clear-hand:disabled{opacity:.32}
+.clear-hand:hover:enabled{filter:brightness(1.15)}
+
+/* ── Rank stacks ─────────────────────────────────────────────────────────── */
+#player-hand.rank-stacks{
+  --hand-top:10px;       /* room for the lift and glow of a selected top card */
+  --hand-gutter:6px;
+  --hand-card-max:108px;
+  container:hand/size;   /* children size from this box: 100cqw × 100cqh */
+  position:relative;display:flex;justify-content:center;align-items:flex-start;
+  width:100%;height:var(--hand-zone-h,206px);min-height:0;margin:0;
+  padding:var(--hand-top) var(--hand-gutter) 0;
+  overflow:hidden;isolation:isolate;
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+}
+#player-hand.rank-stacks>.rank-stack{
+  /* Tightest fit: a card is --k columns wide, so the next rank covers its right third and the big
+     pip of every bottom card stays in view. The stack step grows with the corner index. */
+  --k:1.5;
+  --step-a:11px;--step-b:.56;
+  --w-fit:calc(100cqw * var(--k) / (var(--rank-count) - 1 + var(--k)));
+  --w-tall:calc((100cqh - (var(--max-stack) - 1) * var(--step-a)) / ((var(--max-stack) - 1) * var(--step-b) + .8));
+  --card-w:max(30px,min(var(--w-fit),var(--w-tall),var(--hand-card-max)));
+  --stack-step:calc(var(--step-a) + var(--card-w) * var(--step-b));
+  /* Narrow cards grow taller (like the study) to keep the pip under the index; big ones keep 1.45. */
+  --card-h:clamp(calc(var(--card-w) * 1.45),calc(100cqh - (var(--max-stack) - 1) * var(--stack-step)),max(calc(var(--card-w) * 1.45),min(calc(var(--card-w) * 2.5),112px)));
+  /* Column: the tight step, loosened up to 80% of a card when the row has spare width. */
+  --col:max(calc(var(--card-w) / var(--k)),min(calc(var(--card-w) * .8),calc((100cqw - var(--card-w)) / max(var(--rank-count) - 1,1))));
+  --pip-x:min(50%,calc(var(--col) * .56)); /* keep the bottom pip in the uncovered strip */
+  --card-shadow:calc(var(--card-w) * -.05) calc(var(--card-w) * -.015) calc(var(--card-w) * .12) color-mix(in srgb,var(--night-0) 48%,transparent),0 1px 2px color-mix(in srgb,var(--night-0) 40%,transparent);
+  position:relative;flex:none;width:var(--col);height:100%;
+}
+#player-hand.rank-stacks>.rank-stack:last-child{width:var(--card-w);--pip-x:50%}
+#player-hand .stack-card{position:absolute;left:0;top:calc(var(--stack-index) * var(--stack-step))}
+#player-hand .card{-webkit-tap-highlight-color:transparent}
+#player-hand span.card{cursor:default}
+
+/* ── Short phones and wide frames ────────────────────────────────────────── */
+@media (max-height:740px){
+  #player-hand.rank-stacks{--hand-top:8px}
+}
+@container screen (min-width:760px){
+  #player-hand.rank-stacks{--hand-gutter:24px;--hand-card-max:124px}
+  .hand-tools{padding-inline:24px}
+}

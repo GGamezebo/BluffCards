@@ -1,0 +1,91 @@
+/* Noir club design tokens: emerald felt, burgundy backs, thin gold, warm low light.
+   The game is dark-only by design; every color below is a token, screens never hardcode hex. */
+:root{
+  color-scheme:dark;
+  --font-display:"Playfair Display","Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --font-ui:"Manrope","Segoe UI",Roboto,Arial,sans-serif;
+
+  /* Night and felt */
+  --night-0:#040907;
+  --night-1:#08120f;
+  --night-2:#0d1b16;
+  --night-3:#13251e;
+  --felt-hi:#24654d;
+  --felt:#164a38;
+  --felt-mid:#103a2c;
+  --felt-lo:#0a281f;
+  --felt-edge:#061a14;
+
+  /* Burgundy */
+  --wine-hi:#9a2130;
+  --wine:#6b1220;
+  --wine-mid:#4e0c17;
+  --wine-lo:#2f060c;
+
+  /* Gold */
+  --gold-hi:#f8e8b0;
+  --gold:#d9b366;
+  --gold-mid:#b98c40;
+  --gold-lo:#7c5726;
+  --gold-line:rgba(217,179,102,.62);
+  --gold-soft:rgba(217,179,102,.34);
+  --gold-faint:rgba(217,179,102,.16);
+  --gold-grad:linear-gradient(180deg,#fbecbc 0%,#e7c477 34%,#c0913f 58%,#d9b062 80%,#f1d897 100%);
+  --gold-grad-h:linear-gradient(90deg,#9c7330 0%,#f1d897 50%,#9c7330 100%);
+  --gold-text:linear-gradient(180deg,#fff3cf 0%,#efd08a 42%,#c39444 100%);
+  --rule:linear-gradient(90deg,transparent,var(--gold-line) 18%,var(--gold-line) 82%,transparent);
+
+  /* Paper and ink */
+  --cream-hi:#fdf5df;
+  --cream:#f2e3c1;
+  --cream-mid:#e5d1a6;
+  --cream-lo:#c9b182;
+  --ink:#22170e;
+  --ink-soft:#4a3a28;
+  --suit-red:#a51d2a;
+  --suit-black:#17120d;
+
+  /* Text on dark */
+  --text:#f2e6c8;
+  --text-dim:#bba98a;
+  --text-faint:#85775f;
+
+  /* Verdicts and states */
+  --truth:#58b483;
+  --truth-deep:#1d5a3d;
+  --bluff:#d8473f;
+  --bluff-deep:#6e1519;
+  --focus:#fff0c2;
+
+  /* Shape and depth */
+  --radius-xs:6px;
+  --radius-s:9px;
+  --radius:14px;
+  --radius-l:20px;
+  --shadow-1:0 2px 6px rgba(0,0,0,.45);
+  --shadow-2:0 10px 26px rgba(0,0,0,.5);
+  --shadow-3:0 22px 50px rgba(0,0,0,.62);
+  --glow-gold:0 0 0 1px rgba(217,179,102,.55),0 0 22px rgba(217,179,102,.22);
+  --inset-gold:inset 0 0 0 1px rgba(248,232,176,.16),inset 0 1px 0 rgba(248,232,176,.22);
+
+  /* Motion */
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --ease-card:cubic-bezier(.3,1.25,.4,1);
+  --t-fast:.14s;
+  --t:.24s;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--night-0);color:var(--text);font:500 15px/1.45 var(--font-ui);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;letter-spacing:.005em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:default}
+a{color:var(--gold-hi)}
+img{display:block;max-width:100%}
+button,a,input,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+::selection{background:var(--gold-soft);color:var(--cream-hi)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

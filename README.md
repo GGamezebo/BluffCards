@@ -6,7 +6,7 @@
 
 - Клиент — Godot 4.7 (GDScript, рендерер Compatibility), портрет на телефоне, ландшафт на ПК/вебе.
 - Сервер — Nakama + Postgres, вся логика партии в авторитарном матче на TypeScript (`server/`).
-- Дизайн и правила — `concept/` (HTML-атлас экранов: `concept/design/bright-tabletop/index.html`).
+- Дизайн и правила — `concept/` (HTML-атлас экранов: `concept/design/bright-tabletop/index.html`, вариант стиля «Закрытый клуб» — `concept/design/noir-club/index.html`).
 
 ## Запуск локально
 1. Сервер: см. [server/README.md](server/README.md) (`npm run build`, `docker compose up -d`).

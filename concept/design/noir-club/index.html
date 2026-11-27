@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07110d">
+  <title>BluffCards · Закрытый клуб</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/atlas.css">
+  <link rel="stylesheet" href="css/cards.css">
+  <link rel="stylesheet" href="css/lobby.css">
+  <link rel="stylesheet" href="css/table.css">
+  <link rel="stylesheet" href="css/hand.css">
+  <link rel="stylesheet" href="css/social.css">
+  <link rel="stylesheet" href="css/results.css">
+  <link rel="stylesheet" href="css/service.css">
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="#home" aria-label="BluffCards, главная"><span class="brand-mark" aria-hidden="true"></span>BluffCards <small>Закрытый клуб</small></a>
+    <nav aria-label="Разделы атласа"><button data-view="screens">Экраны</button><button data-view="map">Карта переходов</button><button data-view="style">Стиль</button></nav>
+    <button class="catalog-toggle" data-act="catalog" aria-label="Каталог экранов">Каталог</button>
+  </header>
+  <div class="layout">
+    <aside id="catalog" aria-label="Каталог экранов"></aside>
+    <main id="main"></main>
+  </div>
+  <dialog id="modal"><form method="dialog"><button aria-label="Закрыть" class="close">×</button></form><div id="modalContent"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/catalog.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/core.js"></script>
+  <script defer src="js/screens/lobby.js"></script>
+  <script defer src="js/screens/table.js"></script>
+  <script defer src="js/screens/hand.js"></script>
+  <script defer src="js/screens/social.js"></script>
+  <script defer src="js/screens/results.js"></script>
+  <script defer src="js/screens/service.js"></script>
+  <script defer src="js/map.js"></script>
+  <script defer src="js/motion.js"></script>
+  <script defer src="js/atlas-shell.js"></script>
+  <script defer src="js/boot.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+/* Cards of the noir club: aged cream faces and burgundy damask backs in a thin gold frame.
+   Every size comes from --card-w (the container sets it); height follows the 1.45 card ratio
+   unless --card-h is given. Markup contract (js/ui.js):
+   .card[.red][.selected][.largecard.flip] > b(rank) + small(suit) + i.pip(suit)
+   .back > b.claim-rank + i.claim-q   or   .back > i.back-spade > svg */
+
+:root{
+  --nc-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .14 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23p)'/%3E%3C/svg%3E");
+  --nc-mottle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='q'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='3' stitchTiles='stitch' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .18 -.6 0 0 0 .34'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23q)'/%3E%3C/svg%3E");
+  --nc-damask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='56' viewBox='0 0 40 56'%3E%3Cdefs%3E%3Cg id='m'%3E %3Cpath d='M0-19C4-14 6-9 0-3.5C-6-9-4-14 0-19Z'/%3E %3Cpath d='M0-3C3 0 3 3.2 0 6.4C-3 3.2-3 0 0-3Z'/%3E %3Cpath d='M0 6C5 8.6 7.4 13.6 3.2 18.6C2.4 13.4.4 10.4 0 6ZM0 6C-5 8.6-7.4 13.6-3.2 18.6C-2.4 13.4-.4 10.4 0 6Z'/%3E %3Cpath d='M1.4 1.2C6.2-3.6 13-2.4 12.4 3.6C11.9 8 6.6 7.8 7.2 4.6C7.6 2.8 9.6 2.8 9.8 4.2C10.6 1 7.4-.6 1.4 1.2ZM-1.4 1.2C-6.2-3.6-13-2.4-12.4 3.6C-11.9 8-6.6 7.8-7.2 4.6C-7.6 2.8-9.6 2.8-9.8 4.2C-10.6 1-7.4-.6-1.4 1.2Z'/%3E %3Ccircle cx='-8.6' cy='-11' r='1.5'/%3E%3Ccircle cx='8.6' cy='-11' r='1.5'/%3E %3Cpath d='M0 22.6 1.6 25 0 27.4-1.6 25Z'/%3E %3C/g%3E%3C/defs%3E%3Cg fill='%23000' fill-opacity='.26' transform='translate(.5 .8)'%3E%3Cuse href='%23m' x='20' y='28'/%3E%3Cuse href='%23m' x='0' y='0'/%3E%3Cuse href='%23m' x='40' y='0'/%3E%3Cuse href='%23m' x='0' y='56'/%3E%3Cuse href='%23m' x='40' y='56'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.1'%3E%3Cuse href='%23m' x='20' y='28'/%3E%3Cuse href='%23m' x='0' y='0'/%3E%3Cuse href='%23m' x='40' y='0'/%3E%3Cuse href='%23m' x='0' y='56'/%3E%3Cuse href='%23m' x='40' y='56'/%3E%3C/g%3E%3C/svg%3E");
+  --nc-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 152' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cg id='c' fill='none' stroke='%23000' stroke-linecap='round'%3E %3Cpath d='M1.5 21A20 20 0 0 0 21 1.5' stroke-width='1.7'/%3E %3Cpath d='M21 1.5C25 1.5 28 3.4 28 6.6C28 9.4 25.4 10.6 23.6 9.2' stroke-width='1.4'/%3E %3Cpath d='M1.5 21C1.5 25 3.4 28 6.6 28C9.4 28 10.6 25.4 9.2 23.6' stroke-width='1.4'/%3E %3Cpath d='M28 6.6C34 6.6 38 4.6 41 2.2' stroke-width='1'/%3E %3Cpath d='M6.6 28C6.6 34 4.6 38 2.2 41' stroke-width='1'/%3E %3Cpath d='M6 6C11.5 5.6 14.6 8.6 14.6 14.6C8.6 14.6 5.6 11.5 6 6Z' fill='%23000' stroke='none'/%3E %3Ccircle cx='17.6' cy='17.6' r='1.7' fill='%23000' stroke='none'/%3E %3C/g%3E%3C/defs%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 100 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 152)'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 -1 100 152)'/%3E%3C/svg%3E");
+  --nc-suit-spade:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6C14.8 5.4 20.6 8.6 20.6 13.3C20.6 16 18.6 17.9 16.1 17.9C14.7 17.9 13.6 17.3 12.9 16.5C13.2 18.7 14.1 20.4 15.7 21.8H8.3C9.9 20.4 10.8 18.7 11.1 16.5C10.4 17.3 9.3 17.9 7.9 17.9C5.4 17.9 3.4 16 3.4 13.3C3.4 8.6 9.2 5.4 12 1.6Z'/%3E%3C/svg%3E");
+  --nc-suit-heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.6C5.6 16.6 2 13 2 8.6C2 5.4 4.4 3 7.4 3C9.4 3 11 4.1 12 5.7C13 4.1 14.6 3 16.6 3C19.6 3 22 5.4 22 8.6C22 13 18.4 16.6 12 21.6Z'/%3E%3C/svg%3E");
+  --nc-suit-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.4C14.4 5.3 17.2 8.6 20.4 12C17.2 15.4 14.4 18.7 12 22.6C9.6 18.7 6.8 15.4 3.6 12C6.8 8.6 9.6 5.3 12 1.4Z'/%3E%3C/svg%3E");
+  --nc-suit-club:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='6.9' r='4.6'/%3E%3Ccircle cx='6.6' cy='13.6' r='4.6'/%3E%3Ccircle cx='17.4' cy='13.6' r='4.6'/%3E%3Cpath d='M10.2 10.4H13.8V15.4H10.2Z'/%3E%3Cpath d='M11.3 13.8H12.7C12.9 17.4 13.8 19.9 16 21.9H8C10.2 19.9 11.1 17.4 11.3 13.8Z'/%3E%3C/svg%3E");
+}
+
+/* ── Face ─────────────────────────────────────────────────────────────────── */
+.card{
+  --cw:var(--card-w,64px);
+  --ch:var(--card-h,calc(var(--cw) * 1.45));
+  --idx:calc(5px + var(--cw) * .28);                 /* corner rank size */
+  --idx-x:calc(var(--cw) * .045);
+  --idx-y:calc(var(--cw) * .05);
+  --idx-w:calc(var(--idx) * 1.16);                   /* index column: rank and suit centred in it */
+  --suit:calc(var(--idx) * .72);
+  --pip:calc(var(--cw) * .4);
+  position:relative;display:block;flex:none;overflow:hidden;
+  width:var(--cw);height:var(--ch);padding:0;
+  border-radius:calc(var(--cw) * .085);
+  border:1px solid color-mix(in srgb,var(--cream-lo) 62%,var(--gold-lo));
+  color:var(--suit-black);
+  font-family:var(--font-display);text-align:left;
+  background:
+    var(--card-tint,linear-gradient(transparent,transparent)),
+    var(--nc-grain),
+    var(--nc-mottle) 0 0/220px 220px,
+    radial-gradient(110% 60% at 30% 10%,color-mix(in srgb,var(--cream-hi) 90%,transparent),transparent 62%),
+    radial-gradient(150% 105% at 50% 46%,transparent 56%,color-mix(in srgb,var(--cream-lo) 62%,transparent) 100%),
+    linear-gradient(168deg,var(--cream-hi),var(--cream) 46%,var(--cream-mid));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb,var(--cream-hi) 85%,transparent),
+    inset 0 0 0 1px color-mix(in srgb,var(--cream-hi) 40%,transparent),
+    var(--card-shadow,0 2px 6px color-mix(in srgb,var(--night-0) 55%,transparent));
+  transition:transform var(--t-fast) var(--ease-out),box-shadow var(--t-fast) var(--ease-out),border-color var(--t-fast);
+}
+.card.red{color:var(--suit-red)}
+.card>b{
+  position:absolute;left:var(--idx-x);top:var(--idx-y);width:var(--idx-w);
+  font:700 var(--idx)/1 var(--font-display);font-variant-numeric:lining-nums;letter-spacing:-.04em;text-align:center;white-space:nowrap;
+  text-shadow:0 1px 0 color-mix(in srgb,var(--cream-hi) 70%,transparent);pointer-events:none;
+}
+.card>small,.card>.pip{
+  position:absolute;display:block;font-size:0;color:inherit;pointer-events:none;
+  background:currentColor;-webkit-mask:var(--suit-shape) center/contain no-repeat;mask:var(--suit-shape) center/contain no-repeat;
+}
+.card>small{left:calc(var(--idx-x) + (var(--idx-w) - var(--suit)) / 2);top:calc(var(--idx-y) + var(--idx) * 1.04);width:var(--suit);height:var(--suit)}
+.card>.pip{
+  left:var(--pip-x,50%);width:var(--pip);height:var(--pip);transform:translate(-50%,-50%);
+  top:max(calc(var(--ch) * .6),calc(var(--idx-y) + var(--idx) * 1.04 + var(--suit) + var(--pip) * .62));
+  opacity:.94;
+}
+.card[data-pip="\2663"]{--suit-shape:var(--nc-suit-club)}
+.card[data-pip="\2666"]{--suit-shape:var(--nc-suit-diamond)}
+.card[data-pip="\2665"]{--suit-shape:var(--nc-suit-heart)}
+.card[data-pip="\2660"]{--suit-shape:var(--nc-suit-spade)}
+
+/* Selected: lifted, gold rim and glow, warm gold wash over the paper. */
+.card.selected{
+  --card-tint:linear-gradient(180deg,color-mix(in srgb,var(--gold-hi) 42%,transparent),color-mix(in srgb,var(--gold) 26%,transparent));
+  transform:translateY(calc(var(--cw) * -.09));
+  border-color:var(--gold-hi);
+  box-shadow:
+    inset 0 0 0 1.5px var(--gold),
+    0 0 0 1px var(--gold-mid),
+    0 0 calc(var(--cw) * .22) color-mix(in srgb,var(--gold) 62%,transparent),
+    var(--card-shadow,0 2px 6px color-mix(in srgb,var(--night-0) 55%,transparent));
+}
+button.card{cursor:pointer}
+button.card:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+@media (hover:hover){button.card:hover:not(.selected){border-color:var(--gold-mid)}}
+
+/* Large reveal card and its flip-in: the back shows until the card turns edge-on. */
+.card.largecard{
+  --cw:var(--large-card-w,calc(var(--card-w,84px) * 1.25));
+  --ch:calc(var(--cw) * 1.45);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--cream-hi) 85%,transparent),0 0 0 1px var(--gold-mid),var(--shadow-3);
+}
+.card.flip{animation:card-flip .76s ease-in-out both}
+.card.flip::after{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  background:var(--nc-damask) center/calc(var(--cw) * .42) auto,radial-gradient(90% 70% at 50% 45%,var(--wine-hi),var(--wine) 45%,var(--wine-lo));
+  box-shadow:inset 0 0 0 2px var(--gold-mid);
+  animation:card-flip-back .76s linear both;
+}
+@keyframes card-flip{
+  0%{transform:perspective(900px) translateY(-8%) rotateY(180deg) scale(.9)}
+  55%{transform:perspective(900px) translateY(-6%) rotateY(70deg) scale(1.04)}
+  100%{transform:none}
+}
+@keyframes card-flip-back{0%,49%{opacity:1}50%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .card.flip{animation:none}
+  .card.flip::after{animation:none;display:none}
+  .card{transition:none}
+}
+
+/* ── Back ─────────────────────────────────────────────────────────────────── */
+.back{
+  --bw:var(--card-w,56px);
+  --bh:var(--card-h,calc(var(--bw) * 1.45));
+  position:relative;display:inline-grid;place-items:center;flex:none;overflow:hidden;
+  width:var(--bw);height:var(--bh);padding:0;
+  border-radius:calc(var(--bw) * .085);
+  border:max(1px,calc(var(--bw) * .02)) solid var(--gold-mid);
+  color:var(--gold);font-family:var(--font-display);
+  background:
+    radial-gradient(60% 42% at 50% 47%,color-mix(in srgb,var(--wine-hi) 55%,transparent),transparent 100%),
+    var(--nc-damask) 50% 50%/calc(var(--bw) * .42) auto,
+    radial-gradient(95% 75% at 50% 42%,var(--wine-hi),var(--wine) 42%,var(--wine-mid) 78%,var(--wine-lo));
+  box-shadow:
+    inset 0 0 0 max(1px,calc(var(--bw) * .018)) var(--wine-lo),
+    inset 0 0 calc(var(--bw) * .22) color-mix(in srgb,var(--night-0) 55%,transparent),
+    var(--back-shadow,0 2px 7px color-mix(in srgb,var(--night-0) 60%,transparent));
+}
+.back::before{ /* thin inner gold frame */
+  content:"";position:absolute;inset:calc(var(--bw) * .075);pointer-events:none;
+  border:max(1px,calc(var(--bw) * .012)) solid var(--gold-line);border-radius:calc(var(--bw) * .03);
+}
+.back::after{ /* corner flourishes: the gold gradient through an SVG mask */
+  content:"";position:absolute;inset:calc(var(--bw) * .04);pointer-events:none;
+  background:var(--gold-grad);opacity:.92;
+  -webkit-mask:var(--nc-frame) 0 0/100% 100% no-repeat;mask:var(--nc-frame) 0 0/100% 100% no-repeat;
+}
+.back>*{position:relative;z-index:1}
+.back>.claim-rank{
+  font:700 calc(var(--bw) * .56)/1 var(--font-display);font-variant-numeric:lining-nums;letter-spacing:-.03em;font-style:normal;
+  background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 calc(var(--bw) * .015) 0 var(--wine-lo)) drop-shadow(0 0 calc(var(--bw) * .08) color-mix(in srgb,var(--gold) 35%,transparent));
+  transform:translateY(-6%);
+}
+.back>.claim-q{
+  position:absolute;right:calc(var(--bw) * .27);bottom:calc(var(--bw) * .25);
+  font:600 calc(var(--bw) * .22)/1 var(--font-display);font-style:normal;color:var(--gold);
+  text-shadow:0 1px 0 var(--wine-lo);
+}
+.back>.back-spade{
+  display:grid;place-items:center;width:calc(var(--bw) * .46);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--wine-hi) 80%,transparent) 0 38%,transparent 70%);
+}
+.back>.back-spade .ico{
+  width:56%;height:56%;color:var(--gold);
+  filter:drop-shadow(0 1px 0 var(--wine-lo)) drop-shadow(0 0 calc(var(--bw) * .06) color-mix(in srgb,var(--gold) 45%,transparent));
+}
+button.back{cursor:pointer}
+button.back:focus-visible{outline:2px solid var(--focus);outline-offset:3px}

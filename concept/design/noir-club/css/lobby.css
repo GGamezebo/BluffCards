@@ -1,0 +1,245 @@
+/* Lobby screens: loading, welcome, home, tournaments, search. Scoped to .screen-<id> and lobby-* classes. */
+
+/* ── Shared lobby bits ───────────────────────────────────────────────────── */
+.lobby-go{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--gold-hi);border:1px solid var(--gold-line);background:radial-gradient(circle at 50% 35%,rgba(217,179,102,.18),rgba(4,9,7,.65) 70%);box-shadow:var(--inset-gold);transition:background var(--t-fast),color var(--t-fast)}
+.lobby-go .ico{width:19px;height:19px}
+.lobby-table:hover .lobby-go,.lobby-door:hover .lobby-go,.lobby-table:focus-visible .lobby-go,.lobby-door:focus-visible .lobby-go{color:#2b1b0b;background:var(--gold-grad)}
+
+/* ── Home / welcome ──────────────────────────────────────────────────────── */
+.screen-home .appbody,.screen-welcome .appbody{padding:0 0 14px;gap:0;overflow-x:hidden}
+.lobby-home{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:0 14px}
+
+.lobby-hero{position:relative;flex:none;margin:0 -14px;aspect-ratio:16/7;min-height:150px;max-height:240px}
+.lobby-hero .art{position:absolute;inset:0;background:radial-gradient(90% 120% at 50% 0%,var(--wine-mid),var(--night-1) 70%);-webkit-mask-image:linear-gradient(180deg,#000 52%,transparent 98%);mask-image:linear-gradient(180deg,#000 52%,transparent 98%)}
+.lobby-hero .art img{object-position:50% 22%}
+.lobby-tagline{position:absolute;left:0;right:0;bottom:6px;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px}
+.lobby-tagline em{font:italic 500 clamp(17px,4.9cqw,25px)/1.2 var(--font-display);color:var(--cream-hi);white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.8)}
+.lobby-tip{position:relative;width:clamp(26px,9cqw,72px);height:1px;flex:none;background:linear-gradient(90deg,transparent,var(--gold))}
+.lobby-tip::after{content:"";position:absolute;right:0;top:-3px;width:6px;height:6px;border-top:1px solid var(--gold);border-right:1px solid var(--gold);transform:rotate(45deg)}
+.lobby-tip.end{background:linear-gradient(90deg,var(--gold),transparent)}
+.lobby-tip.end::after{right:auto;left:0;transform:rotate(-135deg)}
+
+.lobby-invite{display:flex;align-items:center;gap:10px;flex:none;padding:7px 7px 7px 10px;border-radius:12px;border:1px solid var(--gold-soft);background:linear-gradient(95deg,rgba(107,18,32,.62),rgba(8,18,15,.78) 70%);box-shadow:var(--inset-gold)}
+.lobby-invite strong{flex:1;min-width:0;font:italic 600 17px/1.15 var(--font-display);color:var(--cream-hi)}
+.lobby-invite-mark{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--gold-line);font:700 16px/1 var(--font-display);color:var(--gold-hi)}
+.lobby-invite .btn{flex:none}
+
+.lobby-quick{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;max-height:calc((100cqw - 38px) / 2 / .58 + 40px)}
+.lobby-quick .ornament{gap:10px}
+.lobby-quick .ornament h3{font-size:clamp(15px,4.6cqw,21px);letter-spacing:.16em}
+.lobby-quick .tag{min-height:27px;padding:4px 15px;font-size:13px}
+.lobby-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1 1 260px;min-height:236px;max-height:calc((100cqw - 38px) / 2 / .58)}
+
+/* Portrait table card: bevelled gold frame, title, group art, prize footer. */
+.lobby-table{--frame-r:12px;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;overflow:hidden;text-align:center;color:var(--text);border:1px solid var(--gold-line);border-radius:var(--frame-r);background:linear-gradient(180deg,var(--felt) 0%,var(--felt-lo) 58%,var(--felt-edge));box-shadow:var(--inset-gold),var(--shadow-2);transition:transform var(--t-fast),box-shadow var(--t-fast)}
+.lobby-table.tone-wine{background:linear-gradient(180deg,var(--wine) 0%,var(--wine-mid) 55%,var(--wine-lo))}
+.lobby-table::after{content:"";position:absolute;inset:4px;z-index:3;pointer-events:none;border:1px solid var(--gold-soft);border-radius:calc(var(--frame-r) - 4px)}
+.lobby-table:hover{box-shadow:var(--glow-gold),var(--shadow-2)}
+.lobby-table:active{transform:scale(.985)}
+.lobby-table-title{position:relative;z-index:2;flex:none;padding:15px 6px 0;font:600 clamp(23px,7.2cqw,34px)/1 var(--font-display);white-space:nowrap;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.lobby-table-title b{font-size:1.3em;font-weight:600}
+.lobby-table-art{flex:1 1 auto;min-height:0;margin:-26px 0 -34px;background:transparent;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 74%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 24%,#000 74%,transparent 100%)}
+.lobby-table-art img{position:absolute;inset:0;object-position:50% 30%}
+.lobby-table-foot{position:relative;z-index:2;flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 5px 5px;padding:7px 7px 7px clamp(8px,2.9cqw,12px);border-top:1px solid var(--gold-soft);border-radius:0 0 calc(var(--frame-r) - 5px) calc(var(--frame-r) - 5px);background:linear-gradient(180deg,rgba(4,9,7,.35),rgba(4,9,7,.82))}
+.lobby-prize{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(4px,1.4cqw,6px);min-width:0;white-space:nowrap;line-height:1.15}
+.lobby-prize small{font-size:clamp(12px,3.4cqw,14px);font-weight:600;color:var(--cream)}
+.lobby-prize .coins{font-size:clamp(15px,4.4cqw,18px);gap:4px}
+.lobby-prize .coin{--coin:clamp(16px,4.9cqw,20px)}
+.lobby-table-foot .lobby-go{width:clamp(30px,8.7cqw,36px);height:clamp(30px,8.7cqw,36px)}
+
+/* Tournaments door: masked lady with an ace on the left, warm trophy glow on the right. */
+.lobby-door{position:relative;isolation:isolate;flex:1 1 140px;min-height:132px;max-height:200px;display:flex;justify-content:flex-end;align-items:stretch;overflow:hidden;text-align:left;color:var(--text);border:1px solid var(--gold-line);border-radius:12px;background:radial-gradient(70% 110% at 74% 18%,rgba(217,179,102,.26),transparent 62%),linear-gradient(105deg,var(--wine-lo),var(--night-1) 52%,var(--night-0));box-shadow:var(--inset-gold),var(--shadow-2);transition:transform var(--t-fast),box-shadow var(--t-fast)}
+.lobby-door::after{content:"";position:absolute;inset:4px;z-index:3;pointer-events:none;border:1px solid var(--gold-soft);border-radius:8px}
+.lobby-door:hover{box-shadow:var(--glow-gold),var(--shadow-2)}
+.lobby-door:active{transform:scale(.99)}
+.lobby-door-art{position:absolute;left:0;top:0;bottom:0;width:62%;z-index:0;background:transparent;-webkit-mask-image:linear-gradient(90deg,#000 58%,transparent);mask-image:linear-gradient(90deg,#000 58%,transparent)}
+.lobby-door-art img{object-position:22% 40%}
+.lobby-door-trophy{position:absolute;right:4%;top:-6%;z-index:0;width:46%;height:66%;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(closest-side,#000 50%,transparent);mask-image:radial-gradient(closest-side,#000 50%,transparent)}
+.lobby-door-trophy img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.lobby-door-text{position:relative;z-index:2;width:47%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;padding:0 10px 14px 0}
+.lobby-door-text strong{font:600 clamp(29px,8.6cqw,46px)/1 var(--font-display);background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 4px rgba(0,0,0,.85))}
+.lobby-door-sub{display:flex;align-items:center;gap:7px;font:600 14px/1 var(--font-ui);color:var(--cream);white-space:nowrap}
+.lobby-door-sub i{width:14px;height:1px;background:var(--gold)}
+.lobby-door-sub .lobby-go{margin-left:4px}
+
+@supports (corner-shape:bevel){
+  .lobby-table{corner-shape:bevel;--frame-r:14px}
+  .lobby-table::after{corner-shape:bevel}
+  .lobby-table-foot{corner-shape:bevel}
+  .lobby-door,.lobby-door::after{corner-shape:bevel}
+}
+
+/* ── Tournaments ─────────────────────────────────────────────────────────── */
+.screen-tournaments .appbody{padding-top:0;overflow-x:hidden}
+.lobby-tour{display:flex;flex-direction:column;gap:14px}
+.lobby-tour-hero{position:relative;flex:none;margin:0 -14px;height:clamp(150px,42cqw,250px)}
+.lobby-tour-hero .art{position:absolute;inset:0;background:radial-gradient(60% 100% at 50% 20%,rgba(217,179,102,.25),var(--night-1) 70%);-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent);mask-image:linear-gradient(180deg,#000 62%,transparent)}
+.lobby-tour-hero .art img{object-position:50% 30%}
+.lobby-ribbon{position:absolute;left:50%;bottom:2px;z-index:1;width:min(220px,58cqw);aspect-ratio:220/52;transform:translateX(-50%);filter:drop-shadow(0 6px 10px rgba(0,0,0,.7))}
+.lobby-ribbon svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lobby-ribbon .rb-hi{stop-color:var(--wine-hi)}.lobby-ribbon .rb-mid{stop-color:var(--wine)}.lobby-ribbon .rb-lo{stop-color:var(--wine-mid)}
+.lobby-ribbon .rb-band{fill:url(#lobbyRibbonBand);stroke:var(--gold);stroke-width:1.4}
+.lobby-ribbon .rb-inner{fill:none;stroke:var(--gold-soft);stroke-width:.8}
+.lobby-ribbon .rb-tail{fill:var(--wine-mid);stroke:var(--gold-mid);stroke-width:1.2;stroke-linejoin:round}
+.lobby-ribbon .rb-fold{fill:var(--wine-lo)}
+.lobby-ribbon em{position:absolute;left:12%;right:12%;top:8%;height:73%;display:grid;place-items:center;font:italic 600 clamp(17px,4.9cqw,21px)/1 var(--font-display);color:var(--gold-hi);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+.lobby-free{display:flex;flex-direction:column;gap:12px}
+.lobby-ko-list{display:flex;flex-direction:column;gap:12px}
+.lobby-ko{position:relative;isolation:isolate;display:grid;grid-template-columns:52% minmax(0,1fr);min-height:142px;overflow:hidden;border:1px solid var(--gold-line);border-radius:14px;background:linear-gradient(170deg,var(--felt),var(--felt-lo) 60%,var(--felt-edge));box-shadow:var(--inset-gold),var(--shadow-2)}
+.lobby-ko.tone-wine{background:linear-gradient(170deg,var(--wine),var(--wine-mid) 55%,var(--wine-lo))}
+.lobby-ko::after{content:"";position:absolute;inset:4px;z-index:3;pointer-events:none;border:1px solid var(--gold-soft);border-radius:10px}
+.lobby-ko-art{position:relative;background:transparent;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent);mask-image:linear-gradient(90deg,#000 78%,transparent)}
+.lobby-ko-art img{position:absolute;inset:0;object-position:50% 25%}
+.lobby-ko-info{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 14px 14px 12px}
+.lobby-ko-info::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:1px;background:linear-gradient(180deg,transparent,var(--gold-line) 20%,var(--gold-line) 80%,transparent)}
+.lobby-ko h4{font:600 clamp(24px,7.2cqw,34px)/1 var(--font-display);white-space:nowrap;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.lobby-ko h4 b{font-size:1.25em;font-weight:600}
+.lobby-ko-prize{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.lobby-ko-prize small{font-size:14px;font-weight:600;color:var(--cream)}
+.lobby-ko-prize .coins{font-size:18px}
+.lobby-ko-prize .coin{--coin:20px}
+.lobby-ko .btn{width:100%;max-width:190px;min-height:44px;font-size:17px}
+@supports (corner-shape:bevel){.lobby-ko .btn{corner-shape:bevel;border-radius:10px}}
+
+.lobby-pro-club{display:flex;flex-direction:column;gap:12px;padding-top:4px}
+.lobby-pro-head{display:flex;flex-direction:column;gap:10px}
+.lobby-pro-sub{margin-top:-4px;text-align:center;font-size:13px;font-weight:600;color:var(--text-dim)}
+.lobby-pro-list{display:flex;flex-direction:column;gap:10px}
+.lobby-pro{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:60px;padding:6px 12px 6px 8px;text-align:left;color:var(--text);border:1px solid var(--gold-line);border-radius:12px;background:linear-gradient(180deg,rgba(22,74,56,.32),rgba(6,14,11,.9) 80%);box-shadow:var(--inset-gold),var(--shadow-1);transition:box-shadow var(--t-fast),transform var(--t-fast)}
+.lobby-pro::after{content:"";position:absolute;inset:3px;pointer-events:none;border:1px solid var(--gold-faint);border-radius:9px}
+.lobby-pro:hover:enabled{box-shadow:var(--glow-gold),var(--shadow-1)}
+.lobby-pro:active:enabled{transform:scale(.99)}
+.lobby-pro:disabled{border-color:var(--gold-soft);background:rgba(6,14,11,.7)}
+.lobby-pro:disabled>:not(.lobby-pro-short){opacity:.5}
+.lobby-pro-cell{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;white-space:nowrap}
+.lobby-pro-cell small{font-size:14px;font-weight:600;color:var(--cream)}
+.lobby-pro-cell .coins{font-size:16px;gap:5px}
+.lobby-pro-rule{width:1px;height:26px;background:var(--gold-soft)}
+.lobby-pro-end{width:20px;height:20px;color:var(--gold)}
+.lobby-pro-short{position:absolute;top:-9px;right:16px;z-index:1;padding:2px 10px;border-radius:999px;font:700 11px/1.35 var(--font-ui);letter-spacing:.02em;color:var(--gold-hi);background:linear-gradient(180deg,var(--wine-hi),var(--wine-mid));border:1px solid var(--gold-soft)}
+.lobby-fan{position:relative;width:40px;height:40px;flex:none}
+.lobby-fan i{position:absolute;left:9px;top:4px;width:22px;height:31px;border-radius:3px;border:1.2px solid var(--gold);background:linear-gradient(160deg,var(--wine),var(--wine-lo));box-shadow:0 2px 4px rgba(0,0,0,.55);transform-origin:50% 100%}
+.lobby-fan i:first-child{transform:rotate(-16deg) translateX(-4px)}
+.lobby-fan i:last-child{transform:rotate(9deg) translateX(5px);display:grid;place-items:center;background:linear-gradient(160deg,var(--night-3),var(--night-1))}
+.lobby-fan .ico{width:12px;height:12px;color:var(--gold-hi)}
+
+/* Narrow phones (< 400 px): labels sit above the chips so «Банк 300 000» still fits. */
+@container screen (max-width:399px){
+  .lobby-pro{gap:6px;padding-right:10px}
+  .lobby-pro-cell{flex-direction:column;align-items:flex-start;gap:2px}
+  .lobby-pro-cell small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+  .lobby-fan{width:38px}
+  .lobby-fan i{left:8px}
+  .lobby-ko{grid-template-columns:48% minmax(0,1fr)}
+  .lobby-ko-info{padding:12px 9px 12px 10px}
+  .lobby-ko-prize{gap:5px}
+  .lobby-ko-prize small{font-size:13px}
+  .lobby-invite{gap:8px}
+  .lobby-invite strong{font-size:15px}
+  .lobby-invite .btn{padding-inline:11px;font-size:13px}
+}
+
+/* ── Search ──────────────────────────────────────────────────────────────── */
+.screen-search .appbody{padding:18px 20px;background:radial-gradient(70% 45% at 50% 30%,rgba(217,179,102,.14),transparent 70%),linear-gradient(180deg,rgba(4,9,7,.5),rgba(4,9,7,.82)),url("../art/lounge.webp") center/cover no-repeat}
+.lobby-search{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.lobby-shuffle{position:relative;width:260px;height:224px;margin-bottom:8px}
+.lobby-shuffle::before{content:"";position:absolute;left:-20px;right:-20px;bottom:6px;height:70px;border-radius:50%;background:radial-gradient(closest-side,rgba(36,101,77,.75),rgba(10,40,31,.5) 60%,transparent);box-shadow:0 0 0 1px var(--gold-faint)}
+.lobby-shuffle::after{content:"";position:absolute;left:50%;top:44%;width:180px;height:180px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(217,179,102,.2),transparent);pointer-events:none;z-index:-1}
+.lobby-shuffle-card{--side:-1;position:absolute;left:50%;top:50%;width:96px;height:136px;margin:-74px 0 0 -48px;animation:lobby-riffle 3s var(--ease-out) infinite;animation-delay:calc(var(--i) * .12s)}
+.lobby-shuffle-card:nth-child(even){--side:1}
+.lobby-shuffle .back{width:100%;height:100%;margin:0}
+/* Fallback look for the back; cards.css (shared) wins wherever it styles .back. */
+:where(.lobby-shuffle .back){display:grid;place-items:center;border-radius:8px;border:1.5px solid var(--gold);background:repeating-linear-gradient(45deg,rgba(217,179,102,.1) 0 1px,transparent 1px 8px),repeating-linear-gradient(-45deg,rgba(217,179,102,.1) 0 1px,transparent 1px 8px),linear-gradient(160deg,var(--wine-hi),var(--wine) 45%,var(--wine-lo));box-shadow:inset 0 0 0 4px var(--wine-lo),inset 0 0 0 5px var(--gold-soft),0 8px 16px rgba(0,0,0,.55)}
+:where(.lobby-shuffle .back-spade){display:grid;place-items:center;width:30px;height:30px;color:var(--gold)}
+:where(.lobby-shuffle .back-spade .ico){width:26px;height:26px}
+@keyframes lobby-riffle{
+  0%,10%{transform:translate(0,calc(var(--i) * -1.5px)) rotate(0)}
+  30%,46%{transform:translate(calc(var(--side) * 62px),10px) rotate(calc(var(--side) * 15deg))}
+  68%,100%{transform:translate(0,calc(var(--i) * -1.5px)) rotate(calc(var(--side) * 1.5deg))}
+}
+.lobby-search-title{font:italic 600 clamp(24px,7.4cqw,32px)/1.15 var(--font-display);background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lobby-search-table{font:700 15px/1.3 var(--font-ui);color:var(--cream);letter-spacing:.01em}
+.lobby-search-fee{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--gold-soft);background:rgba(107,18,32,.45);font-size:14px;color:var(--cream)}
+.lobby-search-wait{width:min(100%,300px);display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.lobby-search-wait p{font-size:13px;color:var(--text-dim)}
+.lobby-search-wait b{color:var(--cream-hi);font-variant-numeric:tabular-nums}
+.lobby-search-tip{display:flex;gap:10px;align-items:flex-start;max-width:330px;margin-top:12px;padding-top:14px;border-top:1px solid var(--gold-faint);text-align:left;font:italic 500 15px/1.45 var(--font-display);color:var(--text-dim)}
+.lobby-search-tip .ico{width:16px;height:16px;flex:none;margin-top:3px;color:var(--gold)}
+
+/* ── Loading splash ──────────────────────────────────────────────────────── */
+.application.screen-loading{grid-template-rows:minmax(0,1fr)} /* header:'none' leaves no appbar row */
+.screen-loading .appbody{padding:0}
+.lobby-splash{position:relative;isolation:isolate;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:22px;padding:48px 28px calc(40px + env(safe-area-inset-bottom,0px));text-align:center}
+.lobby-splash-bg{position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 60% at 50% 30%,var(--wine-lo),var(--night-0) 75%)}
+.lobby-splash-bg::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(60% 40% at 50% 38%,rgba(217,179,102,.18),transparent 70%),linear-gradient(180deg,rgba(4,9,7,.35),rgba(4,9,7,.7) 60%,var(--night-0))}
+.lobby-splash-logo{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.lobby-splash-fan{position:relative;width:132px;height:118px;margin-bottom:6px}
+.lobby-splash-fan i{position:absolute;left:40px;top:6px;width:54px;height:78px;border-radius:7px;border:1.6px solid var(--gold);transform-origin:50% 100%;background:repeating-linear-gradient(45deg,rgba(217,179,102,.1) 0 1px,transparent 1px 7px),linear-gradient(160deg,var(--wine-hi),var(--wine) 45%,var(--wine-lo));box-shadow:inset 0 0 0 3px var(--wine-lo),inset 0 0 0 4px var(--gold-soft),0 8px 18px rgba(0,0,0,.6)}
+.lobby-splash-fan i:nth-child(1){transform:rotate(-24deg) translateX(-16px)}
+.lobby-splash-fan i:nth-child(2){transform:rotate(-6deg)}
+.lobby-splash-fan i:nth-child(3){transform:rotate(14deg) translateX(16px);display:grid;place-items:center;background:linear-gradient(160deg,var(--night-3),var(--night-1))}
+.lobby-splash-fan .ico{width:30px;height:30px;color:var(--gold-hi);filter:drop-shadow(0 0 8px rgba(217,179,102,.5))}
+.lobby-splash-word{font:600 clamp(46px,14cqw,84px)/1 var(--font-display);background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.lobby-splash-sub{display:flex;align-items:center;gap:12px;font:700 13px/1 var(--font-ui);letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.lobby-splash-sub i{width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.lobby-splash-sub i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
+.lobby-splash-tag{margin-top:10px;font:italic 500 19px/1.3 var(--font-display);color:var(--cream)}
+.lobby-splash-load{width:min(100%,320px);display:flex;flex-direction:column;gap:12px}
+.lobby-splash-load p{font-size:14px;color:var(--text-dim)}
+.lobby-splash-load .btn{margin-top:8px}
+
+/* ── Wide frame (tablet / web): hero across the window, content in a centred column ── */
+@container screen (min-width:760px){
+  .screen-home .appbody,.screen-welcome .appbody{padding:0 0 26px}
+  .lobby-home{display:grid;width:100%;max-width:1240px;margin:0 auto;padding:0 32px;gap:14px 22px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto minmax(300px,1fr) auto;
+    grid-template-areas:"hero hero" "orn orn" "tables tables" "door door"}
+  .screen-welcome .lobby-home{grid-template-rows:auto auto auto minmax(300px,1fr) auto;grid-template-areas:"hero hero" "invite invite" "orn orn" "tables tables" "door door"}
+  .lobby-hero{grid-area:hero;margin:0 calc(50% - 50cqw);aspect-ratio:auto;height:clamp(200px,18cqw,270px);max-height:none}
+  .lobby-hero .art img{object-position:50% 28%}
+  .lobby-tagline{bottom:14px}
+  .lobby-invite{grid-area:invite;justify-self:center;width:min(100%,560px)}
+  .lobby-quick{display:contents}
+  .lobby-quick .ornament{grid-area:orn;align-self:center}
+  .lobby-tables{grid-area:tables;max-height:none;min-height:0;gap:22px}
+  .lobby-table-title{padding-top:22px}
+  .lobby-table-art{margin-top:-4px}
+  .lobby-door{grid-area:door;height:clamp(200px,26cqw,260px);max-height:none}
+  .lobby-door-text strong{font-size:clamp(40px,5.4cqw,54px)}
+
+  .screen-tournaments .appbody{padding:0 32px 28px}
+  .lobby-tour{width:100%;max-width:1120px;margin:0 auto;gap:20px}
+  .lobby-tour-hero{margin:0 calc(50% - 50cqw);height:clamp(200px,16cqw,250px)}
+  .lobby-ribbon{width:260px;bottom:8px}
+  .lobby-ribbon em{font-size:23px}
+  .lobby-ko{min-height:190px}
+  .lobby-pro-club{padding-top:10px}
+  .lobby-pro-head{width:min(100%,420px);align-self:center}
+  .lobby-pro-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px 16px}
+
+  .screen-search .appbody{padding:28px 32px}
+  .lobby-shuffle{transform:scale(1.3);margin:30px 0 40px}
+
+  .lobby-splash-fan{transform:scale(1.2);margin-bottom:20px}
+}
+
+/* ── PC: tables and the tournaments door side by side, free knockouts in one row ── */
+@container screen (min-width:1100px){
+  .lobby-home{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.5fr);
+    grid-template-rows:auto auto minmax(300px,1fr);
+    grid-template-areas:"hero hero hero" "orn orn door" "tables tables door"}
+  .screen-welcome .lobby-home{grid-template-rows:auto auto auto minmax(300px,1fr);grid-template-areas:"hero hero hero" "invite invite invite" "orn orn door" "tables tables door"}
+  /* Tall door: the art on top, the trophy glows over the title below it. */
+  .lobby-door{height:auto;min-height:0;flex-direction:column;justify-content:flex-end;background:radial-gradient(60% 40% at 50% 74%,rgba(217,179,102,.24),transparent 70%),linear-gradient(180deg,var(--wine-lo),var(--night-1) 60%,var(--night-0))}
+  .lobby-door-art{width:100%;bottom:auto;height:58%;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+  .lobby-door-art img{object-position:50% 38%}
+  .lobby-door-trophy{left:50%;right:auto;top:auto;bottom:clamp(96px,8cqw,118px);width:min(78%,260px);height:auto;aspect-ratio:500/256;transform:translateX(-50%)}
+  .lobby-door-text{width:100%;padding:0 18px 26px;gap:10px}
+  .lobby-door-text strong{font-size:clamp(40px,3.6cqw,54px)}
+
+  .lobby-ko-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .lobby-pro-club{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:16px 36px;align-items:start}
+  .lobby-pro-head{width:auto;align-self:start;position:sticky;top:0;gap:14px}
+}
