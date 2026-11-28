@@ -1,0 +1,68 @@
+/* Transition diagram on the map page (js/map-flow.js). Group colours come from --route in atlas.css. */
+
+.map-intro-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin:-8px 0 20px}
+.map-intro-row .map-intro{margin:0;flex:1 1 420px}
+.map-mode{flex:none}
+
+/* ── Legend and zoom ──────────────────────────────────────────────────────── */
+.flow-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin:0 0 12px}
+.flow-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none;color:var(--text-dim);font:600 12px/1.2 var(--font-ui)}
+.flow-legend li{display:inline-flex;align-items:center;gap:7px}
+.flow-key-dot{width:8px;height:8px;border-radius:50%;background:var(--route,var(--gold));box-shadow:0 0 8px var(--route,var(--gold))}
+.flow-key-line{position:relative;width:26px;height:2px;border-radius:1px;background:var(--gold)}
+.flow-key-line::after,.flow-key-line.both::before{content:"";position:absolute;top:-3px;border:4px solid transparent;border-width:4px 0 4px 7px;border-left-color:var(--gold)}
+.flow-key-line::after{right:-2px}
+.flow-key-line.both::before{left:-2px;transform:scaleX(-1)}
+.flow-key-line.dashed{background:repeating-linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 8px)}
+.flow-key-chip{width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--bluff);background:var(--wine-mid)}
+.flow-zoom{display:flex;align-items:center;gap:6px}
+.flow-zoom button{min-width:34px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--gold-soft);color:var(--gold-hi);font:700 14px/1 var(--font-ui);transition:border-color var(--t-fast),background var(--t-fast)}
+.flow-zoom button:hover{border-color:var(--gold-line);background:var(--gold-faint)}
+.flow-zoom output{min-width:44px;text-align:center;color:var(--text-dim);font:700 12px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+
+/* ── Board ────────────────────────────────────────────────────────────────── */
+.flow-viewport{position:relative;overflow-x:auto;overflow-y:hidden;margin-bottom:10px;border-radius:var(--radius-l);border:1px solid var(--gold-faint);cursor:grab;outline:none;
+  background:
+    radial-gradient(70% 55% at 62% 40%,rgba(36,101,77,.30),transparent 70%),
+    radial-gradient(rgba(217,179,102,.13) 1px,transparent 1.4px) 0 0/22px 22px,
+    linear-gradient(180deg,var(--night-2),var(--night-0));
+  box-shadow:var(--inset-gold),var(--shadow-2);scrollbar-color:var(--gold-soft) transparent}
+.flow-viewport.panning{cursor:grabbing;user-select:none}
+.flow-sizer{position:relative}
+.flow-board{position:absolute;left:0;top:0;transform-origin:0 0}
+.flow-board.tracing .flow-card:not(.near){opacity:.38}
+
+.flow-edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.flow-edge{color:var(--route,var(--gold));opacity:.55;transition:opacity var(--t)}
+.flow-edge .flow-line{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.flow-edge .flow-head{fill:currentColor}
+.flow-edge.from-dialog .flow-line{stroke-dasharray:5 6}
+.flow-board.tracing .flow-edge{opacity:.07}
+.flow-board.tracing .flow-edge.lit{opacity:1}
+.flow-board.tracing .flow-edge.lit .flow-line{stroke-width:2.6;filter:drop-shadow(0 0 4px currentColor)}
+
+/* ── Cards ────────────────────────────────────────────────────────────────── */
+.flow-card{position:absolute;width:110px;padding:7px;border-radius:13px;border:1px solid var(--gold-faint);cursor:default;
+  background:linear-gradient(170deg,rgba(22,48,38,.97),rgba(7,15,12,.98));box-shadow:0 10px 24px rgba(0,0,0,.5);
+  transition:opacity var(--t),border-color var(--t-fast),box-shadow var(--t-fast)}
+.flow-card::before{content:"";position:absolute;left:12px;right:12px;top:-1px;height:2px;border-radius:2px;background:var(--route,var(--gold));box-shadow:0 0 10px var(--route,var(--gold));opacity:.85}
+.flow-card.hot{border-color:var(--gold-line);box-shadow:var(--glow-gold),0 12px 28px rgba(0,0,0,.55)}
+.flow-thumb{position:relative;display:block;width:96px;height:208px;overflow:hidden;border-radius:9px;cursor:pointer;
+  box-shadow:0 0 0 1px rgba(217,179,102,.22);transition:box-shadow var(--t-fast)}
+.flow-thumb:hover{box-shadow:0 0 0 1px var(--gold-line)}
+.flow-thumb:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.flow-thumb[aria-pressed="true"]{box-shadow:0 0 0 2px var(--gold-hi)}
+/* The real 390×844 phone screen, scaled; container queries inside still see 390 px. */
+.flow-screen{position:absolute;left:0;top:0;width:390px;height:844px;transform:scale(.2461538);transform-origin:0 0;pointer-events:none}
+.flow-screen *,.flow-screen *::before,.flow-screen *::after{animation:none!important;transition:none!important}
+.flow-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:34px;margin:6px -4px 0 0;overflow:hidden;
+  font:600 12.5px/1.3 var(--font-display);letter-spacing:-.01em;color:var(--cream-hi);text-decoration:none;hyphens:auto;overflow-wrap:anywhere}
+.flow-title:hover{color:var(--gold-hi);text-decoration:underline;text-decoration-color:var(--gold-soft);text-underline-offset:2px}
+.flow-chips{display:grid;margin-top:4px}
+.flow-chip{display:flex;align-items:center;gap:6px;height:26px;min-width:0;overflow:hidden;
+  color:var(--text-dim);font:600 10px/1.15 var(--font-ui);text-decoration:none}
+.flow-chip::before{content:"";flex:none;width:6px;height:6px;transform:rotate(45deg);border:1px solid var(--bluff);background:var(--wine-mid)}
+.flow-chip span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.flow-chip:hover{color:var(--gold-hi)}
+
+.flow-note{max-width:80ch;margin:0 0 28px;color:var(--text-faint);font-size:13px}

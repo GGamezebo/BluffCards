@@ -30,6 +30,7 @@ for(const id of boardScreens){
 const mapGroups={...GROUPS};
 let mapFocus='table';
 let mapGroup='all';
+let mapMode='flow'; // 'flow' — diagram (map-flow.js), 'list' — cards with their destinations
 function mapAnchor(id){
   const n=mapNodes[id];
   return '<a class="map-link'+(n.dialog?' is-dialog':'')+'" data-group="'+n.group+'" href="#'+id+'">'+n.title+'</a>';
@@ -60,18 +61,28 @@ function renderMap(){
       return '<article class="map-card'+(n.dialog?' dialog-card':'')+(id===mapFocus?' focused':'')+'" data-group="'+g+'"><div class="map-card-head"><a href="#'+id+'"><span class="map-card-kind">'+(n.dialog?'Окно':'Экран')+'</span><span class="map-card-title">'+n.title+'</span></a><button data-map-focus="'+id+'" aria-label="Показать все связи: '+n.title+'" title="Все связи">'+icon('link')+'</button></div><div class="map-destinations"><span class="map-arrow" aria-label="Переходы">→</span><div class="map-chips">'+links.map(mapAnchor).join('')+'</div></div></article>';
     }).join('')+'</div></section>';
   }).join('');
-  $('#main').innerHTML='<div class="atlas-page atlas-map"><div class="topline"><div class="topline-text"><div class="crumb">Атлас игры<span class="crumb-sep" aria-hidden="true">◆</span>Навигация</div><h1>Карта переходов</h1></div><p class="map-totals"><b>'+screens+'</b> экранов <span aria-hidden="true">·</span> <b>'+dialogs+'</b> окон</p></div>'+
-    '<p class="map-intro">Название открывает экран или окно. Кнопка со звеньями показывает все его входящие и исходящие переходы.</p>'+
-    '<section class="connection-box"><div class="connection-head"><label for="focus-map-node">Связи окна</label><select id="focus-map-node" class="atlas-select">'+options+'</select></div><div id="connections" class="connections"></div></section>'+
-    '<div class="map-toolbar"><h2 class="style-h2">Все окна</h2><div class="map-filter" role="group" aria-label="Раздел">'+[['all','Все разделы'],...Object.entries(mapGroups)].map(([g,label])=>'<button aria-pressed="'+(mapGroup===g)+'" data-map-group="'+g+'">'+label+'</button>').join('')+'</div></div>'+
+  const flow=mapMode==='flow';
+  const modes='<div class="map-filter map-mode" role="group" aria-label="Вид карты">'+[['flow','Схема'],['list','Список']].map(([m,label])=>'<button aria-pressed="'+(mapMode===m)+'" data-map-mode="'+m+'">'+label+'</button>').join('')+'</div>';
+  const intro=flow
+    ?'Все экраны первого релиза живыми миниатюрами. Наведите на экран — подсветятся его переходы, нажмите — связи закрепятся и появятся списком под схемой. Название открывает экран, строки с ромбом — окна поверх него. Полотно тянется мышью, Ctrl + колесо меняет масштаб.'
+    :'Название открывает экран или окно. Кнопка со звеньями показывает все его входящие и исходящие переходы.';
+  const connection='<section class="connection-box"><div class="connection-head"><label for="focus-map-node">Связи окна</label><select id="focus-map-node" class="atlas-select">'+options+'</select></div><div id="connections" class="connections"></div></section>';
+  const list='<div class="map-toolbar"><h2 class="style-h2">Все окна</h2><div class="map-filter" role="group" aria-label="Раздел">'+[['all','Все разделы'],...Object.entries(mapGroups)].map(([g,label])=>'<button aria-pressed="'+(mapGroup===g)+'" data-map-group="'+g+'">'+label+'</button>').join('')+'</div></div>'+
     sections+
-    '<section class="map-section map-common"><header class="map-section-head"><h2>Общая навигация</h2></header><p class="map-note">Логотип и значок аккаунта доступны в шапке вне игрового стола.</p><div class="map-chips">'+commonNav.map(mapAnchor).join('')+'</div></section></div>';
+    '<section class="map-section map-common"><header class="map-section-head"><h2>Общая навигация</h2></header><p class="map-note">Логотип и значок аккаунта доступны в шапке вне игрового стола.</p><div class="map-chips">'+commonNav.map(mapAnchor).join('')+'</div></section>';
+  $('#main').innerHTML='<div class="atlas-page atlas-map"><div class="topline"><div class="topline-text"><div class="crumb">Атлас игры<span class="crumb-sep" aria-hidden="true">◆</span>Навигация</div><h1>Карта переходов</h1></div><p class="map-totals"><b>'+screens+'</b> экранов <span aria-hidden="true">·</span> <b>'+dialogs+'</b> окон</p></div>'+
+    '<div class="map-intro-row"><p class="map-intro">'+intro+'</p>'+modes+'</div>'+
+    (flow?flowMarkup()+connection:connection+list)+'</div>';
+  if(flow)flowMount();
   drawConnections();
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-map-focus],[data-map-group]');
+  const b=e.target.closest('[data-map-focus],[data-map-group],[data-map-mode]');
   if(!b)return;
-  if(b.dataset.mapFocus){
+  if(b.dataset.mapMode){
+    mapMode=b.dataset.mapMode;renderMap();
+    document.querySelector('[data-map-mode="'+mapMode+'"]').focus({preventScroll:true});
+  }else if(b.dataset.mapFocus){
     mapFocus=b.dataset.mapFocus;drawConnections();$('#focus-map-node').focus();
   }else{
     mapGroup=b.dataset.mapGroup;renderMap();
@@ -79,5 +90,8 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{
-  if(e.target.id==='focus-map-node'){mapFocus=e.target.value;drawConnections();}
+  if(e.target.id!=='focus-map-node')return;
+  mapFocus=e.target.value;drawConnections();
+  // On the diagram the chosen window also stays lit; a dialog lights its host screen.
+  if(mapMode==='flow'&&$('.flow-board')){flowPinned=FLOW_LAYOUT[mapFocus]?mapFocus:MAP_DIALOGS[mapFocus]?.host||null;flowTrace(flowPinned);}
 });
