@@ -144,11 +144,21 @@ var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var scope = parse(payload).scope === 'friends' ? 'friends' : 'all';
   var rows: any[] = [];
   var mine: any = null;
+  // Record usernames are a snapshot from the last chips change; names come from the accounts (renames).
+  var names: {[id: string]: string} = {};
+  var nameRecords = function (records: nkruntime.LeaderboardRecord[]): void {
+    var ids = records.map(function (r) { return r.ownerId; }).filter(function (id) { return !(id in names); });
+    if (ids.length === 0) return;
+    var users = nk.usersGetId(ids) || [];
+    for (var u = 0; u < users.length; u++) names[users[u].userId] = users[u].displayName || users[u].username;
+  };
   var toRow = function (r: nkruntime.LeaderboardRecord): any {
-    return {rank: r.rank, user_id: r.ownerId, name: r.username, score: r.score, avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId};
+    return {rank: r.rank, user_id: r.ownerId, name: names[r.ownerId] || r.username, score: r.score,
+      avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId};
   };
   if (scope === 'all') {
     var list = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, [userId], 50);
+    nameRecords((list.records || []).concat(list.ownerRecords || []));
     rows = (list.records || []).map(toRow);
     if (list.ownerRecords && list.ownerRecords.length) mine = toRow(list.ownerRecords[0]);
   } else {
@@ -156,6 +166,7 @@ var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
     var friends = nk.friendsList(userId, 100, 0).friends || [];
     for (var i = 0; i < friends.length; i++) if (friends[i].user) owners.push((friends[i].user as nkruntime.User).userId);
     var fl = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, owners, 0);
+    nameRecords(fl.ownerRecords || []);
     rows = (fl.ownerRecords || []).map(toRow).sort(function (a: any, b: any) { return b.score - a.score; });
     for (var k = 0; k < rows.length; k++) {
       rows[k].rank = k + 1;
