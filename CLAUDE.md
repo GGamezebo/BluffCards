@@ -16,6 +16,7 @@ Commands:
 Read docs ONLY when the task needs them:
 - first release scope, screens, transitions → `concept/design/bright-tabletop/index.html` (catalog.js, map.js, atlas.js) + `concept/README.md`; possible «Закрытый клуб» restyle → `concept/design/noir-club/`
 - HTML atlas internals → `concept/design/noir-club/README.md` («Устройство»); its classic scripts share one global scope, so `let`/`const` globals are not `window` props (harnesses read them via `iframe.contentWindow.eval('name')`)
+- development plan, current iteration, what's done / missing → `concept/roadmap.md`
 - game rules, table types → `concept/rules.md`
 - game formats (lesson, friends, matchmaking, timer) → `concept/formats.md`
 - chips economy, paid club, leaderboard → `concept/economy.md`
