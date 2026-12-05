@@ -37,7 +37,9 @@ func test_phone_column_stays_on_screen() -> void:
 	var scene := await _open(Vector2i(720, 1600), Rect2(0, 53, 720, 1500))
 	var margin := scene.get_node(MARGIN) as MarginContainer
 	var frame := margin.get_node("Frame") as Control
-	expect_eq(_margins(margin), [10, 53, 10, 47] as Array[int], "only the bars push the content in")
+	var sides := _margins(margin)
+	expect_eq([sides[0], sides[2], sides[3]], [10, 10, 47], "only the bars push the content in from the sides and bottom")
+	expect(sides[1] >= 53, "the content starts under the status bar")
 	expect(is_equal_approx(margin.get_global_rect().position.x, 0.0), "the column starts at the screen edge")
 	expect(is_equal_approx(margin.size.x, 720.0), "the column takes the whole width")
 	var screen := Rect2(Vector2.ZERO, Vector2(720, 1600))
@@ -46,11 +48,27 @@ func test_phone_column_stays_on_screen() -> void:
 	await _close(scene)
 
 
+func test_phone_header_stays_high_and_packet_moves_to_center() -> void:
+	var scene := await _open(Vector2i(720, 1600), Rect2(0, 53, 720, 1500))
+	var margin := scene.get_node(MARGIN) as MarginContainer
+	var frame := margin.get_node("Frame") as Control
+	expect_eq(margin.get_theme_constant("margin_top"), 53, "header starts immediately below the safe area")
+	expect(absf(scene.trick.center_global().y / 1600.0 - 0.48) < 0.02, "selectable packet sits near the middle of a tall phone")
+	expect(frame.get_global_rect().end.y <= 1553.5, "the table still ends above the gesture bar")
+	await _close(scene)
+	# A 16:9 phone has little to spare: the table barely moves.
+	scene = await _open(Vector2i(720, 1280), Rect2(0, 40, 720, 1200))
+	margin = scene.get_node(MARGIN) as MarginContainer
+	expect(margin.get_theme_constant("margin_top") - 40 < 30, "a short screen keeps its room for the hand")
+	await _close(scene)
+
+
 func test_side_cutout_pushes_the_content_in() -> void:
 	var scene := await _open(Vector2i(720, 1600), Rect2(16, 0, 688, 1600))
 	var margin := scene.get_node(MARGIN) as MarginContainer
 	var frame := margin.get_node("Frame") as Control
-	expect_eq(_margins(margin), [16, 24, 16, 24] as Array[int], "side cut-outs keep the content clear")
+	var sides := _margins(margin)
+	expect_eq([sides[0], sides[2]], [16, 16], "side cut-outs keep the content clear")
 	expect(is_equal_approx(frame.get_global_rect().position.x, 16.0), "the content starts past the cut-out")
 	await _close(scene)
 

@@ -407,9 +407,15 @@ func _place_seats() -> void:
 	var center := trick.get_parent() as Control
 	# Reserved seat rail + match stage. Neither hand size nor phase changes these slots.
 	var rail_height := 160.0 if rows <= 1 else 280.0
-	center.offset_top = rail_height
-	center.offset_bottom = rail_height + 436.0
-	felt_area.custom_minimum_size.y = rail_height + 436.0
+	var frame := felt_area.get_parent() as Control
+	var target_y := get_viewport().get_visible_rect().size.y * packet_center_ratio
+	var base_y := felt_area.global_position.y + rail_height + 187.0
+	var bottom := minf(frame.get_global_rect().end.y, get_viewport().get_visible_rect().size.y - 24.0)
+	var room := bottom - felt_area.global_position.y - rail_height - 436.0 - hand_reserve_height
+	var shift := clampf(target_y - base_y, 0.0, maxf(0.0, room))
+	center.offset_top = rail_height + shift
+	center.offset_bottom = rail_height + shift + 436.0
+	felt_area.custom_minimum_size.y = rail_height + shift + 436.0
 	for i in order.size():
 		var node: TableSeat = _seat_nodes.get(int(order[i]["seat"]))
 		if node == null:
