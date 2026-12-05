@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/table_hint.gd" id="1_s"]
+
+[node name="TableHint" type="PanelContainer" node_paths=PackedStringArray("text_label", "ok_button")]
+offset_right = 640.0
+offset_bottom = 120.0
+theme_type_variation = &"NoticePanel"
+script = ExtResource("1_s")
+text_label = NodePath("Row/Text")
+ok_button = NodePath("Row/Ok")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Text" type="Label" parent="Row"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 22
+text = "Цель — меньше минусов. Минус — это четыре одинаковые карты у вас в руке: они сразу уходят из игры."
+autowrap_mode = 3
+
+[node name="Ok" type="Button" parent="Row"]
+custom_minimum_size = Vector2(150, 88)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"GoldButton"
+text = "Понятно"

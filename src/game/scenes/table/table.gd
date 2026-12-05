@@ -28,6 +28,11 @@ extends IScene
 @export var instruction_panel: Control
 @export var instruction_label: Label
 @export var motion_status: Label
+## First-time hints: each one once per device, so a newcomer learns the game while playing.
+@export var hint_panel: TableHint
+@export var hint_texts: TableHintTexts
+## Ids of the hints already shown (not used when the scene runs alone: F6 shows every hint).
+@export var hints_path: String = "user://seen_hints.cfg"
 @export var hand_head_label: Label
 @export var own_minus_badge: Control
 @export var own_avatar: Avatar
@@ -147,10 +152,14 @@ var _shown_minus: int = 0
 var _shown_deck: int = 0
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
+var _hints: TableHints
 
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("table", log_settings)
+	if hint_texts.enabled:
+		_hints = TableHints.new("" if data.get("demo", false) else hints_path)
+	_listener.add(hint_panel.ev_dismissed, func(_id: String) -> void: _update_hint())
 	if data.get("demo", false):
 		table_view.set_view(demo_view.data.duplicate(true))
 	_listener.add(match_events.ev_view, _on_view)
@@ -493,6 +502,7 @@ func _render_controls() -> void:
 	transfer_button.disabled = not _can_select() or _selected.is_empty()
 	back_button.visible = false
 	instruction_label.text = _instruction(opening, replying and mine, mandatory or lesson)
+	_update_hint()
 	instruction_panel.visible = true
 	if _busy:
 		turn_label.text = ""
@@ -539,6 +549,34 @@ func _instruction(opening: bool, replying: bool, check_only: bool) -> String:
 	if dphase == "open":
 		return "%s начинает новый круг" % v.seat_name(v.actor())
 	return ""
+
+
+## First-time hint for the current turn; an unanswered hint stays until «Понятно».
+func _update_hint() -> void:
+	if _busy or _hints == null:
+		return
+	var shown := hint_panel.hint_id
+	if shown in ["open", "reply", "mandatory"] and not _view.is_my_turn():
+		hint_panel.hide_hint()
+		shown = ""
+	if not shown.is_empty():
+		return
+	_show_hint(_hints.for_view(_view))
+
+
+## Hint after a table event (check, four, last cards) the first time the player sees it.
+func _offer_hint(id: String) -> void:
+	if _hints == null or _hints.is_seen(id) or _view.kind() == "lesson" or _view.me() < 0:
+		return
+	_show_hint(id)
+
+
+func _show_hint(id: String) -> void:
+	if id.is_empty():
+		return
+	hint_panel.show_hint(id, hint_texts.text(id, TableHints.values(_view)))
+	_hints.mark_seen(id)
+	_log.info("hint", {"id": id})
 
 
 func _update_timer() -> void:
@@ -895,6 +933,7 @@ func _animate_four(e: Dictionary, seat: int) -> void:
 		_show_own_counts(_shown_cards, _shown_minus)
 	elif node != null:
 		node.add_minus(1)
+	_offer_hint("four")
 
 
 ## After a play: the player's hand on screen is empty, so the next move can only be a check.
@@ -943,6 +982,7 @@ func _animate_verdict(e: Dictionary) -> void:
 		note = "Стопку забираете вы · %s" % pile if loser == me else "Стопку забирает %s · %s" % [_view.seat_name(loser), pile]
 	await table_news.play("Правда!" if truth else "Блеф!", who, note, truth_color if truth else bluff_color,
 		trick.reveal_rect_global(), _place_of(loser), verdict_hold_sec)
+	_offer_hint("verdict")
 
 
 ## «Последние карты!»: the packet flares, rings spread from the player, the stamp says the next
@@ -955,6 +995,7 @@ func _animate_last_cards(seat: int, next: int) -> void:
 	var who := "Ваша рука пуста" if mine else "%s · рука пуста" % _view.seat_name(seat)
 	var note := "Ваш ход — только проверка" if next >= 0 and next == _view.me() else "Следующий ход — только проверка"
 	await table_news.play("Последние карты!", who, note, last_cards_color, trick.packet_rect_global(), _place_of(seat))
+	_offer_hint("last_cards")
 
 
 ## «Без карт!»: the player leaves the deal; their seat greys out once the stamp lifts.

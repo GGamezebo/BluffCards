@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/table_hint.tscn" id="90_hint"]
+
+[ext_resource type="Resource" path="res://src/game/scenes/table/table_hint_texts.tres" id="91_hinttexts"]
+
 [ext_resource type="PackedScene" path="res://src/ui/components/minus_badge/minus_badge.tscn" id="99_minus"]
 
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
@@ -114,7 +118,7 @@ content_margin_right = 20.0
 content_margin_top = 16.0
 content_margin_bottom = 16.0
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hand_head_label", "own_minus_badge", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hint_panel", "hand_head_label", "own_minus_badge", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -142,6 +146,8 @@ trick = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick"
 instruction_panel = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
 instruction_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
 motion_status = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
+hint_panel = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Hint")
+hint_texts = ExtResource("91_hinttexts")
 hand_head_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats/Mine")
 own_minus_badge = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats/MinusBadge")
 own_avatar = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/OwnAvatar")
@@ -562,6 +568,17 @@ text = "Проверяй, не бойся"
 layout_mode = 2
 theme_type_variation = &"SlimButton"
 text = "Хорошая игра"
+
+[node name="Hint" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea" instance=ExtResource("90_hint")]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 4.0
+offset_right = -8.0
+offset_bottom = 120.0
+grow_horizontal = 2
 
 [node name="Motion" type="Control" parent="."]
 layout_mode = 1
