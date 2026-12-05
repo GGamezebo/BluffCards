@@ -51,6 +51,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     avatar: profile.avatar,
     visited: profile.visited,
     lesson_done: profile.lessonDone,
+    named: profile.named,
     respect: profile.respect,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
@@ -63,6 +64,26 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
 var rpcMarkVisited: nkruntime.RpcFunction = function (ctx, logger, nk) {
   updateProfile(nk, ctx.userId as string, function (p) { p.visited = true; });
   return ok({ok: true});
+};
+
+/** The player's own name: shown at tables, in friends lists and on the leaderboard. */
+var rpcSetName: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var check = checkName(parse(payload).name, CONFIG.nameMinLen, CONFIG.nameMaxLen);
+  if (check.error) {
+    logger.info('rpc set_name refused user=%s error=%s', userId, check.error);
+    return fail(check.error);
+  }
+  nk.accountUpdateId(userId, null, check.name, null, null, null, null, null);
+  writeChipsRecord(nk, userId, chipsOf(nk, userId));
+  updateProfile(nk, userId, function (p) { p.named = true; });
+  // Free user text stays out of the logs (logging rule): only its length.
+  logger.info('rpc set_name user=%s length=%d', userId, check.name.length);
+  return ok({name: check.name});
+};
+
+var rpcSuggestName: nkruntime.RpcFunction = function () {
+  return ok({name: randomName(Math.random)});
 };
 
 /** Matchmaking: an open table of this kind without blocked players, else a new one. */
@@ -295,11 +316,11 @@ var rpcLink: nkruntime.RpcFunction = function () {
   return fail('provider_unavailable');
 };
 
-/** New player: guest name, starting chips, leaderboard row. */
+/** New player: random «Хитрый Лис» name (the client asks to confirm or change it), starting chips, leaderboard row. */
 var afterAuthenticateDevice: nkruntime.AfterHookFunction<nkruntime.Session, nkruntime.AuthenticateDeviceRequest> = function (ctx, logger, nk, session) {
   if (!session || !session.created) return;
   var userId = ctx.userId as string;
-  var name = 'Гость ' + userId.replace(/-/g, '').slice(0, 4).toUpperCase();
+  var name = randomName(Math.random);
   nk.accountUpdateId(userId, null, name, null, null, null, null, null);
   changeChips(nk, logger, userId, CONFIG.startingChips, 'starting_chips', {});
   logger.info('account created user=%s name=%s', userId, name);

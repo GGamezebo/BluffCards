@@ -256,6 +256,38 @@ test('lobby catalog lists every public table', function () {
   expectEq(catalog.paid_tables, [{size: 4, shares: [70, 30]}, {size: 6, shares: [55, 30, 15]}], 'paid shares in percent');
 });
 
+test('player names: limits, characters, moderation', function () {
+  var min = CONFIG.nameMinLen;
+  var max = CONFIG.nameMaxLen;
+  expectEq(checkName('  Маша   из  Твери ', min, max), {name: 'Маша из Твери', error: ''}, 'trims and joins spaces');
+  expectEq(checkName('Ivan_77', min, max).error, '', 'latin, digits, underscore');
+  expectEq(checkName('Ёжик', min, max).error, '', 'ё is a letter');
+  expectEq(checkName('Я', min, max).error, 'name_short', 'one letter is too short');
+  expectEq(checkName(undefined, min, max).error, 'name_short', 'missing name');
+  expectEq(checkName('Очень длинное имя игрока', min, max).error, 'name_long', 'over the limit');
+  expectEq(checkName('Маша<3', min, max).error, 'name_chars', 'symbols are refused');
+  expectEq(checkName('12345', min, max).error, 'name_chars', 'needs a letter');
+  expectEq(checkName('Admin', min, max).error, 'name_banned', 'no staff impersonation');
+  expectEq(checkName('Х.у.й', min, max).error, 'name_banned', 'separators do not hide a banned word');
+  expectEq(checkName('Хлебушек', min, max).error, '', 'harmless words with banned letters inside pass');
+});
+
+test('random names agree in gender and pass the check', function () {
+  for (var a = 0; a < NAME_ADJECTIVES.length; a++) {
+    for (var m = 0; m < NAME_NOUNS_M.length; m++) {
+      expectEq(checkName(NAME_ADJECTIVES[a] + ' ' + NAME_NOUNS_M[m], CONFIG.nameMinLen, CONFIG.nameMaxLen).error, '', 'masculine pair');
+    }
+    for (var w = 0; w < NAME_NOUNS_F.length; w++) {
+      var name = feminine(NAME_ADJECTIVES[a]) + ' ' + NAME_NOUNS_F[w];
+      expectEq(checkName(name, CONFIG.nameMinLen, CONFIG.nameMaxLen).error, '', 'feminine pair ' + name);
+      expect(/ая /.test(name), 'feminine adjective ' + name);
+    }
+  }
+  expectEq(feminine('Тихий'), 'Тихая', 'soft stem');
+  var rng = makeRng(7);
+  for (var i = 0; i < 50; i++) expect(randomName(function () { return rng.next(); }).indexOf(' ') > 0, 'two words');
+});
+
 for (var f = 0; f < failures.length; f++) console.log('[FAIL] ' + failures[f]);
 console.log('[rules] ' + checks + ' checks, ' + failures.length + ' failures');
 if (failures.length > 0) process.exit(1);

@@ -7,5 +7,5 @@
     "noEmitOnError": true,
     "types": []
   },
-  "files": ["./src/rules.ts", "./src/bot.ts", "./test/rules.test.ts"]
+  "files": ["./src/config.ts", "./src/names.ts", "./src/rules.ts", "./src/bot.ts", "./test/rules.test.ts"]
 }

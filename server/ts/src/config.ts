@@ -45,6 +45,9 @@ interface ServerConfig {
   reactMax: number;
   /** Chance a bot reacts to a reveal that involves it. */
   botReactChance: number;
+  /** Player name length limits (after trimming). */
+  nameMinLen: number;
+  nameMaxLen: number;
   historySize: number;
   /** Safety net: a deal longer than this many rounds is closed (never seen in 3000 bot deals: max ~110). */
   maxDealRounds: number;
@@ -77,6 +80,8 @@ var CONFIG: ServerConfig = {
   reactWindowSec: 10,
   reactMax: 3,
   botReactChance: 0.3,
+  nameMinLen: 2,
+  nameMaxLen: 16,
   historySize: 40,
   maxDealRounds: 1500,
   recentSize: 20,

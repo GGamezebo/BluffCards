@@ -27,6 +27,8 @@ var CONFIG = {
     reactWindowSec: 10,
     reactMax: 3,
     botReactChance: 0.3,
+    nameMinLen: 2,
+    nameMaxLen: 16,
     historySize: 40,
     maxDealRounds: 1500,
     recentSize: 20,
@@ -62,6 +64,78 @@ var ROOM_CODE_LENGTH = 6;
 var MATCH_MODULE = 'bluff_table';
 /** Owner of global storage (room codes, reports). */
 var SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
+// Player names: checking a chosen name and random «Хитрый Лис» suggestions (pure functions).
+/** Parts a name may not contain (lowercase, «ё» read as «е»). Moderation list: extend it from reports. */
+var NAME_BANNED = [
+    'хуй', 'хуе', 'хуи', 'пизд', 'ебат', 'ебан', 'ебал', 'ебуч', 'еблан', 'бляд', 'блят', 'мудак', 'мудил',
+    'пидор', 'пидар', 'залуп', 'шлюх', 'fuck', 'shit', 'bitch', 'admin', 'админ', 'модератор',
+];
+// Characters are checked by their codes: explicit ranges, no dependence on the regex engine of
+// Nakama's JS runtime.
+function isNameLetter(code) {
+    return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) // A-Z a-z
+        || (code >= 0x410 && code <= 0x44f) || code === 0x401 || code === 0x451; // А-я Ё ё
+}
+/** Letters, digits, space, dot, dash, underscore. */
+function isNameChar(code) {
+    return isNameLetter(code) || (code >= 48 && code <= 57) || code === 32 || code === 46 || code === 45 || code === 95;
+}
+function nameCharsOk(name) {
+    var letter = false;
+    for (var i = 0; i < name.length; i++) {
+        var code = name.charCodeAt(i);
+        if (!isNameChar(code))
+            return false;
+        if (isNameLetter(code))
+            letter = true;
+    }
+    return letter;
+}
+/** Lowercase, «ё» → «е», separators dropped: «Х.у-Й» → «хуй». */
+function plainName(text) {
+    var lower = text.toLowerCase().split('ё').join('е');
+    var out = '';
+    for (var i = 0; i < lower.length; i++) {
+        var ch = lower.charAt(i);
+        if (ch !== ' ' && ch !== '.' && ch !== '-' && ch !== '_')
+            out += ch;
+    }
+    return out;
+}
+var NAME_ADJECTIVES = ['Хитрый', 'Ловкий', 'Тихий', 'Смелый', 'Хмурый', 'Весёлый', 'Мудрый', 'Быстрый',
+    'Честный', 'Дерзкий', 'Сонный', 'Шустрый', 'Важный', 'Лукавый'];
+var NAME_NOUNS_M = ['Лис', 'Кот', 'Барсук', 'Филин', 'Ёж', 'Енот', 'Волк', 'Ворон', 'Шулер', 'Джокер', 'Туз', 'Валет'];
+var NAME_NOUNS_F = ['Лиса', 'Сова', 'Кошка', 'Белка', 'Рысь', 'Сорока', 'Дама', 'Выдра'];
+/** Trimmed name with single spaces, or the reason it is refused. */
+function checkName(raw, minLen, maxLen) {
+    var name = String(raw === undefined || raw === null ? '' : raw).replace(/\s+/g, ' ').trim();
+    if (name.length < minLen)
+        return { name: name, error: 'name_short' };
+    if (name.length > maxLen)
+        return { name: name, error: 'name_long' };
+    if (!nameCharsOk(name))
+        return { name: name, error: 'name_chars' };
+    var plain = plainName(name);
+    for (var i = 0; i < NAME_BANNED.length; i++) {
+        if (plain.indexOf(plainName(NAME_BANNED[i])) >= 0)
+            return { name: name, error: 'name_banned' };
+    }
+    return { name: name, error: '' };
+}
+/** Feminine form of a hard-stem adjective: «Хитрый» → «Хитрая», «Тихий» → «Тихая». */
+function feminine(adjective) {
+    var ending = adjective.slice(-2);
+    return ending === 'ый' || ending === 'ий' || ending === 'ой' ? adjective.slice(0, -2) + 'ая' : adjective;
+}
+/** «Хитрый Лис» / «Хитрая Лиса»; `rand` returns [0, 1). */
+function randomName(rand) {
+    var pick = function (list) { return list[Math.floor(rand() * list.length) % list.length]; };
+    var adjective = pick(NAME_ADJECTIVES);
+    var total = NAME_NOUNS_M.length + NAME_NOUNS_F.length;
+    if (Math.floor(rand() * total) < NAME_NOUNS_M.length)
+        return adjective + ' ' + pick(NAME_NOUNS_M);
+    return feminine(adjective) + ' ' + pick(NAME_NOUNS_F);
+}
 // BluffCards rules: one deal («партия») and the table result («серия» / быстрая игра).
 // Pure logic, no Nakama types: the match handler owns timers, seats and messages.
 // Source of truth: concept/rules.md. Cards are ints 0..51, rank = card / 4 (0 = «2» … 12 = «Т»).
@@ -603,6 +677,7 @@ function readProfile(nk, userId) {
         lessonDone: !!v.lessonDone,
         respect: Number(v.respect || 0),
         avatar: v.avatar === undefined ? defaultAvatar(userId) : Number(v.avatar),
+        named: !!v.named,
     };
 }
 /** Read-modify-write with optimistic locking (respect may arrive from several matches). */
@@ -1601,6 +1676,7 @@ var rpcProfile = function (ctx, logger, nk) {
         avatar: profile.avatar,
         visited: profile.visited,
         lesson_done: profile.lessonDone,
+        named: profile.named,
         respect: profile.respect,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
@@ -1612,6 +1688,24 @@ var rpcProfile = function (ctx, logger, nk) {
 var rpcMarkVisited = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.visited = true; });
     return ok({ ok: true });
+};
+/** The player's own name: shown at tables, in friends lists and on the leaderboard. */
+var rpcSetName = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var check = checkName(parse(payload).name, CONFIG.nameMinLen, CONFIG.nameMaxLen);
+    if (check.error) {
+        logger.info('rpc set_name refused user=%s error=%s', userId, check.error);
+        return fail(check.error);
+    }
+    nk.accountUpdateId(userId, null, check.name, null, null, null, null, null);
+    writeChipsRecord(nk, userId, chipsOf(nk, userId));
+    updateProfile(nk, userId, function (p) { p.named = true; });
+    // Free user text stays out of the logs (logging rule): only its length.
+    logger.info('rpc set_name user=%s length=%d', userId, check.name.length);
+    return ok({ name: check.name });
+};
+var rpcSuggestName = function () {
+    return ok({ name: randomName(Math.random) });
 };
 /** Matchmaking: an open table of this kind without blocked players, else a new one. */
 var rpcFindTable = function (ctx, logger, nk, payload) {
@@ -1697,11 +1791,23 @@ var rpcLeaders = function (ctx, logger, nk, payload) {
     var scope = parse(payload).scope === 'friends' ? 'friends' : 'all';
     var rows = [];
     var mine = null;
+    // Record usernames are a snapshot from the last chips change; names come from the accounts (renames).
+    var names = {};
+    var nameRecords = function (records) {
+        var ids = records.map(function (r) { return r.ownerId; }).filter(function (id) { return !(id in names); });
+        if (ids.length === 0)
+            return;
+        var users = nk.usersGetId(ids) || [];
+        for (var u = 0; u < users.length; u++)
+            names[users[u].userId] = users[u].displayName || users[u].username;
+    };
     var toRow = function (r) {
-        return { rank: r.rank, user_id: r.ownerId, name: r.username, score: r.score, avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId };
+        return { rank: r.rank, user_id: r.ownerId, name: names[r.ownerId] || r.username, score: r.score,
+            avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId };
     };
     if (scope === 'all') {
         var list = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, [userId], 50);
+        nameRecords((list.records || []).concat(list.ownerRecords || []));
         rows = (list.records || []).map(toRow);
         if (list.ownerRecords && list.ownerRecords.length)
             mine = toRow(list.ownerRecords[0]);
@@ -1713,6 +1819,7 @@ var rpcLeaders = function (ctx, logger, nk, payload) {
             if (friends[i].user)
                 owners.push(friends[i].user.userId);
         var fl = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, owners, 0);
+        nameRecords(fl.ownerRecords || []);
         rows = (fl.ownerRecords || []).map(toRow).sort(function (a, b) { return b.score - a.score; });
         for (var k = 0; k < rows.length; k++) {
             rows[k].rank = k + 1;
@@ -1843,12 +1950,12 @@ var rpcDeleteAccount = function (ctx, logger, nk) {
 var rpcLink = function () {
     return fail('provider_unavailable');
 };
-/** New player: guest name, starting chips, leaderboard row. */
+/** New player: random «Хитрый Лис» name (the client asks to confirm or change it), starting chips, leaderboard row. */
 var afterAuthenticateDevice = function (ctx, logger, nk, session) {
     if (!session || !session.created)
         return;
     var userId = ctx.userId;
-    var name = 'Гость ' + userId.replace(/-/g, '').slice(0, 4).toUpperCase();
+    var name = randomName(Math.random);
     nk.accountUpdateId(userId, null, name, null, null, null, null, null);
     changeChips(nk, logger, userId, CONFIG.startingChips, 'starting_chips', {});
     logger.info('account created user=%s name=%s', userId, name);
@@ -1869,6 +1976,8 @@ var InitModule = function (ctx, logger, nk, initializer) {
     });
     initializer.registerRpc('bc_profile', rpcProfile);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
+    initializer.registerRpc('bc_set_name', rpcSetName);
+    initializer.registerRpc('bc_suggest_name', rpcSuggestName);
     initializer.registerRpc('bc_find_table', rpcFindTable);
     initializer.registerRpc('bc_create_room', rpcCreateRoom);
     initializer.registerRpc('bc_join_room', rpcJoinRoom);

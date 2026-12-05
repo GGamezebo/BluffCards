@@ -6,6 +6,8 @@ interface Profile {
   lessonDone: boolean;
   respect: number;
   avatar: number;
+  /** The player chose a name (else the client asks for one; the guest name is random). */
+  named: boolean;
 }
 
 function readObject(nk: nkruntime.Nakama, userId: string, key: string): {value: any; version: string} | null {
@@ -43,6 +45,7 @@ function readProfile(nk: nkruntime.Nakama, userId: string): Profile {
     lessonDone: !!v.lessonDone,
     respect: Number(v.respect || 0),
     avatar: v.avatar === undefined ? defaultAvatar(userId) : Number(v.avatar),
+    named: !!v.named,
   };
 }
 

@@ -15,6 +15,8 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   });
   initializer.registerRpc('bc_profile', rpcProfile);
   initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
+  initializer.registerRpc('bc_set_name', rpcSetName);
+  initializer.registerRpc('bc_suggest_name', rpcSuggestName);
   initializer.registerRpc('bc_find_table', rpcFindTable);
   initializer.registerRpc('bc_create_room', rpcCreateRoom);
   initializer.registerRpc('bc_join_room', rpcJoinRoom);
