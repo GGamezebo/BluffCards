@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="2_atlas"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="3_noir"]
+
+[sub_resource type="AtlasTexture" id="face"]
+atlas = ExtResource("2_atlas")
+region = Rect2(0, 0, 192, 240)
+
+[node name="Portrait" type="Control" node_paths=PackedStringArray("face")]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 96.0
+offset_bottom = 96.0
+mouse_filter = 2
+theme = ExtResource("3_noir")
+script = ExtResource("1_s")
+face = NodePath("Shape/Face")
+
+[node name="Shape" type="Panel" parent="."]
+self_modulate = Color(0.063, 0.188, 0.196, 1)
+clip_children = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFill"
+
+[node name="Face" type="TextureRect" parent="Shape"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("face")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Frame" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFrame"
