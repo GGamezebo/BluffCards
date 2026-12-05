@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[node name="UIPreview" type="HBoxContainer"]
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 2
+text = "UI:"
+
+[node name="Preset" type="OptionButton" parent="."]
+layout_mode = 2
+tooltip_text = "Формат следующего запуска F5 / F6.\nДля встроенного окна Game выберите Fixed Size.\nУже запущенную игру нужно перезапустить."
+item_count = 3
+selected = 1
+popup/item_0/text = "Телефон · 390 × 844"
+popup/item_0/id = 0
+popup/item_1/text = "ПК · 1280 × 800"
+popup/item_1/id = 1
+popup/item_2/text = "Свой размер"
+popup/item_2/id = 2
+popup/item_2/disabled = true

@@ -25,8 +25,8 @@ file_logging/enable_file_logging=true
 
 window/size/viewport_width=720
 window/size/viewport_height=1280
-window/size/window_width_override=1280
-window/size/window_height_override=800
+window/size/window_width_override=390
+window/size/window_height_override=844
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
@@ -37,7 +37,7 @@ export/convert_text_resources_to_binary=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/hfsm_editor/plugin.cfg")
+enabled=PackedStringArray("res://addons/hfsm_editor/plugin.cfg", "res://addons/ui_preview/plugin.cfg")
 
 [gui]
 
