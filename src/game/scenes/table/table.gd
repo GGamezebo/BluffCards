@@ -674,7 +674,7 @@ func _animate_play(e: Dictionary, seat: int, count: int) -> void:
 	trick.claim_label.text = Cards.claim_text(int(e.get("rank", _view.deal().get("claim", 0))), count)
 	var outgoing := trick.outgoing_packet()
 	var stored_count := int(trick.pile_view.card_count) + trick.packet_count
-	var targets := trick.prepare_landing(count)
+	var targets := trick.prepare_landing(count, int(e.get("rank", _view.deal().get("claim", -1))))
 	if sources.is_empty():
 		sources = _stack_sources(seat, count, targets.size())
 	# Wait for the containers to assign the actual landing positions.

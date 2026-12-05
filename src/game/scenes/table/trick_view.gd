@@ -83,7 +83,7 @@ func render(view: TableView, checking: bool) -> void:
 	else:
 		subtitle_label.text = "%s · последняя пачка %s" % [view.seat_name(last), Cards.cards_word(packet)]
 		claim_label.text = Cards.claim_text(claim, packet)
-		_fill_backs(packet, checking)
+		_fill_backs(packet, checking, claim)
 	var pile := int(deal.get("pile", 0))
 	pile_label.text = "В стопке %d" % pile if pile > 0 else "Стопка пуста"
 
@@ -113,7 +113,7 @@ func center_global() -> Vector2:
 	return slot.global_position + slot.size * 0.5
 
 
-func prepare_landing(count: int) -> Array:
+func prepare_landing(count: int, claim: int = -1) -> Array:
 	packet_count = count
 	_reveal_key = ""
 	_backs_key = ""
@@ -121,7 +121,7 @@ func prepare_landing(count: int) -> Array:
 	verdict.hide()
 	backs.get_parent().show()
 	backs.show()
-	_fill_backs(count, false)
+	_fill_backs(count, false, claim)
 	var targets: Array = []
 	for back in backs.get_children():
 		back.modulate.a = 0.0
@@ -173,8 +173,8 @@ func loose_sources() -> Array:
 	return sources
 
 
-func _fill_backs(count: int, pickable: bool) -> void:
-	var key := "%d:%s" % [count, pickable]
+func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
+	var key := "%d:%s:%d" % [count, pickable, claim]
 	if key == _backs_key:
 		return
 	_backs_key = key
@@ -185,7 +185,7 @@ func _fill_backs(count: int, pickable: bool) -> void:
 		var back := back_scene.instantiate() as CardBack
 		backs.add_child(back)
 		back.custom_minimum_size = back_size
-		back.setup(i, pickable, pickable and count >= numbered_from)
+		back.setup(i, pickable, pickable and count >= numbered_from, claim)
 		back.focus_mode = Control.FOCUS_ALL if pickable else Control.FOCUS_NONE
 		if pickable:
 			var glow := StyleBoxFlat.new()

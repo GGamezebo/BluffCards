@@ -60,6 +60,8 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 	for i in targets.size():
 		var source: Dictionary = sources[mini(i, sources.size() - 1)]
 		var flight := {"from": source["rect"], "target": targets[i], "delay": i * gap}
+		if targets[i] is CardBack:
+			flight["claim_rank"] = (targets[i] as CardBack).claim_rank
 		if source.has("card"):
 			flight["card"] = int(source["card"])
 			flight["face_from"] = true
@@ -97,6 +99,7 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 		node.set_meta(meta, true)
 		node.visible = false
 		var face := node.get_node("Card/Face") as CardFace
+		(node.get_node("Card/Back") as CardBack).claim_rank = int(f.get("claim_rank", -1))
 		if int(f.get("card", -1)) >= 0:
 			face.card = int(f["card"])
 		if bool(f.get("match", false)) and f.get("target") is CardFace:

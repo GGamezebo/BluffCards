@@ -29,6 +29,10 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	var incoming: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("packet_flight"))
 	var outgoing: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
 	expect_eq(incoming.size(), 3, "packet uses individual flying cards")
+	for flight in incoming:
+		var back := flight.get_node("Card/Back") as CardBack
+		expect_eq(back.claim_rank, 11, "public rank is already on the flying back")
+		expect(back.get_node_or_null("ClaimFace/Corner") == null, "no corner markings on the claimed back")
 	expect_eq(outgoing.size(), 3, "previous packet stacks concurrently with incoming cards")
 	expect_eq(scene.trick.pile_view.card_count, 8, "stored pile excludes the last packet before landing")
 	var target := scene.trick.backs.get_child(0) as Control

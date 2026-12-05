@@ -150,3 +150,22 @@ func test_transfer_grouped_hand_and_mandatory_check() -> void:
 
 func trick_card(node: Node) -> Node:
 	return (node.get("trick") as TrickView).backs.get_child(0)
+
+
+func test_check_cards_follow_public_claim() -> void:
+	var node := await _run_scene("res://src/game/scenes/table/table.tscn")
+	var view: Dictionary = node.demo_view.data.duplicate(true)
+	var first := node.trick.backs.get_child(0) as CardBack
+	expect_eq(first.get_node("ClaimFace/Rank").text, "К", "check cards display the public claim")
+	expect(not first.get_node("Art").visible, "eyes are replaced on selectable backs")
+	expect_eq(first.get_node("ClaimFace/Question").text, "?", "unknown suit is marked with a question")
+	view["deal"]["claim"] = 9
+	node.match_events.ev_view.emit(view.duplicate(true), [])
+	first = node.trick.backs.get_child(0) as CardBack
+	expect_eq(first.get_node("ClaimFace/Rank").text, "В", "same-size packet refreshes when the claim changes")
+	view["deal"]["actor"] = 1
+	node.match_events.ev_view.emit(view, [])
+	first = node.trick.backs.get_child(0) as CardBack
+	expect(not first.get_node("Art").visible, "played packet keeps its claim during another turn")
+	expect(first.get_node("ClaimFace").visible, "claim stays visible independently of picking permission")
+	await _close(node)
