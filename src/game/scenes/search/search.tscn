@@ -74,7 +74,7 @@ theme_override_constants/separation = 0
 
 [node name="AppBar" parent="Safe/Column/Frame" instance=ExtResource("9_bar")]
 layout_mode = 2
-show_help = false
+show_prestige = false
 
 [node name="Paper" type="PanelContainer" parent="Safe/Column/Frame"]
 layout_mode = 2

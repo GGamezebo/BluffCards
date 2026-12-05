@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/table_card.gd" id="1_card"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/quick_4.webp" id="3_art"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4_chip"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="5_arrow"]
+
+[sub_resource type="StyleBoxEmpty" id="none"]
+
+[sub_resource type="Gradient" id="fade_down"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="fade_top"]
+gradient = SubResource("fade_down")
+width = 8
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="GradientTexture2D" id="fade_bottom"]
+gradient = SubResource("fade_down")
+width = 8
+height = 64
+fill_from = Vector2(0, 1)
+fill_to = Vector2(0, 0)
+
+[node name="ClubTableCard" type="PanelContainer" node_paths=PackedStringArray("art_rect", "tinted", "title_label", "prize_label", "prize_row", "play_button")]
+custom_minimum_size = Vector2(0, 470)
+size_flags_horizontal = 3
+theme = ExtResource("2_noir")
+theme_override_styles/panel = SubResource("none")
+script = ExtResource("1_card")
+tone = Color(0.11, 0.294, 0.294, 1)
+art_rect = NodePath("Hit/Shape/Art")
+tinted = [NodePath("Hit/Shape"), NodePath("Hit/Shape/FadeTop"), NodePath("Hit/Shape/FadeBottom")]
+title_label = NodePath("Hit/Box/Column/Title")
+prize_label = NodePath("Hit/Box/Column/Foot/Row/Prize/Value")
+prize_row = NodePath("Hit/Box/Column/Foot/Row/Prize")
+play_button = NodePath("Hit")
+
+[node name="Hit" type="Button" parent="."]
+layout_mode = 2
+theme_type_variation = &"NoirFlat"
+
+[node name="Shape" type="Panel" parent="Hit"]
+self_modulate = Color(0.11, 0.294, 0.294, 1)
+clip_children = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFill"
+
+[node name="Art" type="TextureRect" parent="Hit/Shape"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 64.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_art")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="FadeTop" type="TextureRect" parent="Hit/Shape"]
+self_modulate = Color(0.11, 0.294, 0.294, 1)
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 60.0
+offset_bottom = 150.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("fade_top")
+expand_mode = 1
+
+[node name="FadeBottom" type="TextureRect" parent="Hit/Shape"]
+self_modulate = Color(0.11, 0.294, 0.294, 1)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -150.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("fade_bottom")
+expand_mode = 1
+
+[node name="Box" type="MarginContainer" parent="Hit"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Column" type="VBoxContainer" parent="Hit/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Hit/Box/Column"]
+layout_mode = 2
+theme_type_variation = &"NoirTitle"
+text = "4 игрока"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Hit/Box/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Foot" type="PanelContainer" parent="Hit/Box/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFoot"
+
+[node name="Row" type="HBoxContainer" parent="Hit/Box/Column/Foot"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Prize" type="HBoxContainer" parent="Hit/Box/Column/Foot/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="Hit/Box/Column/Foot/Row/Prize"]
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+text = "Приз до"
+
+[node name="Chip" type="TextureRect" parent="Hit/Box/Column/Foot/Row/Prize"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Hit/Box/Column/Foot/Row/Prize"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "30"
+
+[node name="Go" type="Panel" parent="Hit/Box/Column/Foot/Row"]
+custom_minimum_size = Vector2(58, 58)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"NoirGo"
+
+[node name="Arrow" type="TextureRect" parent="Hit/Box/Column/Foot/Row/Go"]
+self_modulate = Color(0.973, 0.933, 0.839, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_arrow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Frame" type="Panel" parent="Hit"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFrame"

@@ -6,7 +6,8 @@
 - Screen-local widgets stay next to the screen (`lobby/*_window.gd`, `table/table_seat`, `table/hand_view`, …); shared UI in `src/ui/{theme,components,dialogs,overlays}`; `src/common/` = shared data (`Cards` wording, `MatchOps`, `TableView`, `PlayerProfile`, `PlatformCaps`).
 - `src/features/online/` Nakama client/config/link. `core/lib/` copied from GoofyBalls/quizmatik (`hfsm`, `log`, `window_stack_manager`, `event_listener`, `ResourceUtils`, `center_column`).
 - `server/` Nakama + Postgres (Docker) · `server/ts/` TypeScript sources → `server/nakama/modules/index.js` (`npm run build`), rules tests `npm test`.
-- `assets/` fonts (Nunito, OFL) and art (`club_lobby.webp`, generated SVG suits / card back / icons / reactions).
+- `assets/` fonts (Nunito, OFL) and art (`club_lobby.webp`, generated SVG suits / card back / icons / reactions; noir-club restyle: `art/noir/`, portrait atlas `art/portraits/`).
+- Noir-club restyle goes screen by screen: `src/ui/theme/noir_theme.tres` (`Noir*` variations) is set on the restyled subtrees only (app bar, lobby home + dock); other screens keep `bluff_theme.tres`.
 - `tests/` headless suite `godot --headless --path . --script res://tests/run_all.gd`; `tests/e2e/play_smoke.gd` live run against a local server (screenshots).
 - `concept/` design docs + HTML atlas (Godot-ignored) — the source of truth for screens and rules.
 Must:

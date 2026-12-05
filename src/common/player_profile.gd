@@ -14,6 +14,8 @@ extends Resource
 @export var visited: bool = false
 @export var lesson_done: bool = false
 @export var respect: int = 0
+## Club prestige: season points for prize places in paid tournaments only (concept/economy.md).
+@export var prestige: int = 0
 ## "guest" | "Google" | "Apple" | "Telegram"
 @export var provider: String = "guest"
 ## Table the player still sits at (rejoin after a restart), "" = none.
@@ -41,6 +43,7 @@ func apply(data: Dictionary) -> void:
 	visited = bool(data.get("visited", visited))
 	lesson_done = bool(data.get("lesson_done", lesson_done))
 	respect = int(data.get("respect", respect))
+	prestige = int(data.get("prestige", prestige))
 	provider = str(data.get("provider", provider))
 	active_match = str(data.get("active_match", ""))
 	var fee_list: Variant = data.get("fees", null)

@@ -37,7 +37,7 @@ func test_home_quick_tables_send_their_size() -> void:
 	expect_eq(home.quick_cards.size(), 2, "two one-deal tables on the home page")
 	var six: TableCard = home.quick_cards[1]
 	expect_eq([six.mode, six.seats], ["quick", 6], "second card is the six-seat quick table")
-	expect_eq(six.prize_label.text, "Приз до 40 фишек", "prize from the catalog")
+	expect_eq(six.prize_label.text, "40", "prize from the catalog")
 	six.play_button.pressed.emit()
 	expect_eq(_requests, [["quick", 6, 0]], "quick 6 asks the server for six seats")
 	expect(not scene.get_node("Column/Frame/Windows/Home/Scroll/Box/Hero").has_node("Signs"), "friends and leaders live only in the dock")

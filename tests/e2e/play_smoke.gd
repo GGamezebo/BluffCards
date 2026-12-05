@@ -49,10 +49,10 @@ func _run() -> void:
 		if _series:
 			return
 
-	# Lesson: «Как играть» → check Маша's claim → «Миссия пройдена».
+	# Lesson: «Учебная проверка» → check Маша's claim → «Миссия пройдена».
 	lobby = await _wait_scene("Lobby")
 	await _frames(10)
-	(lobby.get("app_bar") as AppBar).help_button.pressed.emit()
+	(lobby.get("home_window") as HomeWindow).ev_lesson.emit()
 	var table := await _wait_scene("Table")
 	await _wait(func() -> bool: return view.kind() == "lesson" and view.is_my_turn(), "lesson turn")
 	# The table ignores input while the entrance deal is still on screen.

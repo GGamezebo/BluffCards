@@ -53,7 +53,7 @@ func initialize(data: Dictionary) -> void:
 		button.set_pressed_no_signal(destination.visible)
 	_listener.add(profile.changed, _on_profile_changed)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
-	_listener.add(app_bar.ev_help, _start_lesson)
+	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(home_window.ev_play, _on_play)
 	_listener.add(tournaments_window.ev_play, _on_play)
 	_listener.add(tournaments_window.ev_fee_chosen, _on_fee_chosen)
@@ -103,6 +103,8 @@ func deinit() -> void:
 
 func _on_profile_changed() -> void:
 	app_bar.set_balance(profile.balance)
+	app_bar.set_prestige(profile.prestige)
+	app_bar.set_portrait(profile.avatar)
 	home_window.set_first_visit(profile.signed_in and not profile.visited and not profile.lesson_done)
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
