@@ -139,15 +139,17 @@ window.addEventListener('resize', () => atlasFit());
 /* ── Style page ───────────────────────────────────────────────────────────── */
 const ATLAS_PALETTE = [
   ['Ночь', 'Фон зала и панелей', ['--night-0', '--night-1', '--night-2', '--night-3']],
-  ['Сукно', 'Изумрудный стол', ['--felt-hi', '--felt', '--felt-mid', '--felt-edge']],
-  ['Бордо', 'Рубашки и вторые кнопки', ['--wine-hi', '--wine', '--wine-mid', '--wine-lo']],
+  ['Сукно', 'Бирюзовый стол, карточка «4 игрока»', ['--felt-hi', '--felt', '--felt-mid', '--felt-edge']],
+  ['Ночная синь', 'Рубашки, карточка «6 игроков»', ['--navy-hi', '--navy', '--navy-mid', '--navy-lo']],
+  ['Красный', 'Минусы, блеф, вторые кнопки', ['--wine-hi', '--wine', '--wine-mid', '--wine-lo']],
   ['Золото', 'Рамки, главное действие', ['--gold-hi', '--gold', '--gold-mid', '--gold-lo']],
-  ['Сливки', 'Лицо карты и текст', ['--cream-hi', '--cream', '--cream-mid', '--ink']],
+  ['Старая бумага', 'Лицо карты, карта заявки, текст', ['--cream-hi', '--cream', '--cream-mid', '--sepia']],
   ['Правда / блеф', 'Итог проверки', ['--truth', '--truth-deep', '--bluff', '--bluff-deep']]
 ];
 const ATLAS_PRINCIPLES = [
   ['Мало подписей', 'Крупные основные действия: одна золотая кнопка на экран, остальное — тонкая рамка.'],
-  ['Рубашка говорит заявкой', 'Закрытые карты последней пачки показывают заявленный номинал и «?», а не настоящую карту.'],
+  ['Карта заявки', 'Закрытые карты последней пачки — старая бумага с заявленным номиналом и большим «?», а не настоящая карта. Над тем, кто заявил, — реплика «Три короля!».'],
+  ['Рамки ар-деко', 'Карточки, табличка стола и панели — двойная золотая линия со срезанными углами; сукно — с орнаментом в углах.'],
   ['Без кнопки «Не верю»', 'Проверка начинается вытягиванием одной карты из последней пачки на столе.'],
   ['«Перевести» под стопкой', 'Кнопка стоит сразу под строкой «В стопке» и не прыгает между фазами.'],
   ['Стол не растёт', 'Размеры стола и карт не меняются при увеличении руки — до 39 карт.'],
@@ -164,7 +166,7 @@ function atlasRenderStyle() {
       '<div class="topline"><div class="topline-text"><div class="crumb">Атлас игры<span class="crumb-sep" aria-hidden="true">◆</span>Визуальная система</div><h1>Закрытый клуб</h1></div>' +
         '<a class="atlas-enter" href="index.html?club#home">Войти в клуб <span aria-hidden="true">↗</span></a></div>' +
       '<section class="style-hero">' + art('hero.webp', 'Игроки клуба в полутени') +
-        '<div class="style-hero-text"><p class="style-claim">У каждого своя правда.</p><p>Роскошный закрытый клуб: изумрудное сукно, бордовые рубашки, тонкое золото и тёплый приглушённый свет. Подписей мало, главное действие видно сразу.</p></div></section>' +
+        '<div class="style-hero-text"><p class="style-claim">У каждого свои правила.</p><p>Нуарный комикс в закрытом клубе: ночной город, бирюзовое сукно, тёмно-синие рубашки с золотой решёткой, старая бумага карт и тонкие золотые рамки ар-деко. Подписей мало, главное действие видно сразу.</p></div></section>' +
 
       '<h2 class="style-h2">Палитра</h2><div class="swatch-grid">' + swatches + '</div>' +
 
@@ -181,7 +183,7 @@ function atlasRenderStyle() {
         specimen('Панель', '<div class="frame specimen-frame"><strong>4 игрока</strong><small>Победителю ' + coins(120) + '</small>' + btn('noop', 'Играть', 'gold slim') + '</div>') +
         specimen('Портреты', '<div class="row wrap specimen-faces">' + [1, 2, 3, 4, 5].map(id => face(id)).join('') + '</div><div class="row wrap specimen-faces">' + face(0, 'lg') + '</div>') +
         specimen('Карты', '<div class="specimen-cards">' + card(44) + card(21) + card(8) + '</div>', 'specimen-wide') +
-        specimen('Рубашки', '<div class="specimen-cards">' + backCard('К') + backCard('К') + backCard() + '</div>', 'specimen-wide') +
+        specimen('Карты заявки и рубашка', '<div class="specimen-cards">' + backCard('К') + backCard('К') + backCard() + '</div>', 'specimen-wide') +
       '</div>' +
 
       '<h2 class="style-h2">Принципы</h2><ol class="principles">' + ATLAS_PRINCIPLES.map(([t, d]) => '<li><b>' + t + '</b><span>' + d + '</span></li>').join('') + '</ol>' +

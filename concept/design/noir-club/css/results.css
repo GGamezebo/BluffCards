@@ -4,7 +4,7 @@
 .results-col,.results-final{display:flex;flex-direction:column;gap:14px;width:100%;max-width:720px;margin-inline:auto}
 .results-place{min-width:30px;text-align:center;font:600 30px/1 var(--font-display);font-variant-numeric:lining-nums;background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.7))}
 .results-name{min-width:0;font:600 19px/1.15 var(--font-display);color:var(--cream-hi);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.results-minus{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 12px 3px 6px;border-radius:999px;border:1px solid var(--gold-line);background:linear-gradient(180deg,rgba(19,37,30,.92),rgba(4,9,7,.92));box-shadow:var(--inset-gold);color:var(--cream-hi);font:800 16px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.results-minus{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 12px 3px 6px;border-radius:999px;border:1px solid var(--gold-line);background:linear-gradient(180deg,rgba(21,34,39,.92),rgba(5,8,10,.92));box-shadow:var(--inset-gold);color:var(--cream-hi);font:800 16px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 .results-minus .ico{width:19px;height:19px;color:var(--gold)}
 .results-minus.lg{min-height:40px;padding:4px 16px 4px 8px;font-size:22px}
 .results-minus.lg .ico{width:24px;height:24px}
@@ -20,7 +20,7 @@
 
 /* ── Итог раздачи ────────────────────────────────────────────────────────── */
 .results-deal{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 14px 16px;text-align:center;
-  background:radial-gradient(90% 110% at 50% 0%,rgba(217,179,102,.16),transparent 62%),linear-gradient(170deg,rgba(22,74,56,.5),rgba(8,18,15,.9) 72%)}
+  background:radial-gradient(90% 110% at 50% 0%,rgba(217,179,102,.16),transparent 62%),linear-gradient(170deg,rgba(28,75,75,.5),rgba(9,16,19,.9) 72%)}
 .results-deal .tag{min-height:26px;padding:4px 16px;font-size:12px;letter-spacing:.04em}
 .results-deal h2{margin-top:4px;font:600 clamp(30px,10cqw,40px)/1.05 var(--font-display);background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
 .results-deal p{font:italic 500 16px/1.3 var(--font-display);color:var(--text-dim)}
@@ -32,14 +32,14 @@
 .results-row{display:grid;grid-template-columns:32px auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:64px;padding:9px 12px 9px 8px;animation:results-rise .42s var(--ease-out) both;animation-delay:calc(var(--i,0)*70ms)}
 .results-score{display:flex;align-items:center;gap:6px}
 .results-score .tag{--tag-cut:7px;min-height:24px;padding:3px 11px;font-size:12px}
-.results-row.is-me{border-color:var(--gold);background:linear-gradient(170deg,rgba(217,179,102,.22),rgba(22,74,56,.35) 42%,rgba(8,18,15,.88) 82%);box-shadow:var(--glow-gold),var(--shadow-2)}
+.results-row.is-me{border-color:var(--gold);background:linear-gradient(170deg,rgba(217,179,102,.22),rgba(28,75,75,.35) 42%,rgba(9,16,19,.88) 82%);box-shadow:var(--glow-gold),var(--shadow-2)}
 .results-row.is-me .results-name{color:var(--gold-hi)}
-.results-row.is-out{background:linear-gradient(170deg,rgba(107,18,32,.5),rgba(26,6,10,.88) 72%)}
+.results-row.is-out{background:linear-gradient(170deg,rgba(125,28,31,.5),rgba(26,6,10,.88) 72%)}
 .results-row.is-out .face img{filter:grayscale(.75) brightness(.8)}
 
 /* ── Итог стола: кубок, места, выигрыш, уважение ─────────────────────────── */
 .results-banner{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:22px;padding:28px 16px 18px;text-align:center;border-radius:var(--radius-l);border:1px solid var(--gold-line);
-  background:radial-gradient(70% 45% at 50% 30%,rgba(241,216,151,.2),transparent 70%),radial-gradient(130% 100% at 50% 0%,rgba(107,18,32,.62),rgba(20,5,9,.96) 72%);
+  background:radial-gradient(70% 45% at 50% 30%,rgba(241,216,151,.2),transparent 70%),radial-gradient(130% 100% at 50% 0%,rgba(125,28,31,.62),rgba(20,5,9,.96) 72%);
   box-shadow:var(--inset-gold),var(--shadow-3)}
 .results-banner::after{content:"";position:absolute;inset:5px;border-radius:calc(var(--radius-l) - 5px);border:1px solid var(--gold-faint);pointer-events:none}
 .results-medal{position:absolute;left:50%;top:0;z-index:3;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--gold-hi);border:1px solid var(--gold);background:radial-gradient(circle at 50% 30%,var(--wine-hi),var(--wine-lo) 75%);box-shadow:0 0 0 3px var(--night-1),0 0 0 4px var(--gold-line),0 0 22px rgba(217,179,102,.45)}
@@ -94,18 +94,18 @@
 .results-poster .poster-media .face{--face-size:116px}
 .results-poster strong,.results-poster small,.results-poster .tag{position:relative;z-index:1}
 .results-portrait{position:relative;display:inline-grid}
-.results-portrait .face{box-shadow:0 0 0 3px rgba(4,9,7,.9),0 0 0 4px var(--gold-line),0 0 34px rgba(241,216,151,.3),0 14px 28px rgba(0,0,0,.6)}
+.results-portrait .face{box-shadow:0 0 0 3px rgba(5,8,10,.9),0 0 0 4px var(--gold-line),0 0 34px rgba(241,216,151,.3),0 14px 28px rgba(0,0,0,.6)}
 
-.results-watch .poster{background:radial-gradient(55% 45% at 50% 18%,rgba(217,179,102,.2),transparent 70%),radial-gradient(120% 90% at 50% 0%,rgba(19,37,30,.92),rgba(4,9,7,.97) 70%)}
-.results-eye{position:absolute;z-index:2;right:-4px;bottom:4px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--gold-hi);border:1px solid var(--gold);background:radial-gradient(circle at 50% 35%,var(--felt),var(--night-0));box-shadow:0 0 0 3px rgba(4,9,7,.9),var(--shadow-1)}
+.results-watch .poster{background:radial-gradient(55% 45% at 50% 18%,rgba(217,179,102,.2),transparent 70%),radial-gradient(120% 90% at 50% 0%,rgba(21,34,39,.92),rgba(5,8,10,.97) 70%)}
+.results-eye{position:absolute;z-index:2;right:-4px;bottom:4px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--gold-hi);border:1px solid var(--gold);background:radial-gradient(circle at 50% 35%,var(--felt),var(--night-0));box-shadow:0 0 0 3px rgba(5,8,10,.9),var(--shadow-1)}
 .results-eye .ico{width:20px;height:20px}
 .results-empty{position:relative;z-index:1;display:flex;justify-content:center;gap:22px;margin-top:14px}
 .results-empty span{display:flex;flex-direction:column;align-items:center;gap:7px;font:700 11px/1 var(--font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint)}
-.results-empty i{width:42px;height:58px;border-radius:6px;border:1.5px dashed var(--gold-soft);display:grid;place-items:center;font:600 20px/1 var(--font-display);font-style:normal;color:var(--gold-soft);background:rgba(4,9,7,.4)}
+.results-empty i{width:42px;height:58px;border-radius:6px;border:1.5px dashed var(--gold-soft);display:grid;place-items:center;font:600 20px/1 var(--font-display);font-style:normal;color:var(--gold-soft);background:rgba(5,8,10,.4)}
 .results-stat{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 18px}
 .results-stat>span:first-child{font:600 18px/1.2 var(--font-display);color:var(--cream-hi)}
 
-.results-out .poster{background:radial-gradient(55% 42% at 50% 22%,rgba(216,71,63,.24),transparent 70%),radial-gradient(130% 100% at 50% 0%,rgba(154,33,48,.62),rgba(26,5,9,.97) 72%)}
+.results-out .poster{background:radial-gradient(55% 42% at 50% 22%,rgba(216,71,63,.24),transparent 70%),radial-gradient(130% 100% at 50% 0%,rgba(165,42,42,.62),rgba(26,5,9,.97) 72%)}
 .results-out .poster{margin-top:22px;padding-top:38px}
 .results-out .poster .tag{margin-top:8px}
 .results-out .results-medal .ico{width:28px;height:28px}

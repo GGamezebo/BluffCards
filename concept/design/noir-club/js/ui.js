@@ -29,6 +29,7 @@ const ICONS = {
   copy:`<rect x="8.5" y="8.5" width="11" height="11" rx="2" ${S}/><path d="M15.5 5.5V4.5h-11v11h1" ${S}/>`,
   bot:'<path d="M11 2.8h2v2.4h4.6A2.4 2.4 0 0 1 20 7.6v8.2a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 15.8V7.6a2.4 2.4 0 0 1 2.4-2.4H11zM8.7 9.4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm6.6 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM8.4 14.6h7.2v1.6H8.4zM2 9.5h1.4v4.4H2zm18.6 0H22v4.4h-1.4zM7 19.6h10v1.6H7z"/>',
   timer:`<circle cx="12" cy="13" r="7.6" ${S}/><path d="M12 9v4.4l2.8 1.8M9.5 2.8h5" ${S}/>`,
+  hourglass:`<path d="M6.4 2.8h11.2M6.4 21.2h11.2M8 3v2.8c0 2.6 4 4.1 4 6.2s-4 3.6-4 6.2V21M16 3v2.8c0 2.6-4 4.1-4 6.2s4 3.6 4 6.2V21" ${S}/><path d="M9.4 19.6c.6-1.4 1.6-2.2 2.6-2.6 1 .4 2 1.2 2.6 2.6zM10 7.2h4c-.5.9-1.2 1.5-2 2-.8-.5-1.5-1.1-2-2z"/>`,
   mask:'<path d="M2.6 8.6c3.2-1.6 6.3-1.4 9.4.4 3.1-1.8 6.2-2 9.4-.4.3 4.2-1.5 7.4-5 7.6-2 .1-3.4-1-4.4-2.6-1 1.6-2.4 2.7-4.4 2.6-3.5-.2-5.3-3.4-5-7.6zm4.8 2.5c.6 1 1.7 1.4 2.9 1.2-.4-1.3-1.6-2-2.9-1.2zm9.2 0c-1.3-.8-2.5-.1-2.9 1.2 1.2.2 2.3-.2 2.9-1.2z"/>',
   minus:`<circle cx="12" cy="12" r="8.6" ${S}/><path d="M7.8 12h8.4" ${S} stroke-width="2.2"/>`,
   eye:`<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z" ${S}/><circle cx="12" cy="12" r="2.8"/>`,
@@ -74,9 +75,9 @@ const card = (c,act='',selected=false,large=false) => {
   const tag=act?'button':'span', rank=RANKS[rankOf(c)], suit=SUITS[c%4], name=rank+suit;
   return '<'+tag+' class="card '+([1,2].includes(c%4)?'red ':'')+(selected?'selected ':'')+(large?'largecard flip':'')+'" data-pip="'+suit+'" '+(act?'data-act="'+act+'" aria-pressed="'+selected+'" aria-label="'+name+'"':'')+'><b>'+rank+'</b><small>'+suit+'</small><i class="pip" aria-hidden="true">'+suit+'</i></'+tag+'>';
 };
-// Card back: burgundy damask in a gold frame. With a claim label it shows the claimed rank and «?»
-// (public claim, never the real rank). Without it, a small gold spade.
-const backCard = (claim='', cls='', inner='') => '<span class="back '+cls+'">'+(claim?'<b class="claim-rank">'+claim+'</b><i class="claim-q">?</i>':'<i class="back-spade">'+icon('spade')+'</i>')+inner+'</span>';
+// Card back: navy with a gold lattice and a spade medallion. With a claim label it becomes a claim card:
+// aged paper with the claimed rank in two corners and a big «?» (public claim, never the real rank).
+const backCard = (claim='', cls='', inner='') => '<span class="back '+(claim?'claim ':'')+cls+'"'+(claim?' data-claim="'+esc(claim)+'"':'')+'>'+(claim?'<b class="claim-rank">'+claim+'</b><i class="claim-q">?</i>':'<i class="back-spade">'+icon('spade')+'</i>')+inner+'</span>';
 const back = backCard();
 const eyes = '';
 

@@ -49,7 +49,7 @@ function paintMotionCounts(run){
   hand.insertAdjacentHTML('beforeend',handMarkup(run.hand.sort((a,b)=>a-b),false));
 }
 function place(board,id){
-  return board.querySelector('[data-place="'+id+'"]')||board.querySelector('.handhead');
+  return board.querySelector('[data-place="'+id+'"]')||board.querySelector('.handzone');
 }
 function motionStep(run,e){
   const b=run.board,pile=b.querySelector('.backcards'),deck=b.querySelector('.draw-deck');

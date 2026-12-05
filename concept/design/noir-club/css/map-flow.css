@@ -23,7 +23,7 @@
 /* ── Board ────────────────────────────────────────────────────────────────── */
 .flow-viewport{position:relative;overflow-x:auto;overflow-y:hidden;margin-bottom:10px;border-radius:var(--radius-l);border:1px solid var(--gold-faint);cursor:grab;outline:none;
   background:
-    radial-gradient(70% 55% at 62% 40%,rgba(36,101,77,.30),transparent 70%),
+    radial-gradient(70% 55% at 62% 40%,rgba(44,103,102,.30),transparent 70%),
     radial-gradient(rgba(217,179,102,.13) 1px,transparent 1.4px) 0 0/22px 22px,
     linear-gradient(180deg,var(--night-2),var(--night-0));
   box-shadow:var(--inset-gold),var(--shadow-2);scrollbar-color:var(--gold-soft) transparent}
@@ -43,7 +43,7 @@
 
 /* ── Cards ────────────────────────────────────────────────────────────────── */
 .flow-card{position:absolute;width:110px;padding:7px;border-radius:13px;border:1px solid var(--gold-faint);cursor:default;
-  background:linear-gradient(170deg,rgba(22,48,38,.97),rgba(7,15,12,.98));box-shadow:0 10px 24px rgba(0,0,0,.5);
+  background:linear-gradient(170deg,rgba(24,52,54,.97),rgba(8,14,17,.98));box-shadow:0 10px 24px rgba(0,0,0,.5);
   transition:opacity var(--t),border-color var(--t-fast),box-shadow var(--t-fast)}
 .flow-card::before{content:"";position:absolute;left:12px;right:12px;top:-1px;height:2px;border-radius:2px;background:var(--route,var(--gold));box-shadow:0 0 10px var(--route,var(--gold));opacity:.85}
 .flow-card.hot{border-color:var(--gold-line);box-shadow:var(--glow-gold),0 12px 28px rgba(0,0,0,.55)}

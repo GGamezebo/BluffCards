@@ -388,5 +388,5 @@ setInterval(()=>{
   if(!s.timed||!TABLE_VIEWS.includes(s.id)||s.id==='draw'||!['open','reply'].includes(s.table.phase)||(s.format==='friends'&&s.roomTimer===0))return;
   if(--s.time<=0){timeout();return;}const clock=$('#clock');if(clock)clock.textContent=s.time+' с';
   const limit=s.format==='friends'?s.roomTimer:20;
-  const ring=$('[data-turn-ring]');if(ring&&limit)ring.style.setProperty('--turn-left',String(Math.max(0,Math.min(1,s.time/limit))));
+  if(limit)for(const ring of document.querySelectorAll('[data-turn-ring]'))ring.style.setProperty('--turn-left',String(Math.max(0,Math.min(1,s.time/limit))));
 },1000);

@@ -89,7 +89,10 @@ button.card:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 .card.flip{animation:card-flip .76s ease-in-out both}
 .card.flip::after{
   content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
-  background:var(--nc-damask) center/calc(var(--cw) * .42) auto,radial-gradient(90% 70% at 50% 45%,var(--wine-hi),var(--wine) 45%,var(--wine-lo));
+  background:
+    repeating-linear-gradient(45deg,color-mix(in srgb,var(--gold) 30%,transparent) 0 1px,transparent 1px calc(var(--cw) * .11)),
+    repeating-linear-gradient(-45deg,color-mix(in srgb,var(--gold) 30%,transparent) 0 1px,transparent 1px calc(var(--cw) * .11)),
+    radial-gradient(90% 70% at 50% 45%,var(--navy-hi),var(--navy) 45%,var(--navy-lo));
   box-shadow:inset 0 0 0 2px var(--gold-mid);
   animation:card-flip-back .76s linear both;
 }
@@ -114,12 +117,15 @@ button.card:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
   border-radius:calc(var(--bw) * .085);
   border:max(1px,calc(var(--bw) * .02)) solid var(--gold-mid);
   color:var(--gold);font-family:var(--font-display);
+  --nc-lattice:
+    repeating-linear-gradient(45deg,color-mix(in srgb,var(--gold) 30%,transparent) 0 1px,transparent 1px calc(var(--bw) * .11)),
+    repeating-linear-gradient(-45deg,color-mix(in srgb,var(--gold) 30%,transparent) 0 1px,transparent 1px calc(var(--bw) * .11));
   background:
-    radial-gradient(60% 42% at 50% 47%,color-mix(in srgb,var(--wine-hi) 55%,transparent),transparent 100%),
-    var(--nc-damask) 50% 50%/calc(var(--bw) * .42) auto,
-    radial-gradient(95% 75% at 50% 42%,var(--wine-hi),var(--wine) 42%,var(--wine-mid) 78%,var(--wine-lo));
+    radial-gradient(46% 32% at 50% 50%,var(--navy-mid) 0 60%,transparent 100%),
+    var(--nc-lattice),
+    radial-gradient(95% 75% at 50% 42%,var(--navy-hi),var(--navy) 42%,var(--navy-mid) 78%,var(--navy-lo));
   box-shadow:
-    inset 0 0 0 max(1px,calc(var(--bw) * .018)) var(--wine-lo),
+    inset 0 0 0 max(1px,calc(var(--bw) * .018)) var(--navy-lo),
     inset 0 0 calc(var(--bw) * .22) color-mix(in srgb,var(--night-0) 55%,transparent),
     var(--back-shadow,0 2px 7px color-mix(in srgb,var(--night-0) 60%,transparent));
 }
@@ -133,24 +139,40 @@ button.card:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
   -webkit-mask:var(--nc-frame) 0 0/100% 100% no-repeat;mask:var(--nc-frame) 0 0/100% 100% no-repeat;
 }
 .back>*{position:relative;z-index:1}
-.back>.claim-rank{
-  font:700 calc(var(--bw) * .56)/1 var(--font-display);font-variant-numeric:lining-nums;letter-spacing:-.03em;font-style:normal;
-  background:var(--gold-text);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 calc(var(--bw) * .015) 0 var(--wine-lo)) drop-shadow(0 0 calc(var(--bw) * .08) color-mix(in srgb,var(--gold) 35%,transparent));
-  transform:translateY(-6%);
-}
-.back>.claim-q{
-  position:absolute;right:calc(var(--bw) * .27);bottom:calc(var(--bw) * .25);
-  font:600 calc(var(--bw) * .22)/1 var(--font-display);font-style:normal;color:var(--gold);
-  text-shadow:0 1px 0 var(--wine-lo);
-}
 .back>.back-spade{
   display:grid;place-items:center;width:calc(var(--bw) * .46);aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--wine-hi) 80%,transparent) 0 38%,transparent 70%);
+  border:max(1px,calc(var(--bw) * .014)) solid var(--gold-line);
+  background:radial-gradient(circle,var(--navy-mid) 0 55%,var(--navy-lo) 100%);
 }
 .back>.back-spade .ico{
   width:56%;height:56%;color:var(--gold);
-  filter:drop-shadow(0 1px 0 var(--wine-lo)) drop-shadow(0 0 calc(var(--bw) * .06) color-mix(in srgb,var(--gold) 45%,transparent));
+  filter:drop-shadow(0 1px 0 var(--navy-lo)) drop-shadow(0 0 calc(var(--bw) * .06) color-mix(in srgb,var(--gold) 45%,transparent));
+}
+
+/* Claim card (a back that carries the public claim): aged paper with the claimed rank in two
+   corners and a big sepia «?» — what was said, never the real card. ui.js: .back.claim[data-claim]. */
+.back.claim{
+  color:var(--sepia);
+  border-color:color-mix(in srgb,var(--gold-mid) 70%,var(--cream-lo));
+  background:
+    var(--nc-grain),
+    var(--nc-mottle) 0 0/220px 220px,
+    radial-gradient(120% 90% at 50% 45%,transparent 55%,color-mix(in srgb,var(--cream-lo) 70%,transparent) 100%),
+    linear-gradient(168deg,var(--cream),var(--cream-mid) 60%,var(--cream-lo));
+  box-shadow:inset 0 0 0 max(1px,calc(var(--bw) * .02)) color-mix(in srgb,var(--cream-hi) 50%,transparent),var(--back-shadow,0 2px 7px color-mix(in srgb,var(--night-0) 60%,transparent));
+}
+.back.claim::after{display:none}
+.back.claim::before{ /* the rank again, upside down in the bottom-right corner */
+  content:attr(data-claim);inset:auto calc(var(--bw) * .06) calc(var(--bw) * .05) auto;border:0;border-radius:0;
+  font:700 calc(var(--bw) * .24)/1 var(--font-display);letter-spacing:-.04em;color:var(--sepia);transform:rotate(180deg);
+}
+.back.claim>.claim-rank{
+  position:absolute;left:calc(var(--bw) * .07);top:calc(var(--bw) * .05);
+  font:700 calc(var(--bw) * .24)/1 var(--font-display);font-variant-numeric:lining-nums;letter-spacing:-.04em;font-style:normal;color:var(--sepia);
+}
+.back.claim>.claim-q{
+  font:700 calc(var(--bw) * .62)/1 var(--font-display);font-style:normal;
+  color:color-mix(in srgb,var(--sepia) 72%,var(--cream-mid));text-shadow:0 1px 0 color-mix(in srgb,var(--cream-hi) 60%,transparent);
 }
 button.back{cursor:pointer}
 button.back:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
