@@ -40,7 +40,7 @@ services:
       NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:-bluffcards_dev_http_key}
     entrypoint:
       - /bin/sh
-      - -ecx
+      - -ec
       - >
         /nakama/nakama migrate up
         --database.address "postgres:$${POSTGRES_PASSWORD}@postgres:5432/$${POSTGRES_DB}"
