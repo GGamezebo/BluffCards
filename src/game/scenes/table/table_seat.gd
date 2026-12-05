@@ -10,6 +10,7 @@ signal ev_seat_pressed(seat: int)
 @export var avatar: Avatar
 @export var name_label: Label
 @export var info_label: Label
+@export var minus_badge: Control
 @export var hand_stack: CardStack
 @export var status_label: Label
 @export var timer_bar: ProgressBar
@@ -59,6 +60,8 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 		status = "нет связи"
 	if is_actor:
 		status = "ХОДИТ"
+	if not _gone_text.is_empty():
+		status = _gone_text.capitalize()
 	status_label.text = status
 	status_label.visible = true
 	status_label.text = status if not status.is_empty() else " "
@@ -95,11 +98,12 @@ func show_counts(cards: int, minus: int) -> void:
 	_cards = maxi(0, cards)
 	_minus = maxi(0, minus)
 	hand_stack.count = _cards
-	hand_stack.visible = _gone_text.is_empty() or _cards > 0
-	if _gone_text.is_empty() or _cards > 0:
-		info_label.text = "%d · −%d" % [_cards, _minus]
-	else:
-		info_label.text = "%s · −%d" % [_gone_text, _minus]
+	hand_stack.visible = true
+	info_label.text = str(_cards)
+	minus_badge.count = _minus
+	if not _gone_text.is_empty():
+		status_label.text = _gone_text.capitalize()
+
 
 
 ## A card leaves (negative) or lands on the hand stack.

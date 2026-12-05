@@ -21,6 +21,22 @@ corner_radius_top_right = 18
 corner_radius_bottom_right = 18
 corner_radius_bottom_left = 18
 
+[sub_resource type="StyleBoxFlat" id="hint_frame"]
+bg_color = Color(0.06, 0.14, 0.27, 0.96)
+border_color = Color(0.47, 0.69, 0.89, 0.9)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 2
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
 [node name="TrickView" type="Control" node_paths=PackedStringArray("subtitle_label", "claim_label", "verdict", "verdict_icon", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label", "pile_view")]
 custom_minimum_size = Vector2(380, 350)
 offset_right = 380.0
@@ -50,9 +66,11 @@ text = "Маша объявляет"
 horizontal_alignment = 1
 
 anchor_right = 1.0
-offset_top = 0.0
+offset_top = -16.0
 offset_bottom = 44.0
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+theme_override_styles/normal = SubResource("hint_frame")
 autowrap_mode = 3
 
 [node name="ClaimPanel" type="PanelContainer" parent="."]

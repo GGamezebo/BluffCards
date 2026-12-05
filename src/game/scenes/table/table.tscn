@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/ui/components/minus_badge/minus_badge.tscn" id="99_minus"]
+
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
 
 [ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
@@ -78,7 +80,41 @@ shadow_size = 10
 
 
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hand_head_label", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
+[sub_resource type="StyleBoxFlat" id="player_frame"]
+bg_color = Color(0.065, 0.16, 0.28, 0.97)
+border_color = Color(0.30, 0.86, 0.85, 1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 3
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+shadow_color = Color(0.04, 0.08, 0.18, 0.35)
+shadow_size = 5
+
+[sub_resource type="StyleBoxFlat" id="chat_frame"]
+bg_color = Color(0.08, 0.33, 0.39, 1)
+border_color = Color(1, 0.80, 0.38, 1)
+border_width_left = 3
+border_width_right = 3
+border_width_top = 3
+border_width_bottom = 4
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 16.0
+content_margin_bottom = 16.0
+
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hand_head_label", "own_minus_badge", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -106,9 +142,10 @@ trick = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick"
 instruction_panel = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
 instruction_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
 motion_status = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
-hand_head_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Mine")
-own_avatar = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/OwnAvatar")
-turn_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Turn")
+hand_head_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats/Mine")
+own_minus_badge = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats/MinusBadge")
+own_avatar = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/OwnAvatar")
+turn_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Turn")
 reactions_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Reactions")
 hand = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Hand")
 picker = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Picker")
@@ -225,6 +262,8 @@ size_flags_horizontal = 3
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
+spare_top_share = 0.0
+compact_top_padding = 12
 
 [node name="Frame" type="VBoxContainer" parent="Layout/Main/Column/Surface/Margin"]
 layout_mode = 2
@@ -394,39 +433,80 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 4
 
+[node name="TopGap" type="Control" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="Head" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="OwnAvatar" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head" instance=ExtResource("19_av")]
+[node name="Player" type="PanelContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_styles/panel = SubResource("player_frame")
+
+[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="OwnAvatar" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row" instance=ExtResource("19_av")]
 custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="Mine" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head"]
+[node name="Stats" type="VBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="Mine" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"LightLabel"
 theme_override_font_sizes/font_size = 25
-text = "На руках 7 карт · −1"
+text = "На руках · 7"
 text_overrun_behavior = 3
 
-[node name="Turn" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head"]
+[node name="MinusBadge" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats" instance=ExtResource("99_minus")]
+layout_mode = 2
+size_flags_horizontal = 0
+compact = false
+
+[node name="Turn" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row"]
 layout_mode = 2
 theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 22
 text = "Ваш ход · 16 с"
+
+[node name="Clear" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"GhostButton"
+text = "↺"
+tooltip_text = "Снять выбор со всех карт"
 
 [node name="Reactions" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head"]
 layout_mode = 2
 theme_type_variation = &"GhostButton"
 text = ""
 tooltip_text = "Реакции"
-custom_minimum_size = Vector2(72, 64)
+custom_minimum_size = Vector2(88, 88)
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("chat_frame")
+theme_override_styles/hover = SubResource("chat_frame")
+theme_override_styles/pressed = SubResource("chat_frame")
 icon = ExtResource("23_chat")
 expand_icon = true
 
-[node name="Hand" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone" instance=ExtResource("14_hand")]
+[node name="Hand" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone" node_paths=PackedStringArray("clear_button") instance=ExtResource("14_hand")]
+show_toolbar = false
+clear_button = NodePath("../Head/Player/Row/Clear")
 layout_mode = 2
 size_flags_vertical = 3
 

@@ -29,6 +29,7 @@ extends IScene
 @export var instruction_label: Label
 @export var motion_status: Label
 @export var hand_head_label: Label
+@export var own_minus_badge: Control
 @export var own_avatar: Avatar
 @export var turn_label: Label
 @export var reactions_button: Button
@@ -204,6 +205,7 @@ func initialize(data: Dictionary) -> void:
 		if reason != null:
 			_listener.add(reason.pressed, _report.bind(reason.text))
 	_listener.add(felt_area.resized, _place_seats)
+	_listener.add(felt_area.get_parent().resized, func() -> void: _place_seats.call_deferred())
 	_listener.add(side_left.visibility_changed, _update_wide)
 	_update_wide()
 	_sync_presence(table_view.data)
@@ -357,6 +359,8 @@ func _render() -> void:
 	_render_seats()
 	trick.render(v, _can_check())
 	var me := v.seat(v.me())
+	own_minus_badge.visible = v.me() >= 0
+	own_minus_badge.count = (me.get("minus", []) as Array).size()
 	own_avatar.visible = v.me() >= 0
 	own_avatar.setup(int(me.get("avatar", 0)), str(me.get("name", "")))
 	own_avatar.ring = v.is_my_turn() and v.phase() == "playing"
@@ -423,7 +427,13 @@ func _place_seats() -> void:
 		node.size = Vector2(128, 146 if rows <= 1 else 130)
 		var row := floori(float(i) / 5.0)
 		var count_in_row := mini(5, order.size() - row * 5)
-		node.position = Vector2((float(i % 5) + 0.5) * area.x / count_in_row - node.size.x * 0.5, 4 + row * 136)
+		var along := (float(i % 5) + 0.5) / count_in_row
+		var base := maxf(4.0, shift - 64.0)
+		var room_for_arc := rail_height + shift - 22.0 - (base + (rows - 1) * 128.0 + node.size.y)
+		var arc := minf(48.0, maxf(0.0, room_for_arc))
+		var arc_position := float(i % 5) / maxf(1.0, count_in_row - 1) if count_in_row > 1 else 0.5
+		var bend := pow((arc_position - 0.5) * 2.0, 2.0) * arc
+		node.position = Vector2(along * area.x - node.size.x * 0.5, base + row * 128.0 + bend)
 
 
 ## Opponents clockwise, starting with the player after me.
@@ -927,7 +937,7 @@ func _animate_out(seat: int) -> void:
 	motion_status.text = "%s · выход из раздачи" % _view.seat_name(seat)
 	_log.info("out", {"seat": seat, "minus": minus})
 	var who := "Вы выходите из раздачи" if mine else "%s выходит из раздачи" % _view.seat_name(seat)
-	await table_news.play("Без карт!", who, "Минусы · −%d" % minus, out_color, trick.packet_rect_global(), _place_of(seat))
+	await table_news.play("Без карт!", who, "Минусы: %d" % minus, out_color, trick.packet_rect_global(), _place_of(seat))
 	if node != null and is_inside_tree():
 		node.show_gone("вышел")
 
@@ -951,7 +961,8 @@ func _show_own_counts(cards: int, minus: int) -> void:
 	var me := _view.seat(_view.me())
 	if _view.me() < 0 or not bool(me.get("alive", true)):
 		return
-	hand_head_label.text = "На руках · %d\nМинусы · −%d" % [cards, minus]
+	hand_head_label.text = "На руках · %d" % cards
+	own_minus_badge.count = minus
 
 
 ## `total` split into `parts` near-equal whole shares.

@@ -53,7 +53,7 @@ func test_seats_and_deck_show_stacks() -> void:
 	var scene := await _open()
 	var ira := _seat(scene, 1)
 	expect_eq(ira.hand_stack.count, 5, "seat stack holds the opponent's cards")
-	expect(ira.info_label.text.begins_with("5 · "), "count sits next to the stack")
+	expect_eq(ira.info_label.text, "5", "card count is separate from the minus badge")
 	expect(_seat(scene, 3).hand_stack.shown_layers() < ira.hand_stack.shown_layers(), "fewer cards make a thinner stack")
 	expect_eq(scene.deck_stack.count, 22, "deck is a stack of the remaining cards")
 	expect(scene.deck_stack.shown_layers() > 1, "deck shows depth")
@@ -158,7 +158,7 @@ func test_opponent_four_shows_full_screen_and_counts_minus() -> void:
 	expect(scene.four_burst.visible, "opponent's four is shown to everybody")
 	await _wait_idle(scene)
 	expect_eq(masha.hand_stack.count, 9, "stack ends at the server count")
-	expect(masha.info_label.text.ends_with("−1"), "the minus is counted")
+	expect_eq(masha.minus_badge.count, 1, "the minus badge updates after the four lands")
 	await _close(scene)
 
 

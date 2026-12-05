@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/ui/components/minus_badge/minus_badge.tscn" id="4_minus"]
+
 [ext_resource type="Script" path="res://src/game/scenes/table/table_seat.gd" id="1_s"]
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="2_av"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/card_stack.tscn" id="3_stack"]
@@ -29,7 +31,7 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[node name="TableSeat" type="Button" node_paths=PackedStringArray("avatar", "name_label", "info_label", "hand_stack", "status_label", "timer_bar", "target_mark", "bubble", "bubble_label", "bubble_icon")]
+[node name="TableSeat" type="Button" node_paths=PackedStringArray("avatar", "name_label", "info_label", "minus_badge", "hand_stack", "status_label", "timer_bar", "target_mark", "bubble", "bubble_label", "bubble_icon")]
 custom_minimum_size = Vector2(118, 130)
 offset_right = 118.0
 offset_bottom = 136.0
@@ -40,6 +42,7 @@ script = ExtResource("1_s")
 avatar = NodePath("Box/Face/Avatar")
 name_label = NodePath("Box/Tag/Name")
 info_label = NodePath("Box/Info/Row/Text")
+minus_badge = NodePath("Box/Info/Row/MinusBadge")
 hand_stack = NodePath("Box/Info/Row/Stack")
 status_label = NodePath("Box/Status")
 timer_bar = NodePath("Box/Timer")
@@ -119,8 +122,12 @@ layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"LightLabel"
 theme_override_font_sizes/font_size = 20
-text = "5 · −1"
+text = "5"
 horizontal_alignment = 1
+
+[node name="MinusBadge" parent="Box/Info/Row" instance=ExtResource("4_minus")]
+layout_mode = 2
+size_flags_vertical = 4
 
 [node name="Status" type="Label" parent="Box"]
 visible = false
