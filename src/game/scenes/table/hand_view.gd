@@ -4,13 +4,12 @@ extends VBoxContainer
 signal ev_selection_changed(selected: Array)
 @export var fan: Control
 @export var tools: Control
-@export var count_label: Label
+@export var show_toolbar: bool = true
 @export var clear_button: Button
 @export var card_scene: PackedScene
 ## Scene units (720-wide phone canvas): match the HTML hand at twice its CSS size.
 @export var max_card_size := Vector2(312, 432)
 @export var overlap: float = 84.0
-@export var hold_seconds: float = 0.45
 ## Cards already in hand slide to their new places when cards arrive or leave.
 @export var glide_sec: float = 0.32
 var _hand: Array = []
@@ -18,9 +17,8 @@ var _selected: Array[int] = []
 var _selectable := false
 var _held: CardFace
 var _hold_start := Vector2.ZERO
-var _elapsed := 0.0
-var _suppress_click := false
 var _painting := false
+var _touch_index := -1
 var _erase := false
 var _visited: Array[int] = []
 
@@ -30,10 +28,9 @@ func _ready() -> void:
 		_changed()
 	)
 	fan.resized.connect(_layout_cards)
+	fan.gui_input.connect(_on_fan_input)
 
 func setup(hand: Array, selectable: bool, selection: Array[int]) -> void:
-	_held = null
-	_painting = false
 	var sorted := hand.duplicate()
 	sorted.sort()
 	_selected.clear()
@@ -47,6 +44,8 @@ func setup(hand: Array, selectable: bool, selection: Array[int]) -> void:
 		set_selectable(selectable)
 		_changed(false)
 		return
+	_held = null
+	_painting = false
 	_hand = sorted
 	for child in fan.get_children():
 		fan.remove_child(child)
@@ -57,11 +56,10 @@ func setup(hand: Array, selectable: bool, selection: Array[int]) -> void:
 		card.card = int(c)
 		card.focus_mode = Control.FOCUS_ALL
 		card.lift_px = 8
-		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.rank_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.custom_minimum_size = Vector2.ZERO
 		card.ev_card_toggled.connect(_on_card_toggled)
-		card.button_down.connect(_begin_hold.bind(card))
 
 	set_selectable(selectable)
 	_changed(false)
@@ -77,13 +75,9 @@ func set_selectable(value: bool) -> void:
 	for card in fan.get_children():
 		(card as BaseButton).disabled = not value
 	# Keep the toolbar slot while watching: cards must not jump at turn boundaries.
-	tools.visible = not _hand.is_empty()
+	tools.visible = show_toolbar and not _hand.is_empty()
 	clear_button.disabled = not value or _selected.is_empty()
 	clear_button.modulate.a = 1.0 if value else 0.0
-	count_label.text = "Выбрано %d" % _selected.size() if value else "Ваши карты"
-	var hint := tools.get_node_or_null("Hint") as Label
-	if hint != null:
-		hint.modulate.a = 0.65 if value else 0.0
 
 func global_center() -> Vector2:
 	return global_position + size * 0.5
@@ -184,55 +178,91 @@ func _layout_cards() -> void:
 		card.center_suit.offset_bottom = -24.0
 
 func _begin_hold(card: CardFace) -> void:
+	if not _selectable or card.disabled:
+		return
 	_held = card
-	_hold_start = get_global_mouse_position()
-	_elapsed = 0
-	_suppress_click = false
-	_painting = false
+	_painting = true
 	_visited.clear()
 	_erase = _selected.has(card.card)
+	card.grab_focus()
+	_paint_card(card)
+
+
+func _on_fan_input(event: InputEvent) -> void:
+	if not _selectable or _held != null:
+		return
+	var point: Vector2
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		point = fan.get_global_transform() * event.position
+		_touch_index = -1
+	elif event is InputEventScreenTouch and event.pressed:
+		point = fan.get_global_transform() * event.position
+		_touch_index = event.index
+	else:
+		return
+	var card := _card_at(point)
+	if card != null:
+		_hold_start = point
+		_begin_hold(card)
+		fan.accept_event()
+
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton or event is InputEventScreenTouch:
-		if not event.pressed:
-			_held = null
-			_painting = false
-	if _held == null:
+	if _held == null or not _selectable:
 		return
-	if event is InputEventMouseMotion or event is InputEventScreenDrag:
-		var point := get_global_mouse_position()
-		if event is InputEventScreenDrag:
+	var released := false
+	var moving := false
+	var point := _hold_start
+	if _touch_index >= 0:
+		if event is InputEventScreenTouch and event.index == _touch_index:
+			released = not event.pressed or event.canceled
+		elif event is InputEventScreenDrag and event.index == _touch_index:
 			point = event.position
-		if not _painting:
-			if point.distance_to(_hold_start) > 20:
-				_held = null
-			return
-		var steps := maxi(1, ceili(point.distance_to(_hold_start) / 12.0))
+			moving = true
+	else:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			released = not event.pressed
+		elif event is InputEventMouseMotion:
+			point = event.position
+			released = (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0
+			moving = not released
+	if released:
+		_held = null
+		_painting = false
+		_touch_index = -1
+		get_viewport().set_input_as_handled()
+	elif moving:
+		# Sample the whole segment so fast swipes cannot skip narrow exposed corners.
+		var steps := maxi(1, ceili(point.distance_to(_hold_start) / 8.0))
 		for i in range(1, steps + 1):
 			_paint_at(_hold_start.lerp(point, float(i) / steps))
 		_hold_start = point
 		get_viewport().set_input_as_handled()
 
-func _process(delta: float) -> void:
-	if _held == null or not _selectable or _painting:
-		return
-	_elapsed += delta
-	if _elapsed < hold_seconds:
-		return
-	_painting = true
-	_suppress_click = true
-	_paint_card(_held)
 
-func _paint_at(point: Vector2) -> void:
-	var viewport_rect := (fan.get_parent() as Control).get_global_rect()
-	if not viewport_rect.has_point(point):
-		return
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_held = null
+		_painting = false
+		_touch_index = -1
+
+
+func _card_at(point: Vector2) -> CardFace:
+	if not (fan.get_parent() as Control).get_global_rect().has_point(point):
+		return null
 	var cards := fan.get_children()
 	cards.reverse()
-	for card in cards:
-		if (card as Control).get_global_rect().has_point(point):
-			_paint_card(card as CardFace)
-			return
+	for child in cards:
+		var card := child as CardFace
+		if card.visible and card.modulate.a > 0.0 and not card.disabled and card.get_global_rect().has_point(point):
+			return card
+	return null
+
+
+func _paint_at(point: Vector2) -> void:
+	var card := _card_at(point)
+	if card != null:
+		_paint_card(card)
 
 func _paint_card(card: CardFace) -> void:
 	if _visited.has(card.card):
@@ -244,9 +274,8 @@ func _paint_card(card: CardFace) -> void:
 	_changed()
 
 func _on_card_toggled(card: int, on: bool) -> void:
-	if _suppress_click:
-		_suppress_click = false
-	else:
+	# Keyboard activation still uses the button's native toggle; pointers use the fan.
+	if _selectable:
 		_selected.erase(card)
 		if on:
 			_selected.append(card)
@@ -256,7 +285,6 @@ func _changed(emit_change: bool = true) -> void:
 	for card in fan.get_children():
 		(card as CardFace).set_selected(_selected.has(card.card))
 		(card as CardFace).body.get_node("Face").self_modulate = Color("#ffda87") if _selected.has(card.card) else Color.WHITE
-	count_label.text = "Выбрано %d" % _selected.size() if _selectable else "Ваши карты"
 	clear_button.disabled = not _selectable or _selected.is_empty()
 	if emit_change:
 		ev_selection_changed.emit(_selected.duplicate())

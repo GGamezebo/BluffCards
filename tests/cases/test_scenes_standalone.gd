@@ -79,7 +79,7 @@ func test_transfer_selection_and_return_from_away() -> void:
 	# A flight temporarily disables input but must preserve the selected cards.
 	events.ev_view.emit(view.duplicate(true), [{"t": "turn", "seat": 3, "to": 0}])
 	expect(not transfer.visible, "transfer hidden during motion")
-	expect((hand.fan.get_child(0) as CardFace).disabled, "hand input locked during motion")
+	expect(not (hand.fan.get_child(0) as CardFace).disabled, "turn marker motion keeps hand preselection available")
 	await tree.create_timer(0.8).timeout
 	expect(not transfer.disabled, "selection usable again after motion")
 	# Timeout notification, return click, then older queued renders before the ACK.
@@ -129,13 +129,11 @@ func test_transfer_grouped_hand_and_mandatory_check() -> void:
 	hand.clear_button.pressed.emit()
 	expect(transfer.disabled, "clear selection disables transfer")
 	hand.call("_begin_hold", hand.fan.get_child(0))
-	hand.call("_process", 0.5)
 	expect_eq(hand.selected().size(), 1, "holding selects only the starting card")
 	hand.call("_paint_card", hand.fan.get_child(1))
 	hand.call("_paint_card", hand.fan.get_child(1))
 	expect_eq(hand.selected().size(), 2, "painting adds visited cards once")
 	hand.call("_begin_hold", hand.fan.get_child(0))
-	hand.call("_process", 0.5)
 	expect_eq(hand.selected().size(), 1, "holding selected card erases only that card")
 	hand.call("_paint_card", hand.fan.get_child(1))
 	expect(hand.selected().is_empty(), "erase gesture clears visited cards")

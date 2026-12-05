@@ -109,12 +109,16 @@ extends IScene
 @export var verdict_hold_sec: float = 0.7
 ## Match content stays at this scene-space Y across phases and hand sizes.
 @export var match_top: float = 300.0
+## Keep the selectable packet near screen center, reserving space for the hand.
+@export_range(0.35, 0.55) var packet_center_ratio: float = 0.48
+@export var hand_reserve_height: float = 420.0
 
 var _listener := EventListener.new()
 var _log: LogChannel
 var _view := TableView.new()
 var _queue: Array = []
 var _busy: bool = false
+var _hand_replay_busy: bool = false
 var _away: bool = false
 var _return_pending: bool = false
 var _move_pending: bool = false
@@ -122,6 +126,7 @@ var _selected: Array[int] = []
 var _claim: int = -1
 var _checking: bool = false
 var _turn_key: String = ""
+var _selection_round: String = ""
 var _turn_left: float = 0.0
 var _turn_total: float = 0.0
 var _seat_nodes: Dictionary = {}
@@ -297,8 +302,8 @@ func _pump() -> void:
 		var events: Array = item["events"]
 		if not _view.is_empty() and _has_motion(events):
 			_busy = true
-			_render_controls()
 			_begin_replay(events, item["view"])
+			_render_controls()
 			await _animate(events)
 			_busy = false
 			if not is_inside_tree():
@@ -317,10 +322,15 @@ func _apply(view: Dictionary, _events: Array) -> void:
 	_move_pending = false
 	_view.set_view(view)
 	var d := _view.deal()
+	var selection_round := "%d:%d" % [int(view.get("deal_no", 0)), int(d.get("round", 0))]
+	if selection_round != _selection_round:
+		_selection_round = selection_round
+		_selected.clear()
+	else:
+		_selected = _selected.filter(func(card: int) -> bool: return _view.hand().has(card))
 	var key := "%d:%d:%s:%d:%d" % [int(view.get("deal_no", 0)), int(d.get("round", 0)), str(d.get("phase", "")), int(d.get("actor", -1)), int(d.get("packet", 0))]
 	if key != _turn_key:
 		_turn_key = key
-		_selected.clear()
 		_claim = -1
 		_checking = false
 	# BACK can restart the same player's timer without changing the turn key.
@@ -356,7 +366,7 @@ func _render() -> void:
 		hand_head_label.text = "Вы выбыли · наблюдаете"
 	else:
 		_show_own_counts(v.hand().size(), (me.get("minus", []) as Array).size())
-	hand.setup(v.hand(), _can_select(), _selected)
+	hand.setup(v.hand(), _can_preselect(), _selected)
 	_render_controls()
 	_render_side()
 	_render_overlays()
@@ -430,6 +440,14 @@ func _can_check() -> bool:
 	return _my_turn() and _view.deal_phase() == "reply"
 
 
+func _can_preselect() -> bool:
+	if (_busy and _hand_replay_busy) or _away or _return_pending or _move_pending or _view.kind() == "lesson":
+		return false
+	if _view.me() < 0 or _view.phase() != "playing":
+		return false
+	return bool(_view.seat(_view.me()).get("alive", true)) and _view.deal_phase() in ["open", "reply"]
+
+
 func _can_select() -> bool:
 	if not _my_turn() or _view.kind() == "lesson":
 		return false
@@ -446,7 +464,7 @@ func _render_controls() -> void:
 	var lesson := v.kind() == "lesson"
 	var opening := v.is_my_turn() and dphase == "open"
 	var replying := v.is_my_turn() and dphase == "reply"
-	hand.set_selectable(_can_select())
+	hand.set_selectable(_can_preselect())
 	picker.visible = opening and not lesson
 	picker.set_state(v.dead_ranks(), _claim)
 	declare_button.visible = opening
@@ -581,6 +599,11 @@ func _submit_play() -> void:
 
 ## Replay starts from what the screen shows now; the deck holds the cards still to be dealt.
 func _begin_replay(events: Array, view: Dictionary) -> void:
+	_hand_replay_busy = false
+	for event in events:
+		var kind := str(event.get("t", ""))
+		if kind == "deal" or (int(event.get("seat", -1)) == _view.me() and kind in ["play", "collect", "draw", "four", "out"]):
+			_hand_replay_busy = true
 	_shown_hand = _view.hand()
 	_shown_cards = _shown_hand.size()
 	_shown_minus = (_view.seat(_view.me()).get("minus", []) as Array).size()
