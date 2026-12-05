@@ -20,9 +20,16 @@ extends IScene
 @export var company_dialog: ModalDialog
 @export var company_name_edit: LineEdit
 @export var delete_dialog: ModalDialog
+## Name of the player: asked once after the first sign-in, changed from «Аккаунт».
+@export var name_dialog: ModalDialog
+@export var name_edit: LineEdit
+@export var name_random_button: Button
+@export var name_error: Label
 
 var _listener := EventListener.new()
 var _log: LogChannel
+## The first-sign-in name question was shown in this lobby (it does not come back on every profile update).
+var _name_asked: bool = false
 var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
@@ -61,6 +68,14 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(company_dialog.ev_secondary, company_dialog.close)
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
 	_listener.add(leaders_window.ev_scope, func(scope: String) -> void: online_events.ev_load_leaders.emit(scope))
+	_listener.add(account_window.ev_rename, func() -> void: _open_name_dialog(false))
+	_listener.add(name_dialog.ev_primary, _on_name_confirmed)
+	_listener.add(name_edit.text_submitted, func(_text: String) -> void: _on_name_confirmed())
+	_listener.add(name_edit.text_changed, func(_text: String) -> void: name_error.hide())
+	_listener.add(name_random_button.pressed, func() -> void: online_events.ev_suggest_name.emit())
+	_listener.add(online_events.ev_name_suggested, _on_name_suggested)
+	_listener.add(online_events.ev_name_saved, _on_name_saved)
+	_listener.add(online_events.ev_name_failed, _show_name_error)
 	_listener.add(account_window.ev_link, func(provider: String) -> void: online_events.ev_link_account.emit(provider))
 	_listener.add(account_window.ev_lesson, _start_lesson)
 	_listener.add(account_window.ev_delete, func() -> void:
@@ -92,6 +107,49 @@ func _on_profile_changed() -> void:
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
+	if profile.signed_in and not profile.named and not _name_asked:
+		_name_asked = true
+		_open_name_dialog(true)
+
+
+func _open_name_dialog(first: bool) -> void:
+	name_edit.text = profile.display_name
+	name_error.hide()
+	if first:
+		name_dialog.open_dialog("Как вас зовут?", "Так вас увидят соперники и друзья за столом. Имя можно поменять в аккаунте.", "Готово")
+	else:
+		name_dialog.open_dialog("Новое имя", "Так вас увидят соперники и друзья за столом.", "Сохранить")
+	name_edit.grab_focus()
+	name_edit.select_all()
+	_log.info("name_dialog", {"first": first})
+
+
+func _on_name_confirmed() -> void:
+	var player_name := name_edit.text.strip_edges()
+	if player_name.is_empty():
+		_show_name_error("Введите имя")
+		return
+	name_dialog.primary_button.disabled = true
+	online_events.ev_set_name.emit(player_name)
+
+
+func _on_name_suggested(player_name: String) -> void:
+	name_edit.text = player_name
+	name_error.hide()
+
+
+func _on_name_saved(player_name: String) -> void:
+	name_dialog.primary_button.disabled = false
+	if not name_dialog.visible:
+		return
+	name_dialog.close()
+	online_events.ev_toast.emit("Теперь вы — %s" % player_name)
+
+
+func _show_name_error(message: String) -> void:
+	name_dialog.primary_button.disabled = false
+	name_error.text = message
+	name_error.show()
 
 
 func _on_play(mode: String, seats: int) -> void:

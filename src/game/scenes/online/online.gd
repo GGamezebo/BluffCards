@@ -44,6 +44,8 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_invite, _on_invite)
 	_listener.add(online_events.ev_report, _on_report)
 	_listener.add(online_events.ev_block, _on_block)
+	_listener.add(online_events.ev_set_name, _on_set_name)
+	_listener.add(online_events.ev_suggest_name, _on_suggest_name)
 	_listener.add(online_events.ev_link_account, _on_link_account)
 	_listener.add(online_events.ev_delete_account, _on_delete_account)
 	_log.info("ready", {"server": online_config.address()})
@@ -244,6 +246,38 @@ func _on_report(user_id: String, reason: String) -> void:
 func _on_block(user_id: String) -> void:
 	await _client.rpc_async("bc_block", {"user_id": user_id})
 	online_events.ev_toast.emit("Игрок заблокирован: в случайных играх вы не встретитесь")
+
+
+const NAME_ERRORS := {
+	"name_short": "Имя слишком короткое",
+	"name_long": "Имя слишком длинное",
+	"name_chars": "Только буквы, цифры, пробел, точка и дефис",
+	"name_banned": "Такое имя нельзя",
+}
+
+
+func _on_set_name(player_name: String) -> void:
+	if not online_link.is_online():
+		online_events.ev_name_failed.emit("Нет связи с сервером")
+		return
+	var data := await _client.rpc_async("bc_set_name", {"name": player_name})
+	if data.has("error"):
+		_log.info("name_refused", {"error": data["error"]})
+		online_events.ev_name_failed.emit(str(NAME_ERRORS.get(str(data["error"]), "Не удалось сохранить имя")))
+		return
+	profile.display_name = str(data.get("name", player_name))
+	profile.named = true
+	profile.emit_changed()
+	_log.info("name_saved", {"length": profile.display_name.length()})
+	online_events.ev_name_saved.emit(profile.display_name)
+
+
+func _on_suggest_name() -> void:
+	if not online_link.is_online():
+		return
+	var data := await _client.rpc_async("bc_suggest_name")
+	if data.has("name"):
+		online_events.ev_name_suggested.emit(str(data["name"]))
 
 
 func _on_link_account(provider: String) -> void:

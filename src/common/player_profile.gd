@@ -7,6 +7,8 @@ extends Resource
 @export var signed_in: bool = false
 @export var user_id: String = ""
 @export var display_name: String = "Гость"
+## The player chose a name; until then the lobby asks for one (the server gave a random one).
+@export var named: bool = false
 @export var balance: int = 1000
 @export var avatar: int = 1
 @export var visited: bool = false
@@ -33,6 +35,7 @@ func apply(data: Dictionary) -> void:
 	signed_in = true
 	user_id = str(data.get("user_id", user_id))
 	display_name = str(data.get("name", display_name))
+	named = bool(data.get("named", named))
 	balance = int(data.get("balance", balance))
 	avatar = int(data.get("avatar", avatar))
 	visited = bool(data.get("visited", visited))

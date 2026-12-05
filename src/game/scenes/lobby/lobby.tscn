@@ -50,7 +50,7 @@ corner_radius_top_right = 24
 corner_radius_bottom_left = 24
 corner_radius_bottom_right = 24
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "join_window", "leaders_window", "account_window", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "join_window", "leaders_window", "account_window", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -74,6 +74,10 @@ fee_dialog = NodePath("FeeDialog")
 company_dialog = NodePath("CompanyDialog")
 company_name_edit = NodePath("CompanyDialog/Center/Panel/Box/Content/Name")
 delete_dialog = NodePath("DeleteDialog")
+name_dialog = NodePath("NameDialog")
+name_edit = NodePath("NameDialog/Center/Panel/Box/Content/Row/Name")
+name_random_button = NodePath("NameDialog/Center/Panel/Box/Content/Row/Random")
+name_error = NodePath("NameDialog/Center/Panel/Box/Content/Error")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -615,7 +619,7 @@ layout_mode = 2
 caption = "Вы"
 value_text = "—"
 
-[node name="Account" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("name_line", "provider_line", "respect_line", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button")]
+[node name="Account" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("name_line", "rename_button", "provider_line", "respect_line", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button")]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -625,6 +629,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("20_acc")
 name_line = NodePath("Scroll/Margin/Box/Name")
+rename_button = NodePath("Scroll/Margin/Box/Rename")
 provider_line = NodePath("Scroll/Margin/Box/Provider")
 respect_line = NodePath("Scroll/Margin/Box/Respect")
 google_button = NodePath("Scroll/Margin/Box/Google")
@@ -671,7 +676,12 @@ text = "Аккаунт"
 
 [node name="Name" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
 layout_mode = 2
-caption = "Профиль"
+caption = "Имя"
+
+[node name="Rename" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+text = "Изменить имя"
 
 [node name="Provider" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
 layout_mode = 2
@@ -842,6 +852,35 @@ max_length = 24
 [node name="DeleteDialog" parent="." instance=ExtResource("24_modal")]
 visible = false
 layout_mode = 1
+
+[node name="NameDialog" parent="." instance=ExtResource("24_modal")]
+visible = false
+layout_mode = 1
+
+[node name="Row" type="HBoxContainer" parent="NameDialog/Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Name" type="LineEdit" parent="NameDialog/Center/Panel/Box/Content/Row"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Хитрый Лис"
+max_length = 16
+
+[node name="Random" type="Button" parent="NameDialog/Center/Panel/Box/Content/Row"]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+theme_type_variation = &"GhostButton"
+text = "↻"
+tooltip_text = "Случайное имя"
+
+[node name="Error" type="Label" parent="NameDialog/Center/Panel/Box/Content"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"ErrorLabel"
+text = "Имя слишком короткое"
+autowrap_mode = 3
 
 [node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
 script = ExtResource("95_motion")

@@ -35,6 +35,12 @@ signal ev_invite(code: String, user_ids: Array, company_id: String)
 signal ev_report(user_id: String, reason: String)
 @warning_ignore("unused_signal")
 signal ev_block(user_id: String)
+## The player's own name (the server checks it).
+@warning_ignore("unused_signal")
+signal ev_set_name(player_name: String)
+## A random «Хитрый Лис» name for the name field.
+@warning_ignore("unused_signal")
+signal ev_suggest_name
 @warning_ignore("unused_signal")
 signal ev_link_account(provider: String)
 @warning_ignore("unused_signal")
@@ -58,3 +64,11 @@ signal ev_company_created(company: Dictionary)
 signal ev_invite_received(code: String, from_name: String)
 @warning_ignore("unused_signal")
 signal ev_account_deleted
+@warning_ignore("unused_signal")
+signal ev_name_suggested(player_name: String)
+## The name is saved (the profile already has it).
+@warning_ignore("unused_signal")
+signal ev_name_saved(player_name: String)
+## The server refused the name; `message` says why, for the player.
+@warning_ignore("unused_signal")
+signal ev_name_failed(message: String)
