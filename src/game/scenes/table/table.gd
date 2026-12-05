@@ -484,24 +484,15 @@ func _render_controls() -> void:
 	picker.visible = opening and not lesson
 	picker.set_state(v.dead_ranks(), _claim)
 	declare_button.visible = opening
-	declare_button.text = "Объявить · %d" % _selected.size() if not _selected.is_empty() else "Объявить"
+	declare_button.text = _action_text("Объявить", _claim)
 	declare_button.disabled = not mine or _selected.is_empty() or _claim < 0
 	check_button.visible = false
 	check_button.disabled = not mine
 	transfer_button.visible = mine and replying and not mandatory and not lesson
-	transfer_button.text = "Перевести · %d" % _selected.size() if not _selected.is_empty() else "Перевести"
+	transfer_button.text = _action_text("Перевести", int(d.get("claim", -1)))
 	transfer_button.disabled = not _can_select() or _selected.is_empty()
 	back_button.visible = false
-	var text := ""
-	if opening:
-		text = "Выберите карты в руке" if _selected.is_empty() else ("Выберите номинал" if _claim < 0 else "Готово — объявите свой ход")
-	elif replying and mine:
-		text = "Откройте одну карту" if mandatory or lesson or _selected.is_empty() else "Переведите выбранные карты"
-	elif dphase == "reveal":
-		text = "Проверка завершена · стопка отправится проигравшему"
-	elif dphase == "reply" or dphase == "open":
-		text = "Ходит " + v.seat_name(v.actor())
-	instruction_label.text = text
+	instruction_label.text = _instruction(opening, replying and mine, mandatory or lesson)
 	instruction_panel.visible = true
 	if _busy:
 		turn_label.text = ""
@@ -517,6 +508,37 @@ func _render_controls() -> void:
 	# The opening picker occupies the packet slot; the action rail never changes height.
 	picker.visible = opening and not lesson
 	trick.backs.get_parent().visible = not picker.visible
+
+
+## «Объявить: две дамы» — the button says what goes on the table; just the verb until cards
+## (and, when opening, a rank) are chosen.
+func _action_text(verb: String, rank: int) -> String:
+	if _selected.is_empty() or rank < 0:
+		return verb
+	return "%s: %s" % [verb, Cards.claim_text(rank, _selected.size()).to_lower()]
+
+
+## One line over the packet: what to do now, in the words of the table.
+func _instruction(opening: bool, replying: bool, check_only: bool) -> String:
+	var v := _view
+	var dphase := v.deal_phase()
+	if opening:
+		if _selected.is_empty():
+			return "Ваш ход: выберите любые карты в руке"
+		return "Назовите номинал — можно соврать" if _claim < 0 else "Готово — объявите ход"
+	if replying:
+		if check_only:
+			return "Проверьте: нажмите на любую карту"
+		if _selected.is_empty():
+			return "Не верите — нажмите на карту. Верите — переводите"
+		return "Переведите выбранные карты как %s" % Cards.plural_nominative(int(v.deal().get("claim", -1)))
+	if dphase == "reveal":
+		return "Проверка · стопку забирает проигравший"
+	if dphase == "reply":
+		return "%s решает: верить или проверить" % v.seat_name(v.actor())
+	if dphase == "open":
+		return "%s начинает новый круг" % v.seat_name(v.actor())
+	return ""
 
 
 func _update_timer() -> void:
@@ -906,13 +928,19 @@ func _animate_verdict(e: Dictionary) -> void:
 	var me := _view.me()
 	motion_status.text = "%s · %s" % [_view.seat_name(claimant), "правда" if truth else "блеф"]
 	_log.info("verdict", {"truth": truth, "claimant": claimant, "loser": loser, "count": int(e.get("count", 0))})
+	# Why: the opened card under the claim that stays on the felt («Маша блефует: открыта семёрка»).
+	var opened := Cards.opened_text(Cards.rank_of(int(e.get("card", 0))))
 	var who: String
 	if truth:
-		who = "Ваша заявка — правда" if claimant == me else "%s · чистая правда" % _view.seat_name(claimant)
+		who = "Ваша заявка — правда: %s" % opened if claimant == me else "%s · правда: %s" % [_view.seat_name(claimant), opened]
 	else:
-		who = "Ваш блеф раскрыт" if claimant == me else "%s · блеф раскрыт" % _view.seat_name(claimant)
+		who = "Ваш блеф раскрыт: %s" % opened if claimant == me else "%s блефует: %s" % [_view.seat_name(claimant), opened]
 	var pile := Cards.cards_word(int(e.get("count", 0)))
-	var note := "Стопку забираете вы · %s" % pile if loser == me else "Стопку забирает %s · %s" % [_view.seat_name(loser), pile]
+	var note: String
+	if truth:
+		note = "Проверка не удалась — стопку забираете вы · %s" % pile if loser == me else "Стопку забирает проверявший — %s · %s" % [_view.seat_name(loser), pile]
+	else:
+		note = "Стопку забираете вы · %s" % pile if loser == me else "Стопку забирает %s · %s" % [_view.seat_name(loser), pile]
 	await table_news.play("Правда!" if truth else "Блеф!", who, note, truth_color if truth else bluff_color,
 		trick.reveal_rect_global(), _place_of(loser), verdict_hold_sec)
 

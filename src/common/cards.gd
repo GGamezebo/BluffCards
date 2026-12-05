@@ -24,6 +24,9 @@ const NOUNS: Array = [
 	["король", "короля", "королей", false],
 	["туз", "туза", "тузов", false],
 ]
+## Nominative plural: «это короли».
+const PLURALS: Array[String] = ["двойки", "тройки", "четвёрки", "пятёрки", "шестёрки", "семёрки", "восьмёрки",
+	"девятки", "десятки", "валеты", "дамы", "короли", "тузы"]
 const SMALL_COUNTS := {1: ["Один", "Одна"], 2: ["Два", "Две"], 3: ["Три", "Три"], 4: ["Четыре", "Четыре"]}
 
 
@@ -64,6 +67,19 @@ static func noun_for(rank: int, count: int) -> String:
 	if n10 >= 2 and n10 <= 4 and (n100 < 12 or n100 > 14):
 		return noun[1]
 	return noun[2]
+
+
+## «короли», «дамы».
+static func plural_nominative(rank: int) -> String:
+	return PLURALS[rank] if rank >= 0 and rank < RANK_COUNT else ""
+
+
+## «открыта семёрка», «открыт король»: the rank of one card with a participle that agrees with it.
+static func opened_text(rank: int) -> String:
+	if rank < 0 or rank >= RANK_COUNT:
+		return ""
+	var noun: Array = NOUNS[rank]
+	return "%s %s" % ["открыта" if noun[3] else "открыт", noun[0]]
 
 
 ## Genitive plural for «Четвёрка королей».
