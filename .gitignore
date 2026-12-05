@@ -40,3 +40,6 @@ __pycache__/
 server/nakama/.cookie
 server/nakama/data/
 /bin/
+
+# IDE
+.idea/
