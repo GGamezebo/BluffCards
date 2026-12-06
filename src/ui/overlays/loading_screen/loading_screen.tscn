@@ -1,18 +1,42 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/overlays/loading_screen/loading_screen.gd" id="1_ls"]
-[ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
-[ext_resource type="Texture2D" path="res://assets/art/cards/card_back.svg" id="3_back"]
-
-[ext_resource type="Script" path="res://src/ui/components/deck_view/deck_view.gd" id="90_deck"]
-
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_th"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="3_hero"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/logo_fan.svg" id="4_fan"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
+
+[sub_resource type="Gradient" id="fade"]
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="fade_down"]
+gradient = SubResource("fade")
+width = 8
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="GradientTexture2D" id="fade_right"]
+gradient = SubResource("fade")
+width = 64
+height = 8
+
+[sub_resource type="Gradient" id="glow"]
+colors = PackedColorArray(0.11, 0.294, 0.294, 0.4, 0.11, 0.294, 0.294, 0)
+
+[sub_resource type="GradientTexture2D" id="glow_tex"]
+gradient = SubResource("glow")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="LoadingScreen" type="CanvasLayer" node_paths=PackedStringArray("root", "progress_bar")]
 layer = 100
 script = ExtResource("1_ls")
 root = NodePath("Root")
-progress_bar = NodePath("Root/Safe/Center/Box/Progress")
+progress_bar = NodePath("Root/Safe/Box/Load/Progress")
 
 [node name="Root" type="Control" parent="."]
 layout_mode = 3
@@ -30,49 +54,151 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0863, 0.2275, 0.2627, 1)
+color = Color(0.0196, 0.0314, 0.0392, 1)
+
+[node name="Hero" type="TextureRect" parent="Root"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 0.56
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("3_hero")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="HeroFade" type="TextureRect" parent="Root"]
+self_modulate = Color(0.0196, 0.0314, 0.0392, 1)
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.24
+anchor_right = 1.0
+anchor_bottom = 0.56
+offset_bottom = 2.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("fade_down")
+expand_mode = 1
+
+[node name="Glow" type="TextureRect" parent="Root"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -0.3
+anchor_top = 0.42
+anchor_right = 1.3
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("glow_tex")
+expand_mode = 1
+
+[node name="Frame" type="Panel" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirOrnate"
 
 [node name="Safe" type="MarginContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-script = ExtResource("91_safe")
-
-[node name="Center" type="CenterContainer" parent="Root/Safe"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("91_safe")
+edge_padding = 72
 
-[node name="Box" type="VBoxContainer" parent="Root/Safe/Center"]
+[node name="Box" type="VBoxContainer" parent="Root/Safe"]
 layout_mode = 2
-theme_override_constants/separation = 30
+mouse_filter = 2
+theme_override_constants/separation = 16
 
-[node name="Card" type="Control" parent="Root/Safe/Center/Box"]
+[node name="Top" type="Control" parent="Root/Safe/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 3.0
+mouse_filter = 2
+
+[node name="Fan" type="TextureRect" parent="Root/Safe/Box"]
+custom_minimum_size = Vector2(200, 160)
 layout_mode = 2
 size_flags_horizontal = 4
+mouse_filter = 2
+texture = ExtResource("4_fan")
+expand_mode = 1
+stretch_mode = 5
 
-custom_minimum_size = Vector2(300, 280)
-script = ExtResource("90_deck")
-shuffling = true
-
-[node name="Title" type="Label" parent="Root/Safe/Center/Box"]
+[node name="Wordmark" type="Label" parent="Root/Safe/Box"]
 layout_mode = 2
-theme_type_variation = &"HeroLabel"
+theme_type_variation = &"NoirWordmark"
 text = "BluffCards"
 horizontal_alignment = 1
 
-[node name="Progress" type="ProgressBar" parent="Root/Safe/Center/Box"]
-custom_minimum_size = Vector2(420, 16)
+[node name="Club" type="HBoxContainer" parent="Root/Safe/Box"]
 layout_mode = 2
 size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="LineLeft" type="TextureRect" parent="Root/Safe/Box/Club"]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+custom_minimum_size = Vector2(64, 2)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("fade_right")
+expand_mode = 1
+
+[node name="Label" type="Label" parent="Root/Safe/Box/Club"]
+layout_mode = 2
+theme_type_variation = &"NoirClubLabel"
+text = "ЗАКРЫТЫЙ КЛУБ"
+
+[node name="LineRight" type="TextureRect" parent="Root/Safe/Box/Club"]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+custom_minimum_size = Vector2(64, 2)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("fade_right")
+expand_mode = 1
+flip_h = true
+
+[node name="Tagline" type="Label" parent="Root/Safe/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirInviteLabel"
+text = "У каждого свои правила."
+horizontal_alignment = 1
+
+[node name="Middle" type="Control" parent="Root/Safe/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Load" type="VBoxContainer" parent="Root/Safe/Box"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Progress" type="ProgressBar" parent="Root/Safe/Box/Load"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_type_variation = &"NoirProgress"
 show_percentage = false
 
-[node name="Hint" type="Label" parent="Root/Safe/Center/Box"]
+[node name="Status" type="Label" parent="Root/Safe/Box/Load"]
 layout_mode = 2
-theme_type_variation = &"SmallLightLabel"
-text = "Тасуем колоду…"
+theme_type_variation = &"NoirCaption"
+text = "Подключение…"
 horizontal_alignment = 1

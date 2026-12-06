@@ -3,6 +3,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/Nunito-Bold.ttf" id="1_sans"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/deco_frame.svg" id="2_frame"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/deco_fill.svg" id="3_fill"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/deco_ornate.svg" id="4_ornate"]
 
 [sub_resource type="SystemFont" id="serif"]
 font_names = PackedStringArray("Playfair Display", "Georgia", "Noto Serif", "Droid Serif", "serif")
@@ -192,6 +193,39 @@ border_color = Color(0.851, 0.702, 0.4, 1)
 [sub_resource type="StyleBoxFlat" id="diamond"]
 bg_color = Color(0.851, 0.702, 0.4, 1)
 
+[sub_resource type="FontVariation" id="sans_spaced"]
+base_font = ExtResource("1_sans")
+spacing_glyph = 8
+
+[sub_resource type="StyleBoxTexture" id="ornate"]
+texture = ExtResource("4_ornate")
+texture_margin_left = 80.0
+texture_margin_top = 80.0
+texture_margin_right = 80.0
+texture_margin_bottom = 80.0
+draw_center = false
+
+[sub_resource type="StyleBoxFlat" id="progress_bg"]
+bg_color = Color(0.02, 0.031, 0.039, 0.75)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.22)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="progress_fill"]
+bg_color = Color(0.91, 0.78, 0.48, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.945, 0.847, 0.592, 0.45)
+shadow_size = 8
+
 [resource]
 NoirBar/base_type = &"PanelContainer"
 NoirBar/styles/panel = SubResource("bar")
@@ -322,3 +356,19 @@ NoirOrnament/base_type = &"Label"
 NoirOrnament/colors/font_color = Color(0.851, 0.702, 0.4, 1)
 NoirOrnament/fonts/font = SubResource("serif_spaced")
 NoirOrnament/font_sizes/font_size = 32
+NoirOrnate/base_type = &"Panel"
+NoirOrnate/styles/panel = SubResource("ornate")
+NoirProgress/base_type = &"ProgressBar"
+NoirProgress/styles/background = SubResource("progress_bg")
+NoirProgress/styles/fill = SubResource("progress_fill")
+NoirWordmark/base_type = &"Label"
+NoirWordmark/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirWordmark/colors/font_shadow_color = Color(0, 0, 0, 0.65)
+NoirWordmark/constants/shadow_offset_x = 0
+NoirWordmark/constants/shadow_offset_y = 5
+NoirWordmark/fonts/font = SubResource("serif")
+NoirWordmark/font_sizes/font_size = 112
+NoirClubLabel/base_type = &"Label"
+NoirClubLabel/colors/font_color = Color(0.851, 0.702, 0.4, 1)
+NoirClubLabel/fonts/font = SubResource("sans_spaced")
+NoirClubLabel/font_sizes/font_size = 24
