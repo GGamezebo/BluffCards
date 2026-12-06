@@ -22,24 +22,6 @@ spacing_glyph = 5
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
-[sub_resource type="StyleBoxFlat" id="focus"]
-bg_color = Color(0, 0, 0, 0)
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.941, 0.761, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
-anti_aliasing = true
-
 [sub_resource type="StyleBoxFlat" id="bar"]
 content_margin_left = 20.0
 content_margin_top = 12.0
@@ -226,6 +208,15 @@ corner_radius_bottom_left = 8
 shadow_color = Color(0.945, 0.847, 0.592, 0.45)
 shadow_size = 8
 
+[sub_resource type="StyleBoxFlat" id="go_lit"]
+bg_color = Color(0.91, 0.78, 0.48, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+shadow_color = Color(0.945, 0.847, 0.592, 0.35)
+shadow_size = 10
+
 [resource]
 NoirBar/base_type = &"PanelContainer"
 NoirBar/styles/panel = SubResource("bar")
@@ -245,6 +236,8 @@ NoirFill/base_type = &"Panel"
 NoirFill/styles/panel = SubResource("fill")
 NoirGo/base_type = &"Panel"
 NoirGo/styles/panel = SubResource("go")
+NoirGoLit/base_type = &"Panel"
+NoirGoLit/styles/panel = SubResource("go_lit")
 NoirDiamond/base_type = &"Panel"
 NoirDiamond/styles/panel = SubResource("diamond")
 NoirFlat/base_type = &"Button"
@@ -253,7 +246,7 @@ NoirFlat/styles/hover = SubResource("empty")
 NoirFlat/styles/pressed = SubResource("empty")
 NoirFlat/styles/hover_pressed = SubResource("empty")
 NoirFlat/styles/disabled = SubResource("empty")
-NoirFlat/styles/focus = SubResource("focus")
+NoirFlat/styles/focus = SubResource("empty")
 NoirLogo/base_type = &"Button"
 NoirLogo/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirLogo/colors/font_hover_color = Color(0.973, 0.933, 0.839, 1)
@@ -271,7 +264,7 @@ NoirLogo/styles/normal = SubResource("empty")
 NoirLogo/styles/hover = SubResource("empty")
 NoirLogo/styles/pressed = SubResource("empty")
 NoirLogo/styles/hover_pressed = SubResource("empty")
-NoirLogo/styles/focus = SubResource("focus")
+NoirLogo/styles/focus = SubResource("empty")
 NoirGoldButton/base_type = &"Button"
 NoirGoldButton/colors/font_color = Color(0.169, 0.106, 0.043, 1)
 NoirGoldButton/colors/font_hover_color = Color(0.169, 0.106, 0.043, 1)
@@ -284,7 +277,7 @@ NoirGoldButton/styles/normal = SubResource("gold")
 NoirGoldButton/styles/hover = SubResource("gold_hover")
 NoirGoldButton/styles/pressed = SubResource("gold")
 NoirGoldButton/styles/hover_pressed = SubResource("gold_hover")
-NoirGoldButton/styles/focus = SubResource("focus")
+NoirGoldButton/styles/focus = SubResource("empty")
 NoirTab/base_type = &"Button"
 NoirTab/colors/font_color = Color(0.733, 0.663, 0.541, 1)
 NoirTab/colors/font_hover_color = Color(0.949, 0.902, 0.784, 1)
@@ -304,7 +297,7 @@ NoirTab/styles/normal = SubResource("tab")
 NoirTab/styles/hover = SubResource("tab")
 NoirTab/styles/pressed = SubResource("tab_on")
 NoirTab/styles/hover_pressed = SubResource("tab_on")
-NoirTab/styles/focus = SubResource("focus")
+NoirTab/styles/focus = SubResource("empty")
 NoirValue/base_type = &"Label"
 NoirValue/colors/font_color = Color(0.949, 0.902, 0.784, 1)
 NoirValue/fonts/font = ExtResource("1_sans")

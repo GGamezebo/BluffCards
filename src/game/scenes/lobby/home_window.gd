@@ -9,8 +9,6 @@ signal ev_play(mode: String, seats: int)
 signal ev_lesson
 
 @export var quick_cards: Array[TableCard] = []
-## First control to focus with keyboard / gamepad.
-@export var focus_button: Button
 @export var status_label: Label
 @export var first_visit_hint: Control
 @export var lesson_button: Button

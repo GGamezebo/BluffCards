@@ -39,6 +39,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/tournaments_door.webp" id="46_lady"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/trophy.webp" id="47_trophy"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="48_arrow"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
 
 [sub_resource type="Gradient" id="noir_fade"]
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
@@ -144,7 +145,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0.9569, 0.851, 1)
 
-[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("quick_cards", "focus_button", "status_label", "first_visit_hint", "lesson_button")]
+[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("quick_cards", "status_label", "first_visit_hint", "lesson_button")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -154,7 +155,6 @@ grow_vertical = 2
 theme = ExtResource("40_noir")
 script = ExtResource("8_home")
 quick_cards = [NodePath("Scroll/Box/Quick/Row/Quick4"), NodePath("Scroll/Box/Quick/Row/Quick6")]
-focus_button = NodePath("Scroll/Box/Quick/Row/Quick4/Hit")
 status_label = NodePath("Scroll/Box/Status")
 first_visit_hint = NodePath("Scroll/Box/Hint")
 lesson_button = NodePath("Scroll/Box/Hint/Panel/Row/Lesson")
@@ -296,6 +296,7 @@ text = "Впервые в клубе?"
 autowrap_mode = 3
 
 [node name="Lesson" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Hint/Panel/Row"]
+focus_mode = 0
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_vertical = 4
@@ -397,6 +398,7 @@ theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 12
 
 [node name="Door" type="Button" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments"]
+focus_mode = 0
 custom_minimum_size = Vector2(0, 300)
 layout_mode = 2
 tooltip_text = "Турниры на вылет"
@@ -519,6 +521,17 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_type_variation = &"NoirGo"
 
+[node name="Lit" type="Panel" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Text/Sub/Go"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirGoLit"
+
 [node name="Arrow" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Text/Sub/Go"]
 self_modulate = Color(0.973, 0.933, 0.839, 1)
 layout_mode = 1
@@ -545,6 +558,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirFrame"
+
+[node name="DoorFeedback" type="Node" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments" node_paths=PackedStringArray("button", "lit_show", "lit_tinted")]
+script = ExtResource("90_feedback")
+button = NodePath("../Door")
+lit_show = [NodePath("../Door/Text/Sub/Go/Lit")]
+lit_tinted = [NodePath("../Door/Text/Sub/Go/Arrow")]
 
 [node name="Status" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box"]
 visible = false
@@ -1005,6 +1024,7 @@ theme = ExtResource("40_noir")
 theme_override_constants/separation = 6
 
 [node name="Home" type="Button" parent="Column/Frame/Dock"]
+focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 88)
@@ -1015,6 +1035,7 @@ icon = ExtResource("96_home")
 expand_icon = true
 
 [node name="Friends" type="Button" parent="Column/Frame/Dock"]
+focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 88)
@@ -1025,6 +1046,7 @@ icon = ExtResource("10_fr")
 expand_icon = true
 
 [node name="Leaders" type="Button" parent="Column/Frame/Dock"]
+focus_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 88)

@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/quick_4.webp" id="3_art"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4_chip"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="5_arrow"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
 
 [sub_resource type="StyleBoxEmpty" id="none"]
 
@@ -40,6 +41,7 @@ prize_row = NodePath("Hit/Box/Column/Foot/Row/Prize")
 play_button = NodePath("Hit")
 
 [node name="Hit" type="Button" parent="."]
+focus_mode = 0
 layout_mode = 2
 theme_type_variation = &"NoirFlat"
 
@@ -167,6 +169,17 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_type_variation = &"NoirGo"
 
+[node name="Lit" type="Panel" parent="Hit/Box/Column/Foot/Row/Go"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirGoLit"
+
 [node name="Arrow" type="TextureRect" parent="Hit/Box/Column/Foot/Row/Go"]
 self_modulate = Color(0.973, 0.933, 0.839, 1)
 layout_mode = 1
@@ -193,3 +206,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirFrame"
+
+[node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("button", "lit_show", "lit_tinted")]
+script = ExtResource("90_feedback")
+button = NodePath("../Hit")
+lit_show = [NodePath("../Hit/Box/Column/Foot/Row/Go/Lit")]
+lit_tinted = [NodePath("../Hit/Box/Column/Foot/Row/Go/Arrow")]

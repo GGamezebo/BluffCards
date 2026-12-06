@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="4_crown"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="5_noir"]
 [ext_resource type="PackedScene" path="res://src/ui/components/portrait/portrait.tscn" id="6_face"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
 
 [node name="AppBar" type="PanelContainer" node_paths=PackedStringArray("logo_button", "balance_label", "prestige_pill", "prestige_label", "account_button", "portrait")]
 custom_minimum_size = Vector2(0, 136)
@@ -26,6 +27,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Logo" type="Button" parent="Row"]
+focus_mode = 0
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_vertical = 4
@@ -89,6 +91,7 @@ theme_type_variation = &"NoirPrestige"
 text = "0"
 
 [node name="Account" type="Button" parent="Row"]
+focus_mode = 0
 custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
@@ -104,3 +107,13 @@ offset_right = 0.0
 offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="LogoFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("90_feedback")
+button = NodePath("../Row/Logo")
+
+[node name="AccountFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("90_feedback")
+button = NodePath("../Row/Account")
+lit_modulate = Color(1.15, 1.15, 1.15, 1)
+pressed_scale = 0.95

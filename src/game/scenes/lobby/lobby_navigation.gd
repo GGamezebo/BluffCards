@@ -4,8 +4,8 @@ func _grab_focus_in(window: Control) -> void:
 	if OS.has_feature("mobile"):
 		return
 	if window is HomeWindow:
-		window.focus_button.grab_focus()
-	elif window is JoinWindow:
+		return  # the noir hall has no keyboard focus: hover alone lights its buttons
+	if window is JoinWindow:
 		window.code_edit.grab_focus()
 	else:
 		super._grab_focus_in(window)

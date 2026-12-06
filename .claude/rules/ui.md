@@ -18,4 +18,4 @@ Components:
 - Public API = `@export` props with setters that update nodes (`text`, `icon`, `value`), `setup(data)` for dynamic data, signals out. `@tool` when exports must preview in the editor.
 - Knows no game state: no `RootEvents`/`GameEvents`, HFSM, rules, network. The screen/dialog owning it wires signals and passes data down.
 - Bigger UI composes smaller by instancing their `.tscn`; lists = template `.tscn` + `instantiate()`; no `Control.new()` trees.
-- Runs alone (F6) with sensible defaults; touch ≥ 88 px, visible focus for gamepad/keyboard.
+- Runs alone (F6) with sensible defaults; touch ≥ 88 px. Noir-club buttons take no focus (`focus_mode = 0`, empty focus style): mouse hover lights them (`ButtonFeedback`); old screens keep their keyboard focus.

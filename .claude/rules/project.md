@@ -4,7 +4,7 @@
 - `src/game/scenes/{app_root,online,match_session,lobby,search,room,table,result}` — contexts / screens. `match_session` routes the screen by the server view (`ev.open_search|room|table|result`); screens never pick each other.
 - Contracts between contexts: `OnlineEvents` (lobby ↔ online), `MatchEvents` (screens ↔ match), `RootEvents`; live data `TableView` (last server view), `PlayerProfile`, `OnlineLink` (socket for the match context).
 - Screen-local widgets stay next to the screen (`lobby/*_window.gd`, `table/table_seat`, `table/hand_view`, …); shared UI in `src/ui/{theme,components,dialogs,overlays}`; `src/common/` = shared data (`Cards` wording, `MatchOps`, `TableView`, `PlayerProfile`, `PlatformCaps`).
-- `src/features/online/` Nakama client/config/link. `core/lib/` copied from GoofyBalls/quizmatik (`hfsm`, `log`, `window_stack_manager`, `event_listener`, `ResourceUtils`, `center_column`).
+- `src/features/online/` Nakama client/config/link. `core/lib/` copied from GoofyBalls/quizmatik (`hfsm`, `log`, `window_stack_manager`, `event_listener`, `ResourceUtils`, `center_column`) + own `button_feedback` (hover / press glow for a button).
 - `server/` Nakama + Postgres (Docker) · `server/ts/` TypeScript sources → `server/nakama/modules/index.js` (`npm run build`), rules tests `npm test`.
 - `assets/` fonts (Nunito, OFL) and art (`club_lobby.webp`, generated SVG suits / card back / icons / reactions; noir-club restyle: `art/noir/`, portrait atlas `art/portraits/`).
 - Noir-club restyle goes screen by screen: `src/ui/theme/noir_theme.tres` (`Noir*` variations) is set on the restyled subtrees only (app bar, lobby home + dock); other screens keep `bluff_theme.tres`.
