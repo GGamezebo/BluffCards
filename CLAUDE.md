@@ -14,7 +14,7 @@ Commands:
 - live smoke vs local server: `godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>` (`--series`, `--skip-friends`); offline screenshots, no server: `res://tests/e2e/ui_layout_preview.gd` → `build/ui-layout`.
 - exports (`export_presets.cfg`): `Web` → `build/web/index.html` (an HTTPS page needs a WSS server), `Android`, `Windows Desktop`. No linter is configured.
 Read docs ONLY when the task needs them:
-- first release scope, screens, transitions → `concept/design/bright-tabletop/index.html` (catalog.js, map.js, atlas.js) + `concept/README.md`; possible «Закрытый клуб» restyle → `concept/design/noir-club/`
+- first release scope, screens, transitions → chosen style «Закрытый клуб» `concept/design/noir-club/index.html` (catalog.js, map.js, atlas.js) + `concept/README.md`; archived «Яркая настолка» → `concept/design/bright-tabletop/`
 - HTML atlas internals → `concept/design/noir-club/README.md` («Устройство»); its classic scripts share one global scope, so `let`/`const` globals are not `window` props (harnesses read them via `iframe.contentWindow.eval('name')`)
 - development plan, current iteration, what's done / missing → `concept/roadmap.md`
 - game rules, table types → `concept/rules.md`
