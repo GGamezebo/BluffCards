@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "bluffcards-mods": {
+      "source": {
+        "source": "directory",
+        "path": "D:\\Godot\\MyProjects\\BluffCards\\.claude\\mods"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "manager@bluffcards-mods": true
+  }
+}

@@ -6,17 +6,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Godot 4.7 card bluff game («Верю — не верю: Одна карта»): one card of the last packet is checked. Mobile first, then web/PC.
 Client: Godot (HFSM, isolated scenes, Resource events, editor-first UI — same approach as `GoofyBalls` / `GGamezebo/quizmatik`).
 Server: Nakama authoritative match in TypeScript (`server/`); the client holds no rules.
-Core rules: `.claude/rules/` (auto-loaded; path-scoped ones load only for matching files). Layout: `project.md`.
+Agent workspace `.claude/`:
+- `rules/` all coding rules: architecture, project layout (`project.md`), conventions (auto-loaded; path-scoped ones load only for matching files).
+- `roadmap/` development plan: `roadmap.md` (state, iteration list) + `i<N>-<slug>.md` per iteration · `plans/<feature>/` plan of a feature in progress, deleted when it is done (`planning.md`; the `new-feature` skill's `.claude/plan/` = `.claude/plans/` here).
+- `agents/` project subagents · `utils/` Python CLI utilities for repeated tasks (agents and people) · before adding one, read `rules/agents.md` / `rules/utils.md`.
+- `mods/` Claude app mods (`manager`).
 Commands:
 - client tests: `godot --headless --path . --script res://tests/run_all.gd` — whole suite (~1 min), no per-test filter. A case = `tests/cases/test_*.gd` extending `TestCase` (`expect`, `expect_eq`); its `test_*` methods are picked up automatically.
 - Windows: `godot` / `godot_console` are WinGet `.cmd` shims; call them from PowerShell (Git Bash doesn't resolve them).
 - server: `cd server/ts && npm install && npm run build && npm test` (`npm test`: rule scenarios + bot-vs-bot deals, seconds); `cd server && docker compose up -d` needs `server/.env` (copy `.env.example`). After a TS change: `npm run build` + `docker compose restart nakama`. Balance numbers: `server/ts/src/config.ts`.
 - live smoke vs local server: `godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>` (`--series`, `--skip-friends`); offline screenshots, no server: `res://tests/e2e/ui_layout_preview.gd` → `build/ui-layout`.
+- several clients on separate guest accounts (to match against each other): `.\tools\run_clients.ps1 -Count N` (PowerShell; `-Server`/`-Port`/`-Ssl` override the server, `-Close` stops them).
+- deploy to the test host (web export + Nakama module, restart when the module changed, health check): `.\tools\deploy_host.ps1` (`-DryRun`, `-SkipWeb`, `-SkipServer`); the `manager` mod (`.claude/mods`) has buttons for clients and deploy.
 - exports (`export_presets.cfg`): `Web` → `build/web/index.html` (an HTTPS page needs a WSS server), `Android`, `Windows Desktop`. No linter is configured.
 Read docs ONLY when the task needs them:
 - first release scope, screens, transitions → chosen style «Закрытый клуб» `concept/design/noir-club/index.html` (catalog.js, map.js, atlas.js) + `concept/README.md`; archived «Яркая настолка» → `concept/design/bright-tabletop/`
 - HTML atlas internals → `concept/design/noir-club/README.md` («Устройство»); its classic scripts share one global scope, so `let`/`const` globals are not `window` props (harnesses read them via `iframe.contentWindow.eval('name')`)
-- development plan, current iteration, what's done / missing → `concept/roadmap.md`
+- development plan, current iteration, what's done / missing → `.claude/roadmap/roadmap.md` (+ the iteration's `i<N>-*.md`)
 - game rules, table types → `concept/rules.md`
 - game formats (lesson, friends, matchmaking, timer) → `concept/formats.md`
 - chips economy, paid club, leaderboard → `concept/economy.md`
