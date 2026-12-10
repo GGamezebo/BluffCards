@@ -5,7 +5,7 @@
     {
       "name": "manager",
       "source": "./manager",
-      "description": "Pane that starts and stops N BluffCards game clients on separate guest accounts"
+      "description": "BluffCards manager: game clients and deploy to the test host (/manager)"
     }
   ]
 }

@@ -3,10 +3,10 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Client, DeployStage, Manager } from '../types'
 
-// Pane that starts and stops BluffCards game clients through tools/run_clients.ps1
-// (each client on its own guest account: --profile=p1..pN).
+// «Клиенты и деплой BluffCards» (/manager, alias /clients): starts and stops game clients through
+// tools/run_clients.ps1 (each on its own guest account: --profile=p1..pN) and deploys to the test host.
 const PANE = 'bluff-clients'
-const TITLE = 'Клиенты BluffCards'
+const TITLE = 'Клиенты и деплой BluffCards'
 const MAX = 12
 const initial: Manager = { count: 2, clients: [], busy: false, note: '', deploy: 'idle', deployLog: [] }
 // Change the tag when Manager's fields change: an older stored value is then dropped.
@@ -99,22 +99,27 @@ async function setCount($: EngineInterface, count: number): Promise<void> {
   await update($, view, v => ({ ...v, count: Math.max(1, Math.min(MAX, count)) }))
 }
 
+async function openManagerPane($: EngineInterface): Promise<{ text: string }> {
+  await $.ui.open({ id: PANE, title: TITLE })
+  await refresh($)
+
+  return { text: 'Панель клиентов и деплоя открыта.' }
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     root = await findRoot($, e.cwd)
-    await $.command.register({ name: 'clients', description: 'Открыть панель запуска клиентов BluffCards' })
+    await $.command.register({ name: 'manager', description: 'Открыть панель BluffCards: клиенты и деплой' })
+    await $.command.register({ name: 'clients', description: 'То же, что /manager: панель клиентов и деплоя BluffCards' })
     void $.ui.open({ id: PANE, title: TITLE })
     void refresh($)
 
     return next(e)
   })
 
-  on('command.run', { command: 'clients' }, async $ => {
-    await $.ui.open({ id: PANE, title: TITLE })
-    await refresh($)
-
-    return { text: 'Панель клиентов открыта.' }
-  })
+  // /manager and its older name /clients bring the clients and deploy pane back after it was closed.
+  on('command.run', { command: 'manager' }, async $ => openManagerPane($))
+  on('command.run', { command: 'clients' }, async $ => openManagerPane($))
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
