@@ -12,10 +12,10 @@ Agent workspace `.claude/`:
 - `agents/` project subagents · `utils/` Python CLI utilities for repeated tasks (agents and people) · before adding one, read `rules/agents.md` / `rules/utils.md`.
 - `mods/` Claude app mods (`manager`).
 Commands:
-- client tests: `godot --headless --path . --script res://tests/run_all.gd` — whole suite (~1 min), no per-test filter. A case = `tests/cases/test_*.gd` extending `TestCase` (`expect`, `expect_eq`); its `test_*` methods are picked up automatically.
+- client tests: `godot --headless --path . --script res://tests/run_all.gd` — whole suite (~1 min); append `-- --only=table,hand_input` to run only tests whose `test_<file>.gd::test_<method>` contains a part (seconds; matching nothing fails). A case = `tests/cases/test_*.gd` extending `TestCase` (`expect`, `expect_eq`); its `test_*` methods are picked up automatically.
 - Windows: `godot` / `godot_console` are WinGet `.cmd` shims; call them from PowerShell (Git Bash doesn't resolve them).
 - server: `cd server/ts && npm install && npm run build && npm test` (`npm test`: rule scenarios + bot-vs-bot deals, seconds); `cd server && docker compose up -d` needs `server/.env` (copy `.env.example`). After a TS change: `npm run build` + `docker compose restart nakama`. Balance numbers: `server/ts/src/config.ts`.
-- live smoke vs local server: `godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>` (`--series`, `--skip-friends`); offline screenshots, no server: `res://tests/e2e/ui_layout_preview.gd` → `build/ui-layout`.
+- live smoke vs local server: `godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>` (`--series`, `--skip-friends`); offline screenshots of every screen (lobby windows, search, room, table, result) at phone / tablet / PC sizes, no server: `res://tests/e2e/ui_layout_preview.gd` → `build/ui-layout/<screen>-<w>x<h>.png` (~30 s, opens a window).
 - several clients on separate guest accounts (to match against each other): `.\tools\run_clients.ps1 -Count N` (PowerShell; `-Server`/`-Port`/`-Ssl` override the server, `-Close` stops them).
 - deploy to the test host (web export + Nakama module, restart when the module changed, health check): `.\tools\deploy_host.ps1` (`-DryRun`, `-SkipWeb`, `-SkipServer`); the `manager` mod (`.claude/mods`) has buttons for clients and deploy.
 - exports (`export_presets.cfg`): `Web` → `build/web/index.html` (an HTTPS page needs a WSS server), `Android`, `Windows Desktop`. No linter is configured.
