@@ -2,7 +2,9 @@
 paths:
   - "server/**"
   - "src/features/online/**"
-  - "src/game/scenes/game/**"
+  - "src/game/scenes/match_session/**"
+  - "src/common/match_ops.gd"
+  - "src/common/table_view.gd"
 ---
 # Server / match (Nakama, authoritative)
 - All match rules run in a Nakama TypeScript match handler (`server/`). Client never computes outcomes, deals, or bot moves.
