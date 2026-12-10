@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/search/suspect_card.gd" id="1_card"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="PackedScene" path="res://src/ui/components/portrait/portrait.tscn" id="3_portrait"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/card_paper.svg" id="4_paper"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/card_gold.svg" id="5_gold"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/figure_fedora.svg" id="6_fedora"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/figure_lady.svg" id="7_lady"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/figure_bowler.svg" id="8_bowler"]
+
+[sub_resource type="Gradient" id="glow"]
+colors = PackedColorArray(1, 0.86, 0.5, 0.75, 1, 0.8, 0.4, 0)
+
+[sub_resource type="GradientTexture2D" id="glow_tex"]
+gradient = SubResource("glow")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="shadow"]
+colors = PackedColorArray(0, 0, 0, 0.6, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="shadow_tex"]
+gradient = SubResource("shadow")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="SuspectCard" type="Control" node_paths=PackedStringArray("body", "paper", "figure", "portrait", "glow")]
+custom_minimum_size = Vector2(180, 252)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 180.0
+offset_bottom = 252.0
+pivot_offset_ratio = Vector2(0.5, 1)
+mouse_filter = 2
+theme = ExtResource("2_noir")
+script = ExtResource("1_card")
+body = NodePath("Body")
+paper = NodePath("Body/Paper")
+figure = NodePath("Body/Figure")
+portrait = NodePath("Body/Portrait")
+glow = NodePath("Glow")
+paper_texture = ExtResource("4_paper")
+gold_texture = ExtResource("5_gold")
+figures = Array[Texture2D]([ExtResource("6_fedora"), ExtResource("7_lady"), ExtResource("8_bowler")])
+
+[node name="Glow" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90.0
+offset_top = -90.0
+offset_right = 90.0
+offset_bottom = 90.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("glow_tex")
+expand_mode = 1
+
+[node name="Shadow" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -14.0
+offset_top = 4.0
+offset_right = 22.0
+offset_bottom = 30.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("shadow_tex")
+expand_mode = 1
+
+[node name="Body" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Paper" type="TextureRect" parent="Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_paper")
+expand_mode = 1
+
+[node name="Figure" type="TextureRect" parent="Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 30.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_fedora")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Portrait" parent="Body" instance=ExtResource("3_portrait")]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 24.0
+offset_right = -20.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/turn_glow.gd" id="1_s"]
+
+[sub_resource type="Gradient" id="soft"]
+offsets = PackedFloat32Array(0, 0.3, 0.5, 0.7, 1)
+colors = PackedColorArray(0.973, 0.91, 0.69, 0, 0.973, 0.91, 0.69, 0.35, 1, 0.96, 0.8, 0.95, 0.973, 0.91, 0.69, 0.35, 0.973, 0.91, 0.69, 0)
+
+[sub_resource type="GradientTexture2D" id="soft_tex"]
+gradient = SubResource("soft")
+width = 8
+height = 64
+fill_to = Vector2(0, 1)
+
+[node name="TurnGlow" type="Control" node_paths=PackedStringArray("track", "glow", "core")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_s")
+track = NodePath("Track")
+glow = NodePath("Glow")
+core = NodePath("Core")
+
+[node name="Track" type="Line2D" parent="."]
+width = 4.0
+default_color = Color(0.851, 0.702, 0.4, 0.35)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="Glow" type="Line2D" parent="."]
+width = 40.0
+texture = SubResource("soft_tex")
+texture_mode = 1
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Core" type="Line2D" parent="."]
+width = 6.0
+default_color = Color(0.973, 0.91, 0.69, 1)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true

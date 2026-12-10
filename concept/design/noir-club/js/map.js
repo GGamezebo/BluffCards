@@ -2,7 +2,6 @@
 const MAP_DIALOGS={
   'table-menu':{title:'Меню стола',host:'table',action:'menu',next:['history','reactions','offline','away','round','leave']},
   history:{title:'История ходов',host:'table',action:'history'},
-  'rank-info':{title:'Состояние номинала',host:'table',action:'rankinfo:0'},
   report:{title:'Жалоба на игрока',host:'player',action:'report'},
   block:{title:'Блокировка игрока',host:'player',action:'block'},
   'lesson-done':{title:'Миссия пройдена',host:'draw',next:['home'],open(){showLessonResult();}},
@@ -25,7 +24,7 @@ for(const id of dockScreens){
   for(const dest of ['home','friends','leaders','account'])if(dest!==id)mapNodes[id].links.add(dest);
 }
 for(const id of boardScreens){
-  for(const dest of ['table-menu','rank-info','player','reactions'])mapNodes[id].links.add(dest);
+  for(const dest of ['table-menu','player','reactions'])mapNodes[id].links.add(dest);
 }
 const mapGroups={...GROUPS};
 let mapFocus='table';

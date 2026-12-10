@@ -10,6 +10,8 @@ extends IScene
 @export var match_events: MatchEvents
 @export var online_events: OnlineEvents
 @export var reaction_set: ReactionSet
+## Decks with a lady on the back: the table deals with one of them, picked when it opens.
+@export var deck_backs: DeckBacks
 @export var log_settings: LogSettings
 ## Shown when the scene runs alone (F6).
 @export var demo_view: TableView
@@ -18,24 +20,32 @@ extends IScene
 @export var title_label: Label
 @export var deal_label: Label
 @export var menu_button: Button
+## Ranks of the deal. No strip on the table: it slides out under the title only while a collected
+## four flies into its rank, then hides (`burn_strip`).
 @export var rank_strip: RankRow
-@export var felt_area: Control
-@export var felt: Control
+@export var burn_strip: Control
 @export var seats_layer: Control
+## Petrol cloth with the deck, the packet and the hand (`hand_area` takes its lower part).
+@export var cloth: Control
+@export var hand_area: Control
 @export var deck_label: Label
 @export var deck_stack: CardStack
 @export var trick: TrickView
-@export var instruction_panel: Control
-@export var instruction_label: Label
+## Event line over the cloth: shown only while table events play («Маша → стопка · 3»).
 @export var motion_status: Label
+@export var status_panel: Control
 ## First-time hints: each one once per device, so a newcomer learns the game while playing.
 @export var hint_panel: TableHint
 @export var hint_texts: TableHintTexts
 ## Ids of the hints already shown (not used when the scene runs alone: F6 shows every hint).
 @export var hints_path: String = "user://seen_hints.cfg"
+## Own cards and minuses at the right of the bottom bar.
 @export var hand_head_label: Label
 @export var own_minus_badge: Control
-@export var own_avatar: Avatar
+@export var own_minus_label: Label
+## Centre of the bottom bar: whose turn and the timer; its tooltip says what to do now. It gives way
+## to the gold «Перевести» / «Объявить» once cards are chosen.
+@export var turn_plate: PanelContainer
 @export var turn_label: Label
 @export var reactions_button: Button
 @export var hand: HandView
@@ -43,6 +53,12 @@ extends IScene
 @export var check_button: Button
 @export var transfer_button: Button
 @export var declare_button: Button
+## Count of chosen cards on the action buttons.
+@export var transfer_badge: Label
+@export var declare_badge: Label
+## Turn timer of the bottom bar: a glowing outline around the plate or the gold action button,
+## melting clockwise from the top middle.
+@export var turn_glow: TurnGlow
 @export var back_button: Button
 @export var side_left: Control
 @export var side_right: Control
@@ -60,7 +76,6 @@ extends IScene
 @export var menu_leave: Button
 @export var history_dialog: ModalDialog
 @export var history_list: VBoxContainer
-@export var rank_dialog: ModalDialog
 @export var player_dialog: ModalDialog
 @export var player_avatar: Avatar
 @export var player_cards: ListLine
@@ -86,20 +101,28 @@ extends IScene
 @export var note_scene: PackedScene
 
 @export_group("Tuning")
-## Opponent places on the felt by their count (fractions of the felt; concept/design club.js).
-@export var seat_positions: Dictionary = {
-	1: [Vector2(0.5, 0.11)],
-	2: [Vector2(0.17, 0.22), Vector2(0.83, 0.22)],
-	3: [Vector2(0.13, 0.34), Vector2(0.5, 0.1), Vector2(0.87, 0.34)],
-	4: [Vector2(0.13, 0.4), Vector2(0.32, 0.11), Vector2(0.68, 0.11), Vector2(0.87, 0.4)],
-	5: [Vector2(0.12, 0.52), Vector2(0.2, 0.19), Vector2(0.5, 0.09), Vector2(0.8, 0.19), Vector2(0.88, 0.52)],
-	6: [Vector2(0.11, 0.62), Vector2(0.12, 0.33), Vector2(0.32, 0.1), Vector2(0.68, 0.1), Vector2(0.88, 0.33), Vector2(0.89, 0.62)],
-	7: [Vector2(0.11, 0.73), Vector2(0.1, 0.45), Vector2(0.19, 0.2), Vector2(0.5, 0.09), Vector2(0.81, 0.2), Vector2(0.9, 0.45), Vector2(0.89, 0.73)],
-	8: [Vector2(0.12, 0.78), Vector2(0.1, 0.5), Vector2(0.14, 0.23), Vector2(0.35, 0.09), Vector2(0.65, 0.09), Vector2(0.86, 0.23), Vector2(0.9, 0.5), Vector2(0.88, 0.78)],
-	9: [Vector2(0.12, 0.79), Vector2(0.1, 0.55), Vector2(0.11, 0.3), Vector2(0.27, 0.11), Vector2(0.5, 0.08), Vector2(0.73, 0.11), Vector2(0.89, 0.3), Vector2(0.9, 0.55), Vector2(0.88, 0.79)],
-}
-## Seats from this count get the small faces.
-@export var dense_from: int = 6
+## Opponents per row; more of them sit in a second row.
+@export var seats_per_row: int = 6
+@export var seat_max_width: float = 160.0
+@export var seat_gap: float = 10.0
+## Room over a portrait for the claim bubble.
+@export var seat_top_room: float = 52.0
+## Height of a seat's plate (name, cards, timer) under the portrait.
+@export var seat_plate_height: float = 100.0
+## The seats stand on an arc: the end seats sit this much lower than the middle one.
+@export var arc_depth: float = 46.0
+@export var arc_depth_rows: float = 18.0
+## Hand height: this share of the cloth, clamped.
+@export_range(0.2, 0.6) var hand_share: float = 0.37
+@export var hand_min: float = 300.0
+@export var hand_max: float = 470.0
+## Landscape screens (PC, web) are short: smaller seats and a lower hand leave the packet room.
+@export var seat_max_width_wide: float = 150.0
+@export_range(0.2, 0.6) var hand_share_wide: float = 0.34
+@export var hand_min_wide: float = 230.0
+## The rank strip stays this long after the last four of a batch lands, then fades.
+@export var burn_hold_sec: float = 0.8
+@export var burn_fade_sec: float = 0.25
 ## A pile at least this big shakes the felt when taken.
 @export var big_pile: int = 10
 @export var own_reaction_sec: float = 2.0
@@ -113,11 +136,6 @@ extends IScene
 @export var truth_color: Color = Color("#2f9e55")
 ## Checks come every round: their stamp holds shorter than the rare news.
 @export var verdict_hold_sec: float = 0.7
-## Match content stays at this scene-space Y across phases and hand sizes.
-@export var match_top: float = 300.0
-## Keep the selectable packet near screen center, reserving space for the hand.
-@export_range(0.35, 0.55) var packet_center_ratio: float = 0.48
-@export var hand_reserve_height: float = 420.0
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -153,10 +171,13 @@ var _shown_deck: int = 0
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
 var _hints: TableHints
+var _deck_back: Texture2D
 
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("table", log_settings)
+	_deck_back = deck_backs.pick() if deck_backs != null else null
+	_apply_deck_back()
 	if hint_texts.enabled:
 		_hints = TableHints.new("" if data.get("demo", false) else hints_path)
 	_listener.add(hint_panel.ev_dismissed, func(_id: String) -> void: _update_hint())
@@ -171,7 +192,6 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(menu_reactions.pressed, _open_reactions)
 	_listener.add(menu_leave.pressed, _open_leave)
 	_listener.add(reactions_button.pressed, _open_reactions)
-	_listener.add(rank_strip.ev_rank_pressed, _open_rank_info)
 	_listener.add(picker.ev_rank_pressed, func(rank: int) -> void:
 		_claim = rank
 		_render()
@@ -213,8 +233,10 @@ func initialize(data: Dictionary) -> void:
 		var reason := child as Button
 		if reason != null:
 			_listener.add(reason.pressed, _report.bind(reason.text))
-	_listener.add(felt_area.resized, _place_seats)
-	_listener.add(felt_area.get_parent().resized, func() -> void: _place_seats.call_deferred())
+	_listener.add(seats_layer.resized, _place_seats)
+	_listener.add(seats_layer.get_parent().resized, func() -> void: _place_seats.call_deferred())
+	_listener.add(cloth.resized, _fit_cloth)
+	_fit_cloth()
 	_listener.add(side_left.visibility_changed, _update_wide)
 	_update_wide()
 	_sync_presence(table_view.data)
@@ -229,7 +251,7 @@ func initialize(data: Dictionary) -> void:
 func _deal_entrance(events: Array) -> void:
 	_busy = true
 	_render_controls()
-	motion_status.text = "Тасуем и раздаём карты"
+	_status("Тасуем и раздаём карты")
 	# The dealt view is already on screen: rewind to an empty table, shuffle, deal it out.
 	_begin_replay(events, table_view.data)
 	await deck_stack.shuffle()
@@ -278,7 +300,7 @@ func _process(delta: float) -> void:
 	if _own_reaction_until > 0.0 and Time.get_ticks_msec() / 1000.0 > _own_reaction_until:
 		_own_reaction_until = 0.0
 		if not _busy:
-			_render_controls()
+			_status("")
 
 
 # ------------------------------------------------------------------ server updates
@@ -358,25 +380,22 @@ func _render() -> void:
 	if v.is_empty() or _busy:
 		return
 	var d := v.deal()
-	var dphase := v.deal_phase()
 	var deal_no := int(v.data.get("deal_no", 0))
-	title_label.text = "%s · %d мест" % [v.title(), v.seats().size()]
+	title_label.text = "%s · %s" % [v.title(), Cards.players_word(v.seats().size())]
 	deal_label.text = "Миссия" if v.kind() == "lesson" else ("Раздача %d" % deal_no if v.mode() == "series" else "")
-	var claim := int(d.get("claim", -1)) if dphase == "reply" or dphase == "reveal" else -1
-	rank_strip.set_state(v.dead_ranks(), claim)
+	deal_label.visible = not deal_label.text.is_empty()
+	rank_strip.set_state(v.dead_ranks(), -1)
 	_show_deck(int(d.get("deck", 0)))
 	_render_seats()
 	trick.render(v, _can_check())
 	var me := v.seat(v.me())
-	own_minus_badge.visible = v.me() >= 0
-	own_minus_badge.count = (me.get("minus", []) as Array).size()
-	own_avatar.visible = v.me() >= 0
-	own_avatar.setup(int(me.get("avatar", 0)), str(me.get("name", "")))
-	own_avatar.ring = v.is_my_turn() and v.phase() == "playing"
+	_show_own_minus((me.get("minus", []) as Array).size() if v.me() >= 0 else 0)
 	if v.me() < 0:
-		hand_head_label.text = "Вы наблюдаете"
+		hand_head_label.text = "—"
+		hand_head_label.tooltip_text = "Вы наблюдаете"
 	elif not bool(me.get("alive", true)):
-		hand_head_label.text = "Вы выбыли · наблюдаете"
+		hand_head_label.text = "—"
+		hand_head_label.tooltip_text = "Вы выбыли · наблюдаете"
 	else:
 		_show_own_counts(v.hand().size(), (me.get("minus", []) as Array).size())
 	hand.setup(v.hand(), _can_preselect(), _selected)
@@ -390,7 +409,9 @@ func _render_seats() -> void:
 	var d := v.deal()
 	var dphase := v.deal_phase()
 	var order := _opponents()
-	var dense := order.size() >= dense_from
+	var dense := order.size() > seats_per_row
+	# The author of the last packet says its rank aloud over the portrait.
+	var say := Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))) if dphase == "reply" else ""
 	var wanted := {}
 	for s in order:
 		wanted[int(s["seat"])] = true
@@ -404,45 +425,57 @@ func _render_seats() -> void:
 		if node == null:
 			node = seat_scene.instantiate() as TableSeat
 			seats_layer.add_child(node)
+			if _deck_back != null:
+				node.hand_stack.back_texture = _deck_back
 			node.ev_seat_pressed.connect(_open_player)
 			_seat_nodes[seat] = node
 		var acting := (dphase == "open" or dphase == "reply") and int(d.get("actor", -1)) == seat
 		var target := dphase == "reply" and int(d.get("last", -1)) == seat
 		var ratio := _turn_left / _turn_total if acting and _turn_total > 0.0 else -1.0
 		node.setup(s, str(s.get("name", "")), acting, target, ratio, dense)
+		node.set_say(say if target else "")
 	_place_seats()
 
 
+## Opponents in one row (two from seven on) on an arc: the middle seats higher, the ends lower.
 func _place_seats() -> void:
 	var order := _opponents()
+	var n := order.size()
 	var area := seats_layer.size
-	var rows := ceili(float(order.size()) / 5.0)
-	var center := trick.get_parent() as Control
-	# Reserved seat rail + match stage. Neither hand size nor phase changes these slots.
-	var rail_height := 160.0 if rows <= 1 else 280.0
-	var frame := felt_area.get_parent() as Control
-	var target_y := get_viewport().get_visible_rect().size.y * packet_center_ratio
-	var base_y := felt_area.global_position.y + rail_height + 187.0
-	var bottom := minf(frame.get_global_rect().end.y, get_viewport().get_visible_rect().size.y - 24.0)
-	var room := bottom - felt_area.global_position.y - rail_height - 436.0 - hand_reserve_height
-	var shift := clampf(target_y - base_y, 0.0, maxf(0.0, room))
-	center.offset_top = rail_height + shift
-	center.offset_bottom = rail_height + shift + 436.0
-	felt_area.custom_minimum_size.y = rail_height + shift + 436.0
-	for i in order.size():
+	if n == 0 or area.x <= 0.0:
+		return
+	var rows := ceili(float(n) / seats_per_row)
+	var per_row := ceili(float(n) / rows)
+	var width := minf(seat_max_width_wide if _landscape() else seat_max_width, (area.x - (per_row - 1) * seat_gap) / per_row)
+	var dense := rows > 1
+	var head := width * (0.92 if dense else 1.1)
+	var height := seat_top_room + head + seat_plate_height
+	var depth := arc_depth_rows if dense else arc_depth
+	var row_step := height - seat_top_room * 0.5 + depth
+	seats_layer.custom_minimum_size.y = (rows - 1) * row_step + height + depth + 8.0
+	for i in n:
 		var node: TableSeat = _seat_nodes.get(int(order[i]["seat"]))
 		if node == null:
 			continue
-		node.size = Vector2(128, 146 if rows <= 1 else 130)
-		var row := floori(float(i) / 5.0)
-		var count_in_row := mini(5, order.size() - row * 5)
-		var along := (float(i % 5) + 0.5) / count_in_row
-		var base := maxf(4.0, shift - 64.0)
-		var room_for_arc := rail_height + shift - 22.0 - (base + (rows - 1) * 128.0 + node.size.y)
-		var arc := minf(48.0, maxf(0.0, room_for_arc))
-		var arc_position := float(i % 5) / maxf(1.0, count_in_row - 1) if count_in_row > 1 else 0.5
-		var bend := pow((arc_position - 0.5) * 2.0, 2.0) * arc
-		node.position = Vector2(along * area.x - node.size.x * 0.5, base + row * 128.0 + bend)
+		var row := floori(float(i) / per_row)
+		var in_row := mini(per_row, n - row * per_row)
+		var j := i - row * per_row
+		var middle := (in_row - 1) * 0.5
+		var arc := 0.0 if middle == 0.0 else pow((j - middle) / middle, 2.0)
+		var row_width := in_row * width + (in_row - 1) * seat_gap
+		node.size = Vector2(width, height)
+		node.position = Vector2((area.x - row_width) * 0.5 + j * (width + seat_gap), row * row_step + arc * depth)
+
+
+## The hand takes the lower part of the cloth.
+func _fit_cloth() -> void:
+	var wide := _landscape()
+	hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
+
+
+func _landscape() -> bool:
+	var screen := get_viewport().get_visible_rect().size
+	return screen.x > screen.y
 
 
 ## Opponents clockwise, starting with the player after me.
@@ -489,23 +522,28 @@ func _render_controls() -> void:
 	var lesson := v.kind() == "lesson"
 	var opening := v.is_my_turn() and dphase == "open"
 	var replying := v.is_my_turn() and dphase == "reply"
+	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
 	picker.visible = opening and not lesson
 	picker.set_state(v.dead_ranks(), _claim)
-	declare_button.visible = opening
-	declare_button.text = _action_text("Объявить", _claim)
-	declare_button.disabled = not mine or _selected.is_empty() or _claim < 0
+	# The gold action takes the turn plate's place once cards are chosen.
+	declare_button.visible = opening and chosen > 0
+	declare_button.tooltip_text = _action_text("Объявить", _claim)
+	declare_button.disabled = not mine or chosen == 0 or _claim < 0
+	declare_badge.text = str(chosen)
 	check_button.visible = false
 	check_button.disabled = not mine
-	transfer_button.visible = mine and replying and not mandatory and not lesson
-	transfer_button.text = _action_text("Перевести", int(d.get("claim", -1)))
-	transfer_button.disabled = not _can_select() or _selected.is_empty()
+	transfer_button.visible = mine and replying and not mandatory and not lesson and chosen > 0
+	transfer_button.tooltip_text = _action_text("Перевести", int(d.get("claim", -1)))
+	transfer_button.disabled = not _can_select() or chosen == 0
+	transfer_badge.text = str(chosen)
 	back_button.visible = false
-	instruction_label.text = _instruction(opening, replying and mine, mandatory or lesson)
+	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
+	turn_plate.tooltip_text = _instruction(opening, replying and mine, mandatory or lesson)
+	turn_plate.theme_type_variation = &"NoirBoardMine" if v.is_my_turn() and dphase in ["open", "reply"] else &"NoirBoard"
 	_update_hint()
-	instruction_panel.visible = true
 	if _busy:
-		turn_label.text = ""
+		turn_label.text = "…"
 	elif dphase == "done" or v.phase() == "interlude":
 		turn_label.text = "Раздача окончена"
 	elif dphase == "reveal":
@@ -513,9 +551,9 @@ func _render_controls() -> void:
 	elif v.is_my_turn():
 		turn_label.text = "Ваш ход"
 	else:
-		turn_label.text = "Ход · %s" % v.seat_name(v.actor())
+		turn_label.text = "Ходит %s" % v.seat_name(v.actor())
 	_update_timer()
-	# The opening picker occupies the packet slot; the action rail never changes height.
+	# The opening picker occupies the packet's place; the bottom bar never changes height.
 	picker.visible = opening and not lesson
 	trick.backs.get_parent().visible = not picker.visible
 
@@ -580,11 +618,16 @@ func _show_hint(id: String) -> void:
 
 
 func _update_timer() -> void:
-	if _turn_total <= 0.0 or _busy or _view.deal_phase() not in ["open", "reply"]:
+	var timed := _turn_total > 0.0 and not _busy and _view.deal_phase() in ["open", "reply"]
+	if not timed:
+		turn_glow.ratio = 1.0
+		turn_glow.stop_pulse()
 		return
+	turn_glow.start_pulse()
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
-	var base := "Ваш ход" if _view.is_my_turn() else "Ход · %s" % _view.seat_name(_view.actor())
+	var base := "Ваш ход" if _view.is_my_turn() else "Ходит %s" % _view.seat_name(_view.actor())
 	turn_label.text = "%s · %d с" % [base, seconds]
+	turn_glow.ratio = _turn_left / _turn_total
 	var node: TableSeat = _seat_nodes.get(_view.actor())
 	if node != null:
 		node.set_turn_ratio(_turn_left / _turn_total)
@@ -732,7 +775,7 @@ func _animate(events: Array) -> void:
 				if _hand_emptied(seat):
 					await _animate_last_cards(seat, _next_turn(events, index))
 			"reveal":
-				motion_status.text = "%s · проверка одной карты" % _view.seat_name(seat)
+				_status("%s · проверка одной карты" % _view.seat_name(seat))
 				await motion.fly(_place_of(seat), trick.center_global(), "?", t)
 				await _animate_verdict(e)
 			"collect":
@@ -740,16 +783,16 @@ func _animate(events: Array) -> void:
 			"draw":
 				await _animate_draw(e, seat, count)
 			"four":
-				await _animate_four(e, seat)
+				await _animate_four(e, seat, index + 1 < events.size() and str(events[index + 1].get("t", "")) == "four")
 			"out":
 				await _animate_out(seat)
 			"turn":
 				var to := int(e.get("to", -1))
-				motion_status.text = "Ваш ход" if to == _view.me() else "Ходит %s" % _view.seat_name(to)
+				_status("Ваш ход" if to == _view.me() else "Ходит %s" % _view.seat_name(to))
 				var from := trick.center_global() if seat < 0 else _place_of(seat)
 				await motion.fly(from, _place_of(to), "•", t)
 	await _land_all()
-	motion_status.text = ""
+	_status("")
 
 
 func _land_all() -> void:
@@ -761,7 +804,7 @@ func _land_all() -> void:
 
 ## Own cards leave the hand; an opponent's leave the top of their stack.
 func _animate_play(e: Dictionary, seat: int, count: int) -> void:
-	motion_status.text = "%s → стопка · %d" % [_view.seat_name(seat), count]
+	_status("%s → стопка · %d" % [_view.seat_name(seat), count])
 	var mine := seat == _view.me() and seat >= 0
 	var sources: Array = []
 	if mine:
@@ -770,7 +813,6 @@ func _animate_play(e: Dictionary, seat: int, count: int) -> void:
 		for c in played:
 			_shown_hand.erase(c)
 	picker.hide()
-	trick.claim_label.text = Cards.claim_text(int(e.get("rank", _view.deal().get("claim", 0))), count)
 	var outgoing := trick.outgoing_packet()
 	var stored_count := int(trick.pile_view.card_count) + trick.packet_count
 	var targets := trick.prepare_landing(count, int(e.get("rank", _view.deal().get("claim", -1))))
@@ -805,7 +847,7 @@ func _stack_sources(seat: int, count: int, n: int) -> Array:
 ## The pile flies to the loser: the opened card first, then the stack peels off from the top.
 ## Own cards open up on the way and land on their places in the hand.
 func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
-	motion_status.text = "Стопка → %s · %d" % [_view.seat_name(seat), count]
+	_status("Стопка → %s · %d" % [_view.seat_name(seat), count])
 	var loose := trick.loose_sources()
 	var node: TableSeat = _seat_nodes.get(seat)
 	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
@@ -860,14 +902,14 @@ func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> v
 		return
 	var pile := trick.pile_view
 	flight["from"] = pile.top_rect_global
-	flight["turn"] = PI * 0.5
+	flight["turn"] = pile.rest_turn
 	flight["depart"] = func() -> void: pile.card_count -= share
 
 
 ## Deck → player, one card after another. The next player's cards leave as soon as these are off
 ## the deck, so a deal flows round the table.
 func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
-	motion_status.text = "Колода → %s · +%d" % [_view.seat_name(seat), count]
+	_status("Колода → %s · +%d" % [_view.seat_name(seat), count])
 	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
 	var gap := motion.deal_stagger_sec
 	var flights: Array = []
@@ -896,9 +938,13 @@ func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
 
 
 ## «Четвёрка»: everybody sees it full screen; the cards fold and leave towards their rank.
-func _animate_four(e: Dictionary, seat: int) -> void:
+func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	var rank := int(e.get("rank", 0))
-	motion_status.text = "%s · четвёрка %s · −1" % [_view.seat_name(seat), Cards.plural(rank)]
+	# The rank strip slides out under the title; the four leaves the game towards its rank there.
+	await _show_burn(true)
+	if not is_inside_tree():
+		return
+	_status("%s · четвёрка %s · −1" % [_view.seat_name(seat), Cards.plural(rank)])
 	var cards: Array[int] = []
 	for suit in 4:
 		cards.append(rank * 4 + suit)
@@ -928,6 +974,11 @@ func _animate_four(e: Dictionary, seat: int) -> void:
 	_shown_dead[rank] = seat
 	rank_strip.set_state(_shown_dead, -1)
 	rank_strip.pulse(rank)
+	if not more:
+		await get_tree().create_timer(burn_hold_sec).timeout
+		if not is_inside_tree():
+			return
+		await _show_burn(false)
 	if mine:
 		_shown_minus += 1
 		_show_own_counts(_shown_cards, _shown_minus)
@@ -965,7 +1016,7 @@ func _animate_verdict(e: Dictionary) -> void:
 	if not is_inside_tree():
 		return
 	var me := _view.me()
-	motion_status.text = "%s · %s" % [_view.seat_name(claimant), "правда" if truth else "блеф"]
+	_status("%s · %s" % [_view.seat_name(claimant), "правда" if truth else "блеф"])
 	_log.info("verdict", {"truth": truth, "claimant": claimant, "loser": loser, "count": int(e.get("count", 0))})
 	# Why: the opened card under the claim that stays on the felt («Маша блефует: открыта семёрка»).
 	var opened := Cards.opened_text(Cards.rank_of(int(e.get("card", 0))))
@@ -989,7 +1040,7 @@ func _animate_verdict(e: Dictionary) -> void:
 ## move is a check.
 func _animate_last_cards(seat: int, next: int) -> void:
 	var mine := seat == _view.me()
-	motion_status.text = "%s · последние карты" % _view.seat_name(seat)
+	_status("%s · последние карты" % _view.seat_name(seat))
 	_log.info("last_cards", {"seat": seat, "next": next})
 	trick.alarm_packet()
 	var who := "Ваша рука пуста" if mine else "%s · рука пуста" % _view.seat_name(seat)
@@ -1003,7 +1054,7 @@ func _animate_out(seat: int) -> void:
 	var mine := seat == _view.me() and seat >= 0
 	var node: TableSeat = _seat_nodes.get(seat)
 	var minus := _shown_minus if mine else (node.minus_shown() if node != null else 0)
-	motion_status.text = "%s · выход из раздачи" % _view.seat_name(seat)
+	_status("%s · выход из раздачи" % _view.seat_name(seat))
 	_log.info("out", {"seat": seat, "minus": minus})
 	var who := "Вы выходите из раздачи" if mine else "%s выходит из раздачи" % _view.seat_name(seat)
 	await table_news.play("Без карт!", who, "Минусы: %d" % minus, out_color, trick.packet_rect_global(), _place_of(seat))
@@ -1023,15 +1074,48 @@ func _own_card_landed() -> void:
 func _show_deck(count: int) -> void:
 	_shown_deck = maxi(0, count)
 	deck_stack.count = _shown_deck
-	deck_label.text = "%d" % _shown_deck
+	deck_label.text = "Колода %d" % _shown_deck
 
 
 func _show_own_counts(cards: int, minus: int) -> void:
 	var me := _view.seat(_view.me())
 	if _view.me() < 0 or not bool(me.get("alive", true)):
 		return
-	hand_head_label.text = "На руках · %d" % cards
-	own_minus_badge.count = minus
+	hand_head_label.text = str(cards)
+	hand_head_label.tooltip_text = "На руках · %d" % cards
+	_show_own_minus(minus)
+
+
+## Every face-down card of the match shows the picked deck's back.
+func _apply_deck_back() -> void:
+	if _deck_back == null:
+		return
+	deck_stack.back_texture = _deck_back
+	trick.pile_view.stack.back_texture = _deck_back
+	motion.back_texture = _deck_back
+	four_burst.back_texture = _deck_back
+
+
+func _show_own_minus(minus: int) -> void:
+	own_minus_badge.visible = minus > 0
+	own_minus_label.text = "−%d" % minus
+
+
+## Event line over the cloth: shown while it has something to say.
+func _status(text: String) -> void:
+	motion_status.text = text
+	status_panel.visible = not text.is_empty()
+
+
+## The rank strip under the title: slides out for a collected four and hides again.
+func _show_burn(on: bool) -> void:
+	if burn_strip.visible == on:
+		return
+	burn_strip.visible = true
+	var tween := create_tween()
+	tween.tween_property(burn_strip, "modulate:a", 1.0 if on else 0.0, burn_fade_sec).from(0.0 if on else 1.0)
+	await tween.finished
+	burn_strip.visible = on
 
 
 ## `total` split into `parts` near-equal whole shares.
@@ -1095,7 +1179,7 @@ func _on_reaction(data: Dictionary) -> void:
 
 func _show_bubble(seat: int, text: String, icon: Texture2D) -> void:
 	if seat == _view.me():
-		motion_status.text = "Вы: %s" % (text if not text.is_empty() else "реакция")
+		_status("Вы: %s" % (text if not text.is_empty() else "реакция"))
 		_own_reaction_until = Time.get_ticks_msec() / 1000.0 + own_reaction_sec
 		return
 	var node: TableSeat = _seat_nodes.get(seat)
@@ -1137,14 +1221,6 @@ func _history_lines() -> PackedStringArray:
 			"eliminated":
 				out.append("%s выбывает из серии" % who)
 	return out
-
-
-func _open_rank_info(rank: int) -> void:
-	var dead := _view.dead_ranks()
-	var body := "В игре. Доступен для заявки в новом круге."
-	if dead.has(rank):
-		body = "Четвёрка собрана · %s · −1. Заявка недоступна." % _view.seat_name(int(dead[rank]))
-	rank_dialog.open_dialog("Номинал %s" % Cards.label(rank), body)
 
 
 func _open_player(seat: int) -> void:
@@ -1232,15 +1308,15 @@ func _open_round() -> void:
 		var gone := out.has(float(seat)) or out.has(seat)
 		line.setup("%d. %s" % [i + 1, v.seat_name(seat)], "−%d%s" % [int(s.get("minus", 0)), " · выбыл" if gone else ""])
 	var alive := bool(v.seat(v.me()).get("alive", true))
-	var ready := bool(v.seat(v.me()).get("ready", false))
+	var is_ready := bool(v.seat(v.me()).get("ready", false))
 	var deal_no := int(v.data.get("deal_no", 0))
 	var primary := "Следующая раздача"
 	if not alive:
 		primary = "Наблюдать за следующей раздачей"
-	elif ready or _round_ready_sent == deal_no:
+	elif is_ready or _round_ready_sent == deal_no:
 		primary = "Ждём остальных…"
 	round_dialog.open_dialog(_round_title(), "Все 13 номиналов собраны. Выбывают все, у кого больше всего минусов.", primary, "На главную" if not alive else "")
-	round_dialog.primary_button.disabled = alive and (ready or _round_ready_sent == deal_no)
+	round_dialog.primary_button.disabled = alive and (is_ready or _round_ready_sent == deal_no)
 
 
 func _on_round_primary() -> void:

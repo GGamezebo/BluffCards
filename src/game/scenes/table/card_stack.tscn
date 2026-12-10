@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/game/scenes/table/card_stack.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/cards/card_back.svg" id="2_back"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/card_back.svg" id="2_back"]
 
 [sub_resource type="StyleBoxFlat" id="shadow"]
 bg_color = Color(0.02, 0.035, 0.07, 0.3)

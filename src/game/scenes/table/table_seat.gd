@@ -1,45 +1,61 @@
 class_name TableSeat
 extends Button
 
-## An opponent at the felt: face, name, a face-down stack of the cards in hand with its count and
-## open minuses, turn ring + timer bar, «объявил» mark for the author of the last packet, reaction
-## bubble. During table animations the counts follow the flying cards (`add_cards`, `add_minus`).
+## An opponent of the noir table: an arched portrait over a plate with the name, a small face-down
+## stack of the cards in hand with its count. Whoever acts wears a glowing gold arch
+## that melts clockwise as the turn time runs out (`TurnGlow`); the author of the last packet has a red rim and shouts the
+## claimed rank in a bubble («Короли!»). Minuses are a red disc on the portrait. During table
+## animations the counts follow the flying cards (`add_cards`, `add_minus`).
 
 signal ev_seat_pressed(seat: int)
 
-@export var avatar: Avatar
+@export var portrait: Portrait
+## Rim over the portrait: gold for whoever acts, red for the author of the last packet.
+@export var highlight: Panel
+@export var plate: PanelContainer
 @export var name_label: Label
 @export var info_label: Label
 @export var minus_badge: Control
+@export var minus_label: Label
 @export var hand_stack: CardStack
 @export var status_label: Label
-@export var timer_bar: ProgressBar
-@export var target_mark: Control
+## Turn timer of the acting player: the glowing arch melts clockwise from its top.
+@export var turn_glow: TurnGlow
 @export var bubble: Control
 @export var bubble_label: Label
 @export var bubble_icon: TextureRect
+## Portrait + plate; the space above it holds the bubble.
+@export var box: Control
 @export var bubble_sec: float = 2.0
+## Dimming of a player out of the deal.
+@export var gone_tint: Color = Color(0.55, 0.55, 0.58)
+## Portrait height / seat width.
+@export var head_ratio: float = 1.1
+@export var head_ratio_dense: float = 0.92
 
 var seat: int = -1
 var _bubble_token: int = 0
 var _cards: int = 0
 var _minus: int = 0
 var _gone_text: String = ""
+var _say: String = ""
+var _dense: bool = false
 
 
 func _ready() -> void:
 	pressed.connect(func() -> void: ev_seat_pressed.emit(seat))
+	resized.connect(_fit)
 	bubble.hide()
+	_fit()
 
 
 ## `info` = the seat dictionary of the view; `turn_ratio` < 0 hides the timer.
 func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, turn_ratio: float, dense: bool) -> void:
 	seat = int(info.get("seat", -1))
-	avatar.setup(int(info.get("avatar", 0)), str(info.get("name", "")))
-	avatar.ring = is_actor
+	_dense = dense
+	portrait.portrait_id = int(info.get("avatar", 0))
 	var gone := bool(info.get("out", false)) or not bool(info.get("alive", true))
-	avatar.dimmed = gone
-	avatar.custom_minimum_size = Vector2(48, 48) if dense else Vector2(62, 62)
+	box.modulate = gone_tint if gone else Color.WHITE
 	name_label.text = title
 	var minus: Array = info.get("minus", [])
 	_gone_text = ""
@@ -47,63 +63,68 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 		_gone_text = "выбыл"
 	elif bool(info.get("out", false)):
 		_gone_text = "вышел"
-	show_counts(int(info.get("cards", 0)), minus.size())
-	tooltip_text = "%s · %d карт · %d минусов" % [title, int(info.get("cards", 0)), minus.size()]
 	var status := ""
-	if bool(info.get("bot", false)):
-		status = "бот"
 	if bool(info.get("left", false)):
-		status = "ушёл · играет бот"
+		status = "ушёл · бот"
 	elif bool(info.get("away", false)):
 		status = "отошёл"
 	elif not bool(info.get("connected", true)):
 		status = "нет связи"
-	if is_actor:
-		status = "ХОДИТ"
 	if not _gone_text.is_empty():
-		status = _gone_text.capitalize()
+		status = _gone_text
 	status_label.text = status
-	status_label.visible = true
-	status_label.text = status if not status.is_empty() else " "
-	timer_bar.visible = true
-	timer_bar.modulate.a = 1.0 if is_actor and turn_ratio >= 0.0 else 0.0
-	timer_bar.value = clampf(turn_ratio, 0.0, 1.0) * 100.0
-	target_mark.visible = is_target
+	status_label.visible = not status.is_empty()
+	show_counts(int(info.get("cards", 0)), minus.size())
+	tooltip_text = "%s · %d карт · %d минусов" % [title, int(info.get("cards", 0)), minus.size()]
+	# The actor's arch is the timer glow; the static red arch marks the claim's author.
+	highlight.visible = is_target and not is_actor
+	highlight.theme_type_variation = &"NoirArchTarget"
+	plate.theme_type_variation = &"NoirSeatPlateOn" if is_actor else &"NoirSeatPlate"
+	var timed := is_actor and turn_ratio >= 0.0
+	turn_glow.visible = is_actor
+	z_index = 1 if is_actor else 0
+	set_turn_ratio(turn_ratio if timed else (1.0 if is_actor else 0.0))
+	if is_actor:
+		turn_glow.start_pulse()
+	else:
+		turn_glow.stop_pulse()
+	_fit()
 
 
 func set_turn_ratio(ratio: float) -> void:
-	if timer_bar.visible:
-		timer_bar.value = clampf(ratio, 0.0, 1.0) * 100.0
+	var value := clampf(ratio, 0.0, 1.0)
+	turn_glow.ratio = value
 
 
-func show_reaction(text: String, icon: Texture2D) -> void:
-	bubble_label.text = text
-	bubble_label.visible = not text.is_empty()
-	bubble_icon.texture = icon
-	bubble_icon.visible = icon != null
-	bubble.show()
+## The claim of the last packet said aloud over the portrait («Короли!»); empty hides it.
+func set_say(line: String) -> void:
+	_say = line
+	if _bubble_token == 0 or not bubble.visible:
+		_show_bubble(_say, null)
+
+
+func show_reaction(line: String, picture: Texture2D) -> void:
+	_show_bubble(line, picture)
 	_bubble_token += 1
 	var token := _bubble_token
 	get_tree().create_timer(bubble_sec).timeout.connect(func() -> void:
 		if token == _bubble_token and is_instance_valid(bubble):
-			bubble.hide()
+			_bubble_token = 0
+			_show_bubble(_say, null)
 	)
 
 
 func center_global() -> Vector2:
-	return avatar.global_position + avatar.size * 0.5
+	return portrait.global_position + portrait.size * 0.5
 
 
 func show_counts(cards: int, minus: int) -> void:
 	_cards = maxi(0, cards)
 	_minus = maxi(0, minus)
 	hand_stack.count = _cards
-	hand_stack.visible = true
 	info_label.text = str(_cards)
-	minus_badge.count = _minus
-	if not _gone_text.is_empty():
-		status_label.text = _gone_text.capitalize()
-
+	minus_badge.visible = _minus > 0
+	minus_label.text = "−%d" % _minus
 
 
 ## A card leaves (negative) or lands on the hand stack.
@@ -126,9 +147,11 @@ func minus_shown() -> int:
 
 
 ## The player has just left the deal: the seat greys out before the next view says so.
-func show_gone(text: String) -> void:
-	_gone_text = text
-	avatar.dimmed = true
+func show_gone(line: String) -> void:
+	_gone_text = line
+	box.modulate = gone_tint
+	status_label.text = line
+	status_label.visible = true
 	show_counts(_cards, _minus)
 
 
@@ -139,3 +162,24 @@ func stack_rect() -> Rect2:
 
 func landing_rect() -> Rect2:
 	return hand_stack.next_rect_global()
+
+
+func _show_bubble(line: String, picture: Texture2D) -> void:
+	bubble_label.text = line
+	bubble_label.visible = not line.is_empty()
+	bubble_icon.texture = picture
+	bubble_icon.visible = picture != null
+	bubble.visible = not line.is_empty() or picture != null
+	if bubble.visible:
+		bubble.reset_size()
+		bubble.position = Vector2((size.x - bubble.size.x) * 0.5, 0.0)
+
+
+## Head height follows the width.
+func _fit() -> void:
+	if box == null:
+		return
+	var head := box.get_node("Head") as Control
+	head.custom_minimum_size.y = roundf(size.x * (head_ratio_dense if _dense else head_ratio))
+	if bubble.visible:
+		bubble.position.x = (size.x - bubble.size.x) * 0.5

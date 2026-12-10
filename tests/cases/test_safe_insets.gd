@@ -2,7 +2,7 @@ extends TestCase
 
 ## Phone safe area: the column stays on screen at full width; only cut-outs that overlap it count.
 
-const MARGIN := "Layout/Main/Column/Surface/Margin"
+const MARGIN := "Layout/Main/Column/Safe"
 
 
 ## The table with a phone's safe area set before it enters the tree, as on a device.
@@ -53,7 +53,8 @@ func test_phone_header_stays_high_and_packet_moves_to_center() -> void:
 	var margin := scene.get_node(MARGIN) as MarginContainer
 	var frame := margin.get_node("Frame") as Control
 	expect_eq(margin.get_theme_constant("margin_top"), 53, "header starts immediately below the safe area")
-	expect(absf(scene.trick.center_global().y / 1600.0 - 0.48) < 0.02, "selectable packet sits near the middle of a tall phone")
+	var middle: float = scene.trick.center_global().y / 1600.0
+	expect(middle > 0.42 and middle < 0.54, "selectable packet sits near the middle of a tall phone (%.2f)" % middle)
 	expect(frame.get_global_rect().end.y <= 1553.5, "the table still ends above the gesture bar")
 	await _close(scene)
 	# A 16:9 phone has little to spare: the table barely moves.

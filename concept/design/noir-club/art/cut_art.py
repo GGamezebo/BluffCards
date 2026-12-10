@@ -41,6 +41,56 @@ def portrait(img, box):
     return sharpen(img.resize((PORTRAIT, PORTRAIT), Image.LANCZOS, box=box))
 
 
+def patch(band, src, dst, feather=8, hard=""):
+    """Cover the box dst with the same-size box src of the band, blended in through a soft-edged mask.
+    hard lists the sides (l, t, r, b) that lie on the band's edge and stay unblended."""
+    piece = band.crop(src)
+    w, h = piece.size
+    inner = (0 if "l" in hard else feather, 0 if "t" in hard else feather,
+             w if "r" in hard else w - feather, h if "b" in hard else h - feather)
+    mask = Image.new("L", piece.size, 0)
+    mask.paste(255, inner)
+    band.paste(piece, dst[:2], mask.filter(ImageFilter.GaussianBlur(feather / 2)))
+
+
+def haze(band, box, feather=14):
+    """Fill box with night haze: each row fades from the colour left of the box to the colour right of it."""
+    left, top, right, bottom = box
+    fog = Image.new("RGB", (right - left, bottom - top))
+    for y in range(top, bottom):
+        a = band.crop((left - 6, y, left, y + 1)).resize((1, 1), Image.BOX).getpixel((0, 0))
+        b = band.crop((right, y, right + 6, y + 1)).resize((1, 1), Image.BOX).getpixel((0, 0))
+        for x in range(fog.width):
+            k = x / max(1, fog.width - 1)
+            fog.putpixel((x, y - top), tuple(round(a[i] + (b[i] - a[i]) * k) for i in range(3)))
+    fog = fog.filter(ImageFilter.GaussianBlur(6))
+    mask = Image.new("L", fog.size, 0)
+    mask.paste(255, (feather, 0, fog.width - feather, fog.height - feather))
+    band.paste(fog, (left, top), mask.filter(ImageFilter.GaussianBlur(feather / 2)))
+
+
+def table_city(table):
+    """Night city behind the table title and the portrait row, from the top band of the table sketch.
+
+    The band lies inside the gold screen frame, above the portraits. The title plate becomes haze
+    (the HTML plate covers it), the frame corners and the two speech bubbles are covered with
+    neighbouring towers. The tile is M[half:] + band + M[:half] (M = mirrored band): it repeats
+    without seams and keeps the original band, haze included, in its centre under the HTML plate.
+    """
+    band = table.crop((16, 30, 924, 218))                         # 908 x 188, under the frame line, above the portraits
+    patch(band, (72, 0, 144, 48), (0, 0, 72, 48), hard="lt")        # left frame corner
+    patch(band, (764, 0, 836, 48), (836, 0, 908, 48), hard="rt")    # right frame corner
+    patch(band, (82, 90, 284, 188), (284, 90, 486, 188), hard="b")   # «Пятёрки!» bubble
+    patch(band, (747, 114, 908, 188), (595, 114, 756, 188), hard="b")   # «Хорошо!» bubble
+    haze(band, (136, 0, 776, 88))                                   # title plate
+    mirror, half = ImageOps.mirror(band), band.width // 2
+    tile = Image.new("RGB", (band.width * 2, band.height))
+    tile.paste(mirror.crop((half, 0, band.width, band.height)), (0, 0))
+    tile.paste(band, (band.width - half, 0))
+    tile.paste(mirror.crop((0, 0, half, band.height)), (band.width * 2 - half, 0))
+    return sharpen(tile)
+
+
 def main():
     home = load(HOME)
     table = load(TABLE)
@@ -66,6 +116,7 @@ def main():
     # Blurred, darkened skyline for the search screen backdrop.
     band = sky.resize((sky.width * 2, sky.height * 2), Image.LANCZOS).filter(ImageFilter.GaussianBlur(10))
     save(ImageEnhance.Brightness(band).enhance(0.55), "lounge.webp")
+    save(table_city(table), "table-city.webp")
 
     # Portraits: the six opponents of the table sketch, then faces from the home sketch.
     save(portrait(table, (163, 244, 291, 372)), "portraits/p1.webp")  # Ира  <- Мария (red hat)

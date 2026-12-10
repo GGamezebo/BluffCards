@@ -47,7 +47,7 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	expect_eq(scene.hand.fan.get_child_count(), 4, "authoritative hand is applied after landing")
 	expect_eq(scene.trick.backs.get_child_count(), 3, "three resting cards remain on table")
 	expect_eq((scene.trick.backs.get_child(0) as Control).get_global_rect(), landing, "landing matches final table geometry")
-	expect_eq(scene.trick.pile_label.text, "В стопке 14", "queued server update is not lost")
+	expect_eq(scene.trick.pile_label.text, "Стопка 14", "queued server update is not lost")
 	expect_eq(scene.trick.pile_view.card_count, 11, "old packet joins pile exactly once")
 	scene.deinit()
 	scene.get_parent().queue_free()
@@ -57,16 +57,19 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 func test_pile_growth_and_reset_follow_server_state() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)
-	var pile := scene.trick.pile_view as Control
-	var previous_depth := 0.0
+	var pile := scene.trick.pile_view as PileView
+	var previous_layers := 0
 	for count in [1, 8, 20, 39]:
 		view["deal"]["pile"] = count + 3
 		scene.match_events.ev_view.emit(view.duplicate(true), [])
 		expect_eq(pile.card_count, count, "pile renders only older packets")
-		var depth: float = pile.call("_depth", count)
-		expect(depth >= previous_depth, "more cards make a thicker pile")
-		expect(pile.global_position.y + pile.card_size.x + depth <= scene.trick.pile_label.global_position.y, "pile never overlaps its counter")
-		previous_depth = depth
+		expect_eq(pile.stack.count, count, "the crosswise pile holds the earlier packets")
+		expect(pile.stack.shown_layers() >= previous_layers, "more cards make a thicker pile")
+		previous_layers = pile.stack.shown_layers()
+		expect(is_equal_approx(pile.rest_turn, PI * 0.5), "the pile's cards lie crosswise")
+		expect_eq(scene.trick.pile_label.text, "Стопка %d" % (count + 3), "the count names the whole pile")
+		var label: Rect2 = scene.trick.pile_label.get_global_rect()
+		expect(pile.top_rect_global().get_center().y < label.position.y, "the pile lies above its count")
 	view["deal"]["pile"] = 0
 	view["deal"]["packet"] = 0
 	view["deal"]["phase"] = "open"

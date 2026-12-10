@@ -51,6 +51,12 @@ extends Control
 @export var leave_stagger_sec: float = 0.05
 
 var _cards: Array[Control] = []
+## Back of the deck in play (set by the table): the four show it while they turn over.
+var back_texture: Texture2D:
+	set(value):
+		back_texture = value
+		for node in fan.get_children():
+			(node.get_node("Card/Back") as CardBack).back_texture = value
 
 
 func _ready() -> void:

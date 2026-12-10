@@ -25,10 +25,30 @@ func test_table_demo() -> void:
 	var hand := node.get("hand") as HandView
 	expect_eq(hand.fan.get_child_count(), 7, "seven cards in the fan")
 	var trick := node.get("trick") as TrickView
-	expect_eq(trick.claim_label.text, "Три короля", "claim includes packet size")
+	var masha: TableSeat = (node.get("_seat_nodes") as Dictionary)[3]
+	expect(masha.bubble.visible and masha.bubble_label.text == "Короли!", "the claimant shouts the rank over the portrait")
+	expect(not masha.turn_glow.visible and masha.highlight.visible, "the claimant wears the red arch, not the timer")
+	masha.setup({"seat": 3, "cards": 2}, "Маша", true, false, 0.25, false)
+	expect(masha.turn_glow.visible and not masha.highlight.visible, "the acting player's arch is the timer glow")
+	expect(absf(masha.turn_glow.ratio - 0.25) < 0.01, "the arch shows the time left")
+	expect(masha.find_children("*", "ProgressBar").is_empty(), "no horizontal timer bar on the seats")
 	expect(not (node.get("check_button") as Button).visible, "check uses packet cards")
-	expect((node.get("transfer_button") as Button).visible, "«Перевести» shown on my reply")
-	expect_eq((node.get("seats_layer") as Control).get_child_count(), 3, "three opponents at the felt")
+	expect(not (node.get("transfer_button") as Button).visible, "no action before cards are chosen")
+	expect((node.get("turn_plate") as Control).visible, "the turn plate holds the bottom bar")
+	expect_eq((node.get("seats_layer") as Control).get_child_count(), 3, "three opponents at the table")
+	# One deck with a lady on the back, picked when the table opens, on every face-down card.
+	var back: Texture2D = (node.get("deck_stack") as CardStack).back_texture
+	expect((node.get("deck_backs") as DeckBacks).backs.has(back), "the deck is one of the ladies' decks")
+	expect_eq(masha.hand_stack.back_texture, back, "the opponents' stacks show the same back")
+	expect_eq(trick.pile_view.stack.back_texture, back, "the pile shows the same back")
+	# Flights and stamps pass over the portraits, never under them.
+	var seats_z := (node.get("seats_layer") as CanvasItem).z_index
+	expect((node.get("motion") as CanvasItem).z_index > seats_z, "flying cards stay over the seats")
+	expect((node.get("table_news") as CanvasItem).z_index > seats_z and (node.get("four_burst") as CanvasItem).z_index > seats_z, "stamps cover the seats")
+	(hand.fan.get_child(0) as CardFace).button_pressed = true
+	expect((node.get("transfer_button") as Button).visible, "«Перевести» takes the turn plate's place once a card is chosen")
+	expect(not (node.get("turn_plate") as Control).visible, "the gold action replaces the turn plate")
+	hand.clear_button.pressed.emit()
 	# «Не верю» → the packet spreads into three pickable backs.
 	(node.get("check_button") as Button).pressed.emit()
 	await tree.process_frame
@@ -53,7 +73,7 @@ func test_lobby_search_room_result() -> void:
 	expect((lobby.get("home_window") as Control).visible, "home window open")
 	await _close(lobby)
 	var search := await _run_scene("res://src/game/scenes/search/search.tscn")
-	expect(bool(search.get("seats_box").get("shuffling")), "search shows animated deck")
+	expect(search.get("fan") is SuspectFan, "search shows the portrait fan")
 	await _close(search)
 	var room := await _run_scene("res://src/game/scenes/room/room.tscn")
 	expect_eq((room.get("seats_box") as Container).get_child_count(), 4, "four room seats")
@@ -71,11 +91,21 @@ func test_transfer_selection_and_return_from_away() -> void:
 	var events := node.get("match_events") as MatchEvents
 	var view: Dictionary = (node.get("demo_view") as TableView).data.duplicate(true)
 	var away := node.get("away_dialog") as ModalDialog
-	var own := node.get("own_avatar") as Avatar
-	expect(own.ring, "own avatar marks my turn")
+	var plate := node.get("turn_plate") as Control
+	expect_eq(plate.theme_type_variation, &"NoirBoardMine", "the turn plate marks my turn")
 	expect(transfer.disabled, "empty selection disables transfer")
+	var glow := node.get("turn_glow") as TurnGlow
+	expect(glow.visible, "the turn plate shows the time as a glowing outline")
+	expect(plate.find_children("*", "ProgressBar").is_empty(), "no horizontal timer bar on the plate")
 	(hand.fan.get_child(0) as CardFace).button_pressed = true
 	expect(not transfer.disabled, "selecting a card enables transfer immediately")
+	expect(glow.visible, "the action button keeps the same glowing outline")
+	node.set("_turn_left", float(node.get("_turn_total")) * 0.5)
+	node.call("_update_timer")
+	expect(absf(glow.ratio - 0.5) < 0.01, "button outline follows the turn time")
+	var shown := glow.shown_points()
+	expect(shown.size() > 1 and shown[0].y > glow.size.y * 0.5, "half the time gone: the outline starts below the middle")
+	expect(absf(shown[shown.size() - 1].x - glow.size.x * 0.5) < 1.0, "the outline ends at the top middle")
 	# A flight temporarily disables input but must preserve the selected cards.
 	events.ev_view.emit(view.duplicate(true), [{"t": "turn", "seat": 3, "to": 0}])
 	expect(not transfer.visible, "transfer hidden during motion")
@@ -154,16 +184,16 @@ func test_check_cards_follow_public_claim() -> void:
 	var node := await _run_scene("res://src/game/scenes/table/table.tscn")
 	var view: Dictionary = node.demo_view.data.duplicate(true)
 	var first := node.trick.backs.get_child(0) as CardBack
-	expect_eq(first.get_node("ClaimFace/Rank").text, "К", "check cards display the public claim")
-	expect(not first.get_node("Art").visible, "eyes are replaced on selectable backs")
-	expect_eq(first.get_node("ClaimFace/Question").text, "?", "unknown suit is marked with a question")
+	expect_eq(first.get_node("Body/ClaimFace/Rank").text, "К", "check cards display the public claim")
+	expect(not first.get_node("Body/Art").visible, "the back is replaced by the claim card")
+	expect_eq(first.get_node("Body/ClaimFace/Mark").text, "?", "the hidden card is marked with a question")
 	view["deal"]["claim"] = 9
 	node.match_events.ev_view.emit(view.duplicate(true), [])
 	first = node.trick.backs.get_child(0) as CardBack
-	expect_eq(first.get_node("ClaimFace/Rank").text, "В", "same-size packet refreshes when the claim changes")
+	expect_eq(first.get_node("Body/ClaimFace/Rank").text, "В", "same-size packet refreshes when the claim changes")
 	view["deal"]["actor"] = 1
 	node.match_events.ev_view.emit(view, [])
 	first = node.trick.backs.get_child(0) as CardBack
-	expect(not first.get_node("Art").visible, "played packet keeps its claim during another turn")
-	expect(first.get_node("ClaimFace").visible, "claim stays visible independently of picking permission")
+	expect(not first.get_node("Body/Art").visible, "played packet keeps its claim during another turn")
+	expect(first.get_node("Body/ClaimFace").visible, "claim stays visible independently of picking permission")
 	await _close(node)

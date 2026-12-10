@@ -1,7 +1,9 @@
 extends IScene
 
-## «Поиск соперников» (concept/design «search»): seats fill with players; a full table starts at once,
-## after 20 s the server gives the free seats to bots. Cancel = leave the table (a paid fee comes back).
+## «Поиск соперников» (concept/design/noir-club «search», style-studies/noir-club/search-opponents.webp):
+## a fan of portrait cards under a loupe, the table format, the wait bar and rotating tips. A full table
+## starts at once; after `search_total` s the server gives the free seats to bots. Cancel = leave the
+## table (a paid fee comes back).
 
 @export var table_view: TableView
 @export var match_events: MatchEvents
@@ -10,14 +12,15 @@ extends IScene
 ## Shown when the scene runs alone (F6).
 @export var demo_view: TableView
 @export var app_bar: AppBar
-@export var seats_box: Control
+@export var fan: SuspectFan
 @export var mode_label: Label
+## Paid tables: «Взнос <chip> N» row.
+@export var fee_row: Control
+@export var fee_label: Label
 @export var timer_label: Label
 @export var progress: ProgressBar
 @export var tip_label: Label
 @export var cancel_button: Button
-@export var avatar_scene: PackedScene
-@export var empty_seat_scene: PackedScene
 ## Rotating tips under the table, seconds per tip.
 @export var tip_sec: float = 4.0
 @export var tips: PackedStringArray = [
@@ -59,6 +62,7 @@ func deinit() -> void:
 func _default_data() -> Dictionary:
 	return {"demo": true}
 
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_on_cancel()
@@ -67,8 +71,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_left = maxf(0.0, _left - delta)
-	timer_label.text = "Подбираем соперников…"
 	progress.value = (1.0 - _left / maxf(_total, 0.01)) * 100.0
+	timer_label.text = "Ожидание: %d с" % int(_total - _left)
 	_tip_time += delta
 	if _tip_time >= tip_sec and not tips.is_empty():
 		_tip_time = 0.0
@@ -83,9 +87,17 @@ func _process(delta: float) -> void:
 
 func _render() -> void:
 	var view := table_view
-	mode_label.text = view.title()
+	var title := "Одна партия" if view.mode() == "quick" and view.fee() == 0 else view.title()
+	mode_label.text = "%s · %s" % [title, Cards.players_word(view.size())] if view.size() > 0 else title
+	fee_row.visible = view.fee() > 0
+	fee_label.text = Cards.chips(view.fee())
 	_total = float(view.data.get("search_total", 20))
 	_left = float(view.data.get("search_left", _total))
+	var faces: Array = []
+	for seat in view.seats():
+		if int(seat.get("seat", -1)) != view.me():
+			faces.append(int(seat.get("avatar", 0)))
+	fan.set_players(faces)
 	if not tips.is_empty():
 		tip_label.text = tips[_tip_index]
 

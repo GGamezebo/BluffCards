@@ -1,0 +1,299 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/search/suspect_fan.gd" id="1_fan"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/search/suspect_card.tscn" id="3_card"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/city_far.svg" id="4_far"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rays.svg" id="5_rays"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/magnifier.svg" id="6_loupe"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/city_near.svg" id="7_near"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/city_near_lights_a.svg" id="8_la"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/city_near_lights_b.svg" id="9_lb"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/sparkle.svg" id="10_star"]
+
+[sub_resource type="Gradient" id="city_mask"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="city_mask_tex"]
+gradient = SubResource("city_mask")
+width = 8
+height = 128
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="glow"]
+colors = PackedColorArray(0.973, 0.85, 0.55, 0.6, 0.973, 0.85, 0.55, 0)
+
+[sub_resource type="GradientTexture2D" id="glow_tex"]
+gradient = SubResource("glow")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="SuspectFan" type="Control" node_paths=PackedStringArray("stage", "side_cards", "centre_card", "loupe", "rays", "lights", "sparkles")]
+clip_contents = true
+custom_minimum_size = Vector2(0, 440)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("2_noir")
+script = ExtResource("1_fan")
+stage = NodePath("Stage")
+side_cards = [NodePath("Stage/FarLeft"), NodePath("Stage/Left"), NodePath("Stage/Right"), NodePath("Stage/FarRight")]
+centre_card = NodePath("Stage/Centre")
+loupe = NodePath("Stage/LoupeAnchor/Loupe")
+rays = NodePath("Stage/Rays")
+lights = [NodePath("Stage/City/LightsA"), NodePath("Stage/City/LightsB")]
+sparkles = [NodePath("Stage/LoupeAnchor/Star1"), NodePath("Stage/LoupeAnchor/Star2"), NodePath("Stage/LoupeAnchor/Star3")]
+
+[node name="Stage" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.6
+anchor_right = 0.5
+anchor_bottom = 0.6
+offset_left = -360.0
+offset_top = -240.0
+offset_right = 360.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="Rays" type="TextureRect" parent="Stage"]
+self_modulate = Color(0.851, 0.702, 0.4, 0.26)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.42
+anchor_right = 0.5
+anchor_bottom = 0.42
+offset_left = -560.0
+offset_top = -560.0
+offset_right = 560.0
+offset_bottom = 560.0
+pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+texture = ExtResource("5_rays")
+expand_mode = 1
+
+[node name="City" type="TextureRect" parent="Stage"]
+clip_children = 1
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -120.0
+offset_right = 580.0
+offset_bottom = -40.0
+mouse_filter = 2
+texture = SubResource("city_mask_tex")
+expand_mode = 1
+
+[node name="Far" type="TextureRect" parent="Stage/City"]
+self_modulate = Color(1, 1, 1, 0.85)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -480.0
+offset_right = 580.0
+offset_bottom = -30.0
+mouse_filter = 2
+texture = ExtResource("4_far")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Near" type="TextureRect" parent="Stage/City"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -420.0
+offset_right = 580.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("7_near")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="LightsA" type="TextureRect" parent="Stage/City"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -420.0
+offset_right = 580.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("8_la")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="LightsB" type="TextureRect" parent="Stage/City"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -420.0
+offset_right = 580.0
+offset_bottom = 0.0
+mouse_filter = 2
+texture = ExtResource("9_lb")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Glow" type="TextureRect" parent="Stage"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = -300.0
+offset_top = -470.0
+offset_right = 300.0
+offset_bottom = 80.0
+mouse_filter = 2
+texture = SubResource("glow_tex")
+expand_mode = 1
+
+[node name="FarLeft" parent="Stage" instance=ExtResource("3_card")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = -348.0
+offset_top = -252.0
+offset_right = -168.0
+offset_bottom = 0.0
+rotation = -0.349066
+
+[node name="FarRight" parent="Stage" instance=ExtResource("3_card")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = 168.0
+offset_top = -252.0
+offset_right = 348.0
+offset_bottom = 0.0
+rotation = 0.349066
+
+[node name="Left" parent="Stage" instance=ExtResource("3_card")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = -232.0
+offset_top = -274.0
+offset_right = -52.0
+offset_bottom = -22.0
+rotation = -0.174533
+
+[node name="Right" parent="Stage" instance=ExtResource("3_card")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = 52.0
+offset_top = -274.0
+offset_right = 232.0
+offset_bottom = -22.0
+rotation = 0.174533
+
+[node name="Centre" parent="Stage" instance=ExtResource("3_card")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = -90.0
+offset_top = -282.0
+offset_right = 90.0
+offset_bottom = -30.0
+rotation = 0.000000
+gold = true
+
+[node name="LoupeAnchor" type="Control" parent="Stage"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.92
+anchor_right = 0.5
+anchor_bottom = 0.92
+offset_left = -98.0
+offset_top = -296.0
+offset_right = 182.0
+offset_bottom = -16.0
+mouse_filter = 2
+
+[node name="Loupe" type="TextureRect" parent="Stage/LoupeAnchor"]
+layout_mode = 0
+offset_right = 280.0
+offset_bottom = 280.0
+mouse_filter = 2
+texture = ExtResource("6_loupe")
+expand_mode = 1
+
+[node name="Star1" type="TextureRect" parent="Stage/LoupeAnchor"]
+layout_mode = 0
+offset_left = 196.0
+offset_top = 14.0
+offset_right = 240.0
+offset_bottom = 58.0
+mouse_filter = 2
+texture = ExtResource("10_star")
+expand_mode = 1
+
+[node name="Star2" type="TextureRect" parent="Stage/LoupeAnchor"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 60.0
+offset_right = 40.0
+offset_bottom = 90.0
+mouse_filter = 2
+texture = ExtResource("10_star")
+expand_mode = 1
+
+[node name="Star3" type="TextureRect" parent="Stage/LoupeAnchor"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 150.0
+offset_right = 174.0
+offset_bottom = 174.0
+mouse_filter = 2
+texture = ExtResource("10_star")
+expand_mode = 1

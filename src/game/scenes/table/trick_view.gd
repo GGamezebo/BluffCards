@@ -1,41 +1,51 @@
 class_name TrickView
 extends Control
 
-## Middle of the felt: who claims what, the last packet face down (every card of it, overlapped or
-## in rows when it is wide; pickable during «Не верю»), the revealed card with the verdict, the pile.
+## Middle of the noir cloth: the last packet as a fan of claim cards (pickable for the check), the
+## earlier packets of the round lying crosswise under it, gold sparks and rays, the opened card with
+## its verdict stamp, the pile count. No claim text: the claimant says it over the portrait.
+## Up to 13 cards make one fan (3 lie almost in a row); from 14 on the packet opens into two fans on
+## one pivot, so every card of even a 39-card packet shows its rank corner to tap.
 
 signal ev_pick(index: int)
 
-@export var subtitle_label: Label
-@export var claim_label: Label
 @export var verdict: PanelContainer
-@export var verdict_icon: TextureRect
 @export var verdict_label: Label
 @export var backs: Control
 @export var reveal_slot: Control
 @export var reveal_card: CardFace
 @export var pile_label: Label
 @export var pile_view: PileView
+@export var rays: Control
+@export var spark_top: Control
+@export var spark_bottom: Control
 @export var back_scene: PackedScene
-@export var truth_icon: Texture2D
-@export var lie_icon: Texture2D
-@export var truth_color: Color = Color("#2f9e55")
-@export var lie_color: Color = Color("#d8432f")
-## Packets wider than this get numbered backs while picking.
-@export var numbered_from: int = 8
 @export var flip_sec: float = 0.7
-@export_group("Packet layout")
-## One back on the felt at full size.
-@export var back_size: Vector2 = Vector2(120, 172)
-## Gap between backs while the whole packet fits side by side.
-@export var back_gap: float = 6.0
-## Narrowest visible strip of an overlapped back (a finger must hit it); below it the packet
-## splits into rows of smaller cards.
-@export var min_strip_px: float = 52.0
-## A lower row covers the row above except this share of a card's height.
-@export var row_reveal: float = 0.42
-## Most rows a packet may take.
-@export var max_rows: int = 3
+@export_group("Fan")
+## One claim card at full size; the fan shrinks it to fit the cloth.
+@export var back_size: Vector2 = Vector2(170, 240)
+## Centre of the fan box, as a share of this control's height.
+@export_range(0.3, 0.6) var fan_y: float = 0.44
+## Free space kept at each side of the fan.
+@export var side_room: float = 26.0
+## Height kept free over and under the fan (sparks, pile count): this share of the cloth, capped.
+@export_range(0.0, 0.5) var vertical_room_share: float = 0.3
+@export var vertical_room_max: float = 178.0
+## Packets up to this size make one fan; bigger ones two.
+@export var one_row_max: int = 13
+@export var max_spread_deg: float = 140.0
+## The crosswise pile under the fan: its card size as a share of a fan card, and how far its
+## bottom card peeks out under the fan (share of its height).
+@export var pile_scale: float = 0.86
+@export_range(0.0, 1.0) var pile_peek: float = 0.45
+## Sparks over and under packets up to this size.
+@export var spark_max_packet: int = 9
+## Pickable cards pulse one after another (seconds between neighbours).
+@export var pick_wave_sec: float = 0.05
+## The opened card lies this much bigger than a card of the fan.
+@export var reveal_scale: float = 1.12
+## Pile count under the fan: gap below the fan (or below the lower spark).
+@export var label_gap: float = 16.0
 @export_group("Last cards")
 ## The packet flares with this tint when a player's hand empties into it.
 @export var alarm_tint: Color = Color(1.5, 0.92, 0.78)
@@ -47,10 +57,40 @@ signal ev_pick(index: int)
 var _reveal_key: String = ""
 var _backs_key: String = ""
 var packet_count: int = 0
+## Fan box centre and size in this control's space; card height of the fan.
+var _center := Vector2.ZERO
+var _box := Vector2.ZERO
+var _fh: float = 0.0
 
 
 func _ready() -> void:
 	backs.resized.connect(_layout_backs)
+	_layout_backs()
+
+
+## Fan geometry for `n` cards, in card heights: rows (back first) with `rf` = pivot to card top and
+## their card count, `spread` in degrees, the box (`wide` × `tall`) and its centre `mid` over the pivot.
+static func fan_shape(n: int, one_row: int = 13, max_spread: float = 140.0) -> Dictionary:
+	var rows := 2 if n > one_row else 1
+	var m := ceili(float(maxi(n, 1)) / rows)
+	var spread := 0.0
+	if m > 1:
+		spread = minf(max_spread, 10.0 + 6.8 * (m - 1) if rows > 1 else 7.0 + 5.3 * (m - 1))
+	var rf := 3.4 - (m - 3) * 0.1 if m <= 5 else maxf(1.75, 3.2 - (m - 5) * 0.15)
+	var reach: Array[float] = []
+	if rows > 1:
+		reach.append(rf + 0.58)
+	reach.append(rf)
+	var half := deg_to_rad(spread * 0.5)
+	var w := 0.71
+	var low := INF
+	for r in reach:
+		low = minf(low, minf(r - 1.0, (r - 1.0) * cos(half) - w * 0.5 * sin(half)))
+	var out_rows: Array = []
+	for i in reach.size():
+		out_rows.append({"rf": reach[i], "count": (n - m) if i == 1 else mini(n, m)})
+	return {"rows": out_rows, "spread": spread, "mid": (reach[0] + low) * 0.5, "tall": reach[0] - low,
+		"wide": 2.0 * reach[0] * sin(half) + w * cos(half)}
 
 
 func render(view: TableView, checking: bool) -> void:
@@ -60,42 +100,36 @@ func render(view: TableView, checking: bool) -> void:
 	var packet := int(deal.get("packet", 0))
 	packet_count = packet
 	pile_view.card_count = maxi(0, int(deal.get("pile", 0)) - packet)
-	var last := int(deal.get("last", -1))
 	var reveal: Variant = deal.get("reveal", null)
 	verdict.visible = false
 	reveal_slot.visible = false
 	backs.visible = true
 	if phase == "reveal" and reveal is Dictionary:
-		var truth := bool(reveal.get("truth", false))
-		subtitle_label.text = "Проверяется заявка"
-		var checker := int(reveal.get("checker", -1))
-		claim_label.text = Cards.claim_text(claim, packet)
-		subtitle_label.text += " · " + ("Вы" if checker == view.me() else view.seat_name(checker))
-		_show_reveal(reveal, truth)
-		pile_label.text = "Стопку забирает %s · %s" % [view.seat_name(int(reveal.get("loser", -1))), Cards.cards_word(int(reveal.get("count", 0)))]
 		_fill_backs(0, false)
+		_show_reveal(reveal, bool(reveal.get("truth", false)))
+		var taker := int(reveal.get("loser", -1))
+		var who := "забираете вы" if taker == view.me() else "забирает %s" % view.seat_name(taker)
+		_set_pile_text("Стопку %s · %s" % [who, Cards.cards_word(int(reveal.get("count", 0)))], true)
 		return
 	_reveal_key = ""
 	if phase == "open" or packet == 0:
-		subtitle_label.text = ""
-		claim_label.text = "Новый круг" if phase == "open" else ""
 		_fill_backs(0, false)
 	else:
-		subtitle_label.text = "%s · последняя пачка %s" % [view.seat_name(last), Cards.cards_word(packet)]
-		claim_label.text = Cards.claim_text(claim, packet)
 		_fill_backs(packet, checking, claim)
 	var pile := int(deal.get("pile", 0))
-	pile_label.text = "В стопке %d" % pile if pile > 0 else "Стопка пуста"
+	_set_pile_text("Стопка %d" % pile if pile > 0 else "", false)
 
 
-## Where the packet lies (also when it is empty).
+## Where the packet lies (also when it is empty): the fan box.
 func packet_rect_global() -> Rect2:
-	return (backs.get_parent() as Control).get_global_rect()
+	var xform := backs.get_global_transform()
+	var size_global := _box * xform.get_scale()
+	return Rect2(xform * _center - size_global * 0.5, size_global)
 
 
 ## Where the opened card and its verdict lie.
 func reveal_rect_global() -> Rect2:
-	return reveal_slot.get_global_rect().merge(verdict.get_global_rect())
+	return TableMotion.card_rect(reveal_card).merge(TableMotion.card_rect(verdict))
 
 
 ## Replays a check: the packet leaves the slot and the opened card turns over with its verdict.
@@ -109,8 +143,7 @@ func show_check(reveal: Dictionary) -> void:
 
 
 func center_global() -> Vector2:
-	var slot := backs.get_parent() as Control
-	return slot.global_position + slot.size * 0.5
+	return backs.get_global_transform() * _center
 
 
 func prepare_landing(count: int, claim: int = -1) -> Array:
@@ -119,7 +152,6 @@ func prepare_landing(count: int, claim: int = -1) -> Array:
 	_backs_key = ""
 	reveal_slot.hide()
 	verdict.hide()
-	backs.get_parent().show()
 	backs.show()
 	_fill_backs(count, false, claim)
 	var targets: Array = []
@@ -134,43 +166,49 @@ func outgoing_packet() -> Array:
 	var sources: Array = []
 	if not backs.is_visible_in_tree():
 		return sources
-	var slot := backs.get_parent() as Control
 	for back in backs.get_children():
-		if slot.get_global_rect().encloses(back.get_global_rect()):
-			sources.append({"rect": back.get_global_rect()})
+		sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back)})
 	return sources
 
 
-## «Последние карты»: the packet on the felt flares and rocks a few beats (not awaited).
+## «Последние карты»: the packet on the cloth flares and rocks a few beats (not awaited).
 func alarm_packet() -> void:
 	var cards := backs.get_children()
 	for i in cards.size():
 		var back := cards[i] as Control
-		back.pivot_offset = back.size * 0.5
+		var base := back.rotation
 		var tween := back.create_tween()
 		for beat in alarm_beats:
 			var side := alarm_wiggle * (1.0 if (beat + i) % 2 == 0 else -1.0)
 			tween.tween_property(back, "modulate", alarm_tint, alarm_beat_sec * 0.4)
-			tween.parallel().tween_property(back, "rotation", side, alarm_beat_sec * 0.4)
+			tween.parallel().tween_property(back, "rotation", base + side, alarm_beat_sec * 0.4)
 			tween.tween_property(back, "modulate", Color.WHITE, alarm_beat_sec * 0.6)
-			tween.parallel().tween_property(back, "rotation", 0.0, alarm_beat_sec * 0.6)
+			tween.parallel().tween_property(back, "rotation", base, alarm_beat_sec * 0.6)
 
 
-## What leaves the felt first when the pile is taken: the opened card, then packet backs on the
-## felt. Each `depart` hides its piece; the rest of the pile leaves from `pile_view`.
+## What leaves the cloth first when the pile is taken: the opened card, then the packet cards. Each
+## `depart` hides its piece; the rest of the pile leaves from `pile_view`.
 func loose_sources() -> Array:
 	var sources: Array = []
 	if reveal_slot.visible:
 		var face := reveal_card
-		sources.append({"rect": face.get_global_rect(), "card": face.card, "depart": func() -> void:
+		sources.append({"rect": TableMotion.card_rect(face), "card": face.card, "depart": func() -> void:
 			face.modulate.a = 0.0
 			verdict.hide()
 		})
 	if backs.is_visible_in_tree():
 		for child in backs.get_children():
 			var back := child as Control
-			sources.append({"rect": back.get_global_rect(), "depart": func() -> void: back.modulate.a = 0.0})
+			sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
+				"depart": func() -> void: back.modulate.a = 0.0})
 	return sources
+
+
+func _set_pile_text(text: String, taker: bool) -> void:
+	pile_label.text = text
+	pile_label.visible = not text.is_empty()
+	pile_label.theme_type_variation = &"NoirTakerLabel" if taker else &"NoirPileLabel"
+	_layout_backs()
 
 
 func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
@@ -184,58 +222,79 @@ func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
 	for i in count:
 		var back := back_scene.instantiate() as CardBack
 		backs.add_child(back)
-		back.custom_minimum_size = back_size
-		back.setup(i, pickable, pickable and count >= numbered_from, claim)
+		back.custom_minimum_size = Vector2.ZERO
+		back.setup(i, pickable, false, claim)
 		back.focus_mode = Control.FOCUS_ALL if pickable else Control.FOCUS_NONE
 		if pickable:
-			var glow := StyleBoxFlat.new()
-			glow.bg_color = Color("#ffd572")
-			glow.border_color = Color("#ffe7a3")
-			glow.set_border_width_all(4)
-			glow.set_corner_radius_all(16)
-			glow.shadow_color = Color(1, 0.74, 0.3, 0.55)
-			glow.shadow_size = 14
-			for state in ["normal", "hover", "pressed", "focus"]:
-				back.add_theme_stylebox_override(state, glow)
+			# A slow wave runs over the pickable fan, card after card.
 			var pulse := back.create_tween().set_loops(2)
-			pulse.tween_property(back, "modulate", Color(1.12, 1.08, 1.0), 0.7)
-			pulse.tween_property(back, "modulate", Color.WHITE, 0.7)
+			pulse.tween_interval(i * pick_wave_sec)
+			pulse.tween_property(back, "modulate", Color(1.14, 1.1, 1.0), 0.6)
+			pulse.tween_property(back, "modulate", Color.WHITE, 0.6)
 			back.ev_picked.connect(func(index: int) -> void: ev_pick.emit(index))
 	_layout_backs()
 
 
-## Every card of the packet stays on the felt: side by side while it fits, then overlapped (the
-## left strip of each back shows), then in rows of smaller cards, each row covering the lower
-## part of the row above.
+## Lays the packet out as a fan (one row or two), then the earlier packets, sparks, rays and the
+## pile count around it.
 func _layout_backs() -> void:
+	if backs == null:
+		return
 	var cards := backs.get_children()
 	var n := cards.size()
-	if n == 0:
-		return
 	var area := backs.size
-	var rows := 1
-	var fit := 1.0
-	var per_row := n
-	var step := 0.0
-	for r in range(1, maxi(1, max_rows) + 1):
-		rows = r
-		per_row = ceili(float(n) / r)
-		fit = minf(1.0, area.y / (back_size.y * (1.0 + (r - 1) * row_reveal)))
-		var width := back_size.x * fit
-		step = minf(width + back_gap, (area.x - width) / maxf(1.0, per_row - 1.0))
-		if step >= min_strip_px:
-			break
-	var card := back_size * fit
-	var row_step := card.y * row_reveal
-	var top := (area.y - card.y - (rows - 1) * row_step) * 0.5
-	for i in n:
-		var row := floori(float(i) / per_row)
-		var in_row := mini(per_row, n - row * per_row)
-		var left := (area.x - card.x - (in_row - 1) * step) * 0.5
-		var back := cards[i] as Control
-		back.size = back_size
-		back.scale = Vector2(fit, fit)
-		back.position = Vector2(left + (i % per_row) * step, top + row * row_step)
+	var shape := fan_shape(maxi(n, 1), one_row_max, max_spread_deg)
+	_fh = maxf(40.0, minf(back_size.y, minf((area.x - 2.0 * side_room) / float(shape["wide"]), (area.y - minf(vertical_room_max, area.y * vertical_room_share)) / float(shape["tall"]))))
+	var k := _fh / back_size.y
+	_center = Vector2(area.x * 0.5, area.y * fan_y)
+	_box = Vector2(float(shape["wide"]), float(shape["tall"])) * _fh
+	var pivot := _center + Vector2(0, float(shape["mid"]) * _fh)
+	var spread := float(shape["spread"])
+	var i := 0
+	for row in shape["rows"]:
+		var count := int(row["count"])
+		for j in count:
+			if i >= n:
+				break
+			var back := cards[i] as Control
+			var angle := 0.0 if count <= 1 else -spread * 0.5 + j * spread / (count - 1)
+			back.size = back_size
+			back.pivot_offset = Vector2(back_size.x * 0.5, float(row["rf"]) * back_size.y)
+			back.scale = Vector2(k, k)
+			back.position = pivot - back.pivot_offset
+			back.rotation = deg_to_rad(angle)
+			i += 1
+	# The earlier packets lie crosswise under the fan, their bottom card peeking out below it.
+	var pile_card := back_size * k * pile_scale
+	var top := _center.y - _box.y * 0.5
+	var bottom := _center.y + _box.y * 0.5
+	pile_view.place(Vector2(_center.x, bottom - pile_card.x * (0.5 - pile_peek)), pile_card)
+	if pile_view.card_count > 0 and not reveal_slot.visible:
+		bottom += pile_card.x * pile_peek
+	# Sparks over and under a short packet, then the pile count.
+	var sparked := n > 0 and n <= spark_max_packet and not reveal_slot.visible
+	for spark in [spark_top, spark_bottom]:
+		(spark as Control).visible = sparked
+	spark_top.position = Vector2(_center.x - spark_top.size.x * 0.5, top - spark_top.size.y - 6.0)
+	spark_bottom.position = Vector2(_center.x - spark_bottom.size.x * 0.5, bottom + 6.0)
+	var below := bottom + (spark_bottom.size.y + label_gap if sparked else label_gap)
+	if reveal_slot.visible:
+		below = _center.y + reveal_card.size.y * 0.5 + 58.0
+	pile_label.reset_size()
+	pile_label.position = Vector2(_center.x - pile_label.size.x * 0.5, minf(below, area.y - pile_label.size.y - 4.0))
+	rays.visible = n > 0 or reveal_slot.visible
+	var glow := clampf(maxf(back_size.y * 3.0 * k, _box.x * 1.3), back_size.y * 2.0, area.x * 1.2)
+	rays.size = Vector2(glow, glow)
+	rays.pivot_offset = rays.size * 0.5
+	rays.position = _center - rays.size * 0.5
+	# The opened card lies in the middle of the fan, its stamp over its lower edge.
+	var face := back_size * k * reveal_scale
+	reveal_card.size = face
+	reveal_slot.position = _center - face * 0.5
+	reveal_slot.size = face
+	verdict.reset_size()
+	verdict.pivot_offset = verdict.size * 0.5
+	verdict.position = Vector2(_center.x - verdict.size.x * 0.5, _center.y + face.y * 0.5 - verdict.size.y * 0.6)
 
 
 ## Shows the opened card; returns the flip tween the first time this reveal is shown, else null.
@@ -244,18 +303,21 @@ func _show_reveal(reveal: Dictionary, truth: bool) -> Tween:
 	reveal_card.modulate.a = 1.0
 	reveal_card.card = int(reveal.get("card", 0))
 	verdict.visible = true
-	verdict_icon.texture = truth_icon if truth else lie_icon
-	verdict_label.text = "Правда" if truth else "Поймали на блефе"
-	verdict.self_modulate = truth_color if truth else lie_color
+	verdict_label.text = "Правда!" if truth else "Блеф!"
+	verdict_label.theme_type_variation = &"NoirStampTruth" if truth else &"NoirStampBluff"
+	verdict.self_modulate = verdict_label.get_theme_color("font_color")
+	_layout_backs()
 	var key := "%d:%d" % [int(reveal.get("card", 0)), int(reveal.get("count", 0))]
 	if key == _reveal_key:
 		return null
 	_reveal_key = key
-	# Slow flip: the card turns over, then the verdict appears.
+	# Slow flip: the card turns over, then the stamp falls on it.
 	reveal_card.pivot_offset = reveal_card.size * 0.5
 	reveal_card.scale = Vector2(0.05, 1.0)
 	verdict.modulate.a = 0.0
+	verdict.scale = Vector2.ONE * 1.6
 	var tween := create_tween()
 	tween.tween_property(reveal_card, "scale", Vector2.ONE, flip_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(verdict, "modulate:a", 1.0, 0.2)
+	tween.tween_property(verdict, "modulate:a", 1.0, 0.16)
+	tween.parallel().tween_property(verdict, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return tween

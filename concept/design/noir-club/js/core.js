@@ -319,7 +319,6 @@ function act(raw){
     case 'menu':tableMenu();return;
     case 'history':modal('История ходов','<ol class="history-list">'+t.log.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>');return;
     case 'timeout':closeModal();timeout();return;
-    case 'rankinfo':{const owner=t.players.find(p=>p.minus.includes(n));modal('Номинал '+RANKS[n],'<p>'+(owner?'Четвёрка собрана · '+esc(owner.name)+' · −1. Заявка недоступна.':'В игре. Доступен для заявки в новом круге.')+'</p>');return;}
     case 'person':s.target=n;go('player');return;
     case 'say':sendReaction(arg);return;
     case 'reactTab':s.reactTab=arg;if(!t.players.some(p=>p.id===s.target&&p.id!==0))s.target=t.players.find(p=>p.id!==0).id;break;

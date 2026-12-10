@@ -2,7 +2,8 @@
 class_name CardStack
 extends Control
 
-## Face-down stack that thickens with its count: an opponent's hand at the seat, the deck.
+## Face-down stack that thickens with its count: an opponent's hand at the seat, the deck, the
+## earlier packets lying crosswise under the packet (`lying`).
 ## Look = the layer nodes in card_stack.tscn (bottom → top); the script only shows and offsets them.
 
 @export var count: int = 0:
@@ -21,6 +22,16 @@ extends Control
 		_refresh()
 ## Alternating tilt of the lower layers (radians): the stack looks squared by hand.
 @export var layer_tilt: float = 0.05
+## Cards lie crosswise (turned by a quarter); layers still pile up the screen.
+@export var lying: bool = false:
+	set(value):
+		lying = value
+		_refresh()
+## Back of the deck in play (the table picks one per match); empty keeps the scene's art.
+@export var back_texture: Texture2D:
+	set(value):
+		back_texture = value
+		_apply_back()
 ## Each layer below the top is this much darker, so the edges read as depth.
 @export var layer_shade: float = 0.07
 ## Layers = 1 + floor(sqrt(count - 1) × growth), capped by the layer nodes.
@@ -41,7 +52,18 @@ var _bump: Tween
 
 func _ready() -> void:
 	resized.connect(_refresh)
+	_apply_back()
 	_refresh()
+
+
+## Tilt of a card of this stack on screen.
+func card_turn() -> float:
+	return get_global_transform().get_rotation() + (PI * 0.5 if lying else 0.0)
+
+
+## Centre of the top card on screen.
+func top_center_global() -> Vector2:
+	return get_global_transform() * _layer_center(maxi(0, shown_layers() - 1))
 
 
 ## Visible layers for the current count.
@@ -91,16 +113,30 @@ func shuffle() -> void:
 	_refresh()
 
 
+## Upright rect of a layer around its centre on screen (flights turn it by `card_turn`).
 func _layer_rect_global(index: int) -> Rect2:
-	var origin := _layer_position(index)
 	var transform := get_global_transform()
-	return Rect2(transform * origin, card_size * transform.get_scale())
+	var scaled := card_size * transform.get_scale()
+	return Rect2(transform * _layer_center(index) - scaled * 0.5, scaled)
+
+
+## Centre of a layer: the bottom card rests on the bottom edge, upper ones step up and sideways.
+func _layer_center(index: int) -> Vector2:
+	var footprint := Vector2(card_size.y, card_size.x) if lying else card_size
+	var base := Vector2(size.x * 0.5, size.y - footprint.y * 0.5)
+	var side := 0.0 if index == 0 else (-1.0 if index % 2 == 0 else 1.0)
+	return base + Vector2(side * layer_step.x, -layer_step.y * index)
 
 
 func _layer_position(index: int) -> Vector2:
-	var base := Vector2((size.x - card_size.x) * 0.5, size.y - card_size.y)
-	var side := 0.0 if index == 0 else (-1.0 if index % 2 == 0 else 1.0)
-	return base + Vector2(side * layer_step.x, -layer_step.y * index)
+	return _layer_center(index) - card_size * 0.5
+
+
+func _apply_back() -> void:
+	if layers == null or back_texture == null:
+		return
+	for layer in layers.get_children():
+		(layer as TextureRect).texture = back_texture
 
 
 func _refresh() -> void:
@@ -111,6 +147,8 @@ func _refresh() -> void:
 	if shadow != null:
 		shadow.visible = shown > 0
 		shadow.size = card_size
+		shadow.pivot_offset = card_size * 0.5
+		shadow.rotation = PI * 0.5 if lying else 0.0
 		shadow.position = _layer_position(0) + shadow_offset
 	for i in total:
 		var layer := layers.get_child(i) as Control
@@ -120,5 +158,5 @@ func _refresh() -> void:
 		layer.position = _layer_position(i)
 		# The top card lies straight; the edges below peek out at small angles.
 		var side := -1.0 if i % 2 == 0 else 1.0
-		layer.rotation = 0.0 if i == shown - 1 else side * layer_tilt
+		layer.rotation = (PI * 0.5 if lying else 0.0) + (0.0 if i == shown - 1 else side * layer_tilt)
 		layer.self_modulate = Color.WHITE.darkened(minf(0.5, layer_shade * maxf(0.0, shown - 1 - i)))

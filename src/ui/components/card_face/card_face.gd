@@ -2,7 +2,7 @@
 class_name CardFace
 extends Button
 
-## Open card: big rank in the corner (the rank is all that matters in the rules), a small suit,
+## Open card (aged paper of the noir club): big serif rank in the corner (the rank is all that matters in the rules), a small suit,
 ## a large suit in the middle. Toggle = selected for a move (lifted). Look lives in card_face.tscn.
 
 signal ev_card_toggled(card: int, selected: bool)
@@ -12,7 +12,7 @@ signal ev_card_toggled(card: int, selected: bool)
 		card = value
 		_refresh()
 @export var lift_px: float = 18.0
-@export var red: Color = Color("#c8322a")
+@export var red: Color = Color("#b8302a")
 @export var black: Color = Color("#212326")
 @export var suit_textures: Array[Texture2D] = []
 @export var rank_label: Label
@@ -55,6 +55,7 @@ func match_look(other: CardFace) -> void:
 	corner_suit.size = other.corner_suit.size
 	center_suit.modulate = other.center_suit.modulate
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		center_suit.set_anchor(side, other.center_suit.get_anchor(side))
 		center_suit.set_offset(side, other.center_suit.get_offset(side))
 
 

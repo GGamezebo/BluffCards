@@ -7,7 +7,7 @@ const handCardsWord = n => n%10===1&&n%100!==11?'карта':n%10>=2&&n%10<=4&&(
 
 function handMarkup(hand,selecting){
   const stacks=RANKS.map((_,rank)=>hand.filter(c=>rankOf(c)===rank)).filter(cards=>cards.length);
-  const groups=stacks.map(cards=>'<div class="rank-stack" role="group" aria-label="'+RANKS[rankOf(cards[0])]+' · '+cards.length+' '+handCardsWord(cards.length)+'" style="--stack-count:'+cards.length+'">'+
+  const groups=stacks.map((cards,si)=>'<div class="rank-stack" role="group" aria-label="'+RANKS[rankOf(cards[0])]+' · '+cards.length+' '+handCardsWord(cards.length)+'" style="--stack-count:'+cards.length+';--stack-i:'+si+'">'+
     cards.map((c,i)=>'<div class="stack-card" style="--stack-index:'+i+'">'+card(c,selecting?'select:'+c:'',s.selected.has(c))+'</div>').join('')+'</div>').join('');
   const n=s.selected.size;
   const tools='<div class="hand-tools'+(selecting?'':' idle')+'">'+

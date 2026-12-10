@@ -10,6 +10,10 @@ signal ev_selection_changed(selected: Array)
 ## Scene units (720-wide phone canvas): match the HTML hand at twice its CSS size.
 @export var max_card_size := Vector2(312, 432)
 @export var overlap: float = 84.0
+## Cards never get shorter than this; deeper stacks crop their lower bodies instead.
+## Big pip of a card, as a multiple of the corner suit.
+@export var pip_scale: float = 1.9
+@export var min_card_height: float = 200.0
 ## Cards already in hand slide to their new places when cards arrive or leave.
 @export var glide_sec: float = 0.32
 var _hand: Array = []
@@ -77,7 +81,7 @@ func set_selectable(value: bool) -> void:
 	# Keep the toolbar slot while watching: cards must not jump at turn boundaries.
 	tools.visible = show_toolbar and not _hand.is_empty()
 	clear_button.disabled = not value or _selected.is_empty()
-	clear_button.modulate.a = 1.0 if value else 0.0
+	clear_button.visible = value and not _selected.is_empty()
 
 func global_center() -> Vector2:
 	return global_position + size * 0.5
@@ -137,10 +141,11 @@ func _layout_cards() -> void:
 	if ranks.is_empty() or fan.size.x <= 0:
 		return
 	var count := ranks.size()
-	var width := minf(fan.size.x, count * 200.0 + 112.0)
-	var pitch := width / count
-	var left := (fan.size.x - width) * 0.5
-	var face_size := Vector2(minf(max_card_size.x, maxf(160.0, pitch + overlap)), clampf(492.0 - count * 20.0, 232.0, max_card_size.y))
+	# Every rank keeps its column and the last card stays whole inside the hand.
+	var face_size := Vector2(minf(max_card_size.x, maxf(160.0, fan.size.x / count + overlap)), clampf(492.0 - count * 20.0, 232.0, max_card_size.y))
+	face_size.x = minf(face_size.x, fan.size.x)
+	var pitch := minf(200.0, (fan.size.x - face_size.x) / maxf(1.0, count - 1.0))
+	var left := (fan.size.x - (pitch * (count - 1) + face_size.x)) * 0.5
 	var step := clampf(152.0 - count * 4.0, 104.0, 148.0)
 	var corner := minf(84.0, pitch)
 	var rank_font := clampi(68 - count * 2, 38, 64)
@@ -154,6 +159,9 @@ func _layout_cards() -> void:
 	# Bodies may be cropped, but reserve a readable, clickable corner for each card.
 	var band := maxf(48.0, (fan.size.y - 20.0) / deepest)
 	step = minf(step, band)
+	# Card height does not depend on the stack depth: a second row must not shorten the first one,
+	# the lower cards of deep stacks are cropped by the hand frame instead.
+	face_size.y = minf(face_size.y, maxf(min_card_height, fan.size.y - 20.0))
 	rank_font = mini(rank_font, floori(band * 0.52))
 	suit_size = minf(suit_size, band * 0.38)
 	var in_rank := {}
@@ -171,11 +179,14 @@ func _layout_cards() -> void:
 		card.rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.corner_suit.position = Vector2((corner - suit_size) * 0.5, rank_font * 1.12)
 		card.corner_suit.size = Vector2(suit_size, suit_size)
-		card.center_suit.modulate.a = 0.24
-		card.center_suit.offset_left = -120.0
-		card.center_suit.offset_top = -128.0
-		card.center_suit.offset_right = -16.0
-		card.center_suit.offset_bottom = -24.0
+		# The big pip sits under the index, inside the strip the next card leaves open.
+		var pip := clampf(suit_size * pip_scale, 30.0, minf(face_size.x * 0.42, 96.0))
+		var pip_x := minf(face_size.x * 0.5, maxf(corner * 0.5, pitch * 0.56))
+		var pip_y := card.corner_suit.position.y + suit_size + pip * 0.75
+		card.center_suit.modulate.a = 0.94
+		card.center_suit.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		card.center_suit.position = Vector2(pip_x - pip * 0.5, minf(pip_y - pip * 0.5, face_size.y - pip - 12.0))
+		card.center_suit.size = Vector2(pip, pip)
 
 func _begin_hold(card: CardFace) -> void:
 	if not _selectable or card.disabled:
@@ -286,5 +297,6 @@ func _changed(emit_change: bool = true) -> void:
 		(card as CardFace).set_selected(_selected.has(card.card))
 		(card as CardFace).body.get_node("Face").self_modulate = Color("#ffda87") if _selected.has(card.card) else Color.WHITE
 	clear_button.disabled = not _selectable or _selected.is_empty()
+	clear_button.visible = _selectable and not _selected.is_empty()
 	if emit_change:
 		ev_selection_changed.emit(_selected.duplicate())

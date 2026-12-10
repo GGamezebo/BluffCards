@@ -2,41 +2,50 @@
 class_name PileView
 extends Control
 
-## Older packets only; the current packet is displayed separately above this pile.
+## Earlier packets of the round (the current packet lies separately in the fan): a face-down stack
+## lying crosswise under the packet, thicker with more cards. TrickView places it under the fan
+## (`place`); a transferred packet flies onto it turning crosswise (`rest_turn`), and a taken pile
+## leaves from its top card (`top_rect_global`).
+
 @export var card_count: int = 0:
 	set(value):
 		card_count = maxi(0, value)
-		queue_redraw()
-@export var card_size := Vector2(120, 172)
-@export var max_depth: float = 28.0
-@export var texture: Texture2D = preload("res://assets/art/cards/card_back.svg")
+		if stack != null:
+			stack.count = card_count
+@export var stack: CardStack
+## Room for the stack's layers over its bottom card.
+@export var depth_room: float = 60.0
+## Size of a card of the pile (upright; it lies turned by `rest_turn`).
+var card_size := Vector2(120, 172)
+## The pile's cards lie crosswise.
+var rest_turn: float = PI * 0.5
+
 
 func _ready() -> void:
-	resized.connect(queue_redraw)
+	if stack != null:
+		stack.count = card_count
 
-func _depth(count: int) -> float:
-	return minf(max_depth, sqrt(maxf(0, count - 1)) * 4.5)
+
+## Puts the pile's bottom card, crosswise, with its centre at `center` (this control's parent space).
+func place(center: Vector2, card: Vector2) -> void:
+	card_size = card
+	if stack == null:
+		return
+	stack.card_size = card
+	stack.size = Vector2(card.y + 24.0, card.x + depth_room)
+	stack.position = center - position - Vector2(stack.size.x * 0.5, stack.size.y - card.x * 0.5)
+	rest_turn = stack.card_turn()
+
+
+## The bottom edge of the pile on screen space of the parent (for laying out what lies under it).
+func bottom_in_parent() -> float:
+	return position.y + (stack.position.y + stack.size.y if stack != null else 0.0)
+
 
 func top_center_global() -> Vector2:
-	return global_position + Vector2(size.x * 0.5, card_size.x * 0.5)
+	return stack.top_center_global() if stack != null else global_position
 
 
-## The top card as an upright rect; on the felt it lies turned by PI / 2.
+## The top card as an upright rect around its centre (on the cloth it lies turned by `rest_turn`).
 func top_rect_global() -> Rect2:
-	return Rect2(top_center_global() - card_size * 0.5, card_size)
-
-func _draw() -> void:
-	if card_count <= 0 or texture == null:
-		return
-	var layers := mini(card_count, 12)
-	var depth := _depth(card_count)
-	for i in layers:
-		var weight := float(i) / maxf(1, layers - 1)
-		# Small offsets expose the cream edges without sprawling over the controls.
-		var x := sin(weight * PI * 3.0) * 3.0
-		var center := Vector2(size.x * 0.5 + x, card_size.x * 0.5 + (1.0 - weight) * depth)
-		draw_set_transform(center + Vector2(2, 3), PI * 0.5)
-		draw_texture_rect(texture, Rect2(-card_size * 0.5, card_size), false, Color(0.02, 0.03, 0.07, 0.35))
-		draw_set_transform(center, PI * 0.5)
-		draw_texture_rect(texture, Rect2(-card_size * 0.5, card_size), false)
-	draw_set_transform(Vector2.ZERO)
+	return stack.top_rect_global() if stack != null else get_global_rect()

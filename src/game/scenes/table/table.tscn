@@ -1,15 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table_hint.tscn" id="90_hint"]
-
 [ext_resource type="Resource" path="res://src/game/scenes/table/table_hint_texts.tres" id="91_hinttexts"]
-
-[ext_resource type="PackedScene" path="res://src/ui/components/minus_badge/minus_badge.tscn" id="99_minus"]
-
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
-
 [ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
-
 [ext_resource type="Script" path="res://src/game/scenes/table/table.gd" id="1_s"]
 [ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
@@ -21,7 +15,7 @@
 [ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="9_col"]
 [ext_resource type="Texture2D" path="res://assets/art/suits/spade.svg" id="10_spade"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_row.tscn" id="11_rank"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/deck.svg" id="12_deck"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="12_noir"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/trick_view.tscn" id="13_trick"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/hand_view.tscn" id="14_hand"]
 [ext_resource type="Script" path="res://src/game/scenes/table/table_motion.gd" id="15_motion"]
@@ -33,92 +27,98 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table_seat.tscn" id="21_seat"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/history_note.tscn" id="22_note"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/chat.svg" id="23_chat"]
-
+[ext_resource type="Texture2D" path="res://assets/art/noir/table_city.webp" id="24_city"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/skyline.webp" id="25_skyline"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/crest.svg" id="26_crest"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/cloth_lattice.svg" id="27_lattice"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hourglass.svg" id="28_hour"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/cards_icon.svg" id="29_cards"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/card_stack.tscn" id="90_stack"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/four_burst.tscn" id="98_four"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table_news.tscn" id="99_news"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_picker.tscn" id="92_picker"]
-
-[ext_resource type="Script" path="res://src/ui/components/table_surface.gd" id="96_surface"]
-
-[sub_resource type="StyleBoxEmpty" id="clear"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/deck_backs.tres" id="93_backs"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/turn_glow.tscn" id="94_glow"]
 
 [sub_resource type="StyleBoxFlat" id="side"]
-content_margin_left = 18.0
-content_margin_top = 18.0
-content_margin_right = 18.0
-content_margin_bottom = 18.0
-bg_color = Color(0.06, 0.13, 0.25, 0.94)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.45, 0.59, 0.76, 0.25)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_left = 24
-corner_radius_bottom_right = 24
+content_margin_left = 22.0
+content_margin_top = 20.0
+content_margin_right = 22.0
+content_margin_bottom = 20.0
+bg_color = Color(0.051, 0.09, 0.106, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.62)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+anti_aliasing = true
 
-[sub_resource type="Gradient" id="glow_g"]
-colors = PackedColorArray(0.18, 0.29, 0.58, 1, 0.075, 0.14, 0.32, 1)
+[sub_resource type="Gradient" id="night_g"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.094, 0.231, 0.239, 1, 0.043, 0.102, 0.114, 1, 0.0196, 0.0314, 0.0392, 1)
 
-[sub_resource type="GradientTexture2D" id="glow"]
-gradient = SubResource("glow_g")
+[sub_resource type="GradientTexture2D" id="night"]
+gradient = SubResource("night_g")
+width = 16
+height = 256
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
 
-[sub_resource type="StyleBoxFlat" id="transfer"]
-bg_color = Color(1, 0.78, 0.3, 1)
-border_color = Color(1, 0.93, 0.66, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-corner_radius_top_left = 48
-corner_radius_top_right = 48
-corner_radius_bottom_left = 48
-corner_radius_bottom_right = 48
-shadow_color = Color(0.8, 0.5, 0.1, 0.4)
-shadow_size = 10
+[sub_resource type="Gradient" id="city_fade_g"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.043, 0.102, 0.114, 0, 0.043, 0.102, 0.114, 0.55, 0.043, 0.102, 0.114, 1)
 
+[sub_resource type="GradientTexture2D" id="city_fade"]
+gradient = SubResource("city_fade_g")
+width = 16
+height = 128
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
 
+[sub_resource type="Gradient" id="felt_g"]
+offsets = PackedFloat32Array(0, 0.34, 0.62, 0.86, 1)
+colors = PackedColorArray(0.102, 0.29, 0.29, 1, 0.078, 0.247, 0.251, 1, 0.055, 0.2, 0.208, 1, 0.035, 0.149, 0.161, 1, 0.024, 0.114, 0.125, 1)
 
-[sub_resource type="StyleBoxFlat" id="player_frame"]
-bg_color = Color(0.065, 0.16, 0.28, 0.97)
-border_color = Color(0.30, 0.86, 0.85, 1)
-border_width_left = 2
-border_width_right = 2
-border_width_top = 2
-border_width_bottom = 3
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_left = 22
-corner_radius_bottom_right = 22
-content_margin_left = 14.0
-content_margin_right = 14.0
-content_margin_top = 10.0
-content_margin_bottom = 10.0
-shadow_color = Color(0.04, 0.08, 0.18, 0.35)
-shadow_size = 5
+[sub_resource type="GradientTexture2D" id="felt"]
+gradient = SubResource("felt_g")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.4)
+fill_to = Vector2(1.1, 0.4)
 
-[sub_resource type="StyleBoxFlat" id="chat_frame"]
-bg_color = Color(0.08, 0.33, 0.39, 1)
-border_color = Color(1, 0.80, 0.38, 1)
-border_width_left = 3
-border_width_right = 3
-border_width_top = 3
-border_width_bottom = 4
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_left = 22
-corner_radius_bottom_right = 22
-content_margin_left = 20.0
-content_margin_right = 20.0
-content_margin_top = 16.0
-content_margin_bottom = 16.0
+[sub_resource type="Gradient" id="spot_g"]
+colors = PackedColorArray(0.408, 0.69, 0.643, 0.22, 0.408, 0.69, 0.643, 0)
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "felt_area", "felt", "seats_layer", "deck_label", "deck_stack", "trick", "instruction_panel", "instruction_label", "motion_status", "hint_panel", "hand_head_label", "own_minus_badge", "own_avatar", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "rank_dialog", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
+[sub_resource type="GradientTexture2D" id="spot"]
+gradient = SubResource("spot_g")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="FastNoiseLite" id="grain_noise"]
+frequency = 0.45
+fractal_octaves = 2
+
+[sub_resource type="Gradient" id="grain_g"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0, 0, 0, 0.16, 0.6, 0.85, 0.8, 0, 0.75, 0.95, 0.9, 0.12)
+
+[sub_resource type="NoiseTexture2D" id="grain"]
+width = 256
+height = 256
+seamless = true
+color_ramp = SubResource("grain_g")
+noise = SubResource("grain_noise")
+
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "rank_strip", "burn_strip", "seats_layer", "cloth", "hand_area", "deck_label", "deck_stack", "trick", "motion_status", "status_panel", "hint_panel", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -131,34 +131,39 @@ table_view = ExtResource("3_view")
 match_events = ExtResource("4_mev")
 online_events = ExtResource("5_oev")
 reaction_set = ExtResource("6_react")
+deck_backs = ExtResource("93_backs")
 log_settings = ExtResource("7_log")
 demo_view = ExtResource("8_demo")
-title_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/GameBar/Row/Title")
-deal_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/GameBar/Row/Deal")
-menu_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/GameBar/Row/Menu")
-rank_strip = NodePath("Layout/Main/Column/Surface/Margin/Frame/Strip/RankStrip")
-felt_area = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea")
-felt = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Felt")
-seats_layer = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Seats")
-deck_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Deck/Row/Count")
-deck_stack = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Deck/Row/Stack")
-trick = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick")
-instruction_panel = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
-instruction_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
-motion_status = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Subtitle")
-hint_panel = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Hint")
+title_label = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Center/Plate/Row/Title")
+deal_label = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Center/Plate/Row/Deal")
+menu_button = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Menu")
+rank_strip = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Burn/RankStrip")
+burn_strip = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Burn")
+seats_layer = NodePath("Layout/Main/Column/Safe/Frame/Seats")
+cloth = NodePath("Layout/Main/Column/Safe/Frame/Cloth")
+hand_area = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea")
+deck_label = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Count")
+deck_stack = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Stack")
+trick = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick")
+motion_status = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Status/Label")
+status_panel = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Status")
+hint_panel = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Hint")
 hint_texts = ExtResource("91_hinttexts")
-hand_head_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats/Mine")
-own_minus_badge = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats/MinusBadge")
-own_avatar = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/OwnAvatar")
-turn_label = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Turn")
-reactions_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Reactions")
-hand = NodePath("Layout/Main/Column/Surface/Margin/Frame/HandZone/Hand")
-picker = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick/Picker")
-check_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/Footer/Check")
-transfer_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Actions/Transfer")
-declare_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Actions/Declare")
-back_button = NodePath("Layout/Main/Column/Surface/Margin/Frame/Footer/Back")
+hand_head_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row/Count")
+own_minus_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Minus")
+own_minus_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Minus/Label")
+turn_plate = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate")
+turn_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/Box/Row/Turn")
+reactions_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Chat")
+hand = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask/Hand")
+picker = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick/Picker")
+check_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Check")
+transfer_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer")
+declare_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare")
+back_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Back")
+transfer_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer/Badge/Label")
+declare_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare/Badge/Label")
+turn_glow = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnGlow")
 side_left = NodePath("Layout/SideLeft")
 side_right = NodePath("Layout/SideRight")
 history_side = NodePath("Layout/SideLeft/Box/Scroll/List")
@@ -173,7 +178,6 @@ menu_reactions = NodePath("MenuDialog/Center/Panel/Box/Content/Reactions")
 menu_leave = NodePath("MenuDialog/Center/Panel/Box/Content/Leave")
 history_dialog = NodePath("HistoryDialog")
 history_list = NodePath("HistoryDialog/Center/Panel/Box/Content/Scroll/List")
-rank_dialog = NodePath("RankDialog")
 player_dialog = NodePath("PlayerDialog")
 player_avatar = NodePath("PlayerDialog/Center/Panel/Box/Content/Face/Avatar")
 player_cards = NodePath("PlayerDialog/Center/Panel/Box/Content/Cards")
@@ -204,19 +208,55 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("glow")
-script = ExtResource("96_surface")
+texture = SubResource("night")
+expand_mode = 1
+
+[node name="CityLow" type="TextureRect" parent="."]
+modulate = Color(0.55, 0.62, 0.62, 1)
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 100.0
+offset_bottom = 330.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("25_skyline")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="City" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 14.0
+offset_bottom = 176.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("24_city")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="CityFade" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 130.0
+offset_bottom = 400.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = SubResource("city_fade")
 expand_mode = 1
 
 [node name="Layout" type="Container" parent="."]
-script = ExtResource("97_layout")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 0
+mouse_filter = 2
+theme = ExtResource("12_noir")
+script = ExtResource("97_layout")
 
 [node name="SideLeft" type="PanelContainer" parent="Layout"]
 visible = false
@@ -229,8 +269,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Layout/SideLeft/Box"]
 layout_mode = 2
-theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"NoirClubLabel"
 text = "История ходов"
 
 [node name="Scroll" type="ScrollContainer" parent="Layout/SideLeft/Box"]
@@ -245,6 +284,7 @@ size_flags_horizontal = 3
 [node name="Main" type="Control" parent="Layout"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
 
 [node name="Column" type="Container" parent="Layout/Main"]
 layout_mode = 1
@@ -253,288 +293,604 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("9_col")
 max_width = 1200.0
 
-[node name="Surface" type="MarginContainer" parent="Layout/Main/Column"]
+[node name="Safe" type="MarginContainer" parent="Layout/Main/Column"]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="Margin" type="MarginContainer" parent="Layout/Main/Column/Surface"]
-script = ExtResource("91_safe")
-layout_mode = 2
-size_flags_horizontal = 3
+mouse_filter = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
-spare_top_share = 0.0
-compact_top_padding = 12
+script = ExtResource("91_safe")
+compact_top_padding = 8
 
-[node name="Frame" type="VBoxContainer" parent="Layout/Main/Column/Surface/Margin"]
+[node name="Frame" type="VBoxContainer" parent="Layout/Main/Column/Safe"]
 layout_mode = 2
-theme_override_constants/separation = 6
+mouse_filter = 2
+theme_override_constants/separation = 0
 
-[node name="GameBar" type="PanelContainer" parent="Layout/Main/Column/Surface/Margin/Frame"]
-custom_minimum_size = Vector2(0, 64)
+[node name="GameBar" type="Control" parent="Layout/Main/Column/Safe/Frame"]
+z_index = 2
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
-theme_type_variation = &"AppBar"
+mouse_filter = 2
 
-[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/GameBar"]
+[node name="Center" type="CenterContainer" parent="Layout/Main/Column/Safe/Frame/GameBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 96.0
+offset_right = -96.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/GameBar/Center"]
 layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirTitlePlate"
 
-[node name="Suit" type="TextureRect" parent="Layout/Main/Column/Surface/Margin/Frame/GameBar/Row"]
-self_modulate = Color(1, 0.8235, 0.5294, 1)
-custom_minimum_size = Vector2(30, 30)
+[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame/GameBar/Center/Plate"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Suit" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/GameBar/Center/Plate/Row"]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
 texture = ExtResource("10_spade")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Title" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/GameBar/Row"]
+[node name="Title" type="Label" parent="Layout/Main/Column/Safe/Frame/GameBar/Center/Plate/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"LightLabel"
-theme_override_font_sizes/font_size = 24
-text = "Быстрая игра · 4 мест"
-text_overrun_behavior = 3
+theme_type_variation = &"NoirTableTitle"
+text = "Быстрая игра · 4 игрока"
 
-[node name="Deal" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/GameBar/Row"]
+[node name="Deal" type="Label" parent="Layout/Main/Column/Safe/Frame/GameBar/Center/Plate/Row"]
+visible = false
 layout_mode = 2
-theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 20
+theme_type_variation = &"NoirCaption"
 text = "Раздача 1"
 
-[node name="Menu" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/GameBar/Row"]
-custom_minimum_size = Vector2(64, 52)
-layout_mode = 2
+[node name="Menu" type="Button" parent="Layout/Main/Column/Safe/Frame/GameBar"]
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -84.0
+offset_top = -38.0
+offset_right = -8.0
+offset_bottom = 38.0
+grow_horizontal = 0
+grow_vertical = 2
+focus_mode = 0
 tooltip_text = "Меню стола"
-theme_type_variation = &"IconButton"
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"NoirRoundButton"
 text = "···"
 
-[node name="Strip" type="MarginContainer" parent="Layout/Main/Column/Surface/Margin/Frame"]
-custom_minimum_size = Vector2(0, 56)
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_right = 8
-
-[node name="RankStrip" parent="Layout/Main/Column/Surface/Margin/Frame/Strip" instance=ExtResource("11_rank")]
-layout_mode = 2
-
-[node name="FeltArea" type="Control" parent="Layout/Main/Column/Surface/Margin/Frame"]
-custom_minimum_size = Vector2(0, 596)
-layout_mode = 2
-size_flags_vertical = 0
-
-[node name="Felt" type="PanelContainer" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea"]
+[node name="Burn" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/GameBar"]
 visible = false
+z_index = 6
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 2.0
+offset_right = -14.0
+offset_bottom = 82.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"NoirBurnStrip"
+
+[node name="RankStrip" parent="Layout/Main/Column/Safe/Frame/GameBar/Burn" instance=ExtResource("11_rank")]
+layout_mode = 2
+
+[node name="Seats" type="Control" parent="Layout/Main/Column/Safe/Frame"]
+z_index = 1
+custom_minimum_size = Vector2(0, 330)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Cloth" type="Control" parent="Layout/Main/Column/Safe/Frame"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Fill" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth"]
+self_modulate = Color(0.024, 0.114, 0.125, 1)
+clip_children = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 14.0
-offset_right = -10.0
+offset_left = 2.0
+offset_right = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirClothFill"
+
+[node name="Base" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Fill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("felt")
+expand_mode = 1
+
+[node name="Spot" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Fill"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.05
+anchor_top = 0.1
+anchor_right = 0.95
+anchor_bottom = 0.62
+mouse_filter = 2
+texture = SubResource("spot")
+expand_mode = 1
+
+[node name="Grain" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Fill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("grain")
+stretch_mode = 1
+
+[node name="LatticeL" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Fill"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.12
+anchor_bottom = 0.62
+offset_right = 150.0
+mouse_filter = 2
+texture = ExtResource("27_lattice")
+expand_mode = 1
+
+[node name="LatticeR" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Fill"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1.0
+anchor_top = 0.12
+anchor_right = 1.0
+anchor_bottom = 0.62
+offset_left = -150.0
+mouse_filter = 2
+texture = ExtResource("27_lattice")
+expand_mode = 1
+flip_h = true
+
+[node name="Frame" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_right = -2.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirClothFrame"
+
+[node name="Crest" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -132.0
+offset_top = -18.0
+offset_right = 132.0
+offset_bottom = 22.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("26_crest")
+expand_mode = 1
+
+[node name="Split" type="VBoxContainer" parent="Layout/Main/Column/Safe/Frame/Cloth"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 18.0
+offset_right = -14.0
 offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"FeltPanel"
+theme_override_constants/separation = 0
 
-[node name="Deck" type="PanelContainer" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea"]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.0
-anchor_top = 1.0
-anchor_right = 0.0
-anchor_bottom = 1.0
-offset_left = 12.0
-offset_top = -110.0
-offset_right = 152.0
-offset_bottom = -14.0
-grow_horizontal = 2
-grow_vertical = 0
-tooltip_text = "Колода"
-theme_override_styles/panel = SubResource("clear")
-
-[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Deck"]
-layout_mode = 2
-alignment = 1
-
-[node name="Stack" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Deck/Row" instance=ExtResource("90_stack")]
-custom_minimum_size = Vector2(64, 96)
-layout_mode = 2
-size_flags_vertical = 4
-count = 22
-card_size = Vector2(52, 74)
-layer_step = Vector2(1.4, 3.0)
-layer_tilt = 0.035
-
-[node name="Count" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Deck/Row"]
-layout_mode = 2
-theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 28
-text = "Колода · 22"
-
-[node name="Center" type="VBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 0.0
-offset_top = 160.0
-offset_bottom = 596.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Trick" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center" instance=ExtResource("13_trick")]
-layout_mode = 2
-
-[node name="Picker" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Trick" instance=ExtResource("92_picker")]
-visible = false
-layout_mode = 0
-anchor_right = 1.0
-offset_top = 100.0
-offset_right = 0.0
-offset_bottom = 266.0
-picker = true
-
-[node name="Actions" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center"]
-custom_minimum_size = Vector2(0, 80)
-layout_mode = 2
-alignment = 1
-
-[node name="Transfer" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Actions"]
-custom_minimum_size = Vector2(340, 80)
-layout_mode = 2
-theme_type_variation = &"GoldButton"
-theme_override_styles/normal = SubResource("transfer")
-theme_override_styles/hover = SubResource("transfer")
-theme_override_styles/pressed = SubResource("transfer")
-theme_override_styles/disabled = SubResource("transfer")
-text = "Перевести"
-
-[node name="Declare" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea/Center/Actions"]
-visible = false
-custom_minimum_size = Vector2(340, 80)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_type_variation = &"GoldButton"
-theme_override_font_sizes/font_size = 28
-text = "Объявить · 0"
-
-[node name="Seats" type="Control" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="HandZone" type="VBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame"]
+[node name="Board" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 4
+mouse_filter = 2
 
-[node name="TopGap" type="Control" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone"]
-custom_minimum_size = Vector2(0, 24)
+[node name="Trick" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board" instance=ExtResource("13_trick")]
+custom_minimum_size = Vector2(0, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Picker" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick" instance=ExtResource("92_picker")]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.44
+anchor_right = 0.5
+anchor_bottom = 0.44
+offset_left = -290.0
+offset_top = -146.0
+offset_right = 290.0
+offset_bottom = 146.0
+grow_horizontal = 2
+grow_vertical = 2
+picker = true
+
+[node name="Deck" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -262.0
+offset_right = 178.0
+offset_bottom = -14.0
+grow_vertical = 0
+tooltip_text = "Колода"
+
+[node name="Stack" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck" instance=ExtResource("90_stack")]
+custom_minimum_size = Vector2(150, 214)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -75.0
+offset_right = 75.0
+offset_bottom = 214.0
+grow_horizontal = 2
+pivot_offset = Vector2(75, 160)
+rotation = -0.1
+count = 22
+card_size = Vector2(124, 174)
+layer_step = Vector2(2.2, 6.4)
+layer_tilt = 0.03
+growth = 2.0
+
+[node name="Count" type="Label" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"NoirPileLabel"
+text = "Колода 22"
+horizontal_alignment = 1
+
+[node name="HandArea" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split"]
+custom_minimum_size = Vector2(0, 360)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Head" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="HandFrame" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
+modulate = Color(1, 1, 1, 0.85)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_right = 12.0
+offset_bottom = 8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirHandFrame"
 
-[node name="Player" type="PanelContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head"]
+[node name="HandMask" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
+clip_children = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_right = 12.0
+offset_bottom = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirHandMask"
+
+[node name="Hand" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask" node_paths=PackedStringArray("clear_button") instance=ExtResource("14_hand")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 34.0
+offset_top = 34.0
+offset_right = -34.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+show_toolbar = false
+clear_button = NodePath("../../Clear")
+
+[node name="HandClip" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask/Hand" index="1"]
+clip_contents = false
+
+[node name="Clear" type="Button" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -84.0
+offset_top = -8.0
+offset_right = -20.0
+offset_bottom = 56.0
+grow_horizontal = 0
+focus_mode = 0
+tooltip_text = "Снять выбор со всех карт"
+theme_type_variation = &"NoirRoundButton"
+text = "×"
+
+[node name="Status" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Cloth"]
+visible = false
+z_index = 3
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 40.0
+offset_right = 260.0
+offset_bottom = 84.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"NoirStatus"
+
+[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Cloth/Status"]
+layout_mode = 2
+theme_type_variation = &"NoirStatusLabel"
+text = "Тасуем и раздаём карты"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Hint" parent="Layout/Main/Column/Safe/Frame/Cloth" instance=ExtResource("90_hint")]
+visible = false
+z_index = 4
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 24.0
+offset_right = -16.0
+offset_bottom = 144.0
+grow_horizontal = 2
+
+[node name="Bottom" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame"]
+custom_minimum_size = Vector2(0, 124)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Chat" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom"]
+custom_minimum_size = Vector2(108, 108)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "Реакции"
+theme_type_variation = &"NoirBoardButton"
+icon = ExtResource("23_chat")
+icon_alignment = 1
+expand_icon = true
+
+[node name="TurnSlot" type="Control" parent="Layout/Main/Column/Safe/Frame/Bottom"]
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_vertical = 4
 mouse_filter = 2
-theme_override_styles/panel = SubResource("player_frame")
 
-[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player"]
+[node name="TurnPlate" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirBoard"
+
+[node name="Box" type="VBoxContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
+alignment = 1
 
-[node name="OwnAvatar" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row" instance=ExtResource("19_av")]
-custom_minimum_size = Vector2(52, 52)
+[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Hourglass" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/Box/Row"]
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("28_hour")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="Stats" type="VBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row"]
+[node name="Turn" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/Box/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_constants/separation = 2
-
-[node name="Mine" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"LightLabel"
-theme_override_font_sizes/font_size = 25
-text = "На руках · 7"
-text_overrun_behavior = 3
-
-[node name="MinusBadge" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row/Stats" instance=ExtResource("99_minus")]
-layout_mode = 2
-size_flags_horizontal = 0
-compact = false
-
-[node name="Turn" type="Label" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row"]
-layout_mode = 2
-theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"NoirTurnLabel"
 text = "Ваш ход · 16 с"
 
-[node name="Clear" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head/Player/Row"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-size_flags_vertical = 4
-theme_type_variation = &"GhostButton"
-text = "↺"
-tooltip_text = "Снять выбор со всех карт"
+[node name="TurnGlow" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot" instance=ExtResource("94_glow")]
+layout_mode = 1
+inset = 6.0
+corner_top = 28.0
+corner_bottom = 28.0
 
-[node name="Reactions" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone/Head"]
-layout_mode = 2
-theme_type_variation = &"GhostButton"
-text = ""
-tooltip_text = "Реакции"
-custom_minimum_size = Vector2(88, 88)
-size_flags_vertical = 4
-theme_override_styles/normal = SubResource("chat_frame")
-theme_override_styles/hover = SubResource("chat_frame")
-theme_override_styles/pressed = SubResource("chat_frame")
-icon = ExtResource("23_chat")
-expand_icon = true
-
-[node name="Hand" parent="Layout/Main/Column/Surface/Margin/Frame/HandZone" node_paths=PackedStringArray("clear_button") instance=ExtResource("14_hand")]
-show_toolbar = false
-clear_button = NodePath("../Head/Player/Row/Clear")
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Footer" type="HBoxContainer" parent="Layout/Main/Column/Surface/Margin/Frame"]
-custom_minimum_size = Vector2(0, 0)
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Back" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/Footer"]
+[node name="Transfer" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
 visible = false
-custom_minimum_size = Vector2(0, 80)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_type_variation = &"NoirActionButton"
+text = "Перевести"
+
+[node name="Badge" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -36.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = 30.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"NoirMinusBadge"
+
+[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer/Badge"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_type_variation = &"NoirMinusLabel"
+text = "2"
+horizontal_alignment = 1
+
+[node name="Declare" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+theme_type_variation = &"NoirActionButton"
+text = "Объявить"
+
+[node name="Badge" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -36.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = 30.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"NoirMinusBadge"
+
+[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare/Badge"]
+layout_mode = 2
+theme_type_variation = &"NoirMinusLabel"
+text = "2"
+horizontal_alignment = 1
+
+[node name="Check" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
+visible = false
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
+text = "Не верю"
+
+[node name="Back" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
+visible = false
+layout_mode = 0
+offset_right = 8.0
+offset_bottom = 8.0
 text = "Назад"
 
-[node name="Check" type="Button" parent="Layout/Main/Column/Surface/Margin/Frame/Footer"]
-custom_minimum_size = Vector2(0, 80)
+[node name="Me" type="Control" parent="Layout/Main/Column/Safe/Frame/Bottom"]
+custom_minimum_size = Vector2(128, 108)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"HotButton"
-theme_override_font_sizes/font_size = 30
-text = "Не верю"
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirBoard"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row"]
+self_modulate = Color(0.929, 0.863, 0.714, 1)
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("29_cards")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirCount"
+text = "7"
+
+[node name="Minus" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -34.0
+offset_top = -14.0
+offset_right = 12.0
+offset_bottom = 30.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"NoirMinusBadge"
+
+[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Minus"]
+layout_mode = 2
+theme_type_variation = &"NoirMinusLabel"
+text = "−1"
+horizontal_alignment = 1
 
 [node name="SideRight" type="PanelContainer" parent="Layout"]
 visible = false
@@ -544,43 +900,40 @@ theme_override_styles/panel = SubResource("side")
 
 [node name="Box" type="VBoxContainer" parent="Layout/SideRight"]
 layout_mode = 2
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Layout/SideRight/Box"]
 layout_mode = 2
-theme_type_variation = &"GoldLabel"
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"NoirClubLabel"
 text = "Реакции"
 
 [node name="Quick" type="VBoxContainer" parent="Layout/SideRight/Box"]
 layout_mode = 2
+theme_override_constants/separation = 10
 
 [node name="Phrase1" type="Button" parent="Layout/SideRight/Box/Quick"]
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_type_variation = &"SlimButton"
+focus_mode = 0
+theme_type_variation = &"NoirSideButton"
 text = "Ну-ну"
 
 [node name="Phrase2" type="Button" parent="Layout/SideRight/Box/Quick"]
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_type_variation = &"SlimButton"
+focus_mode = 0
+theme_type_variation = &"NoirSideButton"
 text = "Проверяй, не бойся"
 
 [node name="Phrase3" type="Button" parent="Layout/SideRight/Box/Quick"]
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_type_variation = &"SlimButton"
+focus_mode = 0
+theme_type_variation = &"NoirSideButton"
 text = "Хорошая игра"
 
-[node name="Hint" parent="Layout/Main/Column/Surface/Margin/Frame/FeltArea" instance=ExtResource("90_hint")]
-visible = false
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 8.0
-offset_top = 4.0
-offset_right = -8.0
-offset_bottom = 120.0
-grow_horizontal = 2
-
 [node name="Motion" type="Control" parent="."]
+z_index = 50
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -592,16 +945,20 @@ script = ExtResource("15_motion")
 token_scene = ExtResource("16_token")
 
 [node name="FourBurst" parent="." instance=ExtResource("98_four")]
+z_index = 60
 layout_mode = 1
 
 [node name="TableNews" parent="." instance=ExtResource("99_news")]
+z_index = 60
 layout_mode = 1
 
 [node name="ReactionsSheet" parent="." instance=ExtResource("17_sheet")]
+z_index = 70
 visible = false
 layout_mode = 1
 
 [node name="MenuDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 
@@ -622,6 +979,7 @@ theme_type_variation = &"PinkButton"
 text = "Покинуть стол"
 
 [node name="HistoryDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 
@@ -634,11 +992,8 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RankDialog" parent="." instance=ExtResource("18_modal")]
-visible = false
-layout_mode = 1
-
 [node name="PlayerDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 
@@ -685,6 +1040,7 @@ theme_type_variation = &"PinkButton"
 text = "Заблокировать"
 
 [node name="ReportDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 
@@ -704,10 +1060,12 @@ layout_mode = 2
 text = "Другое"
 
 [node name="LeaveDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 
 [node name="AwayDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 dismissable = false
@@ -716,6 +1074,7 @@ dismissable = false
 visible = false
 
 [node name="OfflineDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 dismissable = false
@@ -724,10 +1083,12 @@ dismissable = false
 visible = false
 
 [node name="WatchDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 
 [node name="RoundDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 dismissable = false
@@ -740,6 +1101,7 @@ layout_mode = 2
 theme_override_constants/separation = 0
 
 [node name="LessonDialog" parent="." instance=ExtResource("18_modal")]
+z_index = 80
 visible = false
 layout_mode = 1
 dismissable = false

@@ -36,18 +36,19 @@ func test_match_slots_phone_and_desktop() -> void:
 			var centre: Vector2 = scene.trick.center_global()
 			var hand_rect: Rect2 = scene.hand.get_global_rect()
 			expect(hand_rect.end.y <= viewport_size.y - 20, "hand stays inside safe bottom at %s/%d" % [viewport_size, count])
-			expect(scene.transfer_button.get_global_rect().end.y <= hand_rect.position.y, "action does not cover hand")
+			expect(scene.transfer_button.get_global_rect().position.y >= hand_rect.end.y - 1.0, "the action in the bottom bar does not cover the hand")
 			for seat in scene.seats_layer.get_children():
 				expect(seat.get_global_rect().end.y <= scene.trick.global_position.y, "opponent does not cover match stage")
 			var clip := scene.hand.fan.get_parent() as Control
-			expect(not clip is ScrollContainer and clip.clip_contents, "hand clips edges without scrolling")
+			var mask := scene.hand.get_parent() as CanvasItem
+			expect(not clip is ScrollContainer and mask.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED, "the frame's shape clips the hand without scrolling")
 			view["deal"]["phase"] = "open"
 			scene.match_events.ev_view.emit(view.duplicate(true), [])
 			await _layout()
 			expect(scene.trick.center_global().distance_to(centre) < 1, "opening does not move match centre")
 			for rank in scene.picker.get_children():
 				expect(scene.picker.get_global_rect().encloses(rank.get_global_rect()), "all thirteen rank choices fit")
-			expect(scene.declare_button.get_global_rect().end.y <= scene.hand.global_position.y, "declare stays above hand")
+			expect(scene.declare_button.get_global_rect().position.y >= scene.hand.get_global_rect().end.y - 1.0, "declare sits in the bottom bar under the hand")
 		await _close(scene)
 
 func test_navigation_and_foreground_escape() -> void:

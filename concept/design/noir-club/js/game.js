@@ -149,6 +149,13 @@ class Table {
       t.last=last;t.actor=0;t.opener=last;t.rank=11;t.phase='reply';
       t.note(p[last].name+' · Один король');return t;
     }
+    if(kind==='pack39'){ // worst case: the last player put all 39 cards into one packet
+      t.packet=remove(range(52).filter(c=>c%4!==3));t.pile=[...t.packet];
+      p[0].hand=remove([3,7,19,31,43]);
+      for(let i=1;i<last;i++)p[i].hand=t.deck.splice(0,Math.min(2,t.deck.length));
+      t.last=last;t.actor=0;t.opener=last;t.rank=11;t.phase='reply';
+      t.note(p[last].name+' · 39 × К');return t;
+    }
     const retired=kind==='end' ? 12 : count<=6 ? 2 : 0;
     for (let r=0;r<retired;r++) {remove(range(4).map(s=>r*4+s));p[r%count].minus.push(r);}
     if (kind==='end') {

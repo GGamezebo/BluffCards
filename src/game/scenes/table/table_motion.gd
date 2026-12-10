@@ -7,6 +7,8 @@ extends Control
 
 @export var token_scene: PackedScene
 @export var flying_card_scene: PackedScene = preload("res://src/game/scenes/table/flying_card.tscn")
+## Back of the deck in play (set by the table); empty keeps the cards' own art.
+var back_texture: Texture2D
 @export_group("Packet flight")
 @export var play_sec: float = 0.76
 @export var stagger_sec: float = 0.055
@@ -59,7 +61,7 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 	var gap := spacing(targets.size(), stagger_sec, packet_span_sec)
 	for i in targets.size():
 		var source: Dictionary = sources[mini(i, sources.size() - 1)]
-		var flight := {"from": source["rect"], "target": targets[i], "delay": i * gap}
+		var flight := {"from": source["rect"], "target": targets[i], "delay": i * gap, "turn": float(source.get("turn", 0.0))}
 		if targets[i] is CardBack:
 			flight["claim_rank"] = (targets[i] as CardBack).claim_rank
 		if source.has("card"):
@@ -86,6 +88,19 @@ func fly_cards(flights: Array, sec: float, lift: float) -> Tween:
 	return tween
 
 
+## A card control as the flights see it: an upright rect around its centre (scale applied), whatever
+## its pivot and tilt (fan cards turn around a point under them).
+static func card_rect(card: Control) -> Rect2:
+	var xform := card.get_global_transform()
+	var scaled := card.size * xform.get_scale()
+	return Rect2(xform * (card.size * 0.5) - scaled * 0.5, scaled)
+
+
+## Tilt of a card control on screen.
+static func card_turn(card: Control) -> float:
+	return card.get_global_transform().get_rotation()
+
+
 ## Spacing that keeps `count` departures within `span` seconds.
 func spacing(count: int, base: float, span: float) -> float:
 	return minf(base, span / maxf(1.0, count - 1.0))
@@ -99,7 +114,10 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 		node.set_meta(meta, true)
 		node.visible = false
 		var face := node.get_node("Card/Face") as CardFace
-		(node.get_node("Card/Back") as CardBack).claim_rank = int(f.get("claim_rank", -1))
+		var back := node.get_node("Card/Back") as CardBack
+		back.claim_rank = int(f.get("claim_rank", -1))
+		if back_texture != null:
+			back.back_texture = back_texture
 		if int(f.get("card", -1)) >= 0:
 			face.card = int(f["card"])
 		if bool(f.get("match", false)) and f.get("target") is CardFace:
@@ -130,7 +148,10 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 		add_child(flight)
 		flight.set_meta("stack_flight", true)
 		flight.visible = false
+		if back_texture != null:
+			(flight.get_node("Card/Back") as CardBack).back_texture = back_texture
 		var start: Rect2 = outgoing[i]["rect"]
+		var start_turn := float(outgoing[i].get("turn", 0.0))
 		var delay := i * 0.035
 		tween.tween_method(func(t: float) -> void:
 			flight.visible = true
@@ -145,7 +166,7 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 			var card := flight.get_node("Card") as Control
 			card.size = final_size
 			card.pivot_offset = final_size * 0.5
-			card.rotation = progress * PI * 0.5
+			card.rotation = lerpf(start_turn, float(pile.get("rest_turn")), progress)
 			card.scale = start.size.lerp(final_size, progress) / final_size
 			flight.get_node("Card/Face").hide()
 			flight.get_node("Card/Back").show()
@@ -170,7 +191,9 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	var start: Rect2 = f["start"]
 	var target: Variant = f.get("target")
 	var has_target := is_instance_valid(target)
-	var end: Rect2 = (target as Control).get_global_rect() if has_target else _resolve(f.get("to", start))
+	var end: Rect2 = card_rect(target as Control) if has_target else _resolve(f.get("to", start))
+	# A fan card on the cloth lies tilted: the flight turns into its tilt on the way down.
+	var end_turn := card_turn(target as Control) if has_target else 0.0
 	var travel := smoothstep(0.0, 0.86, t)
 	var height := sin(PI * clampf(t / 0.86, 0.0, 1.0))
 	var inverse := get_global_transform().affine_inverse()
@@ -202,7 +225,7 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	back.visible = not showing
 	card.scale = card_size / end_size * Vector2(turn_width, 1.0 - height * 0.09)
 	var direction := -1.0 if index % 2 == 0 else 1.0
-	card.rotation = lerpf(float(f.get("turn", 0.0)), 0.0, travel) + direction * (0.12 * (1.0 - travel) + 0.08 * height)
+	card.rotation = lerpf(float(f.get("turn", 0.0)), end_turn, travel) + direction * (0.12 * (1.0 - travel) + 0.08 * height)
 	# Shadow separates from the airborne card and tightens at contact.
 	shadow.size = end_size
 	shadow.pivot_offset = end_size * 0.5
@@ -223,7 +246,7 @@ func _resolve(value: Variant) -> Rect2:
 	if value is Callable:
 		return (value as Callable).call()
 	if value is Control and is_instance_valid(value):
-		return (value as Control).get_global_rect()
+		return card_rect(value as Control)
 	return Rect2()
 
 
@@ -236,7 +259,7 @@ func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
 	if kind in ["play", "collect", "draw"]:
 		token.custom_minimum_size = Vector2(80, 114)
 		var art := TextureRect.new()
-		art.texture = preload("res://assets/art/cards/card_back.svg")
+		art.texture = back_texture if back_texture != null else preload("res://assets/art/noir/card_back.svg")
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE

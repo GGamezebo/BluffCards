@@ -18,8 +18,8 @@ function startTableMotion(){
     minus:Object.fromEntries(s.table.players.map(p=>[p.id,p.minus.length])),pile:s.table.pile.length,deck:s.table.deck.length};
   for(const e of [...events].reverse())applyMotionCounts(run,e,-1);
   motionRun=run;board.classList.add('in-motion');board.inert=true;
-  const headline=board.querySelector('.claimtext');
-  if(events.some(e=>e.type==='draw'||e.type==='collect'))headline.textContent=events[0].type==='collect'?'Разбор стопки':'Раздача';
+  // Fours of this batch are not collected yet: their ranks light up in the burn strip as the cards land.
+  for(const e of events)if(e.type==='four')board.querySelector('.burn-strip [data-rank="'+e.rank+'"]')?.classList.remove('dead');
   if(s.id==='draw')board.querySelector('.backcards').innerHTML=back;
   paintMotionCounts(run);
   playTableEvents(run,events);
@@ -41,9 +41,12 @@ function applyMotionCounts(run,e,dir){
 function paintMotionCounts(run){
   const {board}=run;
   for(const el of board.querySelectorAll('[data-hand-count]'))el.textContent=run.counts[el.dataset.handCount];
-  for(const el of board.querySelectorAll('[data-minus]'))el.textContent=run.minus[el.dataset.minus];
+  for(const el of board.querySelectorAll('[data-minus]')){
+    const n=run.minus[el.dataset.minus];el.textContent=n;el.parentElement.classList.toggle('has',n>0);
+  }
   board.querySelector('[data-deck-count]').textContent=run.deck;
-  const pile=board.querySelector('[data-pile-count]');if(pile)pile.textContent=run.pile;
+  const pile=board.querySelector('[data-pile-count]');
+  if(pile){pile.textContent=run.pile;pile.parentElement.hidden=!run.pile;}
   const hand=board.querySelector('.handzone');
   for(const child of hand.querySelectorAll('.hand-tools,#player-hand'))child.remove();
   hand.insertAdjacentHTML('beforeend',handMarkup(run.hand.sort((a,b)=>a-b),false));
@@ -58,7 +61,7 @@ function motionStep(run,e){
     case 'play':return [seat,pile,'×'+e.count,name+' → стопка · '+e.count];
     case 'collect':return [pile,seat,'×'+e.count,'Стопка → '+name+' · '+e.count];
     case 'draw':return [deck,seat,'+'+e.count,'Колода → '+name+' · +'+e.count];
-    case 'four':return [seat,b.querySelector('[data-act="rankinfo:'+e.rank+'"]'),RANKS[e.rank]+' ×4',name+' · четвёрка '+RANKS[e.rank]+' · −1'];
+    case 'four':return [seat,b.querySelector('.burn-strip [data-rank="'+e.rank+'"]'),RANKS[e.rank],name+' · четвёрка '+RANKS[e.rank]+' · −1'];
     case 'reveal':return [place(b,e.player),pile,'?',name+' · проверка одной карты'];
     case 'turn':return [e.from===null?pile:place(b,e.from),place(b,e.to),'➜',e.to===0?'Ваш ход':'Ходит '+NAMES[e.to]];
   }
@@ -72,11 +75,17 @@ async function playTableEvents(run,events){
       run.animation=board.querySelector('.draw-deck').animate([{rotate:'-8deg'},{rotate:'8deg'},{rotate:'0deg'}],{duration:800,iterations:1});
       await run.animation.finished;
     }
-    for(const e of events){
+    const pause=ms=>new Promise(done=>setTimeout(done,reduced?0:ms));
+    for(const [i,e] of events.entries()){
+      if(motionRun!==run || !board.isConnected)return;
+      // A collected four: the rank strip slides out under the title before the cards fly into it.
+      if(e.type==='four'&&!board.classList.contains('burning')){board.classList.add('burning');await pause(320);}
       if(motionRun!==run || !board.isConnected)return;
       const [from,to,token,label]=motionStep(run,e);status.textContent=label;
       if(e.type==='turn')to.classList.add('turn-arrival');
-      const el=document.createElement('span');el.className='flight-token '+e.type;el.textContent=token;board.append(el);run.element=el;
+      const el=document.createElement('span');el.className='flight-token '+e.type;board.append(el);run.element=el;
+      if(e.type==='four')el.innerHTML=('<i>'+token+'</i>').repeat(4); // four paper cards of the rank
+      else el.textContent=token;
       // The atlas desktop preview scales the screen with a transform: measure in screen px, move in board px.
       const box=board.getBoundingClientRect(),k=box.width/board.offsetWidth||1;
       const point=node=>{const r=node.getBoundingClientRect();return [(r.left+r.width/2-box.left)/k,(r.top+r.height/2-box.top)/k];};
@@ -91,6 +100,10 @@ async function playTableEvents(run,events){
       el.remove();
       if(motionRun!==run || !board.isConnected)return;
       applyMotionCounts(run,e,1);paintMotionCounts(run);
+      if(e.type==='four'){
+        to.classList.add('dead','landed');
+        if(events[i+1]?.type!=='four'){await pause(900);board.classList.remove('burning');await pause(300);}
+      }
     }
   }catch(error){if(error.name!=='AbortError')throw error;}
   finally{

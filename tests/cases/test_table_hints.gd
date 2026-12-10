@@ -66,11 +66,12 @@ func test_table_shows_hints_and_speaking_buttons() -> void:
 	hint.ok_button.pressed.emit()
 	expect_eq(hint.hint_id, "reply", "«Понятно» moves on to what my turn asks")
 	expect(hint.text_label.text.begins_with("Маша говорит, что это короли"), "the hint names the claimant and the claim")
-	expect_eq(scene.instruction_label.text, "Не верите — нажмите на карту. Верите — переводите", "both answers in one line")
+	expect_eq(scene.turn_plate.tooltip_text, "Не верите — нажмите на карту. Верите — переводите", "both answers in one line")
 	var cards: Array = scene.table_view.data["hand"].slice(0, 2)
 	scene.hand.ev_selection_changed.emit(cards)
-	expect_eq(scene.transfer_button.text, "Перевести: два короля", "the button says what goes on the table")
-	expect_eq(scene.instruction_label.text, "Переведите выбранные карты как короли", "the line follows the selection")
+	expect_eq(scene.transfer_button.tooltip_text, "Перевести: два короля", "the button says what goes on the table")
+	expect_eq(scene.transfer_badge.text, "2", "the button counts the chosen cards")
+	expect_eq(scene.turn_plate.tooltip_text, "Переведите выбранные карты как короли", "the line follows the selection")
 	hint.ok_button.pressed.emit()
 	expect(not hint.visible or hint.hint_id.is_empty(), "the last hint goes away")
 	scene.deinit()
@@ -91,7 +92,7 @@ func test_switched_off_hints_stay_hidden() -> void:
 	for i in 3:
 		await tree.process_frame
 	expect(not scene.hint_panel.visible, "no hint when the flag is off")
-	expect_eq(scene.instruction_label.text, "Не верите — нажмите на карту. Верите — переводите", "the instruction line still explains the turn")
+	expect_eq(scene.turn_plate.tooltip_text, "Не верите — нажмите на карту. Верите — переводите", "the turn plate still explains the turn")
 	scene.deinit()
 	viewport.queue_free()
 	await tree.process_frame

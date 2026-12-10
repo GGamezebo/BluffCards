@@ -1,31 +1,52 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/components/card_back/card_back.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/cards/card_back.svg" id="2_back"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/card_back.svg" id="2_back"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/card_paper_plain.svg" id="3_paper"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
 
-[sub_resource type="StyleBoxFlat" id="claim_back"]
-bg_color = Color(1, 0.439, 0.184, 1)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(1, 0.976, 0.898, 1)
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_left = 13
-corner_radius_bottom_right = 13
+[sub_resource type="StyleBoxFlat" id="rim"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
+shadow_color = Color(0.945, 0.847, 0.592, 0.6)
+shadow_size = 18
+anti_aliasing = true
 
-[node name="CardBack" type="Button" node_paths=PackedStringArray("number_label")]
-custom_minimum_size = Vector2(60, 86)
+[node name="CardBack" type="Button" node_paths=PackedStringArray("number_label", "body", "rim")]
+custom_minimum_size = Vector2(60, 84)
 offset_right = 60.0
-offset_bottom = 86.0
+offset_bottom = 84.0
 focus_mode = 0
-theme_type_variation = &"CardButton"
+theme = ExtResource("4_noir")
+theme_type_variation = &"NoirFlat"
 disabled = true
 script = ExtResource("1_s")
-number_label = NodePath("Number")
+number_label = NodePath("Body/Number")
+body = NodePath("Body")
+rim = NodePath("Body/Rim")
 
-[node name="Art" type="TextureRect" parent="."]
+[node name="Body" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Body"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -35,62 +56,86 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("2_back")
 expand_mode = 1
-stretch_mode = 5
 
-[node name="ClaimFace" type="Panel" parent="."]
+[node name="ClaimFace" type="TextureRect" parent="Body"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("claim_back")
+texture = ExtResource("3_paper")
+expand_mode = 1
 
-[node name="Rank" type="Label" parent="ClaimFace"]
+[node name="Rank" type="Label" parent="Body/ClaimFace"]
 layout_mode = 1
-anchor_right = 1.0
-anchor_top = 0.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_font_sizes/font_size = 52
-theme_override_colors/font_color = Color(1, 0.976, 0.898, 1)
+anchors_preset = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 58.0
+offset_bottom = 54.0
+theme_type_variation = &"NoirClaimRank"
 text = "К"
 horizontal_alignment = 1
-vertical_alignment = 1
 
-[node name="Question" type="Label" parent="ClaimFace"]
+[node name="RankLow" type="Label" parent="Body/ClaimFace"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -50.0
-offset_top = -52.0
+offset_left = -58.0
+offset_top = -54.0
 offset_right = -8.0
-offset_bottom = -10.0
+offset_bottom = -2.0
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
-theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(1, 0.976, 0.898, 1)
+pivot_offset = Vector2(25, 26)
+rotation = 3.14159
+theme_type_variation = &"NoirClaimRank"
+text = "К"
+horizontal_alignment = 1
+
+[node name="Mark" type="Label" parent="Body/ClaimFace"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirClaimMark"
 text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Number" type="Label" parent="."]
+[node name="Number" type="Label" parent="Body"]
 visible = false
 layout_mode = 1
+anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -32.0
-offset_top = -30.0
+offset_left = -36.0
+offset_top = -32.0
 offset_right = -8.0
 offset_bottom = -6.0
-mouse_filter = 2
-horizontal_alignment = 2
-theme_override_colors/font_color = Color(1, 0.9765, 0.898, 1)
-theme_override_font_sizes/font_size = 18
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"NoirSmall"
 text = "1"
+horizontal_alignment = 2
+
+[node name="Rim" type="Panel" parent="Body"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("rim")

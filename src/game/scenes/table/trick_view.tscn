@@ -1,139 +1,75 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/game/scenes/table/pile_view.gd" id="6_pile"]
-
 [ext_resource type="Script" path="res://src/game/scenes/table/trick_view.gd" id="1_s"]
-[ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="2_back"]
-[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="3_face"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/shield.svg" id="4_shield"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/crack.svg" id="5_crack"]
+[ext_resource type="Script" path="res://src/game/scenes/table/pile_view.gd" id="2_pile"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="3_back"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="4_face"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rays.svg" id="5_rays"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/spark.svg" id="6_spark"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/card_stack.tscn" id="8_stack"]
 
-[sub_resource type="StyleBoxEmpty" id="clear"]
-
-[sub_resource type="StyleBoxFlat" id="verdict"]
-content_margin_left = 16.0
-content_margin_top = 4.0
-content_margin_right = 18.0
-content_margin_bottom = 6.0
-bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-
-[sub_resource type="StyleBoxFlat" id="hint_frame"]
-bg_color = Color(0.06, 0.14, 0.27, 0.96)
-border_color = Color(0.47, 0.69, 0.89, 0.9)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 2
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_left = 16
-corner_radius_bottom_right = 16
-content_margin_left = 14.0
-content_margin_right = 14.0
-content_margin_top = 4.0
-content_margin_bottom = 4.0
-
-[node name="TrickView" type="Control" node_paths=PackedStringArray("subtitle_label", "claim_label", "verdict", "verdict_icon", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label", "pile_view")]
-custom_minimum_size = Vector2(380, 350)
-offset_right = 380.0
-offset_bottom = 260.0
+[node name="TrickView" type="Control" node_paths=PackedStringArray("verdict", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label", "pile_view", "rays", "spark_top", "spark_bottom")]
+custom_minimum_size = Vector2(380, 420)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 700.0
+offset_bottom = 620.0
 mouse_filter = 2
-theme_override_constants/separation = 6
-alignment = 1
+theme = ExtResource("7_noir")
 script = ExtResource("1_s")
-subtitle_label = NodePath("Subtitle")
-claim_label = NodePath("ClaimPanel/Claim")
 verdict = NodePath("Verdict")
-verdict_icon = NodePath("Verdict/Row/Icon")
-verdict_label = NodePath("Verdict/Row/Text")
+verdict_label = NodePath("Verdict/Text")
 backs = NodePath("Backs/Cards")
 reveal_slot = NodePath("Reveal")
 reveal_card = NodePath("Reveal/Card")
 pile_label = NodePath("Pile")
 pile_view = NodePath("PileStack")
-back_scene = ExtResource("2_back")
-truth_icon = ExtResource("4_shield")
-lie_icon = ExtResource("5_crack")
+rays = NodePath("Rays")
+spark_top = NodePath("SparkTop")
+spark_bottom = NodePath("SparkBottom")
+back_scene = ExtResource("3_back")
 
-[node name="Subtitle" type="Label" parent="."]
-layout_mode = 0
-theme_type_variation = &"LightLabel"
-text = "Маша объявляет"
-horizontal_alignment = 1
-
-anchor_right = 1.0
-offset_top = -16.0
-offset_bottom = 44.0
-theme_override_font_sizes/font_size = 22
-vertical_alignment = 1
-theme_override_styles/normal = SubResource("hint_frame")
-autowrap_mode = 3
-
-[node name="ClaimPanel" type="PanelContainer" parent="."]
-layout_mode = 0
-size_flags_horizontal = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("clear")
-
-anchor_right = 1.0
-offset_top = 46.0
-offset_bottom = 94.0
-
-[node name="Claim" type="Label" parent="ClaimPanel"]
-layout_mode = 2
-theme_type_variation = &"ClaimLabel"
-text = "КОРОЛИ"
-horizontal_alignment = 1
-
-[node name="PileStack" type="Control" parent="."]
-layout_mode = 0
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -130.0
-offset_right = 130.0
-offset_top = 166.0
-offset_bottom = 314.0
-mouse_filter = 2
-script = ExtResource("6_pile")
-
-[node name="Verdict" type="PanelContainer" parent="."]
+[node name="Rays" type="TextureRect" parent="."]
 visible = false
+self_modulate = Color(0.945, 0.847, 0.592, 0.3)
 layout_mode = 0
-size_flags_horizontal = 4
+offset_right = 600.0
+offset_bottom = 600.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("verdict")
-
-anchor_right = 1.0
-offset_top = 280.0
-offset_bottom = 314.0
-
-[node name="Row" type="HBoxContainer" parent="Verdict"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Icon" type="TextureRect" parent="Verdict/Row"]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("4_shield")
+texture = ExtResource("5_rays")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Text" type="Label" parent="Verdict/Row"]
-layout_mode = 2
-theme_type_variation = &"LightLabel"
-theme_override_font_sizes/font_size = 26
-text = "Правда"
+[node name="PileStack" type="Control" parent="." node_paths=PackedStringArray("stack")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_pile")
+stack = NodePath("Stack")
+
+[node name="Stack" parent="PileStack" instance=ExtResource("8_stack")]
+layout_mode = 0
+offset_right = 260.0
+offset_bottom = 220.0
+count = 0
+card_size = Vector2(146, 206)
+layer_step = Vector2(2.0, 4.5)
+layer_tilt = 0.03
+growth = 1.4
+lying = true
 
 [node name="Backs" type="Control" parent="."]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 15
 anchor_right = 1.0
-offset_top = 100.0
-offset_bottom = 274.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
 [node name="Cards" type="Control" parent="Backs"]
@@ -145,25 +81,58 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Reveal" type="CenterContainer" parent="."]
+[node name="SparkTop" type="TextureRect" parent="."]
 visible = false
 layout_mode = 0
+offset_right = 44.0
+offset_bottom = 92.0
+mouse_filter = 2
+texture = ExtResource("6_spark")
+expand_mode = 1
+
+[node name="SparkBottom" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 92.0
+mouse_filter = 2
+texture = ExtResource("6_spark")
+expand_mode = 1
+flip_v = true
+
+[node name="Reveal" type="Control" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 190.0
+offset_bottom = 270.0
 mouse_filter = 2
 
-anchor_right = 1.0
-offset_top = 100.0
-offset_bottom = 274.0
-
-[node name="Card" parent="Reveal" instance=ExtResource("3_face")]
-custom_minimum_size = Vector2(96, 138)
-layout_mode = 2
+[node name="Card" parent="Reveal" instance=ExtResource("4_face")]
+layout_mode = 0
+offset_right = 190.0
+offset_bottom = 270.0
+mouse_filter = 2
 disabled = true
+
+[node name="Verdict" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 200.0
+offset_bottom = 80.0
+rotation = -0.157
+mouse_filter = 2
+theme_type_variation = &"NoirStamp"
+
+[node name="Text" type="Label" parent="Verdict"]
+layout_mode = 2
+theme_type_variation = &"NoirStampBluff"
+text = "Блеф!"
+horizontal_alignment = 1
 
 [node name="Pile" type="Label" parent="."]
 layout_mode = 0
-theme_type_variation = &"LightLabel"
-text = "В стопке 11"
+offset_right = 200.0
+offset_bottom = 34.0
+theme_type_variation = &"NoirPileLabel"
+text = "Стопка 11"
 horizontal_alignment = 1
-anchor_right = 1.0
-offset_top = 316.0
-offset_bottom = 350.0

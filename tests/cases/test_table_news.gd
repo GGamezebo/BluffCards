@@ -1,5 +1,9 @@
 extends TestCase
 
+## Narrowest strip of a fan card's rim left to tap (39 cards on a 16:9 phone; the strip runs the
+## whole visible length of the card, so the tap target is a long wedge).
+const MIN_RIM_PX := 20.0
+
 ## The whole packet on the felt however big it is; «Блеф!», «Правда!», «Последние карты!» and
 ## «Без карт!» stamps.
 
@@ -105,26 +109,28 @@ func test_my_failed_check_names_me_as_taker() -> void:
 	await _close(scene)
 
 
-## Every back sits inside the packet slot and keeps a strip wide enough to hit.
+## Every card of the fan sits inside the packet area and keeps a strip of its rim to hit: the turn
+## between neighbours of one row times their reach from the pivot.
 func _expect_packet_fits(trick: TrickView, count: int, what: String) -> void:
-	var slot := trick.backs.get_global_rect().grow(2.0)
+	var area := trick.get_global_rect().grow(4.0)
 	var backs := trick.backs.get_children()
-	expect_eq(backs.size(), count, what + ": every card of the packet is on the felt")
-	var inside := backs.all(func(back: Node) -> bool: return slot.encloses((back as Control).get_global_rect()))
-	expect(inside, what + ": the packet stays inside its slot")
+	expect_eq(backs.size(), count, what + ": every card of the packet is on the cloth")
+	var inside := backs.all(func(back: Node) -> bool: return area.encloses(TableMotion.card_rect(back as Control)))
+	expect(inside, what + ": the fan stays inside the packet area")
 	var narrowest := INF
 	for i in range(1, backs.size()):
-		var a := (backs[i - 1] as Control).get_global_rect()
-		var b := (backs[i] as Control).get_global_rect()
-		if is_equal_approx(a.position.y, b.position.y):
-			narrowest = minf(narrowest, b.position.x - a.position.x)
-	expect(narrowest >= trick.min_strip_px - 0.5, what + ": each back keeps a strip to tap")
+		var a := backs[i - 1] as Control
+		var b := backs[i] as Control
+		if is_equal_approx(a.pivot_offset.y, b.pivot_offset.y):
+			narrowest = minf(narrowest, absf(b.rotation - a.rotation) * b.pivot_offset.y * b.scale.y)
+	if backs.size() > 1:
+		expect(narrowest >= MIN_RIM_PX, what + ": each card keeps a strip of its rim to tap (%.0f px)" % narrowest)
 
 
 func test_big_packet_shows_every_card() -> void:
 	var scene := await _open()
 	var trick := scene.trick as TrickView
-	for packet in [5, 9, 16, 30]:
+	for packet in [5, 9, 16, 30, 39]:
 		for actor in [2, 0]:
 			var view: Dictionary = scene.demo_view.data.duplicate(true)
 			view["deal"]["packet"] = packet
@@ -203,6 +209,6 @@ func test_player_out_is_stamped_and_greys_out() -> void:
 	expect_eq(news.note_label.text, "Минусы: 1", "their minuses are shown")
 	await _wait_idle(scene)
 	expect(not news.visible, "the stamp lifts off")
-	expect_eq(masha.status_label.text, "Вышел", "exit status stays separate from counts")
-	expect(masha.avatar.dimmed, "the seat greys out")
+	expect_eq(masha.status_label.text, "вышел", "exit status stays separate from counts")
+	expect(masha.box.modulate != Color.WHITE, "the seat greys out")
 	await _close(scene)

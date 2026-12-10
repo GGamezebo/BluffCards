@@ -1,265 +1,370 @@
-/* Game table of the noir club (js/screens/table.js), «noir comic» revision. Phone first; zones keep
-   their size whatever the phase or the hand: title plate · rank strip · portrait cards over the night
-   skyline · petrol felt in an art-deco frame · hand · bottom bar (chat · turn and timer · own cards).
-   Card faces, backs and claim cards are drawn by cards.css; here they are only sized. */
+/* Game table of the noir club (js/screens/table.js), after the sketch «Быстрая игра: загадочная пятёрка».
+   Phone first; zones keep their size whatever the phase or the hand: pointed title plate over the night
+   city · portrait cards · one petrol cloth with notched art-deco corners (deck, last packet, hand) ·
+   bottom bar (chat · turn plate · own cards). Card faces, backs and claim cards are drawn by cards.css;
+   here they are only sized. */
 
 .club-table{
-  --rank-h:auto;--hand-h:26%;
+  /* Cloth frame: double gold line with concave (notched) corners and a diamond in each notch.
+     9-slice at 56 of a 160 box; the notch radius matches --notch at --deco = 44px. */
+  --deco-cloth:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cdefs%3E%3Cg id='c'%3E%3Cpath d='M2 56V35.9A36 36 0 0 0 35.9 2H56' fill='none' stroke='%23dcb066' stroke-width='1.7'/%3E%3Cpath d='M7.5 56V40.3A41 41 0 0 0 40.3 7.5H56' fill='none' stroke='%23dcb066' stroke-width='.9' stroke-opacity='.6'/%3E%3Cpath d='M11 4.6 14 9.6 11 14.6 8 9.6Z' transform='rotate(-45 11 9.6)' fill='%23dcb066'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23c'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 1 160 0)'/%3E%3Cuse href='%23c' transform='matrix(1 0 0 -1 0 160)'/%3E%3Cuse href='%23c' transform='matrix(-1 0 0 -1 160 160)'/%3E%3Cg fill='none' stroke='%23dcb066'%3E%3Cpath d='M56 2H104M2 56V104M158 56V104M56 158H104' stroke-width='1.7'/%3E%3Cpath d='M56 7.5H104M7.5 56V104M152.5 56V104M56 152.5H104' stroke-width='.9' stroke-opacity='.6'/%3E%3C/g%3E%3C/svg%3E");
+  --hand-h:clamp(150px,36%,236px);
   position:relative;height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);
   isolation:isolate;overflow:hidden;color:var(--text);font-variant-numeric:lining-nums;
-  background:radial-gradient(90% 40% at 50% 60%,rgba(28,75,75,.3),transparent 70%),linear-gradient(180deg,var(--night-1),var(--night-0) 70%);
+  background:radial-gradient(90% 38% at 50% 62%,rgba(28,75,75,.32),transparent 70%),linear-gradient(180deg,#0b1a1d,var(--night-0) 72%);
 }
 .club-table *{font-variant-numeric:lining-nums!important}
-/* Night skyline behind the title, the rank strip and the opponents, fading into the felt. */
+/* Night city behind the title and the portraits: the sketch band in front, an older darker row behind it,
+   both fading into the room; the tile keeps the band's plate haze under the centred title plate. */
 .club-table::before{
-  content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:min(62%,330px);pointer-events:none;
+  content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:200px;pointer-events:none;
   background:
-    linear-gradient(180deg,rgba(9,16,19,.25),rgba(9,16,19,0) 28%,rgba(9,16,19,.2) 70%,var(--night-1)),
-    url("../art/skyline.webp") 50% 0/auto 100% repeat-x,
-    var(--felt-lo);
-  -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent);
+    linear-gradient(180deg,rgba(5,8,10,.35),rgba(5,8,10,0) 22%,rgba(5,8,10,0) 40%,rgba(9,16,19,.55) 62%,#0b1a1d 96%),
+    url("../art/table-city.webp") 50% 12px/auto 84px repeat-x,
+    linear-gradient(180deg,transparent 30%,rgba(5,8,10,.55)) 0 60px/100% 110px no-repeat,
+    url("../art/skyline.webp") 50% 60px/auto 110px repeat-x,
+    linear-gradient(180deg,#183b3d,#0b1a1d);
+}
+/* Searchlights over the city. */
+.club-table::after{
+  content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:190px;pointer-events:none;mix-blend-mode:screen;
+  background:
+    conic-gradient(from 168deg at 22% 104%,transparent 0deg,rgba(214,236,210,.09) 5deg,transparent 12deg),
+    conic-gradient(from 178deg at 80% 104%,transparent 0deg,rgba(214,236,210,.07) 4deg,transparent 10deg),
+    conic-gradient(from 194deg at 60% 104%,transparent 0deg,rgba(241,216,151,.06) 3deg,transparent 8deg);
+  -webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent);
 }
 
-/* ── Title plate ──────────────────────────────────────────────────────────── */
-.club-table .gamebar{position:relative;z-index:4;display:flex;align-items:center;justify-content:center;min-width:0;min-height:54px;padding:6px 54px 2px;padding-top:max(6px,env(safe-area-inset-top,0px))}
-.tbl-bar-plate{--deco:12px;min-width:0;max-width:100%;display:flex;align-items:center;gap:9px;padding:7px 20px 8px 14px;background:linear-gradient(180deg,rgba(14,24,27,.95),rgba(5,8,10,.95))}
-.tbl-bar-mark .ico{display:block;width:19px;height:19px;color:var(--gold)}
-.tbl-bar-title{min-width:0;font:700 clamp(16px,4.7cqw,18px)/1.1 var(--font-display);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cream-hi)}
+/* ── Title plate: pointed ends, one gold line ────────────────────────────── */
+.club-table .gamebar{position:relative;z-index:5;display:flex;align-items:center;justify-content:center;min-width:0;min-height:56px;padding:8px 50px 4px;padding-top:max(8px,env(safe-area-inset-top,0px))}
+.tbl-bar-plate{
+  --tip:16px;position:relative;min-width:0;max-width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 22px 10px 20px;
+  background:var(--gold-grad);
+  clip-path:polygon(var(--tip) 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,var(--tip) 100%,0 50%);
+}
+.tbl-bar-plate::before{
+  content:"";position:absolute;inset:1.5px;background:linear-gradient(180deg,#14232a,#05080a 92%);
+  clip-path:polygon(calc(var(--tip) - .7px) 0,calc(100% - var(--tip) + .7px) 0,100% 50%,calc(100% - var(--tip) + .7px) 100%,calc(var(--tip) - .7px) 100%,0 50%);
+}
+.tbl-bar-plate::after{ /* a thin inner line along the top and bottom */
+  content:"";position:absolute;left:calc(var(--tip) + 4px);right:calc(var(--tip) + 4px);top:4px;bottom:4px;pointer-events:none;
+  border-block:1px solid var(--gold-faint);
+}
+.tbl-bar-plate>*{position:relative;z-index:1}
+.tbl-bar-mark .ico{display:block;width:18px;height:18px;color:var(--gold);filter:drop-shadow(0 0 6px rgba(217,179,102,.35))}
+.tbl-bar-title{min-width:0;font:700 clamp(15px,4.3cqw,19px)/1.1 var(--font-display);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cream-hi)}
 .tbl-bar-title span{font-weight:600;color:var(--cream)}
 .tbl-menu{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--gold-hi);border:1.5px solid var(--gold-line);background:rgba(5,8,10,.7);box-shadow:var(--inset-gold)}
 .tbl-menu .ico{width:22px;height:22px}
 .tbl-menu:hover{box-shadow:var(--glow-gold)}
 
+/* Burn strip: shown by motion.js (.burning) while a collected four flies into its rank, then slides away. */
+.burn-strip{
+  position:absolute;z-index:8;left:8px;right:8px;top:calc(100% + 2px);display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;
+  padding:5px;border-radius:10px;background:rgba(5,8,10,.88);box-shadow:inset 0 0 0 1px var(--gold-soft),0 10px 24px rgba(0,0,0,.6);
+  opacity:0;visibility:hidden;transform:translateY(-10px);transition:opacity .28s,transform .28s var(--ease-card),visibility 0s .28s;pointer-events:none
+}
+.club-table.burning .burn-strip{opacity:1;visibility:visible;transform:none;transition:opacity .28s,transform .28s var(--ease-card)}
+.burn-strip i{
+  display:grid;place-items:center;height:30px;min-width:0;border-radius:5px;font:700 15px/1 var(--font-display);font-style:normal;letter-spacing:-.02em;color:var(--cream-hi);
+  background:linear-gradient(180deg,#152227,#05080a);box-shadow:inset 0 0 0 1px var(--gold-soft)
+}
+.burn-strip i.dead{color:rgba(242,230,200,.32);background:rgba(5,8,10,.6);box-shadow:inset 0 0 0 1px rgba(242,230,200,.08);text-decoration:line-through;text-decoration-color:rgba(216,71,63,.9)}
+.burn-strip i.landed{animation:tbl-burn .9s ease-out}
+@keyframes tbl-burn{0%{color:#2b1b0b;background:var(--gold-grad);box-shadow:0 0 0 1px #fff0c4,0 0 18px rgba(241,216,151,.9);transform:scale(1.25)}60%{transform:scale(1)}}
+
 /* ── Layout ───────────────────────────────────────────────────────────────── */
 .club-table .gamegrid{min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
 .club-table .sidegame{display:none}
-.club-table .playing-area{position:relative;isolation:isolate;min-width:0;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) var(--hand-h) auto}
-
-/* ── Rank strip: dark chips with a gold edge; the claimed rank is gold, collected fours are dim ── */
-.club-table .rankstrip{position:relative;z-index:3;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;align-items:center;padding:4px 8px 0}
-.club-table .rankstrip button{
-  height:28px;min-width:0;border-radius:5px;padding:0;font:700 15px/1 var(--font-display);letter-spacing:-.02em;color:var(--cream-hi);
-  background:linear-gradient(180deg,rgba(21,34,39,.94),rgba(5,8,10,.94));box-shadow:inset 0 0 0 1px var(--gold-soft),0 2px 4px rgba(0,0,0,.5);
-  transition:transform var(--t-fast),box-shadow var(--t-fast),opacity var(--t)
-}
-.club-table .rankstrip button:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px var(--gold-line),0 2px 4px rgba(0,0,0,.5)}
-.club-table .rankstrip button.retired{color:rgba(242,230,200,.3);background:rgba(5,8,10,.55);box-shadow:inset 0 0 0 1px rgba(242,230,200,.07);text-decoration:line-through;text-decoration-color:rgba(165,42,42,.8)}
-.club-table .rankstrip button.claim{color:#2b1b0b;background:var(--gold-grad);transform:translateY(-1px);box-shadow:0 0 0 1px #fff0c4,0 0 0 2px rgba(124,87,38,.9),0 0 14px rgba(241,216,151,.8)}
+.club-table .playing-area{position:relative;isolation:isolate;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 
 /* ── Opponents: portrait cards in a row (two rows from seven on) ──────────── */
-.tbl-opponents{position:relative;z-index:3;min-height:0;padding:2px 8px 4px}
-.tbl-opponents .seats{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,92px));justify-content:center;gap:10px 6px}
-.tbl-opponents .seat{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;padding-top:24px;color:var(--text);transition:transform var(--t),filter var(--t)}
-.club-table[data-opp-rows="2"] .seats{grid-template-columns:repeat(var(--cols,5),minmax(0,66px));gap:4px 6px}
-.club-table[data-opp-rows="2"] .seat{padding-top:14px}
+/* The seats stand on an arc around the far side of the table: --arc (0 middle … 1 ends, from table.js)
+   lowers the end seats by up to --arc-depth. */
+.tbl-opponents{--arc-depth:24px;position:relative;z-index:3;min-height:0;padding:0 6px calc(8px + var(--arc-depth))}
+.club-table[data-opp-rows="2"] .tbl-opponents{--arc-depth:10px}
+.tbl-opponents .seats{display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,98px));justify-content:center;gap:10px 5px}
+.tbl-opponents .seat{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;padding-top:30px;color:var(--text);translate:0 calc(var(--arc,0)*var(--arc-depth));transition:transform var(--t) var(--ease-card),filter var(--t)}
+.club-table[data-opp-rows="2"] .seats{grid-template-columns:repeat(var(--cols,5),minmax(0,68px));gap:4px 6px}
+.club-table[data-opp-rows="2"] .seat{padding-top:16px}
 .tbl-opponents .seat:hover{filter:brightness(1.12)}
 .tbl-opponents .seat:active{transform:translateY(1px)}
+.seat-head{position:relative;display:block;margin:0 3px}
 .seat-portrait{
-  position:relative;display:block;aspect-ratio:1/1.04;margin:0 3px;overflow:hidden;
-  border-radius:46% 46% 4px 4px/34% 34% 4px 4px;background:radial-gradient(circle at 50% 35%,var(--felt-hi),var(--night-2));
-  box-shadow:0 0 0 1.5px var(--gold-line),0 6px 14px rgba(0,0,0,.6);transition:box-shadow var(--t)
+  position:relative;display:block;aspect-ratio:1/1.1;overflow:hidden;
+  border-radius:50% 50% 5px 5px/38% 38% 5px 5px;background:radial-gradient(circle at 50% 35%,var(--felt-hi),var(--night-2));
+  box-shadow:0 0 0 1.5px var(--gold-line),0 0 0 3.5px rgba(5,8,10,.75),0 0 0 4.5px var(--gold-faint),0 8px 16px rgba(0,0,0,.6);transition:box-shadow var(--t)
 }
-.club-table[data-opp-rows="2"] .seat-portrait{aspect-ratio:1/.86}
-.seat-portrait img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.club-table[data-opp-rows="2"] .seat-portrait{aspect-ratio:1/.9}
+.seat-portrait img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
 .seat-portrait::before{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;font:700 26px/1 var(--font-display);color:var(--gold-hi)}
-.seat-plate{--deco:10px;position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:-5px;padding:6px 3px 5px;background:linear-gradient(180deg,rgba(21,34,39,.97),rgba(5,8,10,.97))}
-.seat-name{max-width:100%;font:700 13.5px/1.05 var(--font-display);color:var(--cream-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.seat-stats{display:flex;align-items:center;gap:6px;font:800 12.5px/1 var(--font-ui);color:var(--cream);white-space:nowrap}
-.seat-cards,.seat-minus{display:inline-flex;align-items:center;gap:3px}
-.seat-cards .ico{width:14px;height:14px;color:var(--cream)}
-.seat-minus .ico{width:13px;height:13px;color:var(--text-faint)}
-.seat-minus{color:var(--text-dim)}
-.seat-minus.has{color:var(--cream-hi)}
-.seat-minus.has .ico{color:var(--bluff)}
+/* Minuses: a red disc in the portrait corner, only when there are some. */
+.seat-minus{
+  position:absolute;z-index:3;top:-4px;right:-5px;display:none;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;
+  font:800 11.5px/1 var(--font-ui);color:#fff2e2;background:radial-gradient(circle at 40% 32%,#c8423b,var(--wine) 72%);
+  box-shadow:0 0 0 1.5px var(--gold-hi),0 2px 6px rgba(0,0,0,.65)
+}
+.seat-minus.has{display:grid}
+.seat-minus b::before,.tbl-me-minus b::before{content:"−"}
+.seat-plate{
+  position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:-7px;padding:6px 4px 6px;border-radius:6px;
+  border:1px solid var(--gold-line);background:linear-gradient(180deg,rgba(21,34,39,.97),rgba(5,8,10,.97));
+  box-shadow:inset 0 0 0 2px rgba(5,8,10,.9),inset 0 0 0 3px var(--gold-faint),0 6px 12px rgba(0,0,0,.55)
+}
+.seat-name{max-width:100%;font:700 14px/1.05 var(--font-display);color:var(--cream-hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat-cards{display:inline-flex;align-items:center;gap:4px;font:800 13px/1 var(--font-ui);color:var(--cream);white-space:nowrap}
+.seat-cards .ico{width:15px;height:15px;color:var(--cream)}
 .seat-out{font:italic 600 12px/1 var(--font-display);color:var(--text-faint)}
-.seat-bar{display:block;align-self:stretch;height:4px;margin:1px 5px 0;border-radius:3px;background:rgba(5,8,10,.8);box-shadow:inset 0 0 0 1px var(--gold-faint);visibility:hidden}
-.seat-bar i{display:block;height:100%;width:calc(var(--turn-left,1)*100%);border-radius:inherit;background:linear-gradient(90deg,var(--gold-mid),var(--gold-hi));transition:width .9s linear}
 .club-table[data-opp-rows="2"] .seat-name{font-size:12px}
-.club-table[data-opp-rows="2"] .seat-stats{font-size:11.5px;gap:4px}
+.club-table[data-opp-rows="2"] .seat-cards{font-size:11.5px}
 .club-table[data-opp-rows="2"] .seat-plate{padding:5px 2px 4px}
-/* Whoever acts: lifted, gold glow and the live timer bar; the owner of the last packet: a red rim. */
-.seat.actor{transform:translateY(-3px)}
-.seat.actor .seat-portrait,.seat.turn-arrival .seat-portrait{box-shadow:0 0 0 2px var(--gold-hi),0 0 16px rgba(241,216,151,.7),0 0 34px rgba(217,179,102,.35)}
-.club-table:not(.in-motion) .seat.actor .seat-portrait{animation:tbl-actor 1.8s ease-in-out infinite}
-.seat.actor .seat-bar{visibility:visible}
-.seat.target .seat-portrait{box-shadow:0 0 0 2px var(--wine-hi),0 0 14px rgba(165,42,42,.6),0 6px 14px rgba(0,0,0,.6)}
+/* Whoever acts: lifted, larger; the glowing gold arch around the portrait is the turn timer. */
+.tbl-opponents .seat.actor{z-index:2;transform:translateY(-4px) scale(1.08)}
+.seat.turn-arrival .seat-portrait{box-shadow:0 0 0 2px var(--gold-hi),0 0 16px rgba(241,216,151,.7),0 0 34px rgba(217,179,102,.35)}
+.seat.actor .seat-plate{border-color:var(--gold)}
+/* Turn timer outline (seat arch and gold action button): the gold part is the time left; it melts
+   from the top middle clockwise (conic from 0deg, dim before the threshold, bright after it). */
+.turn-glow{
+  --glow-w:3.5px;
+  position:absolute;z-index:2;inset:-4px;pointer-events:none;padding:var(--glow-w);border-radius:inherit;
+  background:conic-gradient(rgba(217,179,102,.25) calc((1 - var(--turn-left,1))*360deg),var(--gold-hi) 0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  filter:drop-shadow(0 0 4px rgba(241,216,151,.95)) drop-shadow(0 0 10px rgba(217,179,102,.7))
+}
+.seat-head .turn-glow{border-radius:50% 50% 8px 8px/38% 38% 8px 8px}
+.club-table:not(.in-motion) .turn-glow{animation:tbl-glow 1.8s ease-in-out infinite}
+@keyframes tbl-glow{50%{filter:drop-shadow(0 0 6px rgba(255,245,210,1)) drop-shadow(0 0 16px rgba(241,216,151,.85))}}
+.tbl-turn .turn-glow{inset:-7px;--glow-w:4px;border-radius:18px}
+.seat.target .seat-portrait{box-shadow:0 0 0 2px var(--wine-hi),0 0 14px rgba(165,42,42,.6),0 8px 16px rgba(0,0,0,.6)}
 .seat.out{filter:saturate(.3) brightness(.7)}
 .seat.out .seat-portrait img{filter:grayscale(1)}
-@keyframes tbl-actor{50%{box-shadow:0 0 0 2px var(--gold-hi),0 0 24px rgba(241,216,151,.85),0 0 46px rgba(217,179,102,.45)}}
-/* The claim, said aloud over the portrait of whoever made the last packet. */
+/* The claimant shouts the rank in a speech bubble over the portrait. */
 .seat-say{
-  position:absolute;z-index:6;top:0;left:50%;transform:translateX(-50%);padding:3px 9px 4px;border-radius:9px;
-  font:700 12.5px/1.1 var(--font-display);color:var(--cream-hi);white-space:nowrap;
-  background:linear-gradient(180deg,var(--night-3),var(--night-0));box-shadow:0 0 0 1px var(--gold-line),0 6px 14px rgba(0,0,0,.6);animation:tbl-bubble .3s var(--ease-card)
+  position:absolute;z-index:6;top:0;left:50%;transform:translateX(-50%);padding:4px 11px 5px;border-radius:10px;
+  font:700 14px/1.1 var(--font-display);color:var(--cream-hi);white-space:nowrap;
+  background:linear-gradient(180deg,#14232a,var(--night-0));box-shadow:0 0 0 1.2px var(--gold-line),inset 0 0 0 3px rgba(5,8,10,.6),0 6px 14px rgba(0,0,0,.6);animation:tbl-say .3s var(--ease-card)
 }
-.seat-say::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:var(--night-0);box-shadow:1px 1px 0 var(--gold-line)}
+.seat-say::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:var(--night-0);box-shadow:1.2px 1.2px 0 var(--gold-line)}
 .seat:first-child .seat-say{left:-2px;transform:none}
-.seat:first-child .seat-say::after{left:22px}
+.seat:first-child .seat-say::after{left:24px}
 .seat:last-child .seat-say{left:auto;right:-2px;transform:none}
-.seat:last-child .seat-say::after{left:auto;right:18px}
+.seat:last-child .seat-say::after{left:auto;right:20px}
+@keyframes tbl-say{from{opacity:0;transform:translateX(-50%) translateY(6px) scale(.9)}}
+.seat:first-child .seat-say,.seat:last-child .seat-say{animation-name:tbl-say-side}
+@keyframes tbl-say-side{from{opacity:0;transform:translateY(6px) scale(.9)}}
 
-/* ── Felt: petrol cloth in an art-deco frame (.deco-ornate from app.css) ──── */
-.club-table .felt{
-  --deco:34px;position:relative;z-index:2;min-height:0;margin:6px 6px 0;container:felt/size;
-  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;justify-items:center;align-content:stretch;
-  padding:34px 14px 6px;
+/* ── Cloth: deep petrol felt with notched art-deco corners, holding the deck, the packet and the hand.
+   Like the sketch: dark teal with a soft light over the packet, fine woven grain, mottled shade, deep edges. */
+.tbl-cloth{
+  --deco:44px;--notch:27px;
+  position:relative;z-index:2;min-height:0;margin:0 6px;display:grid;grid-template-rows:minmax(0,1fr) var(--hand-h);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .28 0 0 0 0 .28 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(70% 55% at 50% 46%,rgba(62,132,128,.4),transparent 72%),
-    radial-gradient(130% 100% at 50% 40%,var(--felt) 0%,var(--felt-mid) 55%,var(--felt-lo) 82%,var(--felt-edge) 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .55' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .86 0 0 0 0 .82 0 0 0 1.6 -.82'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .01 0 0 0 0 .07 0 0 0 0 .08 0 0 0 -1.1 .62'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23m)'/%3E%3C/svg%3E"),
+    radial-gradient(52% 30% at 50% 40%,rgba(104,176,164,.2),rgba(104,176,164,.07) 55%,transparent 78%),
+    radial-gradient(34% 18% at 50% 3%,rgba(217,179,102,.07),transparent 80%),
+    radial-gradient(125% 78% at 50% 40%,#1a4a4a 0%,#143f40 34%,#0e3335 62%,#092629 86%,#061d20 100%);
+  box-shadow:inset 0 0 70px rgba(0,0,0,.5),inset 0 22px 36px rgba(0,0,0,.22);
+  -webkit-mask:
+    radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .6px)) 0 0/51% 51% no-repeat,
+    radial-gradient(circle at 100% 0,transparent var(--notch),#000 calc(var(--notch) + .6px)) 100% 0/51% 51% no-repeat,
+    radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .6px)) 0 100%/51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%,transparent var(--notch),#000 calc(var(--notch) + .6px)) 100% 100%/51% 51% no-repeat;
+  mask:
+    radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .6px)) 0 0/51% 51% no-repeat,
+    radial-gradient(circle at 100% 0,transparent var(--notch),#000 calc(var(--notch) + .6px)) 100% 0/51% 51% no-repeat,
+    radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .6px)) 0 100%/51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%,transparent var(--notch),#000 calc(var(--notch) + .6px)) 100% 100%/51% 51% no-repeat;
 }
-/* Instruction line (motion.js writes event labels here). */
+.tbl-cloth::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border:var(--deco) solid transparent;border-image:var(--deco-cloth) 56 / var(--deco) stretch}
+/* Crest on the top edge of the frame. */
+.tbl-cloth::before{
+  content:"";position:absolute;z-index:6;left:50%;top:-1px;width:132px;height:20px;transform:translateX(-50%);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='20' viewBox='0 0 132 20'%3E%3Cg fill='%23dcb066'%3E%3Cpath d='M66 2 73 10 66 18 59 10Z'/%3E%3Cpath d='M66 6.5 69.5 10 66 13.5 62.5 10Z' fill='%230e2a2b'/%3E%3Ccircle cx='52' cy='8.5' r='1.6'/%3E%3Ccircle cx='80' cy='8.5' r='1.6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23dcb066' stroke-width='1'%3E%3Cpath d='M2 6.5C20 6.5 40 12 56 12M130 6.5C112 6.5 92 12 76 12'/%3E%3C/g%3E%3C/svg%3E") 50% 50%/100% 100% no-repeat
+}
+/* Event line: visible only while motion.js plays events, then gone. */
 .club-table .motion-status{
-  position:absolute;z-index:6;top:10px;left:50%;transform:translateX(-50%);
-  max-width:min(80%,420px);min-height:20px;padding:2px 12px;border-radius:999px;
-  font:600 12px/16px var(--font-ui);letter-spacing:.01em;color:var(--text-dim);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  background:rgba(5,8,10,.45);box-shadow:inset 0 0 0 1px var(--gold-faint)
+  position:absolute;z-index:7;top:22px;left:50%;transform:translateX(-50%);
+  max-width:min(78%,420px);min-height:22px;padding:3px 14px;border-radius:999px;
+  font:600 12.5px/16px var(--font-ui);letter-spacing:.01em;color:var(--gold-hi);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(5,8,10,.62);box-shadow:inset 0 0 0 1px var(--gold-soft);
+  opacity:0;transition:opacity .25s;pointer-events:none
 }
-.in-motion .motion-status{color:var(--gold-hi);box-shadow:inset 0 0 0 1px var(--gold-soft)}
+.club-table.in-motion .motion-status{opacity:1}
 #clock{font-variant-numeric:tabular-nums}
 
-/* Claimant between gold dashes, then the claim itself. */
-.tbl-claimant{display:flex;align-items:center;gap:10px;min-height:18px;font:italic 500 14.5px/1.2 var(--font-display);color:var(--text-dim)}
-.tbl-claimant::before,.tbl-claimant::after{content:"";width:24px;height:1px;background:var(--gold-line)}
-.tbl-claimant.empty::before,.tbl-claimant.empty::after{visibility:hidden}
-.club-table .claimtext{max-width:100%;font:italic 700 clamp(24px,8cqw,34px)/1.1 var(--font-display);letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px 2px;color:var(--cream-hi);text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 14px rgba(0,0,0,.45)}
+/* Board: the packet a little over the middle, the deck low at the left; faint art-deco lattice at the sides. */
+.tbl-board{position:relative;min-height:0;container:board/size}
+.tbl-board::before{
+  content:"";position:absolute;inset:14% 0;pointer-events:none;
+  background:repeating-linear-gradient(45deg,rgba(217,179,102,.11) 0 1px,transparent 1px 15px),repeating-linear-gradient(-45deg,rgba(217,179,102,.11) 0 1px,transparent 1px 15px);
+  -webkit-mask:radial-gradient(22% 46% at 0 50%,#000,transparent),radial-gradient(22% 46% at 100% 50%,#000,transparent);
+  mask:radial-gradient(22% 46% at 0 50%,#000,transparent),radial-gradient(22% 46% at 100% 50%,#000,transparent)
+}
 
-/* ── Packet slot: fixed height; cards keep their size and overlap, then wrap into rows ── */
-.tbl-slot{position:relative;width:100%;min-height:0;container:slot/size;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0 4px}
-/* Art-deco sunburst behind the last packet. */
+/* ── Packet slot. The fan box is centred at --fan-y; its size comes from table.js (tableFan) in card
+   heights: --fh = --tbl-bh × --k, the box is --wide × --tall of them, the pivot --rf under a card top. ── */
+.tbl-slot{
+  --tbl-bh:130px;--fh:min(var(--tbl-bh),calc((100cqw - 28px)/var(--wide,1)),calc((100cqh - 96px)/var(--tall,1)));--fw:calc(var(--fh)*.71);
+  --fan-y:45%;--fan-h:calc(var(--fh)*var(--tall,1));--below:14px;
+  --pw:calc(var(--fw)*.86);--ph:calc(var(--fh)*.86);--pile-peek:0px;
+  position:absolute;inset:0;container:slot/size;pointer-events:none
+}
+.tbl-slot>*{pointer-events:auto}
+.tbl-slot.sparked{--below:calc(min(46px,12cqh) + 12px)}
+.tbl-slot.piled{--pile-peek:calc(var(--pw)*.45)}
+/* Rays and a warm glow behind the last packet. */
 .tbl-slot:has(.packet)::before{
-  content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(100%,330px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
-  background:repeating-conic-gradient(from 0deg,rgba(241,216,151,.42) 0 1.4deg,transparent 1.4deg 15deg);
-  -webkit-mask:radial-gradient(closest-side,transparent 50%,#000 54%,#000 64%,transparent 70%);mask:radial-gradient(closest-side,transparent 50%,#000 54%,#000 64%,transparent 70%)
+  content:"";position:absolute;z-index:0;left:50%;top:var(--fan-y);width:min(118%,max(calc(var(--tbl-bh)*3.2),calc(var(--fh)*var(--wide,1)*1.3)));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(241,216,151,.2),transparent 62%),repeating-conic-gradient(from 3deg,rgba(241,216,151,.28) 0 .7deg,transparent .7deg 11.25deg);
+  -webkit-mask:radial-gradient(closest-side,#000 30%,rgba(0,0,0,.7) 46%,transparent 78%);mask:radial-gradient(closest-side,#000 30%,rgba(0,0,0,.7) 46%,transparent 78%)
 }
-.club-table .backcards{
-  --tbl-bh:min(136px,calc(100cqh - 18px));--tbl-bw:calc(var(--tbl-bh)*.71);
-  --tbl-step:min(calc(var(--tbl-bw)*.62),calc((100cqw - 16px - var(--tbl-bw))/var(--cols1,1)));
-  position:relative;z-index:2;display:grid;grid-template-columns:repeat(var(--cols1,1),var(--tbl-step)) var(--tbl-bw);grid-auto-rows:var(--tbl-row,var(--tbl-bh));
-  justify-content:center;align-items:start;padding-bottom:0
+/* Gold sparks above and below a short packet, as in the sketch. */
+.tbl-spark{
+  position:absolute;z-index:1;left:50%;width:22px;height:min(46px,12cqh);transform:translateX(-50%);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='46' viewBox='0 0 22 46'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f8e8b0' stop-opacity='0'/%3E%3Cstop offset='.55' stop-color='%23f1d897'/%3E%3Cstop offset='1' stop-color='%23d9b366' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='10.3' y='0' width='1.4' height='46' fill='url(%23g)'/%3E%3Cpath d='M11 9 13 17 11 25 9 17Z' fill='%23f8e8b0'/%3E%3Cpath d='M5 17 11 15.6 17 17 11 18.4Z' fill='%23f1d897'/%3E%3C/svg%3E") 50% 50%/contain no-repeat;
+  filter:drop-shadow(0 0 4px rgba(241,216,151,.7))
 }
-.club-table .backcards.rows-2{--tbl-bh:min(104px,calc((100cqh - 18px)/1.5));--tbl-row:calc(var(--tbl-bh)*.5)}
-.club-table .backcards.rows-3{--tbl-bh:calc((100cqh - 18px)/1.9);--tbl-row:calc(var(--tbl-bh)*.45)}
-.club-table .backcards.rows-2,.club-table .backcards.rows-3{padding-bottom:calc(var(--tbl-bh) - var(--tbl-row))}
-.club-table .backcards.single{grid-template-columns:var(--tbl-bw)}
-.club-table .backcards .back,.club-table .backcards .tbl-face{position:relative;width:var(--tbl-bw);height:var(--tbl-bh);--card-w:var(--tbl-bw);--card-h:var(--tbl-bh)}
-.club-table .backcards .back{box-shadow:0 8px 16px rgba(0,0,0,.5),0 2px 4px rgba(0,0,0,.45)}
-.club-table .backcards .back:nth-child(odd){rotate:-3deg}
-.club-table .backcards .back:nth-child(even){rotate:2.5deg}
-.club-table .backcards .back:last-child{rotate:0deg}
+.tbl-spark.top{top:calc(var(--fan-y) - var(--fan-h)/2 - min(46px,12cqh) - 4px)}
+.tbl-spark.bottom{top:calc(var(--fan-y) + var(--fan-h)/2 + var(--pile-peek) + 4px);transform:translateX(-50%) scaleY(-1)}
+/* The fan: every card turns around the common pivot; the rank corners stay visible along the rim. */
+.club-table .backcards.fan{position:absolute;z-index:2;left:50%;top:var(--fan-y);width:calc(var(--fh)*var(--wide));height:var(--fan-h);translate:-50% -50%}
+.fan-slot{
+  position:absolute;left:calc(50% - var(--fw)/2);top:calc(50% + var(--fh)*(var(--mid) - var(--rf)));width:var(--fw);height:var(--fh);
+  transform-origin:50% calc(var(--fh)*var(--rf));rotate:var(--a)
+}
+.fan-slot>.back,.fan-slot>.tbl-face{position:absolute;inset:0;width:100%;height:100%;--card-w:var(--fw);--card-h:var(--fh)}
+.fan-slot>.back{box-shadow:-3px 5px 12px rgba(0,0,0,.42),0 1px 2px rgba(0,0,0,.4)}
+.fan-slot:has(.pick:hover),.fan-slot:has(.pick:focus-visible){z-index:3}
+.fan-slot.revealed{z-index:4}
+.fan-slot.revealed>.tbl-face{translate:0 -12%}
 .club-table .backcards .back.dim{filter:brightness(.55) saturate(.7)}
+/* Earlier packets of the round: face-down cards lying crosswise under the fan, their bottom card
+   peeking out below it, one more edge per few cards (--layers). A transferred packet lands here. */
+.tbl-pile{
+  position:absolute;z-index:1;left:50%;top:calc(var(--fan-y) + var(--fan-h)/2 + var(--pw)*-.05);width:var(--ph);height:var(--pw);
+  translate:-50% -50%;pointer-events:none;filter:drop-shadow(2px 8px 10px rgba(0,0,0,.55))
+}
+.tbl-pile>i{position:absolute;inset:0;border-radius:calc(var(--pw)*.085);translate:var(--x,0) calc(var(--l)*-2.4px);background:linear-gradient(90deg,var(--navy-mid),var(--navy-lo));box-shadow:inset 0 0 0 1px var(--gold-mid),0 1px 0 rgba(0,0,0,.55)}
+.tbl-pile>.back{position:absolute;left:50%;top:50%;width:var(--pw);height:var(--ph);--card-w:var(--pw);--card-h:var(--ph);translate:-50% calc(-50% - (var(--layers) - 1)*2.4px);rotate:90deg}
 .club-table .back.pick{cursor:pointer;transition:transform var(--t) var(--ease-card),box-shadow var(--t),filter var(--t)}
-.club-table .back.pick:hover,.club-table .back.pick:focus-visible{z-index:5;transform:translateY(-9px);box-shadow:0 0 0 2px var(--gold-hi),0 0 22px rgba(241,216,151,.6),0 14px 22px rgba(0,0,0,.55)}
+.club-table .back.pick:hover,.club-table .back.pick:focus-visible{transform:translateY(-12px);box-shadow:0 0 0 2px var(--gold-hi),0 0 22px rgba(241,216,151,.6),0 14px 22px rgba(0,0,0,.55)}
 .club-table .back.pick:focus-visible{outline:none}
-.club-table .back.pick:active{transform:translateY(-4px) scale(.98)}
-.club-table .checking .back.pick{animation:tbl-pick-hint 2.4s ease-in-out infinite}
-.club-table .checking .back.pick:nth-child(2){animation-delay:.18s}.club-table .checking .back.pick:nth-child(3){animation-delay:.36s}
-@keyframes tbl-pick-hint{0%,70%,100%{translate:0 0}80%{translate:0 -4px}}
-.pick-no{position:absolute;left:4px;bottom:4px;z-index:3;min-width:17px;height:17px;padding:0 3px;border-radius:9px;display:grid;place-items:center;font:800 10px/1 var(--font-ui);font-style:normal;color:#2b1b0b;background:var(--gold-grad);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.club-table .back.pick:active{transform:translateY(-5px) scale(.98)}
+.club-table .checking .back.pick{animation:tbl-pick-hint 2.4s ease-in-out infinite;animation-delay:calc(var(--i,0)*.05s)}
+@keyframes tbl-pick-hint{0%,70%,100%{translate:0 0}80%{translate:0 -6px}}
 /* Revealed card in place of its claim card. */
-.club-table .tbl-face{z-index:4;display:block;scale:1.06;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55))}
-.club-table .tbl-face .card{width:100%;height:100%;--card-w:var(--tbl-bw);--card-h:var(--tbl-bh)}
+.club-table .tbl-face{z-index:4;display:block;scale:1.08;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55))}
+.club-table .tbl-face .card{width:100%;height:100%;--card-w:var(--fw);--card-h:var(--fh)}
 /* Empty slot before the first packet of a round. */
-.empty-slot{grid-template-columns:repeat(2,var(--tbl-bw))!important;gap:12px}
-.tbl-empty-spot{width:var(--tbl-bw);height:var(--tbl-bh);border-radius:10px;border:1.5px dashed rgba(217,179,102,.32);background:radial-gradient(circle,rgba(5,8,10,.18),rgba(5,8,10,.05))}
-/* Claim picker in the same slot. */
-.club-table .opening-slot{display:flex;align-items:center;justify-content:center;align-self:stretch;flex:1;min-height:0;padding:0}
-.ranksel{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:min(100%,370px);margin:auto 0}
+.club-table .empty-slot{position:absolute;left:50%;top:var(--fan-y);translate:-50% -50%;display:grid;grid-template-columns:repeat(2,var(--fw));gap:12px}
+.tbl-empty-spot{width:var(--fw);height:var(--fh);border-radius:10px;border:1.5px dashed rgba(217,179,102,.32);background:radial-gradient(circle,rgba(5,8,10,.18),rgba(5,8,10,.05))}
+/* Claim picker in the same place, only while you open a round: five ranks a row over the deck. */
+.club-table .opening-slot{position:absolute;left:0;right:0;top:var(--fan-y);translate:0 -50%;display:flex;justify-content:center;padding:0 14px}
+.ranksel{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 6px;width:min(100%,330px)}
 .ranksel button{
-  flex:0 0 calc((100% - 36px)/7);height:min(48px,calc((100cqh - 22px)/2));border-radius:8px;font:700 20px/1 var(--font-display);letter-spacing:-.04em;color:var(--ink);
+  flex:0 0 calc((100% - 24px)/5);height:min(48px,calc((100cqh - 110px)/3));border-radius:8px;font:700 21px/1 var(--font-display);letter-spacing:-.04em;color:var(--ink);
   background:linear-gradient(180deg,var(--cream-hi),var(--cream) 60%,var(--cream-mid));box-shadow:inset 0 0 0 1px var(--gold-soft),inset 0 -2px 0 rgba(122,82,30,.35),0 0 0 1px rgba(124,87,38,.6),0 4px 8px rgba(0,0,0,.45);
   transition:transform var(--t-fast),box-shadow var(--t-fast)
 }
 .ranksel button:hover:enabled{transform:translateY(-2px)}
 .ranksel button.active{color:#2b1b0b;background:var(--gold-grad);transform:translateY(-2px);box-shadow:0 0 0 1px #fff0c4,0 0 0 2px rgba(124,87,38,.9),0 0 18px rgba(241,216,151,.75)}
-.ranksel button:disabled{color:rgba(242,230,200,.3);background:linear-gradient(180deg,var(--night-3),var(--night-2));box-shadow:inset 0 0 0 1px rgba(242,230,200,.08)}
+.ranksel button:disabled{color:rgba(242,230,200,.3);background:linear-gradient(180deg,var(--night-3),var(--night-2));box-shadow:inset 0 0 0 1px rgba(242,230,200,.08);text-decoration:line-through;text-decoration-color:rgba(216,71,63,.85)}
+.in-motion .ranksel{visibility:hidden}
 /* Settle notes after the draw. */
-.tbl-notes-slot{display:flex!important;align-items:center;justify-content:center;flex:1;align-self:stretch;min-height:0}
+.club-table .tbl-notes-slot{position:absolute;inset:0 18px 30%;display:flex;align-items:center;justify-content:center;min-height:0}
 .tbl-notes{max-width:min(100%,360px);max-height:100%;overflow:auto;padding:10px 18px;border-radius:12px;border:1px solid var(--gold-line);background:rgba(5,8,10,.55);box-shadow:var(--inset-gold);text-align:center;font:500 14px/1.45 var(--font-ui);color:var(--text)}
 .tbl-notes p+p{margin-top:2px}
-/* Earlier packets: paper layers under the last packet, thicker with more cards. */
-.tbl-pile{
-  position:relative;z-index:1;display:block;flex:none;width:min(78%,calc(var(--layers)*0px + 210px));height:calc(5px + var(--layers)*1.3px);margin-top:calc(-2px - var(--layers)*.5px);
-  border-radius:3px 3px 6px 6px;pointer-events:none;
-  background:repeating-linear-gradient(180deg,var(--cream-hi) 0 1.6px,var(--cream-lo) 1.6px 2.6px);
-  box-shadow:0 0 0 1px rgba(124,87,38,.55),0 6px 12px rgba(0,0,0,.5)
-}
-.tbl-last-cards{position:absolute;z-index:6;top:12%;right:3%;rotate:8deg;padding:4px 10px;border:2px solid var(--bluff);border-radius:6px;font:italic 800 13px/1 var(--font-display);color:var(--bluff);background:rgba(5,8,10,.55);text-transform:uppercase;letter-spacing:.04em}
-/* Verdict stamp, pressed under the revealed card with a tilt. */
+.tbl-last-cards{position:absolute;z-index:6;top:8%;right:5%;rotate:8deg;padding:4px 10px;border:2px solid var(--bluff);border-radius:6px;font:italic 800 13px/1 var(--font-display);color:var(--bluff);background:rgba(5,8,10,.7);text-transform:uppercase;letter-spacing:.04em}
+/* Verdict stamp, pressed over the revealed card with a tilt. */
 .tbl-stamp{
-  position:absolute;z-index:6;left:50%;bottom:6px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 14px 6px;
+  position:absolute;z-index:6;left:50%;top:calc(var(--fan-y) + var(--fan-h)/2 - 40px);display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 14px 6px;
   border-radius:8px;border:3px double currentColor;background:rgba(5,8,10,.72);transform:translateX(-50%) rotate(-9deg);
   box-shadow:0 0 0 1px rgba(0,0,0,.5),0 8px 20px rgba(0,0,0,.55);animation:tbl-stamp .42s var(--ease-card) both .35s
 }
-.tbl-stamp b{font:italic 800 clamp(18px,17cqh,26px)/1 var(--font-display);letter-spacing:.02em;text-transform:uppercase}
+.tbl-stamp b{font:italic 800 clamp(18px,9cqh,26px)/1 var(--font-display);letter-spacing:.02em;text-transform:uppercase}
 .tbl-stamp small{font:600 11.5px/1.1 var(--font-ui);color:var(--cream);white-space:nowrap}
 .tbl-stamp.truth{color:var(--truth)}
 .tbl-stamp.bluff{color:var(--bluff)}
 @keyframes tbl-stamp{from{opacity:0;transform:translateX(-50%) rotate(-16deg) scale(1.8)}to{opacity:1;transform:translateX(-50%) rotate(-9deg) scale(1)}}
+/* Pile size under the packet, quiet like the deck label; in the reveal it says who takes the pile. */
+.tbl-pile-label{position:absolute;z-index:3;left:50%;top:min(calc(var(--fan-y) + var(--fan-h)/2 + var(--pile-peek) + var(--below)),calc(100% - 20px));transform:translateX(-50%);font:600 12.5px/1 var(--font-display);color:var(--cream);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.tbl-pile-label b{font-weight:700;color:var(--cream-hi)}
+.tbl-pile-label.taker{--below:34px;font-size:14px;color:var(--cream-hi)}
+.tbl-pile-label.taker b{color:var(--gold-hi)}
 
-/* Pile counter and the action right under it. */
-.club-table .pileline{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:22px;margin-top:2px;font:600 15px/1.2 var(--font-display);color:var(--cream);text-align:center}
-.club-table .pileline::before,.club-table .pileline::after{content:"";width:34px;height:1px;background:var(--gold-line)}
-.club-table .pileline b{font-weight:700;color:var(--cream-hi)}
-.club-table .gamefoot{display:flex;align-items:center;justify-content:center;min-height:50px;padding:4px 0 8px}
-.club-table .tbl-act{min-width:min(190px,48cqw);max-width:calc(100cqw - 2*max(16px,5cqw) - 2*min(44px,11cqw) - 8px);min-height:42px;padding:8px 20px;border-radius:10px;font:700 17px/1.1 var(--font-display);letter-spacing:.01em}
-.club-table .tbl-act.long{padding-inline:14px;font-size:clamp(13px,3.9cqw,16px);letter-spacing:0;white-space:nowrap}
-.club-table .tbl-act.slim{min-height:36px;font:700 14px/1 var(--font-ui)}
-.club-table .transfer-pill:disabled{opacity:.66;filter:saturate(.7) brightness(.82)}
-.transfer-count{position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:grid;place-items:center;font:800 13px/1 var(--font-ui);color:var(--gold-hi);background:linear-gradient(180deg,var(--wine-hi),var(--wine));border:1.5px solid var(--gold-hi);box-shadow:0 2px 6px rgba(0,0,0,.6)}
-.tbl-only-check{padding:6px 16px;border-radius:999px;border:1px solid var(--gold-soft);font:italic 600 15px/1 var(--font-display);color:var(--gold-hi);background:rgba(5,8,10,.45)}
-.in-motion .gamefoot,.in-motion .ranksel{visibility:hidden}
-
-/* Deck at the left of the felt: a navy stack with gold edges. */
-.club-table .draw-deck{position:absolute;z-index:3;left:max(16px,5cqw);bottom:12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--cream);transform-origin:50% 80%}
-.tbl-deck-stack{--tbl-dw:min(46px,11.5cqw);position:relative;display:block;width:var(--tbl-dw);height:calc(var(--tbl-dw)*1.4 + var(--layers)*1.6px)}
-.tbl-deck-stack::before{content:"";position:absolute;left:1px;right:-1px;bottom:0;height:calc(var(--layers)*1.6px + 4px);border-radius:3px 3px 5px 5px;background:repeating-linear-gradient(180deg,var(--gold-mid) 0 .8px,var(--navy-lo) .8px 1.6px);box-shadow:0 0 0 1px rgba(124,87,38,.6),0 5px 10px rgba(0,0,0,.55)}
-.tbl-deck-stack .back{position:absolute;left:0;top:0;width:var(--tbl-dw);height:calc(var(--tbl-dw)*1.4);--card-w:var(--tbl-dw);--card-h:calc(var(--tbl-dw)*1.4)}
-.draw-deck.empty .tbl-deck-stack::before{display:none}
-.draw-deck.empty .tbl-deck-stack{height:calc(var(--tbl-dw)*1.4);border-radius:6px;border:1.5px dashed rgba(217,179,102,.32)}
+/* Deck low at the left of the cloth: a tilted navy stack; every card left adds an edge under it. */
+.club-table .draw-deck{position:absolute;z-index:3;left:max(16px,4.5cqw);bottom:max(12px,4cqh);display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--cream);transform-origin:50% 80%}
+.tbl-deck-stack{
+  --tbl-dw:min(70px,18cqw);--tbl-dh:calc(var(--tbl-dw)*1.4);
+  position:relative;display:block;width:calc(var(--tbl-dw) + var(--layers)*1.2px);height:calc(var(--tbl-dh) + var(--layers)*3.4px);rotate:-6deg;
+  filter:drop-shadow(3px 10px 10px rgba(0,0,0,.55))
+}
+.tbl-deck-stack>i{
+  position:absolute;left:calc(var(--layers)*1.2px);top:0;width:var(--tbl-dw);height:var(--tbl-dh);border-radius:calc(var(--tbl-dw)*.085);
+  translate:calc(var(--l)*-1.2px) calc(var(--l)*3.4px);
+  background:linear-gradient(180deg,var(--navy-mid),var(--navy-lo));box-shadow:inset 0 0 0 1px var(--gold-mid),0 1px 0 rgba(0,0,0,.55)
+}
+.tbl-deck-stack .back{position:absolute;left:calc(var(--layers)*1.2px);top:0;width:var(--tbl-dw);height:var(--tbl-dh);--card-w:var(--tbl-dw);--card-h:var(--tbl-dh)}
+.draw-deck.empty .tbl-deck-stack{height:var(--tbl-dh);border-radius:6px;border:1.5px dashed rgba(217,179,102,.32);rotate:0deg;filter:none}
 .tbl-deck-label{font:600 12.5px/1 var(--font-display);white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .tbl-deck-label b{font-weight:700;color:var(--cream-hi)}
 
-/* ── Hand ─────────────────────────────────────────────────────────────────── */
-.club-table .handzone{position:relative;z-index:3;min-height:0;display:flex;flex-direction:column;padding-top:10px;background:linear-gradient(180deg,rgba(9,16,19,0),rgba(9,16,19,.7) 40%,var(--night-0))}
+/* ── Hand: on the cloth, under its own notched cartouche; stacks fan out slightly ── */
+.club-table .handzone{position:relative;z-index:3;min-height:0;display:flex;flex-direction:column;padding:16px 8px 14px}
+.club-table #player-hand.rank-stacks{--hand-gutter:14px;--hand-card-max:90px}
+.club-table .handzone::before{content:"";position:absolute;inset:0 0 -2px;z-index:-1;pointer-events:none;border:solid transparent;border-width:var(--deco) var(--deco) 0;border-image:var(--deco-cloth) 56 56 0 / var(--deco) var(--deco) 0 stretch;opacity:.85}
 .club-table .handzone>:last-child{flex:1 1 0;min-height:0}
+.club-table #player-hand.rank-stacks>.rank-stack{
+  --fan:clamp(.4deg,calc(9deg / var(--rank-count)),1.8deg);
+  rotate:calc((var(--stack-i,0) - (var(--rank-count) - 1) / 2) * var(--fan));transform-origin:50% 100%
+}
 /* hand.js tools (selected count + ↺) float over the top edge of the hand, only while cards are chosen. */
-.club-table .handzone>.hand-tools{position:absolute;z-index:6;top:-14px;right:12px;height:30px;min-height:0;padding:0 3px 0 9px;gap:6px;border-radius:15px;background:rgba(5,8,10,.88);box-shadow:inset 0 0 0 1px var(--gold-soft),0 4px 10px rgba(0,0,0,.5)}
+.club-table .handzone>.hand-tools{position:absolute;z-index:6;top:-6px;right:16px;height:30px;min-height:0;padding:0 3px 0 9px;gap:6px;border-radius:15px;background:rgba(5,8,10,.88);box-shadow:inset 0 0 0 1px var(--gold-soft),0 4px 10px rgba(0,0,0,.5)}
 .club-table .handzone>.hand-tools:has(.hand-count[hidden]){display:none}
 
-/* ── Bottom bar: chat · turn and timer · own cards and minuses ─────────────── */
-.tbl-bottom{position:relative;z-index:4;display:grid;grid-template-columns:54px minmax(0,1fr) 62px;align-items:stretch;gap:8px;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--night-0)}
-.tbl-bottom::before{content:"";position:absolute;left:10px;right:10px;top:0;height:1px;background:var(--rule)}
+/* ── Bottom bar: chat · turn plate (the action button once cards are chosen) · own cards ── */
+.tbl-bottom{position:relative;z-index:4;display:grid;grid-template-columns:58px minmax(0,1fr) 66px;align-items:stretch;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 .tbl-chat-wrap{position:relative;display:flex}
-.tbl-chat{--deco:12px;flex:1;min-height:52px;display:grid;place-items:center;color:var(--cream-hi);background:linear-gradient(180deg,var(--night-3),var(--night-0))}
-.tbl-chat .ico{width:26px;height:26px}
+.tbl-chat,.tbl-turn,.tbl-me{
+  border-radius:12px;border:1px solid var(--gold-line);background:linear-gradient(180deg,#152227,var(--night-0));
+  box-shadow:inset 0 0 0 2.5px rgba(5,8,10,.92),inset 0 0 0 3.5px var(--gold-faint),0 6px 14px rgba(0,0,0,.5)
+}
+.tbl-chat{flex:1;min-height:56px;display:grid;place-items:center;color:var(--cream-hi)}
+.tbl-chat .ico{width:27px;height:27px}
 .tbl-chat:hover{color:var(--gold-hi);filter:brightness(1.15)}
-.tbl-turn{--deco:12px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:6px 16px 7px;background:linear-gradient(180deg,var(--night-3),var(--night-0))}
-.tbl-turn-text{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;font:700 17px/1.1 var(--font-display);color:var(--cream-hi);white-space:nowrap}
+.tbl-turn{position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:7px;padding:7px 16px 8px}
+.tbl-turn-text{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;font:700 18px/1.1 var(--font-display);color:var(--cream-hi);white-space:nowrap}
 .tbl-turn-text>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.tbl-turn-text .ico{flex:none;width:18px;height:18px;color:var(--gold)}
-.tbl-turn.wait .tbl-turn-text,.tbl-turn.calm .tbl-turn-text{color:var(--cream);font-weight:600}
-.tbl-turn.mine{background:radial-gradient(80% 120% at 50% 0%,rgba(217,179,102,.22),transparent 70%),linear-gradient(180deg,var(--night-3),var(--night-0))}
-.tbl-turn-bar{display:block;height:7px;border-radius:4px;background:rgba(5,8,10,.85);box-shadow:inset 0 0 0 1px var(--gold-soft)}
-.tbl-turn-bar i{display:block;height:100%;width:calc(var(--turn-left,1)*100%);border-radius:inherit;background:linear-gradient(90deg,var(--gold-mid),var(--gold-hi));box-shadow:0 0 8px rgba(241,216,151,.5);transition:width .9s linear}
-.tbl-me{--deco:12px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--cream-hi);background:linear-gradient(180deg,var(--night-3),var(--night-0))}
-.tbl-me-row{display:inline-flex;align-items:center;gap:5px;font:800 15px/1 var(--font-ui)}
-.tbl-me-row .ico{width:16px;height:16px;color:var(--cream)}
-.tbl-me-minus{font-size:13px;color:var(--text-dim)}
-.tbl-me-minus .ico{width:14px;height:14px;color:var(--text-faint)}
-.tbl-me-minus.has{color:var(--cream-hi)}
-.tbl-me-minus.has .ico{color:var(--bluff)}
+.tbl-turn-text>.ico{flex:none;width:19px;height:19px;color:var(--gold)}
+.tbl-turn.wait .tbl-turn-text{color:var(--cream);font-weight:600}
+.tbl-turn.mine{background:radial-gradient(80% 120% at 50% 0%,rgba(217,179,102,.2),transparent 70%),linear-gradient(180deg,#152227,var(--night-0))}
+/* The same plate as the gold action: «Перевести · 2», «Объявить», «Забрать стопку и добрать». */
+.tbl-turn.go{cursor:pointer;border-color:#fff0c4;background:var(--gold-grad);box-shadow:0 0 0 1px rgba(124,87,38,.9),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(122,82,30,.45),0 6px 18px rgba(0,0,0,.45),0 0 22px rgba(217,179,102,.25);transition:filter var(--t-fast),transform var(--t-fast)}
+.tbl-turn.go .tbl-turn-text{color:#2b1b0b;font-size:clamp(15px,4.6cqw,19px);text-shadow:0 1px 0 rgba(255,245,215,.55)}
+.tbl-turn.long .tbl-turn-text,.tbl-turn.go.long .tbl-turn-text{font-size:clamp(13px,3.9cqw,17px);letter-spacing:-.005em}
+.tbl-turn.go:hover:enabled{filter:brightness(1.07)}
+.tbl-turn.go:active:enabled{transform:translateY(1px) scale(.99)}
+.tbl-turn.go:disabled{cursor:default;filter:saturate(.55) brightness(.7)}
+.tbl-turn-count{flex:none;min-width:24px;height:24px;padding:0 6px;border-radius:12px;display:grid;place-items:center;font:800 13px/1 var(--font-ui);color:var(--gold-hi);background:linear-gradient(180deg,var(--wine-hi),var(--wine));box-shadow:0 0 0 1.5px #fff0c4,0 2px 6px rgba(0,0,0,.4);text-shadow:none}
+/* Atlas only: step the opponent's move. */
+.tbl-step{flex:none;width:30px;height:30px;margin-left:4px;border-radius:50%;display:grid;place-items:center;color:var(--gold-hi);border:1px solid var(--gold-line);background:rgba(5,8,10,.6)}
+.tbl-step .ico{width:17px;height:17px}
+.tbl-step:hover{box-shadow:var(--glow-gold)}
+.tbl-me{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--cream-hi);font:800 17px/1 var(--font-ui)}
+.tbl-me>.ico{width:19px;height:19px;color:var(--cream)}
+.tbl-me-minus{position:absolute;top:-8px;right:-6px;display:none;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:11px;font:800 11.5px/1 var(--font-ui);color:#fff2e2;background:radial-gradient(circle at 40% 32%,#c8423b,var(--wine) 72%);box-shadow:0 0 0 1.5px var(--gold-hi),0 2px 6px rgba(0,0,0,.65)}
+.tbl-me-minus.has{display:grid}
 .tbl-me.watching{flex-direction:column;font:600 11px/1 var(--font-ui);color:var(--text-dim)}
 .tbl-me.watching .ico{width:20px;height:20px;color:var(--gold)}
-.tbl-me.my-turn,.tbl-me.turn-arrival{background:radial-gradient(90% 90% at 50% 0%,rgba(217,179,102,.24),transparent 70%),linear-gradient(180deg,var(--night-3),var(--night-0))}
+.tbl-me.my-turn,.tbl-me.turn-arrival{background:radial-gradient(90% 90% at 50% 0%,rgba(217,179,102,.22),transparent 70%),linear-gradient(180deg,#152227,var(--night-0))}
 .club-table .reaction-bubble{
   position:absolute;z-index:7;left:0;bottom:calc(100% + 8px);max-width:240px;padding:7px 14px;border-radius:14px 14px 14px 4px;white-space:nowrap;
   font:italic 600 15px/1.2 var(--font-display);color:var(--ink);background:linear-gradient(180deg,var(--cream-hi),var(--cream));
   box-shadow:0 0 0 1px rgba(124,87,38,.7),0 8px 18px rgba(0,0,0,.55);animation:tbl-bubble .3s var(--ease-card)
 }
 @keyframes tbl-bubble{from{opacity:0;transform:translateY(6px) scale(.9)}}
-.seat-say{animation-name:tbl-say}
-@keyframes tbl-say{from{opacity:0}}
 
 /* ── Motion: flying card tokens and the turn marker (motion.js) ───────────── */
 .flight-token{
@@ -270,24 +375,31 @@
   box-shadow:inset 0 0 0 2px var(--navy-lo),inset 0 0 0 3px rgba(217,179,102,.35),0 8px 16px rgba(0,0,0,.6)
 }
 .flight-token.turn{min-width:0;width:30px;height:30px;padding:0;border-radius:50%;color:#2b1b0b;font:800 15px/1 var(--font-ui);border-color:#fff0c4;background:var(--gold-grad);box-shadow:0 0 16px rgba(241,216,151,.75),0 4px 10px rgba(0,0,0,.55)}
-.flight-token.four,.flight-token.reveal{color:var(--ink);border-color:var(--gold-mid);background:linear-gradient(180deg,var(--cream-hi),var(--cream));box-shadow:0 0 0 1px rgba(124,87,38,.6),0 8px 16px rgba(0,0,0,.55)}
-.flight-token.four{color:var(--suit-red);font-size:12px}
-.flight-token.reveal{color:var(--sepia)}
+.flight-token.reveal{color:var(--sepia);border-color:var(--gold-mid);background:linear-gradient(180deg,var(--cream-hi),var(--cream));box-shadow:0 0 0 1px rgba(124,87,38,.6),0 8px 16px rgba(0,0,0,.55)}
+/* A collected four: four paper cards of the rank in a small fan. */
+.flight-token.four{display:flex;min-width:0;height:auto;padding:0;border:0;background:none;box-shadow:none}
+.flight-token.four i{
+  display:grid;place-items:start;width:24px;height:34px;margin-left:-14px;padding:2px 3px;border-radius:3px;font:700 11px/1 var(--font-display);font-style:normal;color:var(--suit-red);
+  background:linear-gradient(168deg,var(--cream-hi),var(--cream) 60%,var(--cream-mid));box-shadow:0 0 0 1px rgba(124,87,38,.7),0 4px 10px rgba(0,0,0,.55)
+}
+.flight-token.four i:first-child{margin-left:0}
+.flight-token.four i:nth-child(1){rotate:-14deg}.flight-token.four i:nth-child(2){rotate:-5deg}.flight-token.four i:nth-child(3){rotate:5deg}.flight-token.four i:nth-child(4){rotate:14deg}
 .club-table .turn-arrival .seat-portrait{animation:tbl-arrival .55s var(--ease-card)}
 @keyframes tbl-arrival{40%{transform:scale(1.08)}}
 
 /* ── Wide (PC / web): centred table column, history left, reactions right ── */
 @container screen (min-width:760px){
-  .club-table{--hand-h:23%}
-  .club-table::before{height:min(56%,380px)}
-  .club-table .gamebar{min-height:60px}
-  .tbl-bar-plate{--deco:14px;padding:8px 26px 9px 18px}
-  .tbl-bar-title{font-size:21px}
+  .club-table{--hand-h:clamp(170px,34%,250px)}
+  .club-table::before{background-size:auto,auto 104px,100% 130px,auto 130px,auto;background-position:0 0,50% 12px,0 70px,50% 70px,0 0;height:230px}
+  .club-table .gamebar{min-height:64px}
+  .tbl-bar-plate{--tip:20px;padding:10px 34px 11px 30px}
+  .tbl-bar-title{font-size:22px}
   .club-table .gamegrid{position:relative;isolation:isolate;grid-template-columns:minmax(150px,1fr) minmax(0,760px) minmax(150px,1fr);column-gap:22px;padding:0 20px}
-  .club-table .rankstrip{gap:5px;padding:6px 10px 2px}
-  .club-table .rankstrip button{height:34px;font-size:18px}
-  .tbl-opponents .seats{grid-template-columns:repeat(var(--cols,6),minmax(0,84px));gap:10px 14px}
-  .club-table[data-opp-rows="2"] .seats{grid-template-columns:repeat(var(--cols,5),minmax(0,78px))}
+  .burn-strip{left:50%;right:auto;width:min(620px,calc(100% - 40px));transform:translate(-50%,-10px)}
+  .club-table.burning .burn-strip{transform:translate(-50%,0)}
+  .burn-strip i{height:36px;font-size:18px}
+  .tbl-opponents .seats{grid-template-columns:repeat(var(--cols,6),minmax(0,104px));gap:10px 16px}
+  .club-table[data-opp-rows="2"] .seats{grid-template-columns:repeat(var(--cols,5),minmax(0,80px))}
   .seat-name{font-size:15px}
   .club-table .sidegame{
     display:flex;flex-direction:column;gap:12px;align-self:start;width:100%;max-width:300px;max-height:calc(100% - 40px);margin-top:20px;padding:18px;
@@ -308,8 +420,11 @@
   .tbl-say{min-height:40px;padding:8px 14px;border-radius:20px 20px 20px 6px;text-align:left;font:italic 600 15px/1.2 var(--font-display);color:var(--cream-hi);border:1px solid var(--gold-soft);background:rgba(5,8,10,.45);transition:border-color var(--t-fast),background var(--t-fast)}
   .tbl-say:hover{border-color:var(--gold);background:rgba(125,28,31,.45)}
   .tbl-side .btn{align-self:flex-start}
-  .club-table .felt{--deco:40px;padding-inline:28px}
-  .tbl-bottom{grid-template-columns:60px minmax(0,1fr) 72px;gap:12px;padding-inline:6px}
+  .tbl-cloth{--deco:52px;--notch:32px}
+  .tbl-slot{--tbl-bh:150px}
+  .tbl-deck-stack{--tbl-dw:min(76px,12cqw)}
+  .club-table #player-hand.rank-stacks{--hand-gutter:24px;--hand-card-max:112px}
+  .tbl-bottom{grid-template-columns:64px minmax(0,1fr) 76px;gap:12px;padding-inline:6px}
 }
 @container screen (min-width:760px) and (max-width:1060px){
   .club-table .gamegrid{grid-template-columns:minmax(0,1fr);padding:0}
