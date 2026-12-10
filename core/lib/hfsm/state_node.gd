@@ -2,7 +2,13 @@ class_name HfsmStateNode
 extends RefCounted
 
 var name: String
-var parent: HfsmStateNode = null
+## Weak: a parent holds its children, so a strong back reference would keep the tree alive forever.
+var parent: HfsmStateNode:
+	get:
+		return _parent_ref.get_ref() as HfsmStateNode if _parent_ref != null else null
+	set(value):
+		_parent_ref = weakref(value) if value != null else null
+var _parent_ref: WeakRef = null
 var enter_events: Array[String] = []
 var leave_events: Array[String] = []
 var consume_events: Array[String] = []

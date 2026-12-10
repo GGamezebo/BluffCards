@@ -21,7 +21,7 @@ func _ready() -> void:
 
 
 func _get_exports_in_category(category_name: String) -> Dictionary:
-	var result := {}
+	var values := {}
 	var in_category := false
 	for prop in get_property_list():
 		var usage: int = prop.usage
@@ -29,5 +29,5 @@ func _get_exports_in_category(category_name: String) -> Dictionary:
 			in_category = (str(prop.name) == category_name)
 			continue
 		if in_category and (usage & PROPERTY_USAGE_EDITOR) and (usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
-			result[prop.name] = get(prop.name)
-	return result
+			values[prop.name] = get(prop.name)
+	return values

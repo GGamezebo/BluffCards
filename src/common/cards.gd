@@ -31,6 +31,7 @@ const SMALL_COUNTS := {1: ["Один", "Одна"], 2: ["Два", "Две"], 3: 
 
 
 static func rank_of(card: int) -> int:
+	@warning_ignore("integer_division")
 	return card / 4
 
 
@@ -74,6 +75,15 @@ static func plural_nominative(rank: int) -> String:
 	return PLURALS[rank] if rank >= 0 and rank < RANK_COUNT else ""
 
 
+## The claimant's shout over the portrait: the rank alone, «Король!» for one card, «Короли!» for more
+## (the cards on the table show how many).
+static func shout(rank: int, count: int) -> String:
+	if rank < 0 or rank >= RANK_COUNT or count <= 0:
+		return ""
+	var word: String = NOUNS[rank][0] if count == 1 else PLURALS[rank]
+	return word.left(1).to_upper() + word.substr(1) + "!"
+
+
 ## «открыта семёрка», «открыт король»: the rank of one card with a participle that agrees with it.
 static func opened_text(rank: int) -> String:
 	if rank < 0 or rank >= RANK_COUNT:
@@ -101,6 +111,11 @@ static func cards_word(count: int) -> String:
 ## «4 места», «6 мест».
 static func seats_word(count: int) -> String:
 	return _counted(count, "место", "места", "мест")
+
+
+## «4 игрока», «6 игроков».
+static func players_word(count: int) -> String:
+	return _counted(count, "игрок", "игрока", "игроков")
 
 
 ## «4 взноса», «6 взносов».

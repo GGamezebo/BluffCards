@@ -119,3 +119,4 @@ func clear() -> void:
 			if entity.has_method("deinit"):
 				entity.deinit()
 	_instances.clear()
+	_hfsm = null
