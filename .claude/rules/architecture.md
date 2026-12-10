@@ -13,7 +13,7 @@ Context scene:
 UI:
 - Static UI (all elements known upfront) = nodes in `.tscn` built in editor; script only sets state/text/visibility, connects signals.
 - Only dynamic UI in code, via editor-made template `.tscn` + `instantiate()`; never `Control.new()` trees.
-- Game entities with visuals: at least a node skeleton in `.tscn`, editable in the editor; script only drives it, no `_draw()` art (`view.md`).
+- Game entities with visuals: at least a node skeleton in `.tscn`, editable in the editor; script only drives it, no `_draw()` art (`view.md`; how to build one: `entities.md`).
 No singletons:
 - No autoloads, static global state, or self-registering instances. Only third-party plugins may bring one.
 Reuse placement:
