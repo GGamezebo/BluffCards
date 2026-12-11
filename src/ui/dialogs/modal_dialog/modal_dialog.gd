@@ -7,6 +7,8 @@ extends Control
 
 signal ev_primary
 signal ev_secondary
+## The dialog appeared (not emitted when an open dialog only changes its text).
+signal ev_opened
 signal ev_closed
 
 @export var title_label: Label
@@ -62,6 +64,7 @@ func open_dialog(title: String, body: String = "", primary: String = "", seconda
 		modulate.a = 0.0
 		_arrival = create_tween()
 		_arrival.tween_property(self, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_SINE)
+		ev_opened.emit()
 	if primary_button.visible and entering:
 		primary_button.grab_focus()
 	elif entering and dismissable:

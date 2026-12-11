@@ -18,4 +18,5 @@ Components:
 - Public API = `@export` props with setters that update nodes (`text`, `icon`, `value`), `setup(data)` for dynamic data, signals out. `@tool` when exports must preview in the editor.
 - Knows no game state: no `RootEvents`/`OnlineEvents`/`MatchEvents`, HFSM, rules, network. The screen/dialog owning it wires signals and passes data down.
 - Bigger UI composes smaller by instancing their `.tscn`; lists = template `.tscn` + `instantiate()`; no `Control.new()` trees.
+- No sound code: a press sounds by its look via `UiSfx` (`src/features/sfx/ui_sfx_cues.tres`, new look = one entry); a screen-only sound = `AudioStreamPlayer` on bus `SFX` in that scene; files `assets/audio/sfx/`.
 - Runs alone (F6) with sensible defaults; touch ≥ 88 px. Noir-club buttons take no focus (`focus_mode = 0`, empty focus style): mouse hover lights them (`ButtonFeedback`); old screens keep their keyboard focus.

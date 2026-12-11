@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/features/sfx/ui_sfx.gd" id="1_sfx"]
+[ext_resource type="Resource" path="res://src/features/sfx/ui_sfx_cues.tres" id="2_cues"]
+
+[node name="UiSfx" type="Node"]
+script = ExtResource("1_sfx")
+cues = ExtResource("2_cues")

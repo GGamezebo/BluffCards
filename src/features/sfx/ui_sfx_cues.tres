@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="UiSfxCues" format=3]
+
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="1_8aetq"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/sheet.wav" id="2_jrexd"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chip.wav" id="3_q3wc0"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/tick.wav" id="4_47etk"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/tap.wav" id="5_hy003"]
+[ext_resource type="Script" path="res://src/features/sfx/ui_sfx_cues.gd" id="6_u3au7"]
+
+[sub_resource type="Resource" id="cue_sheet_out"]
+script = ExtResource("1_8aetq")
+stream = ExtResource("2_jrexd")
+volume_db = -10.0
+pitch = 1.35
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="cue_sheet_in"]
+script = ExtResource("1_8aetq")
+stream = ExtResource("2_jrexd")
+volume_db = -6.0
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="cue_chip"]
+script = ExtResource("1_8aetq")
+stream = ExtResource("3_q3wc0")
+volume_db = -7.0
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="cue_tick"]
+script = ExtResource("1_8aetq")
+stream = ExtResource("4_47etk")
+volume_db = -6.0
+pitch_jitter = 0.06
+
+[sub_resource type="Resource" id="cue_danger"]
+script = ExtResource("1_8aetq")
+stream = ExtResource("5_hy003")
+volume_db = -8.0
+pitch = 0.78
+pitch_jitter = 0.02
+
+[sub_resource type="Resource" id="cue_tap"]
+script = ExtResource("1_8aetq")
+stream = ExtResource("5_hy003")
+volume_db = -10.0
+pitch_jitter = 0.04
+
+[resource]
+script = ExtResource("6_u3au7")
+press_by_look = Dictionary[StringName, ExtResource("1_8aetq")]({
+&"NoirActionButton": SubResource("cue_chip"),
+&"NoirBurnChip": SubResource("cue_tick"),
+&"NoirDangerButton": SubResource("cue_danger"),
+&"NoirGoldButton": SubResource("cue_chip"),
+&"NoirPickChip": SubResource("cue_tick"),
+&"NoirSegment": SubResource("cue_tick"),
+&"NoirTab": SubResource("cue_tick")
+})
+press_default = SubResource("cue_tap")
+dialog_open = SubResource("cue_sheet_in")
+dialog_close = SubResource("cue_sheet_out")

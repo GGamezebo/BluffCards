@@ -16,6 +16,15 @@ signal ev_selection_changed(selected: Array)
 @export var min_card_height: float = 200.0
 ## Cards already in hand slide to their new places when cards arrive or leave.
 @export var glide_sec: float = 0.32
+@export_group("Sound")
+## Paper flick when a finger lifts a card into the choice or puts it back (bus, loudness: the node).
+@export var card_sound: AudioStreamPlayer
+## Flick pitch of a lifted card.
+@export var lift_pitch: float = 1.0
+## Flick pitch of a card put back: lower, so the two read apart.
+@export var drop_pitch: float = 0.84
+## Random ± share of the pitch per flick, so a swipe over many cards does not drone.
+@export var flick_jitter: float = 0.05
 var _hand: Array = []
 var _selected: Array[int] = []
 var _selectable := false
@@ -279,10 +288,20 @@ func _paint_card(card: CardFace) -> void:
 	if _visited.has(card.card):
 		return
 	_visited.append(card.card)
+	var was_chosen := _selected.has(card.card)
 	_selected.erase(card.card)
 	if not _erase:
 		_selected.append(card.card)
+	if was_chosen == _erase:
+		_flick(not _erase)
 	_changed()
+
+
+func _flick(lifted: bool) -> void:
+	if card_sound == null:
+		return
+	card_sound.pitch_scale = (lift_pitch if lifted else drop_pitch) * (1.0 + randf_range(-flick_jitter, flick_jitter))
+	card_sound.play()
 
 func _on_card_toggled(card: int, on: bool) -> void:
 	# Keyboard activation still uses the button's native toggle; pointers use the fan.
