@@ -21,10 +21,11 @@ const initial: Manager = { count: 2, clients: [], busy: false, note: '', deploy:
 // Change a tag when its type's fields change: an older stored value is then dropped.
 const view = atom({ plugin: 'manager', key: 'view' } as const, initial, { shape: 'manager-3' })
 const serverInitial: ServerPane = {
-  target: 'local', settings: [], loadedFrom: '', loadedAt: '', drafts: {}, confirm: 'none',
+  target: 'host', settings: [], loadedFrom: '', loadedAt: '', drafts: {}, confirm: 'none',
   busy: false, note: '', noteBad: false, tunnel: '', log: [],
 }
-const server = atom({ plugin: 'manager', key: 'server' } as const, serverInitial, { shape: 'server-1' })
+// server-2: the pane opens on the host (the local Nakama is often not running).
+const server = atom({ plugin: 'manager', key: 'server' } as const, serverInitial, { shape: 'server-2' })
 
 // Project root: the nearest folder up from the session's working directory that holds project.godot
 // (the session may sit in a subfolder, e.g. this mod's own).
@@ -287,6 +288,34 @@ function fmt(n: number): string {
   return String(n)
 }
 
+/** The − / + step of a setting: about 1/40 of its range, rounded to 1, 2 or 5 × 10^k. */
+function stepOf(x: Setting): number {
+  const raw = (x.max - x.min) / 40
+  let nice = 1
+  if (raw > 0) {
+    const pow = 10 ** Math.floor(Math.log10(raw))
+    nice = ([1, 2, 5, 10].map(m => m * pow).find(m => m >= raw) ?? 10 * pow)
+  }
+  return x.int ? Math.max(1, Math.round(nice)) : Math.max(0.05, nice)
+}
+
+/** The number a setting's field shows now: the person's edit if it parses, else the live value. */
+function shownValue(s: ServerPane, x: Setting): number {
+  const text = s.drafts[x.key]
+  if (text === undefined) return x.value
+  const n = Number(text.trim().replace(',', '.'))
+  return Number.isFinite(n) ? n : x.value
+}
+
+async function nudge($: EngineInterface, key: string, dir: number): Promise<void> {
+  const s = await read($, server)
+  const x = s.settings.find(y => y.key === key)
+  if (!x) return
+  const step = stepOf(x)
+  const next = Math.min(x.max, Math.max(x.min, Math.round((shownValue(s, x) + dir * step) / step) * step))
+  await setDraft($, key, fmt(Number(next.toFixed(x.int ? 0 : 2))))
+}
+
 async function openManagerPane($: EngineInterface): Promise<{ text: string }> {
   await $.ui.open({ id: PANE, title: TITLE })
   await refresh($)
@@ -419,35 +448,68 @@ export const register: Register = on => {
         </Box>
         <Text dimColor>Новые столы получают новые значения сразу, без деплоя; идущие доигрывают со старыми.</Text>
         {s.settings.length > 0 && <Text dimColor>{where}, загружено в {s.loadedAt}</Text>}
+        {s.settings.length === 0 && s.busy && <Text dimColor>Загружаю настройки ({where})…</Text>}
+        {s.settings.length === 0 && !s.busy && s.target === 'local' && (
+          <Box flexDirection="row" gap={1} alignItems="center">
+            <Text dimColor>Локальный сервер не загружен.</Text>
+            <Button key="to-host" variant="primary" onPress={() => setTarget($, 'host')}>Открыть настройки хоста</Button>
+          </Box>
+        )}
         {groups.map(group => (
-          <Box key={`g-${group}`} flexDirection="column">
+          <Box key={`g-${group}`} flexDirection="column" gap={1}>
             <Text bold>{group}</Text>
-            {s.settings.filter(x => x.group === group).map(x => {
-              const draft = s.drafts[x.key]
-              const edited = draft !== undefined && draft.trim().replace(',', '.') !== fmt(x.value)
-              return (
-                <Box key={`row-${x.key}`} flexDirection="row" gap={1} alignItems="center">
-                  <Box width="55%">
+            <Box flexDirection="row" flexWrap="wrap" gap={1}>
+              {s.settings.filter(x => x.group === group).map(x => {
+                const draft = s.drafts[x.key]
+                const shown = shownValue(s, x)
+                const edited = draft !== undefined && draft.trim().replace(',', '.') !== fmt(x.value)
+                const span = x.max - x.min
+                const pct = span > 0 ? Math.round((Math.min(x.max, Math.max(x.min, shown)) - x.min) / span * 100) : 0
+                const fill = edited ? 'suggestion' : x.override !== null ? 'warning' : 'success'
+                return (
+                  <Box
+                    key={`card-${x.key}`}
+                    flexDirection="column"
+                    gap={1}
+                    padding={1}
+                    width="48%"
+                    minWidth={30}
+                    borderStyle="round"
+                    borderColor={edited ? 'suggestion' : x.override !== null ? 'warning' : 'subtle'}
+                  >
+                    <Box flexDirection="row" justifyContent="space-between" alignItems="center">
+                      <Text bold>{x.label}</Text>
+                      {edited ? <Text color="cyan">правка</Text> : x.override !== null ? <Text color="yellow">изменено</Text> : null}
+                    </Box>
+                    <Box flexDirection="row" gap={1} alignItems="center">
+                      <Button key={`dec-${x.key}`} label={`Уменьшить: ${x.label}`} onPress={() => nudge($, x.key, -1)}>−</Button>
+                      <Text bold>{fmt(shown)}{x.unit !== '' ? ` ${x.unit}` : ''}</Text>
+                      <Button key={`inc-${x.key}`} label={`Увеличить: ${x.label}`} onPress={() => nudge($, x.key, 1)}>+</Button>
+                      <Text dimColor>шаг {fmt(stepOf(x))}</Text>
+                    </Box>
+                    <Box width="100%" height={1} backgroundColor="subtle">
+                      <Box width={`${pct}%`} height={1} backgroundColor={fill} />
+                    </Box>
                     <Input
                       key={`in-${x.key}`}
-                      label={x.label}
+                      label="Точное значение"
                       value={draft ?? fmt(x.value)}
                       submitLabel="ок"
                       onInput={text => setDraft($, x.key, text)}
                       onSubmit={text => setDraft($, x.key, text)}
                     />
+                    <Box flexDirection="row" gap={1} alignItems="center">
+                      <Text dimColor>
+                        {fmt(x.min)}–{fmt(x.max)} · по умолчанию {fmt(x.base)}
+                      </Text>
+                      {(x.override !== null || edited) && (
+                        <Button key={`reset-${x.key}`} plain onPress={() => setDraft($, x.key, fmt(x.base))}>↺ по умолчанию</Button>
+                      )}
+                    </Box>
                   </Box>
-                  <Text dimColor>
-                    {x.unit} · по умолчанию {fmt(x.base)} · {fmt(x.min)}–{fmt(x.max)}
-                  </Text>
-                  {x.override !== null && !edited && <Text color="yellow">изменено</Text>}
-                  {edited && <Text color="cyan">правка</Text>}
-                  {(x.override !== null || edited) && (
-                    <Button key={`reset-${x.key}`} plain onPress={() => setDraft($, x.key, fmt(x.base))}>↺</Button>
-                  )}
-                </Box>
-              )
-            })}
+                )
+              })}
+            </Box>
           </Box>
         ))}
         {s.settings.length > 0 && (s.confirm === 'apply' ? (
