@@ -4,6 +4,6 @@
 custom_minimum_size = Vector2(0, 34)
 offset_right = 320.0
 offset_bottom = 34.0
-theme_type_variation = &"SmallLightLabel"
+theme_type_variation = &"NoirSmall"
 text = "Маша объявляет: Три короля"
 autowrap_mode = 3

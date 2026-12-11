@@ -35,7 +35,7 @@ func setup(data: Dictionary, balance: int) -> void:
 		line.setup("%d. %s%s" % [int(row.get("rank", 0)), str(row.get("name", "?")), mark], Cards.chips(int(row.get("score", 0))))
 		line.custom_minimum_size.y = 80
 		if int(row.get("rank", 0)) in [1, 2, 3]:
-			line.caption_label.add_theme_color_override("font_color", Color("#a66a26"))
+			line.caption_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
 	empty_label.visible = rows.is_empty()
 	empty_label.text = "Первые места ещё впереди\nСыграйте партию, чтобы попасть в рейтинг."
 	var mine: Variant = data.get("me", null)

@@ -1,4 +1,4 @@
-"""Build BluffSymbols-Bold.ttf: the few UI symbols Nunito Bold has no glyph for (← → ✓ ★ ↺).
+"""Build BluffSymbols-Bold.ttf: the few UI symbols Nunito Bold has no glyph for (← → ✓ ★ ↺ ↻ ◆).
 
 Nunito is the only game font; on desktop Godot falls back to system fonts for missing glyphs, but the
 web build has none and shows empty boxes. This font is Nunito's fallback (Nunito-Bold.ttf.import).
@@ -82,6 +82,16 @@ def anticlockwise_arrow():
     return stroke(arc) + stroke([wing_out, tip, wing_in])
 
 
+def mirrored(contours):
+    """Left-right mirror image (↺ → ↻); contours re-wound clockwise."""
+    return [clockwise([(-x, y) for x, y in contour]) for contour in contours]
+
+
+def diamond():
+    cx, cy, w, h = 330, AXIS + 40, 250, 330
+    return [clockwise([(cx, cy + h), (cx + w, cy), (cx, cy - h), (cx - w, cy)])]
+
+
 def centred(contours, advance):
     """Shift the drawing so it sits in the middle of its advance width."""
     xs = [x for contour in contours for x, _ in contour]
@@ -95,6 +105,8 @@ GLYPHS = {
     0x2713: ("uni2713", 780, centred(check(), 780)),
     0x2605: ("uni2605", 860, centred(star(), 860)),
     0x21BA: ("uni21BA", 860, centred(anticlockwise_arrow(), 860)),
+    0x21BB: ("uni21BB", 860, centred(mirrored(anticlockwise_arrow()), 860)),
+    0x25C6: ("uni25C6", 660, centred(diamond(), 660)),
 }
 
 

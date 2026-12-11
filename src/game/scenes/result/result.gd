@@ -85,8 +85,8 @@ func _render() -> void:
 			who.append(view.seat_name(int(seat)))
 		line.setup("%d место" % start, ", ".join(who))
 		if group.has(view.me()) or group.has(float(view.me())):
-			line.caption_label.add_theme_color_override("font_color", Color("#c36b28"))
-			line.value_label.add_theme_color_override("font_color", Color("#c36b28"))
+			line.caption_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
+			line.value_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
 		start += (group as Array).size()
 	coins_line.setup("Фишки", "+%s" % Cards.chips(int(res.get("coins", 0))) if view.kind() == "public" else "без фишек · стол друзей")
 	for child in respect_box.get_children():

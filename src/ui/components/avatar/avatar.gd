@@ -2,18 +2,19 @@
 class_name Avatar
 extends Control
 
-## Round player face: ids 0..2 = portraits from the club illustration, others = a tone + initial.
-## Look lives in avatar.tscn (mask, portrait, ring); the script only picks region / tone / letter.
+## Round player face in a gold rim: the head of portrait `avatar_id` from the noir portrait atlas
+## (same ids as `Portrait`). Look lives in avatar.tscn (mask, portrait, rim, ring); the script only
+## picks the atlas cell.
 
 @export var avatar_id: int = 0:
 	set(value):
 		avatar_id = value
 		_refresh()
-@export var display_name: String = "Ира":
+## Kept for callers that pass a name; the face is always a portrait.
+@export var display_name: String = "":
 	set(value):
 		display_name = value
-		_refresh()
-## Gold ring: the player whose turn it is.
+## Gold glowing ring: the player whose turn it is.
 @export var ring: bool = false:
 	set(value):
 		ring = value
@@ -22,11 +23,15 @@ extends Control
 	set(value):
 		dimmed = value
 		_refresh()
-@export var portrait_regions: Array[Rect2] = [Rect2(143, 200, 300, 300), Rect2(551, 150, 300, 300), Rect2(1003, 190, 300, 300)]
-@export var tones: Array[Color] = [Color("#ffcc6d"), Color("#c3ddab"), Color("#ffb5c7"), Color("#d0bded"), Color("#9fd3f0"), Color("#ffd9a8"), Color("#b8dcd0")]
+## Atlas grid (as in `Portrait`): columns, cell size, portraits in it.
+@export var columns: int = 12
+@export var cell_size: Vector2 = Vector2(192, 240)
+@export var count: int = 72
+## Square crop of a cell that holds the head: offset from the cell top-left and its side.
+@export var head_offset: Vector2 = Vector2(0, 6)
+@export var head_side: float = 192.0
 @export var mask: Panel
 @export var portrait: TextureRect
-@export var letter: Label
 @export var ring_panel: Panel
 
 
@@ -40,21 +45,15 @@ func setup(id: int, player_name: String) -> void:
 
 
 func _refresh() -> void:
-	if portrait == null or letter == null or mask == null:
+	if portrait == null or ring_panel == null:
 		return
-	var has_portrait := avatar_id >= 0 and avatar_id < portrait_regions.size()
-	portrait.visible = has_portrait
-	letter.visible = not has_portrait
-	if has_portrait:
-		var atlas := portrait.texture as AtlasTexture
-		if atlas != null:
-			atlas = atlas.duplicate() as AtlasTexture
-			atlas.region = portrait_regions[avatar_id]
-			portrait.texture = atlas
-	else:
-		letter.text = display_name.left(1).to_upper() if not display_name.is_empty() else "?"
-		mask.self_modulate = tones[absi(avatar_id) % tones.size()]
-	if has_portrait:
-		mask.self_modulate = Color.WHITE
+	var atlas := portrait.texture as AtlasTexture
+	if atlas != null:
+		var index := posmod(avatar_id, maxi(count, 1))
+		atlas = atlas.duplicate() as AtlasTexture
+		@warning_ignore("integer_division")
+		var cell := Vector2(index % columns, index / columns) * cell_size
+		atlas.region = Rect2(cell + head_offset, Vector2(head_side, head_side))
+		portrait.texture = atlas
 	ring_panel.visible = ring
 	modulate.a = 0.45 if dimmed else 1.0

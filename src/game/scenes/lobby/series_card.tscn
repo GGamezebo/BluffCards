@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/table_card.gd" id="1_card"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/ko_4.webp" id="3_art"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4_chip"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
+
+[sub_resource type="StyleBoxEmpty" id="none"]
+
+[sub_resource type="Gradient" id="fade"]
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="fade_right"]
+gradient = SubResource("fade")
+width = 64
+height = 8
+fill_from = Vector2(0, 0)
+fill_to = Vector2(1, 0)
+
+[node name="SeriesCard" type="PanelContainer" node_paths=PackedStringArray("art_rect", "tinted", "title_label", "prize_label", "prize_row", "play_button")]
+custom_minimum_size = Vector2(0, 236)
+size_flags_horizontal = 3
+theme = ExtResource("2_noir")
+theme_override_styles/panel = SubResource("none")
+script = ExtResource("1_card")
+mode = "series"
+tone = Color(0.11, 0.294, 0.294, 1)
+art_rect = NodePath("Shape/Art")
+tinted = [NodePath("Shape"), NodePath("Shape/Fade")]
+title_label = NodePath("Box/Column/Title")
+prize_label = NodePath("Box/Column/Prize/Value")
+prize_row = NodePath("Box/Column/Prize")
+play_button = NodePath("Box/Column/Play")
+
+[node name="Shape" type="Panel" parent="."]
+self_modulate = Color(0.11, 0.294, 0.294, 1)
+clip_children = 2
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFill"
+
+[node name="Art" type="TextureRect" parent="Shape"]
+layout_mode = 1
+anchors_preset = 9
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_art")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Fade" type="TextureRect" parent="Shape"]
+self_modulate = Color(0.11, 0.294, 0.294, 1)
+layout_mode = 1
+anchor_left = 0.3
+anchor_right = 0.52
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("fade_right")
+expand_mode = 1
+
+[node name="Box" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="Column" type="VBoxContainer" parent="Box"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Title" type="Label" parent="Box/Column"]
+layout_mode = 2
+theme_type_variation = &"NoirSubtitle"
+text = "4 игрока"
+horizontal_alignment = 2
+
+[node name="Prize" type="HBoxContainer" parent="Box/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="Caption" type="Label" parent="Box/Column/Prize"]
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+text = "Победителю"
+
+[node name="Chip" type="TextureRect" parent="Box/Column/Prize"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Box/Column/Prize"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "120"
+
+[node name="Play" type="Button" parent="Box/Column"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
+text = "Играть"
+
+[node name="Frame" type="Panel" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFrame"
+
+[node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("90_feedback")
+button = NodePath("../Box/Column/Play")

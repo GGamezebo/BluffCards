@@ -1,15 +1,23 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/ui/components/avatar/avatar.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/club_lobby.webp" id="2_art"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="2_atlas"]
 
 [sub_resource type="StyleBoxFlat" id="mask"]
-bg_color = Color(1, 1, 1, 1)
+bg_color = Color(0.063, 0.188, 0.196, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+anti_aliasing = true
+
+[sub_resource type="StyleBoxFlat" id="rim"]
+draw_center = false
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.9843, 0.8275, 0.6118, 1)
+border_color = Color(0.851, 0.702, 0.4, 1)
 corner_radius_top_left = 200
 corner_radius_top_right = 200
 corner_radius_bottom_right = 200
@@ -19,28 +27,28 @@ anti_aliasing = true
 [sub_resource type="StyleBoxFlat" id="ring"]
 bg_color = Color(0, 0, 0, 0)
 draw_center = false
-border_width_left = 7
-border_width_top = 7
-border_width_right = 7
-border_width_bottom = 7
-border_color = Color(1, 0.87, 0.34, 1)
-shadow_color = Color(1, 0.65, 0.12, 0.65)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.973, 0.91, 0.69, 1)
+shadow_color = Color(0.851, 0.702, 0.4, 0.55)
 shadow_size = 16
 corner_radius_top_left = 200
 corner_radius_top_right = 200
 corner_radius_bottom_right = 200
 corner_radius_bottom_left = 200
-expand_margin_left = 5.0
-expand_margin_top = 5.0
-expand_margin_right = 5.0
-expand_margin_bottom = 5.0
+expand_margin_left = 4.0
+expand_margin_top = 4.0
+expand_margin_right = 4.0
+expand_margin_bottom = 4.0
 anti_aliasing = true
 
 [sub_resource type="AtlasTexture" id="face"]
-atlas = ExtResource("2_art")
-region = Rect2(143, 200, 300, 300)
+atlas = ExtResource("2_atlas")
+region = Rect2(0, 0, 192, 192)
 
-[node name="Avatar" type="Control" node_paths=PackedStringArray("mask", "portrait", "letter", "ring_panel")]
+[node name="Avatar" type="Control" node_paths=PackedStringArray("mask", "portrait", "ring_panel")]
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 3
 anchors_preset = 0
@@ -50,7 +58,6 @@ mouse_filter = 2
 script = ExtResource("1_s")
 mask = NodePath("Mask")
 portrait = NodePath("Mask/Portrait")
-letter = NodePath("Mask/Letter")
 ring_panel = NodePath("Ring")
 
 [node name="Mask" type="Panel" parent="."]
@@ -76,19 +83,15 @@ texture = SubResource("face")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Letter" type="Label" parent="Mask"]
-visible = false
+[node name="Rim" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_colors/font_color = Color(0.2, 0.18, 0.16, 1)
-theme_override_font_sizes/font_size = 30
-text = "И"
-horizontal_alignment = 1
-vertical_alignment = 1
+mouse_filter = 2
+theme_override_styles/panel = SubResource("rim")
 
 [node name="Ring" type="Panel" parent="."]
 visible = false

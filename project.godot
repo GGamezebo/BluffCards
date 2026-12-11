@@ -41,7 +41,7 @@ enabled=PackedStringArray("res://addons/hfsm_editor/plugin.cfg", "res://addons/u
 
 [gui]
 
-theme/custom="res://src/ui/theme/bluff_theme.tres"
+theme/custom="res://src/ui/theme/noir_theme.tres"
 common/drop_mouse_on_gui_input_disabled=true
 
 [internationalization]

@@ -30,7 +30,7 @@ func setup(profile: PlayerProfile) -> void:
 	_profile = profile
 	for card in free_cards:
 		var prize := profile.free_prize(card.mode, card.seats)
-		card.set_prize("Победителю %s фишек" % Cards.chips(prize) if prize > 0 else "")
+		card.set_prize(Cards.chips(prize) if prize > 0 else "")
 	var sizes := profile.paid_sizes()
 	if sizes != _sizes:
 		_sizes = sizes

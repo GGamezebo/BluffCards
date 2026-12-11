@@ -5,7 +5,6 @@
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
 [ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
 [ext_resource type="Script" path="res://src/game/scenes/table/table.gd" id="1_s"]
-[ext_resource type="Theme" path="res://src/ui/theme/bluff_theme.tres" id="2_th"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
 [ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="4_mev"]
 [ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="5_oev"]
@@ -125,7 +124,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("2_th")
+theme = ExtResource("12_noir")
 script = ExtResource("1_s")
 table_view = ExtResource("3_view")
 match_events = ExtResource("4_mev")
@@ -963,20 +962,25 @@ visible = false
 layout_mode = 1
 
 [node name="History" type="Button" parent="MenuDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 text = "История ходов"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
 
 [node name="Reactions" type="Button" parent="MenuDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 text = "Реакции"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
 
 [node name="Leave" type="Button" parent="MenuDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
-theme_type_variation = &"PinkButton"
 text = "Покинуть стол"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirDangerButton"
 
 [node name="HistoryDialog" parent="." instance=ExtResource("18_modal")]
 z_index = 80
@@ -1001,7 +1005,7 @@ layout_mode = 1
 layout_mode = 2
 
 [node name="Avatar" parent="PlayerDialog/Center/Panel/Box/Content/Face" instance=ExtResource("19_av")]
-custom_minimum_size = Vector2(110, 110)
+custom_minimum_size = Vector2(160, 160)
 layout_mode = 2
 
 [node name="Cards" parent="PlayerDialog/Center/Panel/Box/Content" instance=ExtResource("20_line")]
@@ -1017,27 +1021,32 @@ layout_mode = 2
 caption = "Уважение"
 
 [node name="Mute" type="Button" parent="PlayerDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Заглушить реакции"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
 
 [node name="Friend" type="Button" parent="PlayerDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_type_variation = &"GoldButton"
-theme_override_font_sizes/font_size = 22
 text = "Добавить в друзья"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
 
 [node name="Report" type="Button" parent="PlayerDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Пожаловаться"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
 
 [node name="Block" type="Button" parent="PlayerDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-theme_type_variation = &"PinkButton"
 text = "Заблокировать"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirDangerButton"
 
 [node name="ReportDialog" parent="." instance=ExtResource("18_modal")]
 z_index = 80
@@ -1045,24 +1054,31 @@ visible = false
 layout_mode = 1
 
 [node name="Nick" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Оскорбительный ник"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
 
 [node name="Spam" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Спам реакциями"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
 
 [node name="Other" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Другое"
+custom_minimum_size = Vector2(0, 80)
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
 
 [node name="LeaveDialog" parent="." instance=ExtResource("18_modal")]
 z_index = 80
 visible = false
 layout_mode = 1
+risky_button = 2
 
 [node name="AwayDialog" parent="." instance=ExtResource("18_modal")]
 z_index = 80

@@ -41,6 +41,7 @@ func _run() -> void:
 				scene.match_events.ev_view.emit(view.duplicate(true), [])
 				await create_timer(0.3).timeout
 				await _shot("table-open", dimensions)
+				await _shot_table_dialogs(scene, dimensions)
 			scene.deinit()
 			scene.queue_free()
 			await process_frame
@@ -49,3 +50,24 @@ func _run() -> void:
 func _shot(label: String, dimensions: Vector2i) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://build/ui-layout/%s-%dx%d.png" % [label, dimensions.x, dimensions.y])
+
+
+## Table dialogs and the reactions sheet, each opened the way the table opens it.
+func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
+	var seat := int((table.table_view.seats()[1] as Dictionary).get("seat", 1))
+	var steps: Array = [
+		["menu", func() -> void: table.menu_dialog.open_dialog("Меню стола")],
+		["player", func() -> void: table._open_player(seat)],
+		["leave", func() -> void: table._open_leave()],
+		["away", func() -> void: table.away_dialog.open_dialog("Вы отошли", "Два хода подряд пропущены. За вас играет бот, пока вы не вернётесь.", "Я тут")],
+		["offline", func() -> void: table.offline_dialog.open_dialog("Связь потеряна", "Возвращаемся к столу. Пока вас нет, за вас ходит бот.")],
+		["round", func() -> void: table._open_round()],
+		["reactions", func() -> void: table._open_reactions()],
+	]
+	for step in steps:
+		(step[1] as Callable).call()
+		await create_timer(0.35).timeout
+		await _shot("table-%s" % step[0], dimensions)
+		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog]:
+			dialog.close()
+		table.reactions_sheet.hide()

@@ -1,21 +1,27 @@
 [gd_scene format=3]
+
 [ext_resource type="Script" path="res://src/game/scenes/table/hand_view.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="2"]
+
 [node name="HandView" type="VBoxContainer" node_paths=PackedStringArray("fan", "tools", "clear_button")]
 script = ExtResource("1")
 fan = NodePath("HandClip/Fan")
 tools = NodePath("Tools")
 clear_button = NodePath("Tools/Clear")
 card_scene = ExtResource("2")
+
 [node name="Tools" type="HBoxContainer" parent="."]
 layout_mode = 2
 alignment = 2
+
 [node name="Clear" type="Button" parent="Tools"]
 custom_minimum_size = Vector2(64, 56)
 layout_mode = 2
-theme_type_variation = &"IconButton"
+theme_type_variation = &"NoirRoundButton"
 text = "↺"
 tooltip_text = "Снять выбор со всех карт"
+focus_mode = 0
+
 [node name="HandClip" type="MarginContainer" parent="."]
 clip_contents = true
 custom_minimum_size = Vector2(0, 224)

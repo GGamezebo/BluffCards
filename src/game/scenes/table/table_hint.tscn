@@ -5,7 +5,7 @@
 [node name="TableHint" type="PanelContainer" node_paths=PackedStringArray("text_label", "ok_button")]
 offset_right = 640.0
 offset_bottom = 120.0
-theme_type_variation = &"NoticePanel"
+theme_type_variation = &"NoirHint"
 script = ExtResource("1_s")
 text_label = NodePath("Row/Text")
 ok_button = NodePath("Row/Ok")
@@ -27,5 +27,6 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(150, 88)
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"GoldButton"
+theme_type_variation = &"NoirGoldButton"
 text = "Понятно"
+focus_mode = 0

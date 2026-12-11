@@ -15,6 +15,13 @@ signal ev_closed
 @export var primary_button: Button
 @export var secondary_button: Button
 @export var close_button: Button
+@export var panel: PanelContainer
+## Risky choice (leave the table, delete the account): claret panel and the named button turns red;
+## the other one stays the safe way out.
+@export_enum("None", "Primary", "Secondary") var risky_button: int = 0:
+	set(value):
+		risky_button = value
+		_apply_tone()
 ## Tap on the dim background closes the dialog.
 @export var dismissable: bool = true
 var _arrival: Tween
@@ -22,6 +29,7 @@ var _previous_focus: WeakRef
 
 
 func _ready() -> void:
+	_apply_tone()
 	if Engine.is_editor_hint():
 		return
 	primary_button.pressed.connect(func() -> void: ev_primary.emit())
@@ -97,3 +105,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and dismissable and event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+func _apply_tone() -> void:
+	if panel == null or primary_button == null or secondary_button == null:
+		return
+	panel.theme_type_variation = &"NoirPanel" if risky_button == 0 else &"NoirPanelRed"
+	primary_button.theme_type_variation = &"NoirDangerButton" if risky_button == 1 else &"NoirGoldButton"
+	secondary_button.theme_type_variation = &"NoirDangerButton" if risky_button == 2 else &"NoirLineButton"

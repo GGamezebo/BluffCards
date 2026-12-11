@@ -7,7 +7,7 @@ paths:
 # Shared UI (`src/ui/`)
 Holds game UI used by ≥2 scenes/features. A widget used by one screen stays next to that screen (`src/game/scenes/lobby/...`); move it here on the second real use.
 Folders (each item = `{category}/{name}/` with `{name}.tscn` + `{name}.gd`; create a category only on first use):
-- `theme/` — game `Theme` `.tres`: palette, fonts, StyleBoxes, type variations (e.g. `GhostButton`, `TitleLabel`, `MutedLabel`; the noir ones are listed in `noir-style.md`).
+- `theme/` — game `Theme` `.tres`: palette, fonts, StyleBoxes, type variations (`Noir*`, listed in `noir-style.md`).
 - `components/` — small reusable building blocks: button kinds, chip, badge, icon+label, counter, avatar, progress bar, toggle.
 - `dialogs/` — modals and sheets built from components (confirm, settings). Not on the window stack (`menu.md`).
 - `overlays/` — full-screen layers above scenes: `loading_screen`; later toast, transition, reconnect.

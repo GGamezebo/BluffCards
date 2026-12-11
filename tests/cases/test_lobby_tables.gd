@@ -50,14 +50,14 @@ func test_tournaments_free_and_paid_sizes() -> void:
 	scene.get_node("Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door").pressed.emit()
 	expect(tournaments.visible, "the gold door opens «Турниры»")
 	var four: TableCard = tournaments.free_cards[0]
-	expect_eq(four.prize_label.text, "Победителю 120 фишек", "free series prize from the catalog")
+	expect_eq(four.prize_label.text, "120", "free series prize from the catalog")
 	four.play_button.pressed.emit()
 	expect_eq(_requests, [["series", 4, 0]], "free tournament on four seats")
 
 	expect_eq(tournaments.paid_seats(), 6, "paid club starts on the six-seat table")
 	var row := tournaments.list.get_child(0) as Tile
 	expect_eq(row.subtitle, "Банк 600 фишек · 6 мест", "six-seat bank is six fees")
-	tournaments.seats_tabs.get_child(0).pressed.emit()
+	tournaments.seats_tabs.row.get_child(0).pressed.emit()
 	await tree.process_frame
 	expect_eq(tournaments.paid_seats(), 4, "seats switch picks the four-seat table")
 	row = tournaments.list.get_child(0) as Tile

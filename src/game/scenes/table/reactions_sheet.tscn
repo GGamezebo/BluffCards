@@ -46,7 +46,7 @@ offset_top = -700.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_type_variation = &"SheetPanel"
+theme_type_variation = &"NoirPanel"
 
 [node name="Box" type="VBoxContainer" parent="Sheet"]
 layout_mode = 2
@@ -64,8 +64,9 @@ text = "Реакции"
 [node name="Close" type="Button" parent="Sheet/Box/Head"]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
-theme_type_variation = &"SlimButton"
+theme_type_variation = &"NoirRoundButton"
 text = "×"
+focus_mode = 0
 
 [node name="Tabs" parent="Sheet/Box" instance=ExtResource("3_seg")]
 layout_mode = 2
@@ -77,7 +78,7 @@ layout_mode = 2
 
 [node name="Caption" type="Label" parent="Sheet/Box/Targets"]
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
+theme_type_variation = &"NoirCaption"
 text = "Кому"
 
 [node name="List" type="HFlowContainer" parent="Sheet/Box/Targets"]
@@ -93,6 +94,6 @@ columns = 2
 
 [node name="Note" type="Label" parent="Sheet/Box"]
 layout_mode = 2
-theme_type_variation = &"MutedLabel"
+theme_type_variation = &"NoirCaption"
 text = "Пауза между реакциями — 3 секунды, не больше трёх за 10 секунд."
 autowrap_mode = 3
