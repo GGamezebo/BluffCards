@@ -523,33 +523,6 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Trick" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board" instance=ExtResource("13_trick")]
-custom_minimum_size = Vector2(0, 0)
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Picker" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick" instance=ExtResource("92_picker")]
-visible = false
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 0.44
-anchor_right = 0.5
-anchor_bottom = 0.44
-offset_left = -290.0
-offset_top = -146.0
-offset_right = 290.0
-offset_bottom = 146.0
-grow_horizontal = 2
-grow_vertical = 2
-picker = true
-
 [node name="Deck" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board"]
 layout_mode = 1
 anchors_preset = 2
@@ -592,6 +565,33 @@ grow_vertical = 0
 theme_type_variation = &"NoirPileLabel"
 text = "Колода 22"
 horizontal_alignment = 1
+
+[node name="Trick" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board" instance=ExtResource("13_trick")]
+custom_minimum_size = Vector2(0, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Picker" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick" instance=ExtResource("92_picker")]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.44
+anchor_right = 0.5
+anchor_bottom = 0.44
+offset_left = -290.0
+offset_top = -146.0
+offset_right = 290.0
+offset_bottom = 146.0
+grow_horizontal = 2
+grow_vertical = 2
+picker = true
 
 [node name="HandArea" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split"]
 custom_minimum_size = Vector2(0, 360)
