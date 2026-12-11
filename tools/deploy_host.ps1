@@ -37,7 +37,7 @@ function Step($text) { Write-Output "== $text" }
 function Remote([string]$script) {
 	# Sent base64-encoded on the command line: a PowerShell pipe would add a BOM and CRLF endings.
 	$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($script -replace "`r", "")))
-	$out = & $ssh -o BatchMode=yes -o ConnectTimeout=15 $Target "echo $b64 | base64 -d | sh"
+	$out = & $ssh -o BatchMode=yes -o ConnectTimeout=15 $Target "echo $b64 | base64 -d | sh 2>&1"
 	if ($LASTEXITCODE -ne 0) { throw "remote step failed (exit $LASTEXITCODE)" }
 	return $out
 }
