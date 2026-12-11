@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://src/common/platform_caps.tres" id="4_caps"]
 [ext_resource type="Resource" path="res://src/common/log_settings.tres" id="5_log"]
 [ext_resource type="PackedScene" path="res://src/ui/overlays/toast/toast.tscn" id="6_toast"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/placeholder_bakara.mp3" id="7_music"]
 
 [node name="AppRoot" type="Node" node_paths=PackedStringArray("toast")]
 script = ExtResource("1_root")
@@ -16,3 +17,8 @@ log_settings = ExtResource("5_log")
 toast = NodePath("Toast")
 
 [node name="Toast" parent="." instance=ExtResource("6_toast")]
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_music")
+volume_db = -8.0
+autoplay = true
