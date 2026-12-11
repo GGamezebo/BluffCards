@@ -167,7 +167,8 @@ func outgoing_packet() -> Array:
 	if not backs.is_visible_in_tree():
 		return sources
 	for back in backs.get_children():
-		sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back)})
+		sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
+			"claim_rank": (back as CardBack).claim_rank})
 	return sources
 
 

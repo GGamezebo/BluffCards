@@ -818,11 +818,8 @@ func _animate_play(e: Dictionary, seat: int, count: int) -> void:
 	var targets := trick.prepare_landing(count, int(e.get("rank", _view.deal().get("claim", -1))))
 	if sources.is_empty():
 		sources = _stack_sources(seat, count, targets.size())
-	# Wait for the containers to assign the actual landing positions.
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
+	# Start at once: the old packet has just left the cloth and the flights follow the landing
+	# controls live (`TableMotion._pose`), so a frame's wait would only show an empty cloth.
 	await motion.fly_packet(sources, targets, outgoing, trick.pile_view, stored_count)
 	if mine and is_inside_tree():
 		# The rest of the hand closes the gaps.

@@ -22,7 +22,14 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	next["deal"]["pile"] = 14
 	var first := scene.hand.fan.get_child(0) as CardFace
 	scene.match_events.ev_view.emit(next, [{"t": "play", "seat": 0, "count": 3, "cards": played, "rank": 11}])
+	expect(first.modulate.a == 1.0, "played card stays in the hand until its flight lifts off")
+	var stand_ins: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
+	expect(not stand_ins.is_empty() and stand_ins.all(func(node: Control) -> bool: return node.visible), "outgoing packet shows its stand-ins at once")
+	await tree.process_frame
+	await tree.process_frame
 	expect(first.modulate.a == 0.0, "confirmed played card leaves the hand visually")
+	var lifted: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("packet_flight") and node.visible)
+	expect(not lifted.is_empty(), "the first flight is in the air as the card leaves the hand")
 	expect((scene.hand.fan.get_child(3) as Control).modulate.a == 1.0, "unplayed cards stay visible")
 	await tree.create_timer(0.35).timeout
 	expect(scene.get("_busy"), "input stays locked while cards travel")
@@ -92,4 +99,26 @@ func test_opponent_flight_never_displays_a_face() -> void:
 	await tree.create_timer(1.0).timeout
 	scene.deinit()
 	scene.get_parent().queue_free()
+	await tree.process_frame
+
+
+func test_landing_handover_never_leaves_a_see_through_card() -> void:
+	var motion := TableMotion.new()
+	tree.root.add_child(motion)
+	for matched in [false, true]:
+		var node := motion.flying_card_scene.instantiate() as Control
+		motion.add_child(node)
+		var target := Control.new()
+		target.size = Vector2(80, 112)
+		motion.add_child(target)
+		var flight := {"start": Rect2(0, 400, 80, 112), "target": target, "match": matched}
+		var card := node.get_node("Card") as Control
+		var clear := 0
+		for step in 101:
+			motion._pose(node, flight, 0, step / 100.0, 60.0)
+			if target.modulate.a < 0.999 and card.modulate.a < 0.999:
+				clear += 1
+		expect_eq(clear, 0, "flight or resting card is opaque at every point of the landing (match=%s)" % matched)
+		expect(is_equal_approx(target.modulate.a, 1.0) and card.modulate.a < 0.01, "the resting card takes over at contact")
+	motion.queue_free()
 	await tree.process_frame

@@ -8,7 +8,7 @@
 - `server/` Nakama + Postgres (Docker) · `server/ts/` TypeScript sources → `server/nakama/modules/index.js` (`npm run build`), rules tests `npm test`.
 - `assets/` fonts (Nunito, OFL) and art (`club_lobby.webp`, generated SVG suits / card back / icons / reactions; noir-club restyle: `art/noir/`, portrait atlas `art/portraits/`).
 - UI style «Закрытый клуб»: `src/ui/theme/noir_theme.tres` (`Noir*` variations) is the project theme and every screen root's theme. Style recipe: `noir-style.md`.
-- `tests/` headless suite `godot --headless --path . --script res://tests/run_all.gd` (`-- --only=<part>` for a subset); `tests/e2e/play_smoke.gd` live run against a local server, `tests/e2e/ui_layout_preview.gd` offline shots of every screen (screenshots).
+- `tests/` headless suite `godot --headless --path . --script res://tests/run_all.gd` (`-- --only=<part>` for a subset); `tests/e2e/play_smoke.gd` live run against a local server, `tests/e2e/ui_layout_preview.gd` offline shots of every screen (screenshots), `tests/e2e/table_motion_frames.gd` a table move frame by frame (animation bugs).
 - `concept/` design docs + HTML atlas (Godot-ignored) — the source of truth for screens and rules.
 - `.claude/` agent workspace: `rules/` (these rules), `roadmap/` + `plans/` (`planning.md`), `agents/` (`agents.md`), `utils/` Python CLI utilities (`utils.md`), `mods/`. `tools/` = PowerShell for people (clients, deploy, live server settings, host access); the `manager` mod calls them.
 Must:

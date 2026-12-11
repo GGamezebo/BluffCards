@@ -17,6 +17,8 @@ var back_texture: Texture2D
 @export var lift_px: float = 100.0
 @export var lift_scale: float = 1.18
 @export var stack_sec: float = 0.54
+## The outgoing packet's claim cards turn over to backs from this share of their way to the pile.
+@export_range(0.0, 0.9) var stack_flip_from: float = 0.15
 @export_group("Hand flights")
 ## Deck → a player: flight time of one card.
 @export var deal_sec: float = 0.56
@@ -148,13 +150,16 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 		add_child(flight)
 		flight.set_meta("stack_flight", true)
 		flight.visible = false
+		var back := flight.get_node("Card/Back") as CardBack
 		if back_texture != null:
-			(flight.get_node("Card/Back") as CardBack).back_texture = back_texture
+			back.back_texture = back_texture
+		# Leaves as it lay (a claim card) and turns over on the way: the pile lies as backs.
+		var claim := int(outgoing[i].get("claim_rank", -1))
+		back.claim_rank = claim
 		var start: Rect2 = outgoing[i]["rect"]
 		var start_turn := float(outgoing[i].get("turn", 0.0))
 		var delay := i * 0.035
-		tween.tween_method(func(t: float) -> void:
-			flight.visible = true
+		var pose := func(t: float) -> void:
 			var progress := smoothstep(0.0, 1.0, t)
 			var inverse := get_global_transform().affine_inverse()
 			var end: Vector2 = inverse * pile.top_center_global()
@@ -168,8 +173,14 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 			card.pivot_offset = final_size * 0.5
 			card.rotation = lerpf(start_turn, float(pile.get("rest_turn")), progress)
 			card.scale = start.size.lerp(final_size, progress) / final_size
+			if claim >= 0:
+				var flip := clampf((t - stack_flip_from) / (1.0 - stack_flip_from), 0.0, 1.0)
+				var side := claim if flip < 0.5 else -1
+				if back.claim_rank != side:
+					back.claim_rank = side
+				card.scale.x *= maxf(0.035, absf(cos(flip * PI)))
 			flight.get_node("Card/Face").hide()
-			flight.get_node("Card/Back").show()
+			back.show()
 			var shadow := flight.get_node("Shadow") as Control
 			shadow.size = final_size
 			shadow.pivot_offset = final_size * 0.5
@@ -177,7 +188,10 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 			shadow.scale = card.scale
 			shadow.position = Vector2(3, 4 + sin(t * PI) * 8)
 			shadow.modulate.a = 1.0 - progress
-		, 0.0, 1.0, stack_sec).set_delay(delay)
+		# The outgoing packet is already gone from the cloth: its stand-ins lie in its place at once.
+		pose.call(0.0)
+		flight.visible = true
+		tween.tween_method(pose, 0.0, 1.0, stack_sec).set_delay(delay)
 	# Retain all landed visuals until the last one arrives, then hand off atomically.
 	tween.tween_callback(func() -> void:
 		pile.card_count = stored_count
@@ -234,10 +248,12 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	shadow.rotation = card.rotation
 	shadow.modulate.a = (1.0 - height * 0.5) * (1.0 - smoothstep(0.86, 1.0, t))
 	if has_target:
-		# Hand over to the resting control: one fades out as the other fades in.
-		var contact := smoothstep(match_handover if bool(f.get("match", false)) else 0.86, 1.0, t)
-		card.modulate.a = 1.0 - contact
-		(target as Control).modulate.a = contact
+		# Hand over to the resting control: it shows up in full under the card first, then the card
+		# fades off it. Both fading at once would leave two half-clear cards: the cloth shows through.
+		var handover := match_handover if bool(f.get("match", false)) else 0.86
+		var under := lerpf(handover, 1.0, 0.5)
+		(target as Control).modulate.a = smoothstep(handover, under, t)
+		card.modulate.a = 1.0 - smoothstep(under, 1.0, t)
 
 
 func _resolve(value: Variant) -> Rect2:

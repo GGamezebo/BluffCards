@@ -136,8 +136,9 @@ func take_flight_sources(cards: Array) -> Array:
 	for child in fan.get_children():
 		var card := child as CardFace
 		if cards.has(card.card):
-			sources.append({"rect": card.get_global_rect(), "card": card.card})
-			card.modulate.a = 0.0
+			# The card stays in the hand until its flight lifts off, so nothing blinks out meanwhile.
+			sources.append({"rect": card.get_global_rect(), "card": card.card,
+				"depart": func() -> void: card.modulate.a = 0.0})
 	return sources
 
 
