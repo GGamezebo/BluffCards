@@ -27,7 +27,7 @@ fill_from = Vector2(0, 1)
 fill_to = Vector2(0, 0)
 
 [node name="ClubTableCard" type="PanelContainer" node_paths=PackedStringArray("art_rect", "tinted", "title_label", "prize_label", "prize_row", "play_button")]
-custom_minimum_size = Vector2(0, 470)
+custom_minimum_size = Vector2(0, 380)
 size_flags_horizontal = 3
 theme = ExtResource("2_noir")
 theme_override_styles/panel = SubResource("none")
