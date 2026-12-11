@@ -1,11 +1,23 @@
 "use strict";
 // Balance and timing knobs of the server (one place, no literals in handler code).
-// Env overrides come from nakama/local.yml `runtime.env` (tests speed bots up).
+// CONFIG: fixed by the code. TUNING: defaults of the live settings (tuning.ts), which
+// nakama/local.yml `runtime.env` (BC_*) and the `server_config/tuning` storage object override.
 var CONFIG = {
     tickRate: 5,
+    roomTimers: [20, 60, 0],
+    publicSizes: [4, 6],
+    defaultSeats: { quick: 4, series: 6 },
+    maxSeats: 10,
+    minSeats: 2,
+    nameMinLen: 2,
+    nameMaxLen: 16,
+    historySize: 40,
+    maxDealRounds: 1500,
+    recentSize: 20,
+};
+var TUNING = {
     searchSec: 20,
     turnSec: 20,
-    roomTimers: [20, 60, 0],
     turnGraceSec: 2,
     offlineTurnSec: 20,
     awaySkips: 2,
@@ -15,23 +27,20 @@ var CONFIG = {
     autoMinSec: 1,
     autoMaxSec: 2,
     botDelayScale: 1,
+    botReactChance: 0.3,
     interludeSec: 15,
     finishedSec: 90,
     emptyRoomSec: 30,
-    publicSizes: [4, 6],
-    defaultSeats: { quick: 4, series: 6 },
-    maxSeats: 10,
-    minSeats: 2,
-    startingChips: 1000,
     reactGapSec: 3,
     reactWindowSec: 10,
     reactMax: 3,
-    botReactChance: 0.3,
-    nameMinLen: 2,
-    nameMaxLen: 16,
-    historySize: 40,
-    maxDealRounds: 1500,
-    recentSize: 20,
+    startingChips: 1000,
+};
+/** local.yml `runtime.env` names of the live settings it may preset. */
+var TUNING_ENV = {
+    BC_SEARCH_SEC: 'searchSec',
+    BC_BOT_DELAY_SCALE: 'botDelayScale',
+    BC_REVEAL_SEC: 'revealSec',
 };
 /** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
 function publicSizeFor(mode, size) {
@@ -39,16 +48,6 @@ function publicSizeFor(mode, size) {
         return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
     var seats = Number(size);
     return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
-}
-function applyEnvConfig(env) {
-    if (!env)
-        return;
-    if (env['BC_SEARCH_SEC'])
-        CONFIG.searchSec = Number(env['BC_SEARCH_SEC']);
-    if (env['BC_BOT_DELAY_SCALE'])
-        CONFIG.botDelayScale = Number(env['BC_BOT_DELAY_SCALE']);
-    if (env['BC_REVEAL_SEC'])
-        CONFIG.revealSec = Number(env['BC_REVEAL_SEC']);
 }
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
 var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Саша', 'Ника', 'Олег', 'Яна', 'Вера',
@@ -64,6 +63,170 @@ var ROOM_CODE_LENGTH = 6;
 var MATCH_MODULE = 'bluff_table';
 /** Owner of global storage (room codes, reports). */
 var SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
+/** Storage object (owner SYSTEM_USER) with the live settings that differ from their defaults. */
+var TUNING_COLLECTION = 'server_config';
+var TUNING_KEY = 'tuning';
+// Live settings (TUNING in config.ts): bounds and captions of every field and the pure checks
+// behind RPC bc_admin_tuning and the per-table load (store.ts loadTuning). No Nakama calls here:
+// npm test runs this file in node.
+var TUNING_FIELDS = [
+    { key: 'searchSec', group: 'Поиск и ход', label: 'Поиск: ждать игроков, потом боты', unit: 'с', min: 3, max: 180, int: false },
+    { key: 'turnSec', group: 'Поиск и ход', label: 'Таймер хода за общим столом', unit: 'с', min: 5, max: 120, int: false },
+    { key: 'turnGraceSec', group: 'Поиск и ход', label: 'Запас к таймеру на анимации', unit: 'с', min: 0, max: 10, int: false },
+    { key: 'offlineTurnSec', group: 'Поиск и ход', label: 'Отключившегося заменяют через', unit: 'с', min: 5, max: 300, int: false },
+    { key: 'awaySkips', group: 'Поиск и ход', label: 'Пропусков подряд до «отошёл»', unit: '', min: 1, max: 10, int: true },
+    { key: 'revealSec', group: 'Поиск и ход', label: 'Пауза на открытой карте', unit: 'с', min: 0.5, max: 10, int: false },
+    { key: 'botMinSec', group: 'Боты', label: 'Раздумья бота: от', unit: 'с', min: 0, max: 30, int: false },
+    { key: 'botMaxSec', group: 'Боты', label: 'Раздумья бота: до', unit: 'с', min: 0, max: 30, int: false },
+    { key: 'autoMinSec', group: 'Боты', label: 'Ход за отошедшего: от', unit: 'с', min: 0, max: 10, int: false },
+    { key: 'autoMaxSec', group: 'Боты', label: 'Ход за отошедшего: до', unit: 'с', min: 0, max: 10, int: false },
+    { key: 'botDelayScale', group: 'Боты', label: 'Множитель всех задержек ботов', unit: '×', min: 0, max: 5, int: false },
+    { key: 'botReactChance', group: 'Боты', label: 'Шанс реакции бота на вскрытие (0–1)', unit: '', min: 0, max: 1, int: false },
+    { key: 'interludeSec', group: 'Стол', label: 'Пауза между раздачами серии', unit: 'с', min: 3, max: 120, int: false },
+    { key: 'finishedSec', group: 'Стол', label: 'Стол открыт после конца', unit: 'с', min: 10, max: 600, int: false },
+    { key: 'emptyRoomSec', group: 'Стол', label: 'Пустая комната закрывается через', unit: 'с', min: 5, max: 600, int: false },
+    { key: 'reactGapSec', group: 'Реакции', label: 'Реакции: пауза между двумя', unit: 'с', min: 0, max: 30, int: false },
+    { key: 'reactWindowSec', group: 'Реакции', label: 'Реакции: окно подсчёта', unit: 'с', min: 1, max: 120, int: false },
+    { key: 'reactMax', group: 'Реакции', label: 'Реакции: не больше за окно', unit: '', min: 1, max: 20, int: true },
+    { key: 'startingChips', group: 'Экономика', label: 'Фишки нового игрока', unit: '', min: 0, max: 100000, int: true },
+];
+/** Pairs [low, high]: the value tables get for low may not exceed high. */
+var TUNING_ORDER = [['botMinSec', 'botMaxSec'], ['autoMinSec', 'autoMaxSec'], ['reactGapSec', 'reactWindowSec']];
+function tuningField(key) {
+    for (var i = 0; i < TUNING_FIELDS.length; i++)
+        if (TUNING_FIELDS[i].key === key)
+            return TUNING_FIELDS[i];
+    return null;
+}
+/** Why a value does not fit its field: '' when it does. */
+function tuningValueError(field, value) {
+    if (typeof value !== 'number' || !isFinite(value))
+        return 'not_number';
+    if (field.int && value % 1 !== 0)
+        return 'not_integer';
+    if (value < field.min || value > field.max)
+        return 'out_of_range';
+    return '';
+}
+function mergeTuning(base, overrides) {
+    var merged = {};
+    for (var key in base)
+        merged[key] = base[key];
+    for (var k in overrides)
+        merged[k] = overrides[k];
+    return merged;
+}
+/** The first order pair the values break, else null. */
+function tuningOrderBroken(values) {
+    for (var i = 0; i < TUNING_ORDER.length; i++) {
+        var pair = TUNING_ORDER[i];
+        if (values[pair[0]] > values[pair[1]])
+            return pair;
+    }
+    return null;
+}
+/** Code defaults with the local.yml presets (BC_*); a preset that does not fit is skipped and named in `problems`. */
+function tuningBase(env, problems) {
+    var base = mergeTuning(TUNING, {});
+    if (!env)
+        return base;
+    for (var name in TUNING_ENV) {
+        if (env[name] === undefined || env[name] === '')
+            continue;
+        var field = tuningField(TUNING_ENV[name]);
+        var value = Number(env[name]);
+        if (field && tuningValueError(field, value) === '')
+            base[field.key] = value;
+        else
+            problems.push(name);
+    }
+    return base;
+}
+/** Stored overrides that still fit their fields and the order pairs (hand edits in the Nakama
+ *  console are not checked); the rest is dropped and named in `dropped`. */
+function cleanTuning(base, stored) {
+    var overrides = {};
+    var dropped = [];
+    if (stored && typeof stored === 'object') {
+        for (var key in stored) {
+            var field = tuningField(key);
+            if (field && tuningValueError(field, stored[key]) === '')
+                overrides[key] = stored[key];
+            else
+                dropped.push(key);
+        }
+    }
+    var pair = tuningOrderBroken(mergeTuning(base, overrides));
+    while (pair) {
+        var removed = false;
+        for (var j = 0; j < 2; j++) {
+            if (pair[j] in overrides) {
+                delete overrides[pair[j]];
+                dropped.push(pair[j]);
+                removed = true;
+            }
+        }
+        if (!removed)
+            break; // the base itself breaks the pair: nothing stored to blame
+        pair = tuningOrderBroken(mergeTuning(base, overrides));
+    }
+    return { overrides: overrides, dropped: dropped };
+}
+/** Applies a patch (key → number, or null to drop the override) to the overrides; a value equal
+ *  to the base drops the override too. All or nothing: the first problem comes back in `error`
+ *  (not_number, not_integer, out_of_range, unknown_key, min_over_max, bad_patch) with its key. */
+function patchTuning(base, overrides, patch) {
+    var next = {};
+    for (var o in overrides)
+        next[o] = overrides[o];
+    if (!patch || typeof patch !== 'object' || patch instanceof Array)
+        return { overrides: overrides, error: 'bad_patch', key: '' };
+    for (var key in patch) {
+        var field = tuningField(key);
+        if (!field)
+            return { overrides: overrides, error: 'unknown_key', key: key };
+        var value = patch[key];
+        if (value === null) {
+            delete next[key];
+            continue;
+        }
+        var problem = tuningValueError(field, value);
+        if (problem)
+            return { overrides: overrides, error: problem, key: key };
+        if (value === base[key])
+            delete next[key];
+        else
+            next[key] = value;
+    }
+    var pair = tuningOrderBroken(mergeTuning(base, next));
+    if (pair)
+        return { overrides: overrides, error: 'min_over_max', key: pair[0] };
+    return { overrides: next, error: '', key: '' };
+}
+/** What tables get differently after a change: [key, from, to] per field. */
+function tuningChanges(base, before, after) {
+    var a = mergeTuning(base, before);
+    var b = mergeTuning(base, after);
+    var changes = [];
+    for (var i = 0; i < TUNING_FIELDS.length; i++) {
+        var key = TUNING_FIELDS[i].key;
+        if (a[key] !== b[key])
+            changes.push([key, a[key], b[key]]);
+    }
+    return changes;
+}
+/** One row per field for the admin panel: caption, bounds, the code default, the base (default +
+ *  local.yml), the override (null when none) and the value new tables get. */
+function tuningReport(base, overrides) {
+    var merged = mergeTuning(base, overrides);
+    return TUNING_FIELDS.map(function (f) {
+        return {
+            key: f.key, group: f.group, label: f.label, unit: f.unit, min: f.min, max: f.max, int: f.int,
+            'default': TUNING[f.key], base: base[f.key],
+            override: f.key in overrides ? overrides[f.key] : null, value: merged[f.key],
+        };
+    });
+}
 // Player names: checking a chosen name and random «Хитрый Лис» suggestions (pure functions).
 /** Parts a name may not contain (lowercase, «ё» read as «е»). Moderation list: extend it from reports. */
 var NAME_BANNED = [
@@ -787,6 +950,48 @@ function clearRoomMatch(nk, code, matchId) {
 function cryptoSeed(nk) {
     return parseInt(nk.uuidv4().replace(/-/g, '').slice(0, 8), 16) >>> 0;
 }
+// ---------------------------------------------------------------- live settings
+/** Stored overrides of the live settings ({} when none or unreadable). */
+function readTuningStored(nk) {
+    var objects = nk.storageRead([{ collection: TUNING_COLLECTION, key: TUNING_KEY, userId: SYSTEM_USER }]);
+    return objects && objects.length > 0 ? objects[0].value : {};
+}
+/** Only server code reads and writes it (permissions 0): clients never see it. */
+function writeTuningStored(nk, overrides) {
+    nk.storageWrite([{
+            collection: TUNING_COLLECTION, key: TUNING_KEY, userId: SYSTEM_USER, value: overrides,
+            permissionRead: 0, permissionWrite: 0,
+        }]);
+}
+/** Puts an empty settings object in storage on the first start, so the Nakama console lists it for editing. */
+function ensureTuningStored(nk, logger) {
+    try {
+        var objects = nk.storageRead([{ collection: TUNING_COLLECTION, key: TUNING_KEY, userId: SYSTEM_USER }]);
+        if (!objects || objects.length === 0)
+            writeTuningStored(nk, {});
+    }
+    catch (e) {
+        logger.error('tuning ensure_failed error=%s', String(e));
+    }
+}
+/** Live settings for a new table or an RPC: defaults, local.yml env, stored overrides. A value
+ *  that does not fit is skipped and logged; a storage failure falls back to the defaults. */
+function loadTuning(ctx, nk, logger) {
+    var problems = [];
+    var base = tuningBase(ctx.env, problems);
+    var stored = {};
+    try {
+        stored = readTuningStored(nk);
+    }
+    catch (e) {
+        logger.error('tuning read_failed error=%s', String(e));
+    }
+    var clean = cleanTuning(base, stored);
+    problems = problems.concat(clean.dropped);
+    if (problems.length > 0)
+        logger.warn('tuning ignored keys=%s', problems.join(','));
+    return { values: mergeTuning(base, clean.overrides), overrides: clean.overrides };
+}
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов), a friends room or the lesson.
 // Clients send intents only; every client gets its own view (own hand, public data of the rest).
@@ -823,7 +1028,7 @@ function secTicks(sec) {
     return Math.max(1, Math.round(sec * CONFIG.tickRate));
 }
 function botDelay(state, min, max) {
-    var sec = (min + state.rng.next() * (max - min)) * CONFIG.botDelayScale;
+    var sec = (min + state.rng.next() * (max - min)) * state.cfg.botDelayScale;
     return Math.max(1, Math.round(sec * CONFIG.tickRate));
 }
 function humansSeated(state) {
@@ -922,7 +1127,7 @@ function viewFor(state, me) {
             mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
             reveal: r ? { card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count } : null,
             turn_total: humanTurn && state.turnDeadline > 0 ? state.timer : 0,
-            turn_left: humanTurn && state.turnDeadline > 0 ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - CONFIG.turnGraceSec) : 0,
+            turn_left: humanTurn && state.turnDeadline > 0 ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - state.cfg.turnGraceSec) : 0,
         };
     }
     var hand = [];
@@ -943,7 +1148,7 @@ function viewFor(state, me) {
         phase: state.phase, code: state.code, company: state.company, me: me,
         search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
             ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,
-        search_total: CONFIG.searchSec,
+        search_total: state.cfg.searchSec,
         deal_no: state.series ? state.series.dealNo : 0,
         seats: seats, deal: d, hand: hand, history: state.history.slice(-CONFIG.historySize), result: res,
         watchers: state.watchers.map(function (w) { return w.name; }),
@@ -1041,7 +1246,7 @@ function scheduleTurn(state) {
     if (!deal || state.phase !== 'playing')
         return;
     if (deal.phase === 'reveal') {
-        state.revealDue = state.tick + secTicks(CONFIG.revealSec);
+        state.revealDue = state.tick + secTicks(state.cfg.revealSec);
         return;
     }
     if (deal.phase !== 'open' && deal.phase !== 'reply')
@@ -1049,15 +1254,15 @@ function scheduleTurn(state) {
     var seat = state.seats[deal.players[deal.actor].seat];
     var nobody = connectedHumans(state).length === 0;
     if (seat.bot || nobody) {
-        state.actDue = state.tick + (nobody ? 1 : botDelay(state, CONFIG.botMinSec, CONFIG.botMaxSec));
+        state.actDue = state.tick + (nobody ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
     }
     else if (seat.away) {
-        state.actDue = state.tick + botDelay(state, CONFIG.autoMinSec, CONFIG.autoMaxSec);
+        state.actDue = state.tick + botDelay(state, state.cfg.autoMinSec, state.cfg.autoMaxSec);
     }
     else {
-        var limit = state.timer > 0 ? state.timer : seat.presence === null ? CONFIG.offlineTurnSec : 0;
+        var limit = state.timer > 0 ? state.timer : seat.presence === null ? state.cfg.offlineTurnSec : 0;
         if (limit > 0)
-            state.turnDeadline = state.tick + secTicks(limit + CONFIG.turnGraceSec);
+            state.turnDeadline = state.tick + secTicks(limit + state.cfg.turnGraceSec);
     }
     state.turnStarted = state.tick;
 }
@@ -1083,7 +1288,7 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
     var deal = state.deal;
     if (state.kind === 'lesson') {
         state.phase = 'finished';
-        state.phaseDue = state.tick + secTicks(CONFIG.finishedSec);
+        state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
         state.result = { standings: deal.standings(), out: [], placements: [], prizes: {}, final: true };
         var owner = state.seats[0];
         if (owner.human)
@@ -1098,7 +1303,7 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
     if (series.isOver())
         return finishTable(state, nk, logger, ctx);
     state.phase = 'interlude';
-    state.phaseDue = state.tick + secTicks(CONFIG.interludeSec);
+    state.phaseDue = state.tick + secTicks(state.cfg.interludeSec);
     state.result = { standings: res.standings, out: res.out, placements: series.placements(), prizes: {}, final: false };
     for (var k = 0; k < state.seats.length; k++)
         state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
@@ -1137,7 +1342,7 @@ function finishTable(state, nk, logger, ctx) {
             addRecent(nk, humans[h].id, others);
     }
     state.phase = 'finished';
-    state.phaseDue = state.tick + secTicks(CONFIG.finishedSec);
+    state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
     var last = series.lastResult;
     state.result = {
         standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: paid, final: true,
@@ -1152,13 +1357,13 @@ function queueBotReactions(state, events) {
             continue;
         var checker = state.seats[e.seat];
         var loser = state.seats[e.loser];
-        if (checker && checker.bot && !checker.human && state.rng.next() < CONFIG.botReactChance) {
+        if (checker && checker.bot && !checker.human && state.rng.next() < state.cfg.botReactChance) {
             // phrase 4 «Блефуешь!» when catching, emoji 4 😎 when the check went wrong.
             state.reactQueue.push(e.truth
                 ? { due: state.tick + botDelay(state, 1, 3), seat: e.seat, kind: 'emoji', id: 2, target: -1 }
                 : { due: state.tick + botDelay(state, 1, 3), seat: e.seat, kind: 'phrase', id: 4, target: -1 });
         }
-        else if (loser && loser.bot && !loser.human && (e.count || 0) >= 8 && state.rng.next() < CONFIG.botReactChance) {
+        else if (loser && loser.bot && !loser.human && (e.count || 0) >= 8 && state.rng.next() < state.cfg.botReactChance) {
             state.reactQueue.push({ due: state.tick + botDelay(state, 1, 3), seat: e.loser, kind: 'emoji', id: 2, target: -1 });
         }
     }
@@ -1319,10 +1524,10 @@ function handleReact(state, seat, sender, data, dispatcher) {
         return sendError(dispatcher, sender, 'bad_reaction');
     var s = state.seats[seat];
     var now = state.tick;
-    var windowTicks = secTicks(CONFIG.reactWindowSec);
+    var windowTicks = secTicks(state.cfg.reactWindowSec);
     s.reacts = s.reacts.filter(function (t) { return now - t < windowTicks; });
     var lastAt = s.reacts.length ? s.reacts[s.reacts.length - 1] : -1000000;
-    if (now - lastAt < secTicks(CONFIG.reactGapSec) || s.reacts.length >= CONFIG.reactMax)
+    if (now - lastAt < secTicks(state.cfg.reactGapSec) || s.reacts.length >= state.cfg.reactMax)
         return sendError(dispatcher, sender, 'reaction_rate');
     s.reacts.push(now);
     var target = kind === 'throw' ? Number(data.target) : -1;
@@ -1429,18 +1634,19 @@ var matchInit = function (ctx, logger, nk, params) {
     if (kind === 'public' && fee > 0)
         mode = 'series';
     var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4);
+    var tuning = loadTuning(ctx, nk, logger);
     var state = {
         kind: kind, mode: mode, fee: fee,
         size: size,
-        timer: kind === 'public' ? CONFIG.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
+        timer: kind === 'public' ? tuning.values.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
         phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
         company: String(params.company || ''), owner: String(params.owner || ''),
         searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, reactQueue: [], label: '', tick: 0,
+        history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
     };
     state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
-    logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s', kind, mode, size, fee, state.code);
+    logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
     return { state: state, tickRate: CONFIG.tickRate, label: state.label };
 };
 var matchJoinAttempt = function (ctx, logger, nk, dispatcher, tick, state, presence) {
@@ -1492,7 +1698,7 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
                 state.host = p.userId;
             state.seats.push(ns);
             if (state.kind === 'public' && state.searchDeadline === 0)
-                state.searchDeadline = tick + secTicks(CONFIG.searchSec);
+                state.searchDeadline = tick + secTicks(state.cfg.searchSec);
             logger.info('match seat match=%s user=%s seat=%d paid=%d', ctx.matchId, p.userId, state.seats.length - 1, ns.paid);
         }
         else {
@@ -1539,7 +1745,7 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     switch (state.phase) {
         case 'waiting':
             // A new table waits for its first player; an abandoned lobby closes.
-            if (!anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(CONFIG.emptyRoomSec))
+            if (!anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
                 return null;
             if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
                 sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
@@ -1558,7 +1764,7 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
             break;
         case 'finished':
             if (state.kind === 'friends') {
-                if (!anyone && tick - state.emptySince > secTicks(CONFIG.emptyRoomSec))
+                if (!anyone && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
                     return null;
             }
             else if (tick >= state.phaseDue || (!anyone && tick - state.emptySince > secTicks(2))) {
@@ -1593,7 +1799,7 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     }
     if (state.turnDeadline > 0 && tick >= state.turnDeadline) {
         seat.skips++;
-        if (seat.skips >= CONFIG.awaySkips)
+        if (seat.skips >= state.cfg.awaySkips)
             seat.away = true;
         logger.info('match timeout match=%s seat=%d skips=%d away=%s', ctx.matchId, seatIndex, seat.skips, String(seat.away));
         botAct(deal, BOT_STYLES[0], state.rng);
@@ -1630,6 +1836,13 @@ function ok(value) {
 }
 function fail(code) {
     return JSON.stringify({ error: code });
+}
+/** JSON with every non-ASCII character escaped: admin tools read it through ssh and PowerShell,
+ *  whose code pages would garble Cyrillic. */
+function asciiJson(value) {
+    return JSON.stringify(value).replace(/[\u007f-\uffff]/g, function (c) {
+        return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4);
+    });
 }
 function parse(payload) {
     if (!payload)
@@ -1957,13 +2170,46 @@ var afterAuthenticateDevice = function (ctx, logger, nk, session) {
     var userId = ctx.userId;
     var name = randomName(Math.random);
     nk.accountUpdateId(userId, null, name, null, null, null, null, null);
-    changeChips(nk, logger, userId, CONFIG.startingChips, 'starting_chips', {});
+    changeChips(nk, logger, userId, loadTuning(ctx, nk, logger).values.startingChips, 'starting_chips', {});
     logger.info('account created user=%s name=%s', userId, name);
+};
+/** Live settings (tuning.ts), for admin tools only: server to server with the http_key, no user
+ *  (a player's session gets `forbidden`). Payload {} → report; {set: {key: number | null}} →
+ *  change (null = back to the default); {reset: true} → every setting back to its default.
+ *  New tables get the new values; running tables keep theirs. */
+var rpcAdminTuning = function (ctx, logger, nk, payload) {
+    if (ctx.userId) {
+        logger.warn('rpc admin_tuning refused user=%s', ctx.userId);
+        return asciiJson({ error: 'forbidden' });
+    }
+    var req = parse(payload);
+    var problems = [];
+    var base = tuningBase(ctx.env, problems);
+    var clean = cleanTuning(base, readTuningStored(nk));
+    var next = clean.overrides;
+    if (req.reset === true) {
+        next = {};
+    }
+    else if (req.set !== undefined) {
+        var patched = patchTuning(base, clean.overrides, req.set);
+        if (patched.error) {
+            logger.warn('rpc admin_tuning rejected key=%s error=%s', patched.key, patched.error);
+            return asciiJson({ error: patched.error, key: patched.key });
+        }
+        next = patched.overrides;
+    }
+    if (req.reset === true || req.set !== undefined) {
+        writeTuningStored(nk, next);
+        var changes = tuningChanges(base, clean.overrides, next);
+        for (var i = 0; i < changes.length; i++)
+            logger.info('tuning set key=%s from=%s to=%s', changes[i][0], String(changes[i][1]), String(changes[i][2]));
+        logger.info('rpc admin_tuning saved changes=%d overrides=%s', changes.length, JSON.stringify(next));
+    }
+    return asciiJson({ settings: tuningReport(base, next), ignored: problems.concat(clean.dropped) });
 };
 // Nakama entry point: registers the table match, the lobby RPCs and the account hook.
 // Built by `npm run build` into ../nakama/modules/index.js (one ES5 file, global functions).
 var InitModule = function (ctx, logger, nk, initializer) {
-    applyEnvConfig(ctx.env);
     nk.leaderboardCreate(LEADERBOARD_CHIPS, true, "descending" /* nkruntime.SortOrder.DESCENDING */, "set" /* nkruntime.Operator.SET */, null, {}, true);
     initializer.registerMatch(MATCH_MODULE, {
         matchInit: matchInit,
@@ -1992,6 +2238,9 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_block', rpcBlock);
     initializer.registerRpc('bc_delete_account', rpcDeleteAccount);
     initializer.registerRpc('bc_link', rpcLink);
+    initializer.registerRpc('bc_admin_tuning', rpcAdminTuning);
     initializer.registerAfterAuthenticateDevice(afterAuthenticateDevice);
-    logger.info('bluffcards module loaded search=%d bot_scale=%d', CONFIG.searchSec, CONFIG.botDelayScale);
+    ensureTuningStored(nk, logger);
+    var tuning = loadTuning(ctx, nk, logger);
+    logger.info('bluffcards module loaded tuning=%s search=%d bot_scale=%d', JSON.stringify(tuning.overrides), tuning.values.searchSec, tuning.values.botDelayScale);
 };

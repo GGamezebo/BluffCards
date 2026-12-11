@@ -26,7 +26,8 @@ console:
 runtime:
   path: "/nakama/data/modules"
   js_entrypoint: "index.js"
-  # Balance overrides (server/ts/src/config.ts): BC_SEARCH_SEC, BC_BOT_DELAY_SCALE, BC_REVEAL_SEC.
+  # Presets of live settings (server/ts/src/config.ts TUNING): BC_SEARCH_SEC, BC_BOT_DELAY_SCALE, BC_REVEAL_SEC.
+  # The server_config/tuning storage object (manager panel, tools/server_settings.ps1) overrides them.
   env:
     - "BC_SEARCH_SEC=20"
     - "BC_BOT_DELAY_SCALE=1"

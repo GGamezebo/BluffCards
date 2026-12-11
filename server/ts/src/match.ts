@@ -85,6 +85,8 @@ interface TableState {
   reactQueue: {due: number; seat: number; kind: string; id: number; target: number}[];
   label: string;
   tick: number;
+  /** Live settings read when the table was created: a change applies to new tables only. */
+  cfg: Tuning;
 }
 
 /** Nakama hands the match state back as Go-wrapped data on every call (its arrays are not JS
@@ -102,7 +104,7 @@ function secTicks(sec: number): number {
 }
 
 function botDelay(state: TableState, min: number, max: number): number {
-  var sec = (min + state.rng.next() * (max - min)) * CONFIG.botDelayScale;
+  var sec = (min + state.rng.next() * (max - min)) * state.cfg.botDelayScale;
   return Math.max(1, Math.round(sec * CONFIG.tickRate));
 }
 
@@ -207,7 +209,7 @@ function viewFor(state: TableState, me: number): any {
       mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
       reveal: r ? {card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count} : null,
       turn_total: humanTurn && state.turnDeadline > 0 ? state.timer : 0,
-      turn_left: humanTurn && state.turnDeadline > 0 ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - CONFIG.turnGraceSec) : 0,
+      turn_left: humanTurn && state.turnDeadline > 0 ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - state.cfg.turnGraceSec) : 0,
     };
   }
   var hand: number[] = [];
@@ -227,7 +229,7 @@ function viewFor(state: TableState, me: number): any {
     phase: state.phase, code: state.code, company: state.company, me: me,
     search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
       ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,
-    search_total: CONFIG.searchSec,
+    search_total: state.cfg.searchSec,
     deal_no: state.series ? state.series.dealNo : 0,
     seats: seats, deal: d, hand: hand, history: state.history.slice(-CONFIG.historySize), result: res,
     watchers: state.watchers.map(function (w) { return w.name; }),
@@ -322,19 +324,19 @@ function scheduleTurn(state: TableState): void {
   var deal = state.deal;
   if (!deal || state.phase !== 'playing') return;
   if (deal.phase === 'reveal') {
-    state.revealDue = state.tick + secTicks(CONFIG.revealSec);
+    state.revealDue = state.tick + secTicks(state.cfg.revealSec);
     return;
   }
   if (deal.phase !== 'open' && deal.phase !== 'reply') return;
   var seat = state.seats[deal.players[deal.actor].seat];
   var nobody = connectedHumans(state).length === 0;
   if (seat.bot || nobody) {
-    state.actDue = state.tick + (nobody ? 1 : botDelay(state, CONFIG.botMinSec, CONFIG.botMaxSec));
+    state.actDue = state.tick + (nobody ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
   } else if (seat.away) {
-    state.actDue = state.tick + botDelay(state, CONFIG.autoMinSec, CONFIG.autoMaxSec);
+    state.actDue = state.tick + botDelay(state, state.cfg.autoMinSec, state.cfg.autoMaxSec);
   } else {
-    var limit = state.timer > 0 ? state.timer : seat.presence === null ? CONFIG.offlineTurnSec : 0;
-    if (limit > 0) state.turnDeadline = state.tick + secTicks(limit + CONFIG.turnGraceSec);
+    var limit = state.timer > 0 ? state.timer : seat.presence === null ? state.cfg.offlineTurnSec : 0;
+    if (limit > 0) state.turnDeadline = state.tick + secTicks(limit + state.cfg.turnGraceSec);
   }
   state.turnStarted = state.tick;
 }
@@ -361,7 +363,7 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   var deal = state.deal as Deal;
   if (state.kind === 'lesson') {
     state.phase = 'finished';
-    state.phaseDue = state.tick + secTicks(CONFIG.finishedSec);
+    state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
     state.result = {standings: deal.standings(), out: [], placements: [], prizes: {}, final: true};
     var owner = state.seats[0];
     if (owner.human) updateProfile(nk, owner.id, function (p) { p.lessonDone = true; p.visited = true; });
@@ -374,7 +376,7 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   for (var i = 0; i < res.out.length; i++) state.history.push({t: 'eliminated', seat: res.out[i]});
   if (series.isOver()) return finishTable(state, nk, logger, ctx);
   state.phase = 'interlude';
-  state.phaseDue = state.tick + secTicks(CONFIG.interludeSec);
+  state.phaseDue = state.tick + secTicks(state.cfg.interludeSec);
   state.result = {standings: res.standings, out: res.out, placements: series.placements(), prizes: {}, final: false};
   for (var k = 0; k < state.seats.length; k++) state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
   return [];
@@ -410,7 +412,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     if (others.length > 0 && state.kind !== 'lesson') addRecent(nk, humans[h].id, others);
   }
   state.phase = 'finished';
-  state.phaseDue = state.tick + secTicks(CONFIG.finishedSec);
+  state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
   var last = series.lastResult;
   state.result = {
     standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: paid, final: true,
@@ -425,12 +427,12 @@ function queueBotReactions(state: TableState, events: DealEvent[]): void {
     if (e.t !== 'reveal' || e.loser === undefined) continue;
     var checker = state.seats[e.seat];
     var loser = state.seats[e.loser];
-    if (checker && checker.bot && !checker.human && state.rng.next() < CONFIG.botReactChance) {
+    if (checker && checker.bot && !checker.human && state.rng.next() < state.cfg.botReactChance) {
       // phrase 4 «Блефуешь!» when catching, emoji 4 😎 when the check went wrong.
       state.reactQueue.push(e.truth
         ? {due: state.tick + botDelay(state, 1, 3), seat: e.seat, kind: 'emoji', id: 2, target: -1}
         : {due: state.tick + botDelay(state, 1, 3), seat: e.seat, kind: 'phrase', id: 4, target: -1});
-    } else if (loser && loser.bot && !loser.human && (e.count || 0) >= 8 && state.rng.next() < CONFIG.botReactChance) {
+    } else if (loser && loser.bot && !loser.human && (e.count || 0) >= 8 && state.rng.next() < state.cfg.botReactChance) {
       state.reactQueue.push({due: state.tick + botDelay(state, 1, 3), seat: e.loser, kind: 'emoji', id: 2, target: -1});
     }
   }
@@ -579,10 +581,10 @@ function handleReact(state: TableState, seat: number, sender: nkruntime.Presence
   if (!(kind in REACTION_KINDS) || id % 1 !== 0 || id < 0 || id >= REACTION_KINDS[kind]) return sendError(dispatcher, sender, 'bad_reaction');
   var s = state.seats[seat];
   var now = state.tick;
-  var windowTicks = secTicks(CONFIG.reactWindowSec);
+  var windowTicks = secTicks(state.cfg.reactWindowSec);
   s.reacts = s.reacts.filter(function (t) { return now - t < windowTicks; });
   var lastAt = s.reacts.length ? s.reacts[s.reacts.length - 1] : -1000000;
-  if (now - lastAt < secTicks(CONFIG.reactGapSec) || s.reacts.length >= CONFIG.reactMax) return sendError(dispatcher, sender, 'reaction_rate');
+  if (now - lastAt < secTicks(state.cfg.reactGapSec) || s.reacts.length >= state.cfg.reactMax) return sendError(dispatcher, sender, 'reaction_rate');
   s.reacts.push(now);
   var target = kind === 'throw' ? Number(data.target) : -1;
   if (kind === 'throw' && (!state.seats[target] || target === seat)) return sendError(dispatcher, sender, 'bad_target');
@@ -683,18 +685,19 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
   var fee = Number(params.fee || 0);
   if (kind === 'public' && fee > 0) mode = 'series';
   var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4);
+  var tuning = loadTuning(ctx, nk, logger);
   var state: TableState = {
     kind: kind, mode: mode, fee: fee,
     size: size,
-    timer: kind === 'public' ? CONFIG.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
+    timer: kind === 'public' ? tuning.values.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
     phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
     company: String(params.company || ''), owner: String(params.owner || ''),
     searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, reactQueue: [], label: '', tick: 0,
+    history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
   };
   state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
-  logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s', kind, mode, size, fee, state.code);
+  logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
   return {state: state, tickRate: CONFIG.tickRate, label: state.label};
 };
 
@@ -741,7 +744,7 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
       }
       if (state.kind === 'friends' && !state.host) state.host = p.userId;
       state.seats.push(ns);
-      if (state.kind === 'public' && state.searchDeadline === 0) state.searchDeadline = tick + secTicks(CONFIG.searchSec);
+      if (state.kind === 'public' && state.searchDeadline === 0) state.searchDeadline = tick + secTicks(state.cfg.searchSec);
       logger.info('match seat match=%s user=%s seat=%d paid=%d', ctx.matchId, p.userId, state.seats.length - 1, ns.paid);
     } else {
       state.watchers.push({id: p.userId, name: displayNameOf(nk, p.userId), presence: p});
@@ -787,7 +790,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   switch (state.phase) {
     case 'waiting':
       // A new table waits for its first player; an abandoned lobby closes.
-      if (!anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(CONFIG.emptyRoomSec)) return null;
+      if (!anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
       if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
         sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
         updateLabel(state, dispatcher);
@@ -805,7 +808,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
       break;
     case 'finished':
       if (state.kind === 'friends') {
-        if (!anyone && tick - state.emptySince > secTicks(CONFIG.emptyRoomSec)) return null;
+        if (!anyone && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
       } else if (tick >= state.phaseDue || (!anyone && tick - state.emptySince > secTicks(2))) {
         return null;
       }
@@ -837,7 +840,7 @@ function loopPlaying(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   }
   if (state.turnDeadline > 0 && tick >= state.turnDeadline) {
     seat.skips++;
-    if (seat.skips >= CONFIG.awaySkips) seat.away = true;
+    if (seat.skips >= state.cfg.awaySkips) seat.away = true;
     logger.info('match timeout match=%s seat=%d skips=%d away=%s', ctx.matchId, seatIndex, seat.skips, String(seat.away));
     botAct(deal, BOT_STYLES[0], state.rng);
     afterAction(state, nk, logger, dispatcher, ctx);

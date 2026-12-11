@@ -11,6 +11,14 @@ function fail(code: string): string {
   return JSON.stringify({error: code});
 }
 
+/** JSON with every non-ASCII character escaped: admin tools read it through ssh and PowerShell,
+ *  whose code pages would garble Cyrillic. */
+function asciiJson(value: any): string {
+  return JSON.stringify(value).replace(/[\u007f-\uffff]/g, function (c) {
+    return '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4);
+  });
+}
+
 function parse(payload: string): any {
   if (!payload) return {};
   try {
@@ -322,6 +330,39 @@ var afterAuthenticateDevice: nkruntime.AfterHookFunction<nkruntime.Session, nkru
   var userId = ctx.userId as string;
   var name = randomName(Math.random);
   nk.accountUpdateId(userId, null, name, null, null, null, null, null);
-  changeChips(nk, logger, userId, CONFIG.startingChips, 'starting_chips', {});
+  changeChips(nk, logger, userId, loadTuning(ctx, nk, logger).values.startingChips, 'starting_chips', {});
   logger.info('account created user=%s name=%s', userId, name);
+};
+
+/** Live settings (tuning.ts), for admin tools only: server to server with the http_key, no user
+ *  (a player's session gets `forbidden`). Payload {} → report; {set: {key: number | null}} →
+ *  change (null = back to the default); {reset: true} → every setting back to its default.
+ *  New tables get the new values; running tables keep theirs. */
+var rpcAdminTuning: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  if (ctx.userId) {
+    logger.warn('rpc admin_tuning refused user=%s', ctx.userId);
+    return asciiJson({error: 'forbidden'});
+  }
+  var req = parse(payload);
+  var problems: string[] = [];
+  var base = tuningBase(ctx.env, problems);
+  var clean = cleanTuning(base, readTuningStored(nk));
+  var next = clean.overrides;
+  if (req.reset === true) {
+    next = {};
+  } else if (req.set !== undefined) {
+    var patched = patchTuning(base, clean.overrides, req.set);
+    if (patched.error) {
+      logger.warn('rpc admin_tuning rejected key=%s error=%s', patched.key, patched.error);
+      return asciiJson({error: patched.error, key: patched.key});
+    }
+    next = patched.overrides;
+  }
+  if (req.reset === true || req.set !== undefined) {
+    writeTuningStored(nk, next);
+    var changes = tuningChanges(base, clean.overrides, next);
+    for (var i = 0; i < changes.length; i++) logger.info('tuning set key=%s from=%s to=%s', changes[i][0], String(changes[i][1]), String(changes[i][2]));
+    logger.info('rpc admin_tuning saved changes=%d overrides=%s', changes.length, JSON.stringify(next));
+  }
+  return asciiJson({settings: tuningReport(base, next), ignored: problems.concat(clean.dropped)});
 };

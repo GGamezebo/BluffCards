@@ -183,3 +183,46 @@ function clearRoomMatch(nk: nkruntime.Nakama, code: string, matchId: string): vo
 function cryptoSeed(nk: nkruntime.Nakama): number {
   return parseInt(nk.uuidv4().replace(/-/g, '').slice(0, 8), 16) >>> 0;
 }
+
+// ---------------------------------------------------------------- live settings
+
+/** Stored overrides of the live settings ({} when none or unreadable). */
+function readTuningStored(nk: nkruntime.Nakama): any {
+  var objects = nk.storageRead([{collection: TUNING_COLLECTION, key: TUNING_KEY, userId: SYSTEM_USER}]);
+  return objects && objects.length > 0 ? objects[0].value : {};
+}
+
+/** Only server code reads and writes it (permissions 0): clients never see it. */
+function writeTuningStored(nk: nkruntime.Nakama, overrides: TuningValues): void {
+  nk.storageWrite([{
+    collection: TUNING_COLLECTION, key: TUNING_KEY, userId: SYSTEM_USER, value: overrides,
+    permissionRead: 0, permissionWrite: 0,
+  }]);
+}
+
+/** Puts an empty settings object in storage on the first start, so the Nakama console lists it for editing. */
+function ensureTuningStored(nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
+  try {
+    var objects = nk.storageRead([{collection: TUNING_COLLECTION, key: TUNING_KEY, userId: SYSTEM_USER}]);
+    if (!objects || objects.length === 0) writeTuningStored(nk, {});
+  } catch (e) {
+    logger.error('tuning ensure_failed error=%s', String(e));
+  }
+}
+
+/** Live settings for a new table or an RPC: defaults, local.yml env, stored overrides. A value
+ *  that does not fit is skipped and logged; a storage failure falls back to the defaults. */
+function loadTuning(ctx: nkruntime.Context, nk: nkruntime.Nakama, logger: nkruntime.Logger): {values: Tuning; overrides: TuningValues} {
+  var problems: string[] = [];
+  var base = tuningBase(ctx.env, problems);
+  var stored: any = {};
+  try {
+    stored = readTuningStored(nk);
+  } catch (e) {
+    logger.error('tuning read_failed error=%s', String(e));
+  }
+  var clean = cleanTuning(base, stored);
+  problems = problems.concat(clean.dropped);
+  if (problems.length > 0) logger.warn('tuning ignored keys=%s', problems.join(','));
+  return {values: mergeTuning(base, clean.overrides), overrides: clean.overrides};
+}

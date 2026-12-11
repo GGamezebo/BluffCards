@@ -288,6 +288,51 @@ test('random names agree in gender and pass the check', function () {
   for (var i = 0; i < 50; i++) expect(randomName(function () { return rng.next(); }).indexOf(' ') > 0, 'two words');
 });
 
+test('live settings: every field has a default inside its bounds', function () {
+  var keys: string[] = [];
+  for (var key in TUNING) keys.push(key);
+  expectEq(TUNING_FIELDS.map(function (f) { return f.key; }).sort(), keys.sort(), 'one field per TUNING key');
+  for (var i = 0; i < TUNING_FIELDS.length; i++) {
+    var f = TUNING_FIELDS[i];
+    expectEq(tuningValueError(f, (TUNING as any)[f.key]), '', 'default of ' + f.key);
+    expect(f.min <= f.max, 'bounds of ' + f.key);
+  }
+  expectEq(tuningOrderBroken(TUNING), null, 'defaults keep min <= max');
+});
+
+test('live settings: env presets, stored overrides, patches', function () {
+  var problems: string[] = [];
+  var base = tuningBase({BC_SEARCH_SEC: '5', BC_REVEAL_SEC: 'abc', BC_BOT_DELAY_SCALE: '0.01'}, problems);
+  expectEq(base.searchSec, 5, 'env preset');
+  expectEq(base.botDelayScale, 0.01, 'env scale');
+  expectEq(base.revealSec, TUNING.revealSec, 'bad env value keeps the default');
+  expectEq(problems, ['BC_REVEAL_SEC'], 'bad env value is reported');
+  expectEq(tuningBase(undefined, []).turnSec, TUNING.turnSec, 'no env');
+
+  var clean = cleanTuning(TUNING, {searchSec: 12, turnSec: 'x', nope: 3, reactMax: 2.5, botMinSec: 9, botMaxSec: 8});
+  expectEq(clean.overrides, {searchSec: 12}, 'stored: only fitting values stay');
+  expectEq(clean.dropped.sort(), ['botMaxSec', 'botMinSec', 'nope', 'reactMax', 'turnSec'], 'stored: the rest is named');
+  expectEq(cleanTuning(TUNING, null).overrides, {}, 'nothing stored');
+  expectEq(mergeTuning(TUNING, {searchSec: 12}).searchSec, 12, 'merge takes the override');
+  expectEq(TUNING.searchSec, 20, 'merge leaves the defaults alone');
+
+  var p = patchTuning(TUNING, {searchSec: 12}, {turnSec: 30, searchSec: null});
+  expectEq([p.error, p.overrides], ['', {turnSec: 30}], 'set one, drop one');
+  expectEq(patchTuning(TUNING, {}, {turnSec: TUNING.turnSec}).overrides, {}, 'the default value is no override');
+  expectEq(patchTuning(TUNING, {}, {turnSec: 500}).error, 'out_of_range', 'range');
+  expectEq(patchTuning(TUNING, {}, {awaySkips: 1.5}).error, 'not_integer', 'whole numbers');
+  expectEq(patchTuning(TUNING, {}, {turnSec: '30'}).error, 'not_number', 'type');
+  expectEq(patchTuning(TUNING, {}, {turnSecs: 30}).key, 'turnSecs', 'unknown key');
+  var order = patchTuning(TUNING, {searchSec: 12}, {botMinSec: 10});
+  expectEq([order.error, order.key, order.overrides], ['min_over_max', 'botMinSec', {searchSec: 12}], 'all or nothing');
+  expectEq(patchTuning(TUNING, {}, {botMinSec: 10, botMaxSec: 12}).error, '', 'both ends together');
+  expectEq(patchTuning(TUNING, {}, [1]).error, 'bad_patch', 'patch is an object');
+
+  expectEq(tuningChanges(TUNING, {searchSec: 12}, {turnSec: 30}), [['searchSec', 12, 20], ['turnSec', 20, 30]], 'changes');
+  var row = tuningReport(TUNING, {turnSec: 30}).filter(function (r) { return r.key === 'turnSec'; })[0];
+  expectEq([row['default'], row.base, row.override, row.value], [20, 20, 30, 30], 'report row');
+});
+
 for (var f = 0; f < failures.length; f++) console.log('[FAIL] ' + failures[f]);
 console.log('[rules] ' + checks + ' checks, ' + failures.length + ' failures');
 if (failures.length > 0) process.exit(1);

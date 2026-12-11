@@ -35,7 +35,7 @@ function Get-Clients {
 }
 
 if ($Close) {
-	Get-Clients | ForEach-Object { Stop-Process -Id $_.ProcessId -Confirm:$false; Write-Host "stopped $($_.ProcessId)" }
+	Get-Clients | ForEach-Object { Write-Host "> Stop-Process -Id $($_.ProcessId)"; Stop-Process -Id $_.ProcessId -Confirm:$false; Write-Host "stopped $($_.ProcessId)" }
 	return
 }
 
@@ -78,6 +78,7 @@ for ($i = 0; $i -lt $Count; $i++) {
 	$x = $screen.X + $gap + ($i % $perRow) * ($Width + $gap)
 	$y = $screen.Y + 32 + [Math]::Floor($i / $perRow) * 60
 	$argList = @("--path", "`"$project`"", "--resolution", "${Width}x${Height}", "--position", "$x,$y", "--", "--profile=$name")
+	Write-Host "> $exe $($argList -join ' ')"
 	$proc = Start-Process -FilePath $exe -ArgumentList $argList -PassThru
 	Write-Host "started $name (pid $($proc.Id)) at $x,$y"
 }

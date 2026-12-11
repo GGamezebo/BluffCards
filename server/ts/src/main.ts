@@ -2,7 +2,6 @@
 // Built by `npm run build` into ../nakama/modules/index.js (one ES5 file, global functions).
 
 var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
-  applyEnvConfig(ctx.env);
   nk.leaderboardCreate(LEADERBOARD_CHIPS, true, nkruntime.SortOrder.DESCENDING, nkruntime.Operator.SET, null, {}, true);
   initializer.registerMatch(MATCH_MODULE, {
     matchInit: matchInit,
@@ -31,6 +30,10 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_block', rpcBlock);
   initializer.registerRpc('bc_delete_account', rpcDeleteAccount);
   initializer.registerRpc('bc_link', rpcLink);
+  initializer.registerRpc('bc_admin_tuning', rpcAdminTuning);
   initializer.registerAfterAuthenticateDevice(afterAuthenticateDevice);
-  logger.info('bluffcards module loaded search=%d bot_scale=%d', CONFIG.searchSec, CONFIG.botDelayScale);
+  ensureTuningStored(nk, logger);
+  var tuning = loadTuning(ctx, nk, logger);
+  logger.info('bluffcards module loaded tuning=%s search=%d bot_scale=%d', JSON.stringify(tuning.overrides),
+    tuning.values.searchSec, tuning.values.botDelayScale);
 };

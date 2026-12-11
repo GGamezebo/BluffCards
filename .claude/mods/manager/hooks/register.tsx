@@ -1,16 +1,30 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Client, DeployStage, Manager } from '../types'
+import type { Client, DeployStage, Manager, ServerPane, Setting, Target } from '../types'
 
-// «Клиенты и деплой BluffCards» (/manager, alias /clients): starts and stops game clients through
-// tools/run_clients.ps1 (each on its own guest account: --profile=p1..pN) and deploys to the test host.
+// Two panes over the project's PowerShell tools (tools/*.ps1):
+// «Клиенты и деплой BluffCards» (/manager, alias /clients) starts and stops game clients
+// (run_clients.ps1, each on its own guest account: --profile=p1..pN) and deploys to the test host
+// (deploy_host.ps1);
+// «Сервер BluffCards» reads and changes the live server settings (server_settings.ps1) and opens
+// the host: Nakama console through an ssh tunnel, a host shell, the Nakama container (host_access.ps1).
+// Every action shows the commands it ran and their output (the scripts print theirs as "> ...").
 const PANE = 'bluff-clients'
 const TITLE = 'Клиенты и деплой BluffCards'
+const SERVER_PANE = 'bluff-server'
+const SERVER_TITLE = 'Сервер BluffCards'
+const HOST_NAME = 'bluffcards.duckdns.org'
 const MAX = 12
-const initial: Manager = { count: 2, clients: [], busy: false, note: '', deploy: 'idle', deployLog: [] }
-// Change the tag when Manager's fields change: an older stored value is then dropped.
-const view = atom({ plugin: 'manager', key: 'view' } as const, initial, { shape: 'manager-2' })
+const LOG_LINES = 18
+const initial: Manager = { count: 2, clients: [], busy: false, note: '', deploy: 'idle', deployLog: [], log: [] }
+// Change a tag when its type's fields change: an older stored value is then dropped.
+const view = atom({ plugin: 'manager', key: 'view' } as const, initial, { shape: 'manager-3' })
+const serverInitial: ServerPane = {
+  target: 'local', settings: [], loadedFrom: '', loadedAt: '', drafts: {}, confirm: 'none',
+  busy: false, note: '', noteBad: false, tunnel: '', log: [],
+}
+const server = atom({ plugin: 'manager', key: 'server' } as const, serverInitial, { shape: 'server-1' })
 
 // Project root: the nearest folder up from the session's working directory that holds project.godot
 // (the session may sit in a subfolder, e.g. this mod's own).
@@ -31,10 +45,6 @@ async function findRoot($: EngineInterface, start: string): Promise<string> {
   return start
 }
 
-function argv(...args: string[]): string[] {
-  return script('run_clients.ps1', ...args)
-}
-
 // PowerShell in UTF-8 (its default console code page garbles non-ASCII text), args single-quoted.
 function script(name: string, ...args: string[]): string[] {
   const quote = (text: string) => `'${text.replace(/'/g, "''")}'`
@@ -43,11 +53,37 @@ function script(name: string, ...args: string[]): string[] {
   return ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command]
 }
 
+/** A finished script call: its exit code, its output lines, the call as the log shows it. */
+type Ran = { code: number; lines: string[]; command: string }
+
+async function run($: EngineInterface, name: string, args: string[], timeoutMs = 60000): Promise<Ran> {
+  const shown = args.map(a => (a.startsWith('-') || /^[\w.=,]+$/.test(a) ? a : `'${a}'`))
+  const command = [`tools\\${name}`, ...shown].join(' ')
+  try {
+    const ran = await $.process.run(script(name, ...args), { cwd: root, timeoutMs })
+    const lines = `${ran.stdout}\n${ran.stderr}`.split(/\r?\n/).filter(line => line.trim() !== '')
+    return { code: ran.exitCode, lines, command }
+  } catch (error) {
+    return { code: 1, lines: [String(error)], command }
+  }
+}
+
+// The action's head (its name and first call) stays; a long output keeps its end.
+function trimLog(lines: string[]): string[] {
+  return lines.length <= LOG_LINES ? lines : [...lines.slice(0, 2), '…', ...lines.slice(-(LOG_LINES - 3))]
+}
+
+function clock(): string {
+  return new Date().toTimeString().slice(0, 5)
+}
+
+// ---------------------------------------------------------------- clients pane
+
 // Reads the running clients ("<profile> <pid>" per line from -List).
 async function refresh($: EngineInterface): Promise<void> {
-  const ran = await $.process.run(argv('-List'), { cwd: root, timeoutMs: 30000 })
+  const ran = await run($, 'run_clients.ps1', ['-List'], 30000)
   const clients: Client[] = []
-  for (const line of ran.stdout.split(/\r?\n/)) {
+  for (const line of ran.lines) {
     const found = /^(\S+)\s+(\d+)$/.exec(line.trim())
     if (found?.[1] && found[2]) clients.push({ profile: found[1], pid: Number(found[2]) })
   }
@@ -57,20 +93,19 @@ async function refresh($: EngineInterface): Promise<void> {
 
 // Runs the script once per step (each step = its arguments), stops at the first failure.
 async function act($: EngineInterface, label: string, steps: string[][]): Promise<void> {
+  if ((await read($, view)).busy) return
   await update($, view, v => ({ ...v, busy: true, note: `${label}…` }))
   let note = ''
-  try {
-    for (const step of steps) {
-      const ran = await $.process.run(argv(...step), { cwd: root, timeoutMs: 60000 })
-      if (ran.exitCode !== 0) {
-        note = `Ошибка: ${(ran.stderr || ran.stdout).trim().split(/\r?\n/)[0]}`
-        break
-      }
+  const log = [`▶ ${label} · ${clock()}`]
+  for (const step of steps) {
+    const ran = await run($, 'run_clients.ps1', step)
+    log.push(`$ ${ran.command}`, ...ran.lines)
+    if (ran.code !== 0) {
+      note = `Ошибка: ${ran.lines[0] ?? `код ${ran.code}`}`
+      break
     }
-  } catch (error) {
-    note = `Ошибка: ${String(error)}`
   }
-  await update($, view, v => ({ ...v, note }))
+  await update($, view, v => ({ ...v, note, log: trimLog(log) }))
   await refresh($)
   await update($, view, v => ({ ...v, busy: false }))
 }
@@ -82,21 +117,174 @@ async function setDeploy($: EngineInterface, deploy: DeployStage): Promise<void>
 // tools/deploy_host.ps1: web export + Nakama module to the test host, restart if needed, health check.
 async function deploy($: EngineInterface, dryRun: boolean): Promise<void> {
   await update($, view, (v): Manager => ({ ...v, deploy: 'running', deployLog: [dryRun ? 'Проверка без изменений на хосте…' : 'Сборка и выкладка…'] }))
-  let stage: DeployStage = 'failed'
-  let log: string[] = []
-  try {
-    const ran = await $.process.run(script('deploy_host.ps1', ...(dryRun ? ['-DryRun'] : [])), { cwd: root, timeoutMs: 600000 })
-    log = `${ran.stdout}\n${ran.stderr}`.split(/\r?\n/).filter(line => line.trim() !== '')
-    stage = ran.exitCode === 0 ? 'done' : 'failed'
-  } catch (error) {
-    log = [String(error)]
-  }
-  await update($, view, v => ({ ...v, deploy: stage, deployLog: log.slice(-14) }))
+  const ran = await run($, 'deploy_host.ps1', dryRun ? ['-DryRun'] : [], 600000)
+  const stage: DeployStage = ran.code === 0 ? 'done' : 'failed'
+  await update($, view, v => ({ ...v, deploy: stage, deployLog: trimLog([`▶ ${dryRun ? 'Dry run' : 'Deploy'} · ${clock()}`, `$ ${ran.command}`, ...ran.lines]) }))
   void $.ui.toast(stage === 'done' ? (dryRun ? 'Проверка деплоя прошла' : 'Выложено на хост') : 'Деплой не удался')
 }
 
 async function setCount($: EngineInterface, count: number): Promise<void> {
   await update($, view, v => ({ ...v, count: Math.max(1, Math.min(MAX, count)) }))
+}
+
+// ---------------------------------------------------------------- server pane
+
+/** The answer of server_settings.ps1 -Json: its last line. */
+function answerOf(ran: Ran): any {
+  const last = ran.lines[ran.lines.length - 1] ?? ''
+  if (!last.startsWith('{')) return null
+  try {
+    return JSON.parse(last)
+  } catch {
+    return null
+  }
+}
+
+function settingLabel(settings: Setting[], key: string): string {
+  return settings.find(s => s.key === key)?.label ?? key
+}
+
+function errorText(answer: any, ran: Ran, s: ServerPane): string {
+  if (!answer) return `Ошибка: ${ran.lines[ran.lines.length - 1] ?? `код ${ran.code}`}`
+  const field = s.settings.find(x => x.key === answer.key)
+  const label = settingLabel(s.settings, answer.key ?? '')
+  switch (answer.error) {
+    case 'unreachable':
+      return s.target === 'local' ? 'Локальный Nakama не отвечает: запущен ли Docker (cd server; docker compose up -d)?' : 'Nakama на хосте не отвечает.'
+    case 'rpc_missing':
+      return 'На сервере старый модуль без настроек: выложи модуль (локально — npm run build и docker compose restart nakama; хост — Deploy to host).'
+    case 'bad_http_key':
+      return 'Nakama отклонил http_key из .env.'
+    case 'ssh_failed':
+      return `SSH не подключился: ${answer.detail ?? ''}`
+    case 'out_of_range':
+      return field ? `${label}: вне границ ${field.min}–${field.max}.` : `${label}: вне границ.`
+    case 'not_integer':
+      return `${label}: нужно целое число.`
+    case 'not_number':
+      return `${label}: нужно число.`
+    case 'min_over_max':
+      return `${label}: «от» больше «до».`
+    case 'unknown_key':
+      return `Сервер не знает настройку ${answer.key}.`
+    default:
+      return `Ошибка: ${answer.error} ${answer.detail ?? ''}`.trim()
+  }
+}
+
+// One call of server_settings.ps1 for the pane's target; a good answer replaces the settings and drops the edits.
+async function settingsCall($: EngineInterface, label: string, args: string[]): Promise<void> {
+  const s = await read($, server)
+  if (s.busy) return
+  const target = s.target
+  await update($, server, (v): ServerPane => ({ ...v, busy: true, confirm: 'none', note: `${label}…`, noteBad: false }))
+  const ran = await run($, 'server_settings.ps1', ['-Target', target, ...args, '-Json'])
+  const answer = answerOf(ran)
+  const shown = ran.lines.filter(line => !line.startsWith('{'))
+  if (answer && Array.isArray(answer.settings)) {
+    const settings = answer.settings as Setting[]
+    const changed = settings.filter(x => x.override !== null).length
+    const ignored: string[] = Array.isArray(answer.ignored) ? answer.ignored : []
+    const log = [`▶ ${label} · ${clock()}`, `$ ${ran.command}`, ...shown, `← ${settings.length} настроек, изменено от умолчаний: ${changed}`]
+    const extra = ignored.length > 0 ? ` Пропущены неверные значения: ${ignored.join(', ')}.` : ''
+    await update($, server, (v): ServerPane => ({
+      ...v, settings, loadedFrom: target, loadedAt: clock(), drafts: {}, busy: false,
+      note: `${label}: готово.${extra}`, noteBad: ignored.length > 0, log: trimLog(log),
+    }))
+    return
+  }
+  const note = errorText(answer, ran, s)
+  const log = [`▶ ${label} · ${clock()}`, `$ ${ran.command}`, ...shown, `← ${answer ? answer.error : `код ${ran.code}`}`]
+  await update($, server, (v): ServerPane => ({
+    ...v, busy: false, note, noteBad: true, log: trimLog(log),
+    ...(v.loadedFrom !== target ? { settings: [], loadedFrom: '' as const } : {}),
+  }))
+}
+
+async function load($: EngineInterface): Promise<void> {
+  await settingsCall($, 'Загрузка настроек', [])
+}
+
+async function setTarget($: EngineInterface, value: string): Promise<void> {
+  const target: Target = value === 'host' ? 'host' : 'local'
+  await update($, server, (v): ServerPane => ({ ...v, target, settings: [], loadedFrom: '', drafts: {}, confirm: 'none', note: '', noteBad: false }))
+  await load($)
+}
+
+async function setDraft($: EngineInterface, key: string, text: string): Promise<void> {
+  await update($, server, (v): ServerPane => ({ ...v, drafts: { ...v.drafts, [key]: text }, confirm: 'none' }))
+}
+
+/** The edits that change a value ("key=number"), or the first text that is not a number. */
+function pending(s: ServerPane): { set: string[]; bad: string } {
+  const set: string[] = []
+  for (const x of s.settings) {
+    const text = s.drafts[x.key]
+    if (text === undefined) continue
+    const t = text.trim().replace(',', '.')
+    if (!/^-?\d+(\.\d+)?$/.test(t)) return { set, bad: `${x.label}: «${text}» — не число.` }
+    if (Number(t) !== x.value) set.push(`${x.key}=${t}`)
+  }
+  return { set, bad: '' }
+}
+
+async function apply($: EngineInterface, confirmed: boolean): Promise<void> {
+  const s = await read($, server)
+  const p = pending(s)
+  if (p.bad) {
+    await update($, server, (v): ServerPane => ({ ...v, note: p.bad, noteBad: true }))
+    return
+  }
+  if (p.set.length === 0) {
+    await update($, server, (v): ServerPane => ({ ...v, drafts: {}, note: 'Изменений нет.', noteBad: false }))
+    return
+  }
+  if (s.target === 'host' && !confirmed) {
+    await update($, server, (v): ServerPane => ({ ...v, confirm: 'apply' }))
+    return
+  }
+  await settingsCall($, `Применить ${p.set.length}`, ['-Set', p.set.join(',')])
+}
+
+async function resetAll($: EngineInterface, confirmed: boolean): Promise<void> {
+  if (!confirmed) {
+    await update($, server, (v): ServerPane => ({ ...v, confirm: 'reset' }))
+    return
+  }
+  await settingsCall($, 'Сброс к умолчаниям', ['-Reset', 'all'])
+}
+
+async function cancel($: EngineInterface): Promise<void> {
+  await update($, server, (v): ServerPane => ({ ...v, confirm: 'none' }))
+}
+
+// "tunnel up <pid> <port>" / "tunnel down" from host_access.ps1 -Status.
+async function readTunnel($: EngineInterface): Promise<string> {
+  const ran = await run($, 'host_access.ps1', ['-Status'], 15000)
+  return ran.lines.find(line => line.startsWith('tunnel ')) ?? ''
+}
+
+async function hostAction($: EngineInterface, label: string, args: string[]): Promise<void> {
+  if ((await read($, server)).busy) return
+  await update($, server, (v): ServerPane => ({ ...v, busy: true, note: `${label}…`, noteBad: false }))
+  const ran = await run($, 'host_access.ps1', args, 60000)
+  const tunnel = await readTunnel($)
+  const ok = ran.code === 0
+  const note = ok ? `${label}: готово.` : `${label}: ${ran.lines[ran.lines.length - 1] ?? `код ${ran.code}`}`
+  const log = [`▶ ${label} · ${clock()}`, `$ ${ran.command}`, ...ran.lines]
+  await update($, server, (v): ServerPane => ({ ...v, busy: false, tunnel, note, noteBad: !ok, log: trimLog(log) }))
+}
+
+async function openServerPane($: EngineInterface): Promise<void> {
+  await $.ui.open({ id: SERVER_PANE, title: SERVER_TITLE })
+  const tunnel = await readTunnel($)
+  await update($, server, (v): ServerPane => ({ ...v, tunnel, busy: false }))
+  const s = await read($, server)
+  if (s.loadedFrom !== s.target) await load($)
+}
+
+function fmt(n: number): string {
+  return String(n)
 }
 
 async function openManagerPane($: EngineInterface): Promise<{ text: string }> {
@@ -106,11 +294,14 @@ async function openManagerPane($: EngineInterface): Promise<{ text: string }> {
   return { text: 'Панель клиентов и деплоя открыта.' }
 }
 
+// ---------------------------------------------------------------- hooks
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     root = await findRoot($, e.cwd)
     await $.command.register({ name: 'manager', description: 'Открыть панель BluffCards: клиенты и деплой' })
     await $.command.register({ name: 'clients', description: 'То же, что /manager: панель клиентов и деплоя BluffCards' })
+    await $.command.register({ name: 'bluff-server', description: 'Открыть панель сервера BluffCards: настройки, консоль Nakama, хост' })
     void $.ui.open({ id: PANE, title: TITLE })
     void refresh($)
 
@@ -120,6 +311,12 @@ export const register: Register = on => {
   // /manager and its older name /clients bring the clients and deploy pane back after it was closed.
   on('command.run', { command: 'manager' }, async $ => openManagerPane($))
   on('command.run', { command: 'clients' }, async $ => openManagerPane($))
+
+  on('command.run', { command: 'bluff-server' }, async $ => {
+    await openServerPane($)
+
+    return { text: 'Панель сервера открыта.' }
+  })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
@@ -149,8 +346,12 @@ export const register: Register = on => {
             {c.profile} <Text dimColor>pid {c.pid}</Text>
           </Text>
         ))}
+        {v.log.length > 0 && <Text bold>Журнал команд</Text>}
+        {v.log.map((line, i) => (
+          <Text key={`clog-${i}`} dimColor mono wrap="truncate-end">{line}</Text>
+        ))}
         <Text bold>Тестовый хост</Text>
-        <Text dimColor>Web-сборка и модуль Nakama на bluffcards.duckdns.org; Nakama перезапускается, если модуль изменился.</Text>
+        <Text dimColor>Web-сборка и модуль Nakama на {HOST_NAME}; Nakama перезапускается, если модуль изменился.</Text>
         {v.deploy === 'confirm' ? (
           <Box flexDirection="row" gap={1} alignItems="center">
             <Text>Выложить текущую версию?</Text>
@@ -168,7 +369,112 @@ export const register: Register = on => {
         {v.deploy === 'done' && <Text color="green">Готово</Text>}
         {v.deploy === 'failed' && <Text color="red">Ошибка деплоя</Text>}
         {v.deployLog.map((line, i) => (
-          <Text key={`log-${i}`} dimColor>{line}</Text>
+          <Text key={`log-${i}`} dimColor mono wrap="truncate-end">{line}</Text>
+        ))}
+        <Button key="server-pane" onPress={() => openServerPane($)}>Сервер: настройки, консоль, хост…</Button>
+      </Box>
+    )
+  })
+
+  on('ui.render', { component: 'Pane', requestId: SERVER_PANE }, async ($, e) => {
+    const { Box, Text, Button, Input, Select, Link } = $.ui.resolve(e)
+    const s = await read($, server)
+    const p = pending(s)
+    const tunnel = /^tunnel up (\d+) (\d+)$/.exec(s.tunnel)
+    const consoleUrl = tunnel ? `http://127.0.0.1:${tunnel[2]}` : ''
+    const where = s.target === 'host' ? `хост ${HOST_NAME}` : 'локальный сервер'
+    const groups = s.settings.map(x => x.group).filter((g, i, all) => all.indexOf(g) === i)
+
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Text bold>Хост {HOST_NAME}</Text>
+        <Box flexDirection="row" gap={1} flexWrap="wrap">
+          <Button key="console" variant="primary" onPress={() => hostAction($, 'Консоль Nakama', ['-Console'])}>Консоль Nakama</Button>
+          {tunnel && <Button key="tunnel-close" onPress={() => hostAction($, 'Закрыть туннель', ['-CloseTunnel'])}>Закрыть туннель</Button>}
+          <Button key="shell" onPress={() => hostAction($, 'Терминал хоста', ['-Shell'])}>Терминал хоста</Button>
+          <Button key="container" onPress={() => hostAction($, 'Контейнер Nakama', ['-Container'])}>Контейнер Nakama</Button>
+        </Box>
+        {tunnel ? (
+          <Box flexDirection="column">
+            <Box flexDirection="row" gap={1}>
+              <Text dimColor>Туннель к консоли открыт (ssh pid {tunnel[1]}):</Text>
+              <Link href={consoleUrl}>{consoleUrl}</Link>
+            </Box>
+            <Text dimColor>Логин и пароль — NAKAMA_CONSOLE_USERNAME / NAKAMA_CONSOLE_PASSWORD в /opt/bluffcards/server/.env на хосте.</Text>
+          </Box>
+        ) : (
+          <Text dimColor>Консоль Nakama слушает только на самом хосте: кнопка поднимает ssh-туннель и открывает браузер.</Text>
+        )}
+
+        <Text bold>Настройки сервера</Text>
+        <Box flexDirection="row" gap={1} alignItems="center">
+          <Select
+            key="target"
+            label="Сервер"
+            value={s.target}
+            options={[{ value: 'local', label: 'Локальный (server/.env)' }, { value: 'host', label: `Хост ${HOST_NAME}` }]}
+            onSelect={value => setTarget($, value)}
+          />
+          <Button key="load" onPress={() => load($)}>Загрузить</Button>
+        </Box>
+        <Text dimColor>Новые столы получают новые значения сразу, без деплоя; идущие доигрывают со старыми.</Text>
+        {s.settings.length > 0 && <Text dimColor>{where}, загружено в {s.loadedAt}</Text>}
+        {groups.map(group => (
+          <Box key={`g-${group}`} flexDirection="column">
+            <Text bold>{group}</Text>
+            {s.settings.filter(x => x.group === group).map(x => {
+              const draft = s.drafts[x.key]
+              const edited = draft !== undefined && draft.trim().replace(',', '.') !== fmt(x.value)
+              return (
+                <Box key={`row-${x.key}`} flexDirection="row" gap={1} alignItems="center">
+                  <Box width="55%">
+                    <Input
+                      key={`in-${x.key}`}
+                      label={x.label}
+                      value={draft ?? fmt(x.value)}
+                      submitLabel="ок"
+                      onInput={text => setDraft($, x.key, text)}
+                      onSubmit={text => setDraft($, x.key, text)}
+                    />
+                  </Box>
+                  <Text dimColor>
+                    {x.unit} · по умолчанию {fmt(x.base)} · {fmt(x.min)}–{fmt(x.max)}
+                  </Text>
+                  {x.override !== null && !edited && <Text color="yellow">изменено</Text>}
+                  {edited && <Text color="cyan">правка</Text>}
+                  {(x.override !== null || edited) && (
+                    <Button key={`reset-${x.key}`} plain onPress={() => setDraft($, x.key, fmt(x.base))}>↺</Button>
+                  )}
+                </Box>
+              )
+            })}
+          </Box>
+        ))}
+        {s.settings.length > 0 && (s.confirm === 'apply' ? (
+          <Box flexDirection="row" gap={1} alignItems="center">
+            <Text>Применить {p.set.length} на хосте? Игроки получат это в новых столах.</Text>
+            <Button key="apply-yes" variant="primary" onPress={() => apply($, true)}>Да, применить</Button>
+            <Button key="apply-no" onPress={() => cancel($)}>Отмена</Button>
+          </Box>
+        ) : s.confirm === 'reset' ? (
+          <Box flexDirection="row" gap={1} alignItems="center">
+            <Text>Вернуть все настройки ({where}) к умолчаниям?</Text>
+            <Button key="reset-yes" variant="primary" onPress={() => resetAll($, true)}>Да, сбросить</Button>
+            <Button key="reset-no" onPress={() => cancel($)}>Отмена</Button>
+          </Box>
+        ) : (
+          <Box flexDirection="row" gap={1} flexWrap="wrap">
+            <Button key="apply" variant="primary" onPress={() => apply($, false)}>
+              {p.set.length > 0 ? `Применить (${p.set.length})` : 'Применить'}
+            </Button>
+            <Button key="drop-edits" onPress={() => update($, server, (v): ServerPane => ({ ...v, drafts: {}, note: '', noteBad: false }))}>Отменить правки</Button>
+            <Button key="reset-all" onPress={() => resetAll($, false)}>Сбросить всё к умолчаниям</Button>
+          </Box>
+        ))}
+        {s.note !== '' && (s.noteBad ? <Text color="red">{s.note}</Text> : <Text dimColor>{s.note}</Text>)}
+        {s.log.length > 0 && <Text bold>Журнал команд</Text>}
+        {s.log.map((line, i) => (
+          <Text key={`slog-${i}`} dimColor mono wrap="truncate-end">{line}</Text>
         ))}
       </Box>
     )

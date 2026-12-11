@@ -1,6 +1,6 @@
 {
   "name": "manager",
   "version": "0.1.0",
-  "description": "BluffCards client manager: start and stop N game clients on separate guest accounts (tools/run_clients.ps1)",
+  "description": "BluffCards manager: game clients (tools/run_clients.ps1), deploy to the test host, live server settings, Nakama console, host shell and container (tools/*.ps1)",
   "types": "./types/index.d.ts"
 }

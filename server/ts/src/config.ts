@@ -1,15 +1,49 @@
 // Balance and timing knobs of the server (one place, no literals in handler code).
-// Env overrides come from nakama/local.yml `runtime.env` (tests speed bots up).
+// CONFIG: fixed by the code. TUNING: defaults of the live settings (tuning.ts), which
+// nakama/local.yml `runtime.env` (BC_*) and the `server_config/tuning` storage object override.
 
 interface ServerConfig {
   /** Match loop ticks per second. */
   tickRate: number;
+  /** Friends room timer choices (0 = off). */
+  roomTimers: number[];
+  /** Seats a public table may have; the player picks one for «Быстрая игра» and «На вылет», free or paid. */
+  publicSizes: number[];
+  /** Seats of a public table when the client sends no size (older clients). */
+  defaultSeats: {[mode: string]: number};
+  maxSeats: number;
+  minSeats: number;
+  /** Player name length limits (after trimming). */
+  nameMinLen: number;
+  nameMaxLen: number;
+  historySize: number;
+  /** Safety net: a deal longer than this many rounds is closed (never seen in 3000 bot deals: max ~110). */
+  maxDealRounds: number;
+  recentSize: number;
+}
+
+var CONFIG: ServerConfig = {
+  tickRate: 5,
+  roomTimers: [20, 60, 0],
+  publicSizes: [4, 6],
+  defaultSeats: {quick: 4, series: 6},
+  maxSeats: 10,
+  minSeats: 2,
+  nameMinLen: 2,
+  nameMaxLen: 16,
+  historySize: 40,
+  maxDealRounds: 1500,
+  recentSize: 20,
+};
+
+/** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,
+ *  Nakama console → Storage). A table reads them once, when it is created (TableState.cfg).
+ *  Bounds and captions: TUNING_FIELDS in tuning.ts. */
+interface Tuning {
   /** Public table: seconds of waiting before bots take the free seats. */
   searchSec: number;
   /** Turn timer of public tables. */
   turnSec: number;
-  /** Friends room timer choices (0 = off). */
-  roomTimers: number[];
   /** Extra seconds on top of the turn timer for the client's animations. */
   turnGraceSec: number;
   /** A disconnected player with the timer off still gets replaced after this many seconds. */
@@ -26,39 +60,25 @@ interface ServerConfig {
   autoMaxSec: number;
   /** Multiplier for all bot delays (tests set it near 0). */
   botDelayScale: number;
+  /** Chance a bot reacts to a reveal that involves it. */
+  botReactChance: number;
   /** Series: pause between deals unless everybody pressed «Дальше». */
   interludeSec: number;
   /** Finished public / lesson table stays open for respect and results. */
   finishedSec: number;
   /** Empty friends room (or lobby) closes after this many seconds. */
   emptyRoomSec: number;
-  /** Seats a public table may have; the player picks one for «Быстрая игра» and «На вылет», free or paid. */
-  publicSizes: number[];
-  /** Seats of a public table when the client sends no size (older clients). */
-  defaultSeats: {[mode: string]: number};
-  maxSeats: number;
-  minSeats: number;
-  startingChips: number;
   /** Reactions anti-spam: min gap and max count in a window. */
   reactGapSec: number;
   reactWindowSec: number;
   reactMax: number;
-  /** Chance a bot reacts to a reveal that involves it. */
-  botReactChance: number;
-  /** Player name length limits (after trimming). */
-  nameMinLen: number;
-  nameMaxLen: number;
-  historySize: number;
-  /** Safety net: a deal longer than this many rounds is closed (never seen in 3000 bot deals: max ~110). */
-  maxDealRounds: number;
-  recentSize: number;
+  /** Chips of a new account. */
+  startingChips: number;
 }
 
-var CONFIG: ServerConfig = {
-  tickRate: 5,
+var TUNING: Tuning = {
   searchSec: 20,
   turnSec: 20,
-  roomTimers: [20, 60, 0],
   turnGraceSec: 2,
   offlineTurnSec: 20,
   awaySkips: 2,
@@ -68,23 +88,21 @@ var CONFIG: ServerConfig = {
   autoMinSec: 1,
   autoMaxSec: 2,
   botDelayScale: 1,
+  botReactChance: 0.3,
   interludeSec: 15,
   finishedSec: 90,
   emptyRoomSec: 30,
-  publicSizes: [4, 6],
-  defaultSeats: {quick: 4, series: 6},
-  maxSeats: 10,
-  minSeats: 2,
-  startingChips: 1000,
   reactGapSec: 3,
   reactWindowSec: 10,
   reactMax: 3,
-  botReactChance: 0.3,
-  nameMinLen: 2,
-  nameMaxLen: 16,
-  historySize: 40,
-  maxDealRounds: 1500,
-  recentSize: 20,
+  startingChips: 1000,
+};
+
+/** local.yml `runtime.env` names of the live settings it may preset. */
+var TUNING_ENV: {[name: string]: string} = {
+  BC_SEARCH_SEC: 'searchSec',
+  BC_BOT_DELAY_SCALE: 'botDelayScale',
+  BC_REVEAL_SEC: 'revealSec',
 };
 
 /** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
@@ -92,13 +110,6 @@ function publicSizeFor(mode: string, size: any): number {
   if (!size) return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
   var seats = Number(size);
   return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
-}
-
-function applyEnvConfig(env: {[key: string]: string}): void {
-  if (!env) return;
-  if (env['BC_SEARCH_SEC']) CONFIG.searchSec = Number(env['BC_SEARCH_SEC']);
-  if (env['BC_BOT_DELAY_SCALE']) CONFIG.botDelayScale = Number(env['BC_BOT_DELAY_SCALE']);
-  if (env['BC_REVEAL_SEC']) CONFIG.revealSec = Number(env['BC_REVEAL_SEC']);
 }
 
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
@@ -116,3 +127,6 @@ var ROOM_CODE_LENGTH = 6;
 var MATCH_MODULE = 'bluff_table';
 /** Owner of global storage (room codes, reports). */
 var SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
+/** Storage object (owner SYSTEM_USER) with the live settings that differ from their defaults. */
+var TUNING_COLLECTION = 'server_config';
+var TUNING_KEY = 'tuning';

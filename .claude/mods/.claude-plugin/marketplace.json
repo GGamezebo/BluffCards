@@ -5,7 +5,7 @@
     {
       "name": "manager",
       "source": "./manager",
-      "description": "BluffCards manager: game clients and deploy to the test host (/manager)"
+      "description": "BluffCards manager: game clients and deploy to the test host (/manager), live server settings and host access (/bluff-server)"
     }
   ]
 }
