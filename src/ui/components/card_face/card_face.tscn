@@ -42,6 +42,7 @@ anti_aliasing = true
 custom_minimum_size = Vector2(84, 120)
 offset_right = 84.0
 offset_bottom = 120.0
+texture_filter = 4
 focus_mode = 0
 theme = ExtResource("7_noir")
 theme_type_variation = &"NoirFlat"
