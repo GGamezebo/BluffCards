@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/components/settings_button/settings_button.gd" id="1_s"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="Texture2D" uid="uid://mq2e8tcg1tp0" path="res://assets/art/noir/gear.svg" id="3_gear"]
+[ext_resource type="Script" uid="uid://bh5ck201qtwcv" path="res://core/lib/button_feedback/button_feedback.gd" id="4_feedback"]
+
+[node name="SettingsButton" type="Button"]
+custom_minimum_size = Vector2(76, 76)
+offset_right = 76.0
+offset_bottom = 76.0
+size_flags_horizontal = 0
+size_flags_vertical = 4
+tooltip_text = "Настройки"
+focus_mode = 0
+theme = ExtResource("2_noir")
+theme_type_variation = &"NoirIconButton"
+icon = ExtResource("3_gear")
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("1_s")
+
+[node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("4_feedback")
+button = NodePath("..")
+lit_modulate = Color(1.12, 1.12, 1.12, 1)
+pressed_scale = 0.94

@@ -1,20 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://drmiwhhyj3dg"]
 
-[ext_resource type="Script" path="res://src/ui/components/app_bar/app_bar.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/logo_fan.svg" id="2_logo"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="3_chip"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="4_crown"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="5_noir"]
+[ext_resource type="Script" uid="uid://dntgjlsw4iq6r" path="res://src/ui/components/app_bar/app_bar.gd" id="1_s"]
+[ext_resource type="Texture2D" uid="uid://dx7rm74wdx6jh" path="res://assets/art/noir/logo_fan.svg" id="2_logo"]
+[ext_resource type="Texture2D" uid="uid://ct5rxf8wn82mn" path="res://assets/art/icons/chip.svg" id="3_chip"]
+[ext_resource type="Texture2D" uid="uid://cy7j58j5bosa5" path="res://assets/art/icons/crown.svg" id="4_crown"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="5_noir"]
 [ext_resource type="PackedScene" path="res://src/ui/components/portrait/portrait.tscn" id="6_face"]
-[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
+[ext_resource type="Script" uid="uid://bh5ck201qtwcv" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
 
-[node name="AppBar" type="PanelContainer" node_paths=PackedStringArray("logo_button", "balance_label", "prestige_pill", "prestige_label", "account_button", "portrait")]
+[node name="AppBar" type="PanelContainer" unique_id=689083363 node_paths=PackedStringArray("logo_button", "balance_label", "prestige_pill", "prestige_label", "account_button", "portrait")]
 custom_minimum_size = Vector2(0, 136)
 offset_right = 720.0
 offset_bottom = 136.0
 theme = ExtResource("5_noir")
 theme_type_variation = &"NoirBar"
 script = ExtResource("1_s")
+emblem = ExtResource("2_logo")
 logo_button = NodePath("Row/Logo")
 balance_label = NodePath("Row/Chips/Box/Balance")
 prestige_pill = NodePath("Row/Prestige")
@@ -22,36 +23,36 @@ prestige_label = NodePath("Row/Prestige/Box/Points")
 account_button = NodePath("Row/Account")
 portrait = NodePath("Row/Account/Portrait")
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="." unique_id=1292465393]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Logo" type="Button" parent="Row"]
-focus_mode = 0
+[node name="Logo" type="Button" parent="Row" unique_id=2072633286]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_vertical = 4
+focus_mode = 0
 theme_type_variation = &"NoirLogo"
 theme_override_constants/icon_max_width = 58
 text = "BluffCards"
 icon = ExtResource("2_logo")
 
-[node name="Spacer" type="Control" parent="Row"]
+[node name="Spacer" type="Control" parent="Row" unique_id=1312027186]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Chips" type="PanelContainer" parent="Row"]
+[node name="Chips" type="PanelContainer" parent="Row" unique_id=252782664]
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Фишки"
 theme_type_variation = &"NoirPill"
 
-[node name="Box" type="HBoxContainer" parent="Row/Chips"]
+[node name="Box" type="HBoxContainer" parent="Row/Chips" unique_id=1418355128]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="Row/Chips/Box"]
+[node name="Icon" type="TextureRect" parent="Row/Chips/Box" unique_id=449935837]
 custom_minimum_size = Vector2(34, 34)
 layout_mode = 2
 size_flags_vertical = 4
@@ -60,22 +61,22 @@ texture = ExtResource("3_chip")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Balance" type="Label" parent="Row/Chips/Box"]
+[node name="Balance" type="Label" parent="Row/Chips/Box" unique_id=1510007823]
 layout_mode = 2
 theme_type_variation = &"NoirValue"
 text = "1 000"
 
-[node name="Prestige" type="PanelContainer" parent="Row"]
+[node name="Prestige" type="PanelContainer" parent="Row" unique_id=900660947]
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Престиж клуба — очки за призовые места в платных турнирах"
 theme_type_variation = &"NoirPill"
 
-[node name="Box" type="HBoxContainer" parent="Row/Prestige"]
+[node name="Box" type="HBoxContainer" parent="Row/Prestige" unique_id=1187269969]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Icon" type="TextureRect" parent="Row/Prestige/Box"]
+[node name="Icon" type="TextureRect" parent="Row/Prestige/Box" unique_id=1426334274]
 self_modulate = Color(0.851, 0.702, 0.4, 1)
 custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
@@ -85,20 +86,20 @@ texture = ExtResource("4_crown")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Points" type="Label" parent="Row/Prestige/Box"]
+[node name="Points" type="Label" parent="Row/Prestige/Box" unique_id=603240334]
 layout_mode = 2
 theme_type_variation = &"NoirPrestige"
 text = "0"
 
-[node name="Account" type="Button" parent="Row"]
-focus_mode = 0
+[node name="Account" type="Button" parent="Row" unique_id=786974427]
 custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Аккаунт"
+focus_mode = 0
 theme_type_variation = &"NoirFlat"
 
-[node name="Portrait" parent="Row/Account" instance=ExtResource("6_face")]
+[node name="Portrait" parent="Row/Account" unique_id=1278103539 instance=ExtResource("6_face")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -108,11 +109,11 @@ offset_bottom = 0.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="LogoFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+[node name="LogoFeedback" type="Node" parent="." unique_id=1516757112 node_paths=PackedStringArray("button")]
 script = ExtResource("90_feedback")
 button = NodePath("../Row/Logo")
 
-[node name="AccountFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+[node name="AccountFeedback" type="Node" parent="." unique_id=1398900899 node_paths=PackedStringArray("button")]
 script = ExtResource("90_feedback")
 button = NodePath("../Row/Account")
 lit_modulate = Color(1.15, 1.15, 1.15, 1)

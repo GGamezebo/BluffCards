@@ -2,7 +2,8 @@ extends SceneTree
 
 ## Offline visual review: godot --path . --script res://tests/e2e/ui_layout_preview.gd
 ## Every screen (lobby and its windows, search, room, table, result) on its demo view at phone,
-## tablet and PC sizes → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
+## tablet and PC sizes, plus the sound settings over the lobby and the table (music off at 40%,
+## sounds on at 80%; the player's saved settings are not touched) → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
 const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
 ## Lobby windows shot after home (home itself is the `lobby` shot).
@@ -21,6 +22,8 @@ func _run() -> void:
 			scene.initialize(scene._default_data())
 			await create_timer(0.6).timeout
 			await _shot(kind, dimensions)
+			if kind == "lobby" or kind == "table":
+				await _shot_settings(scene, kind, dimensions)
 			if kind == "lobby":
 				for window in LOBBY_WINDOWS:
 					scene.window_stack.open_stacked_window(scene.get(window + "_window"))
@@ -29,14 +32,15 @@ func _run() -> void:
 			elif kind == "table":
 				var view: Dictionary = scene.demo_view.data.duplicate(true)
 				view["hand"] = range(39)
-				while view["seats"].size() < 10:
-					var seat: Dictionary = view["seats"][1].duplicate(true)
-					seat["seat"] = view["seats"].size()
-					seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
-					view["seats"].append(seat)
-				scene.match_events.ev_view.emit(view.duplicate(true), [])
-				await create_timer(0.3).timeout
-				await _shot("table-full", dimensions)
+				for count in [6, 10]:
+					while view["seats"].size() < count:
+						var seat: Dictionary = view["seats"][1].duplicate(true)
+						seat["seat"] = view["seats"].size()
+						seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
+						view["seats"].append(seat)
+					scene.match_events.ev_view.emit(view.duplicate(true), [])
+					await create_timer(0.3).timeout
+					await _shot("table-6" if count == 6 else "table-full", dimensions)
 				view["deal"]["phase"] = "open"
 				scene.match_events.ev_view.emit(view.duplicate(true), [])
 				await create_timer(0.3).timeout
@@ -71,3 +75,22 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog]:
 			dialog.close()
 		table.reactions_sheet.hide()
+
+
+## The settings dialog as the right screen of the concept: music muted at 40%, sounds at 80%.
+func _shot_settings(scene: Node, kind: String, dimensions: Vector2i) -> void:
+	var levels := AudioLevels.new()
+	levels.save_path = "user://ui_preview_audio.cfg"
+	levels.ensure_loaded()
+	levels.set_level("Music", 0.4)
+	levels.toggle("Music")
+	levels.set_level("SFX", 0.8)
+	var dialog: SettingsDialog = scene.settings_dialog
+	var saved_levels := dialog.levels
+	dialog.levels = levels
+	dialog.open_settings()
+	await create_timer(0.35).timeout
+	await _shot("%s-settings" % kind, dimensions)
+	dialog.levels = saved_levels
+	dialog.hide()
+	saved_levels.apply()

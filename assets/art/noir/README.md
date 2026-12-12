@@ -29,4 +29,8 @@
 - `spark.svg` — золотая искра над и под короткой пачкой; `cards_icon.svg` — значок двух карт для числа карт в руке.
 - `gen_table_art.py` рисует арт стола (рубашку, бумагу, табличку, рамки сукна, кольцо, гребень, искру, решётку, значок): `python gen_table_art.py` в этой папке.
 
+- `gear.svg` — шестерёнка настроек; `note.svg` / `note_off.svg`, `speaker.svg` / `speaker_off.svg` — значки музыки и звуков, перечёркнутые с вырезом под чертой (все белые, тонируются темой).
+- `settings_panel.svg` — панель настроек: тёмно-бирюзовая заливка, четыре коротких среза, двойная тонкая золотая рамка (`NoirSettingsPanel`, 9-slice, поля 32); `corner_rays.svg` — веер золотых лучей из верхнего угла (правый — `flip_h`); `slider_knob.svg` / `slider_knob_muted.svg` — бегунок ползунка, золотой и серый.
+- `gen_settings_art.py` рисует арт настроек: `python -I gen_settings_art.py` в этой папке.
+
 Портреты игроков — `../portraits/noir_portraits.webp` (атлас 12 × 6 клеток 192 × 240, `cut_portraits.py`).

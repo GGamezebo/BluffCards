@@ -1,15 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ouxpck10mlnx"]
 
-[ext_resource type="Script" path="res://src/game/scenes/app_root/root.gd" id="1_root"]
+[ext_resource type="Script" uid="uid://b52wlj2t4340c" path="res://src/game/scenes/app_root/root.gd" id="1_root"]
 [ext_resource type="Resource" path="res://src/game/scenes/app_root/root_events.tres" id="2_ev"]
 [ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="3_on"]
 [ext_resource type="Resource" path="res://src/common/platform_caps.tres" id="4_caps"]
 [ext_resource type="Resource" path="res://src/common/log_settings.tres" id="5_log"]
 [ext_resource type="PackedScene" path="res://src/ui/overlays/toast/toast.tscn" id="6_toast"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/placeholder_bakara.mp3" id="7_music"]
-[ext_resource type="PackedScene" path="res://src/features/sfx/ui_sfx.tscn" id="8_sfx"]
+[ext_resource type="AudioStream" uid="uid://cofconx2tg73c" path="res://assets/audio/music/placeholder_bakara.mp3" id="7_music"]
+[ext_resource type="PackedScene" uid="uid://br8whltq6vfge" path="res://src/features/sfx/ui_sfx.tscn" id="8_sfx"]
+[ext_resource type="Script" path="res://core/systems/audio_levels/audio_levels_loader.gd" id="9_levels_loader"]
+[ext_resource type="Resource" path="res://src/common/audio_levels.tres" id="10_levels"]
 
-[node name="AppRoot" type="Node" node_paths=PackedStringArray("toast")]
+[node name="AppRoot" type="Node" unique_id=1407553093 node_paths=PackedStringArray("toast")]
 script = ExtResource("1_root")
 root_events = ExtResource("2_ev")
 online_events = ExtResource("3_on")
@@ -17,12 +19,16 @@ platform_caps = ExtResource("4_caps")
 log_settings = ExtResource("5_log")
 toast = NodePath("Toast")
 
-[node name="Toast" parent="." instance=ExtResource("6_toast")]
+[node name="AudioLevels" type="Node" parent="."]
+script = ExtResource("9_levels_loader")
+levels = ExtResource("10_levels")
 
-[node name="Music" type="AudioStreamPlayer" parent="."]
+[node name="Toast" parent="." unique_id=502487644 instance=ExtResource("6_toast")]
+
+[node name="Music" type="AudioStreamPlayer" parent="." unique_id=1480166335]
 stream = ExtResource("7_music")
 volume_db = -8.0
 autoplay = true
 bus = &"Music"
 
-[node name="UiSfx" parent="." instance=ExtResource("8_sfx")]
+[node name="UiSfx" parent="." unique_id=2014050350 instance=ExtResource("8_sfx")]

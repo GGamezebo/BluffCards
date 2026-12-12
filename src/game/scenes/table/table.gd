@@ -20,6 +20,12 @@ extends IScene
 @export var title_label: Label
 @export var deal_label: Label
 @export var menu_button: Button
+## Title plate between the settings gear and «…»: scaled down (never up) to fit between them.
+@export var title_plate: Control
+## Centring box of the plate, scaled around its middle (a container would reset the plate's own scale).
+@export var title_holder: Control
+## Gap kept between the title plate and the gear / «…» on each side.
+@export var title_gap: float = 8.0
 ## Ranks of the deal. No strip on the table: it slides out under the title only while a collected
 ## four flies into its rank, then hides (`burn_strip`).
 @export var rank_strip: RankRow
@@ -94,6 +100,10 @@ extends IScene
 @export var round_dialog: ModalDialog
 @export var round_list: VBoxContainer
 @export var lesson_dialog: ModalDialog
+## Sound settings: the gear left of the title plate, mirrored to «…». The match, its events and the
+## turn timer go on while the dialog is open.
+@export var settings_button: SettingsButton
+@export var settings_dialog: SettingsDialog
 
 @export_group("Templates")
 @export var seat_scene: PackedScene
@@ -138,6 +148,7 @@ extends IScene
 @export var verdict_hold_sec: float = 0.7
 
 var _listener := EventListener.new()
+var _title_fit_queued := false
 var _log: LogChannel
 var _view := TableView.new()
 var _queue: Array = []
@@ -188,6 +199,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(match_events.ev_error, _on_error)
 	_listener.add(match_events.ev_connection, _on_connection)
 	_listener.add(menu_button.pressed, func() -> void: menu_dialog.open_dialog("Меню стола"))
+	_listener.add(settings_button.pressed, func() -> void:
+		settings_dialog.open_settings()
+		_log.info("settings_open", settings_dialog.levels_summary()))
+	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(menu_history.pressed, _open_history)
 	_listener.add(menu_reactions.pressed, _open_reactions)
 	_listener.add(menu_leave.pressed, _open_leave)
@@ -237,6 +252,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(seats_layer.get_parent().resized, func() -> void: _place_seats.call_deferred())
 	_listener.add(cloth.resized, _fit_cloth)
 	_fit_cloth()
+	_listener.add(title_plate.item_rect_changed, _queue_fit_title)
+	_listener.add(title_holder.item_rect_changed, _queue_fit_title)
+	_listener.add(settings_button.item_rect_changed, _queue_fit_title)
+	_queue_fit_title()
 	_listener.add(side_left.visibility_changed, _update_wide)
 	_update_wide()
 	_sync_presence(table_view.data)
@@ -287,6 +306,28 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		menu_dialog.open_dialog("Меню стола")
 		get_viewport().set_input_as_handled()
+
+
+func _queue_fit_title() -> void:
+	if not _title_fit_queued:
+		_title_fit_queued = true
+		_fit_title.call_deferred()
+
+
+## The plate stays centred; it shrinks only as much as the gear on the left and «…» on the right need.
+func _fit_title() -> void:
+	_title_fit_queued = false
+	if not is_inside_tree():
+		return
+	var width := title_plate.size.x
+	var centre := title_holder.get_global_rect().get_center().x
+	var left := settings_button.get_global_rect().end.x + title_gap
+	var right := menu_button.get_global_rect().position.x - title_gap
+	var room := 2.0 * minf(centre - left, right - centre)
+	var fit := clampf(room / width, 0.5, 1.0) if width > 0.0 else 1.0
+	title_holder.pivot_offset_ratio = Vector2(0.5, 0.5)
+	if not is_equal_approx(title_holder.scale.x, fit):
+		title_holder.scale = Vector2(fit, fit)
 
 
 func _process(delta: float) -> void:
@@ -1089,6 +1130,7 @@ func _apply_deck_back() -> void:
 		return
 	deck_stack.back_texture = _deck_back
 	trick.pile_view.stack.back_texture = _deck_back
+	trick.back_texture = _deck_back
 	motion.back_texture = _deck_back
 	four_burst.back_texture = _deck_back
 

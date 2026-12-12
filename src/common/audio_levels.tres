@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="AudioLevels" format=3]
+
+[ext_resource type="Script" path="res://core/systems/audio_levels/audio_levels.gd" id="1_levels"]
+
+[resource]
+script = ExtResource("1_levels")
+buses = PackedStringArray("Music", "SFX")
+save_path = "user://audio.cfg"

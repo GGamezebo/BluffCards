@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://8d746u40cxru" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="1_modal"]
+[ext_resource type="Script" path="res://src/ui/dialogs/settings_dialog/settings_dialog.gd" id="2_s"]
+[ext_resource type="Resource" path="res://src/common/audio_levels.tres" id="3_levels"]
+[ext_resource type="PackedScene" path="res://src/ui/dialogs/settings_dialog/volume_row.tscn" id="4_row"]
+[ext_resource type="Texture2D" uid="uid://b7ureuu8kpcd4" path="res://assets/art/noir/speaker.svg" id="5_speaker"]
+[ext_resource type="Texture2D" uid="uid://dxn15lu83rjvk" path="res://assets/art/noir/speaker_off.svg" id="6_speaker_off"]
+[ext_resource type="Texture2D" uid="uid://by82lebdpy8v1" path="res://assets/art/noir/corner_rays.svg" id="7_rays"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/card.wav" id="8_card"]
+[ext_resource type="Texture2D" uid="uid://bhg6iersaridt" path="res://assets/art/noir/cross.svg" id="9_cross"]
+
+[node name="SettingsDialog" node_paths=PackedStringArray("rows", "preview") instance=ExtResource("1_modal")]
+visible = false
+script = ExtResource("2_s")
+levels = ExtResource("3_levels")
+rows = [NodePath("Center/Panel/Box/Content/Music"), NodePath("Center/Panel/Box/Content/Sounds")]
+preview = NodePath("Preview")
+
+[node name="Panel" parent="Center"]
+custom_minimum_size = Vector2(600, 0)
+theme_type_variation = &"NoirSettingsPanel"
+
+[node name="Deco" type="Control" parent="Center/Panel" index="0"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RaysLeft" type="TextureRect" parent="Center/Panel/Deco"]
+modulate = Color(1, 1, 1, 0.8)
+layout_mode = 0
+offset_left = -38.0
+offset_top = -24.0
+offset_right = 82.0
+offset_bottom = 96.0
+mouse_filter = 2
+texture = ExtResource("7_rays")
+expand_mode = 1
+
+[node name="RaysRight" type="TextureRect" parent="Center/Panel/Deco"]
+modulate = Color(1, 1, 1, 0.8)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -90.0
+offset_top = -24.0
+offset_right = 30.0
+offset_bottom = 96.0
+grow_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("7_rays")
+expand_mode = 1
+flip_h = true
+
+[node name="Box" parent="Center/Panel"]
+theme_override_constants/separation = 22
+
+[node name="Balance" type="Control" parent="Center/Panel/Box/Head" index="0"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" parent="Center/Panel/Box/Head"]
+horizontal_alignment = 1
+autowrap_mode = 0
+
+[node name="Close" parent="Center/Panel/Box/Head"]
+custom_minimum_size = Vector2(88, 88)
+size_flags_vertical = 4
+tooltip_text = "Закрыть"
+theme_type_variation = &"NoirCloseButton"
+text = ""
+icon = ExtResource("9_cross")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Body" parent="Center/Panel/Box"]
+visible = false
+
+[node name="Content" parent="Center/Panel/Box"]
+theme_override_constants/separation = 26
+
+[node name="Music" parent="Center/Panel/Box/Content" instance=ExtResource("4_row")]
+layout_mode = 2
+
+[node name="Sounds" parent="Center/Panel/Box/Content" instance=ExtResource("4_row")]
+layout_mode = 2
+bus = "SFX"
+title = "Звуки"
+icon_on = ExtResource("5_speaker")
+icon_off = ExtResource("6_speaker_off")
+
+[node name="Primary" parent="Center/Panel/Box"]
+visible = false
+
+[node name="Secondary" parent="Center/Panel/Box"]
+visible = false
+
+[node name="Preview" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("8_card")
+bus = &"SFX"

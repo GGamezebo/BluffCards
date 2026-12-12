@@ -25,6 +25,9 @@ extends IScene
 @export var name_edit: LineEdit
 @export var name_random_button: Button
 @export var name_error: Label
+## Sound settings: the gear first in the top bar opens the shared dialog (not on the window stack).
+@export var settings_button: SettingsButton
+@export var settings_dialog: SettingsDialog
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -52,6 +55,8 @@ func initialize(data: Dictionary) -> void:
 		)
 		button.set_pressed_no_signal(destination.visible)
 	_listener.add(profile.changed, _on_profile_changed)
+	_listener.add(settings_button.pressed, _open_settings)
+	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(home_window.ev_play, _on_play)
@@ -99,6 +104,11 @@ func initialize(data: Dictionary) -> void:
 func deinit() -> void:
 	_listener.deinit()
 	super.deinit()
+
+
+func _open_settings() -> void:
+	settings_dialog.open_settings()
+	_log.info("settings_open", settings_dialog.levels_summary())
 
 
 func _on_profile_changed() -> void:

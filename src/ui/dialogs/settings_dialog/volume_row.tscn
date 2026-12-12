@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/dialogs/settings_dialog/volume_row.gd" id="1_s"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="Texture2D" uid="uid://dinwvu5jktmim" path="res://assets/art/noir/note.svg" id="3_on"]
+[ext_resource type="Texture2D" uid="uid://cil2eqil1yyht" path="res://assets/art/noir/note_off.svg" id="4_off"]
+[ext_resource type="Script" uid="uid://bh5ck201qtwcv" path="res://core/lib/button_feedback/button_feedback.gd" id="5_feedback"]
+
+[node name="VolumeRow" type="HBoxContainer" node_paths=PackedStringArray("mute_button", "title_label", "percent_label", "slider")]
+offset_right = 520.0
+offset_bottom = 96.0
+theme = ExtResource("2_noir")
+theme_override_constants/separation = 24
+script = ExtResource("1_s")
+icon_on = ExtResource("3_on")
+icon_off = ExtResource("4_off")
+mute_button = NodePath("Mute")
+title_label = NodePath("Column/Head/Title")
+percent_label = NodePath("Column/Head/Percent")
+slider = NodePath("Column/Slider")
+
+[node name="Mute" type="Button" parent="."]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Включить или выключить"
+focus_mode = 0
+theme_type_variation = &"NoirMuteButton"
+toggle_mode = true
+icon = ExtResource("3_on")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 2
+
+[node name="Head" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Column/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirName"
+text = "Музыка"
+
+[node name="Percent" type="Label" parent="Column/Head"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Slider" type="HSlider" parent="Column"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"NoirSlider"
+value = 100.0
+rounded = true
+
+[node name="MuteFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("5_feedback")
+button = NodePath("../Mute")
+lit_modulate = Color(1.12, 1.12, 1.12, 1)
+pressed_scale = 0.94
