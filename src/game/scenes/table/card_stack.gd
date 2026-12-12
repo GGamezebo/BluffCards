@@ -46,6 +46,8 @@ extends Control
 ## Soft shadow under the bottom card.
 @export var shadow: Control
 @export var shadow_offset := Vector2(1, 2)
+## Corner radius of the shadow as a share of the card width: the backs' outline (as the face card's).
+@export var shadow_corner_share: float = 0.093
 
 var _bump: Tween
 
@@ -140,13 +142,19 @@ func _apply_back() -> void:
 	_refresh()
 
 
-## Size of the back art inside a layer: the texture's aspect fitted into `card_size`.
-func _art_size() -> Vector2:
-	var texture := (layers.get_child(0) as TextureRect).texture if layers.get_child_count() > 0 else null
-	if texture == null or texture.get_height() == 0:
-		return card_size
-	var aspect := float(texture.get_width()) / texture.get_height()
-	return Vector2(minf(card_size.x, card_size.y * aspect), minf(card_size.y, card_size.x / aspect))
+## Shadow corners follow the card's own corner radius at this stack's size (own copy of the style).
+func _shape_shadow() -> void:
+	var panel := shadow as Panel
+	if panel == null or Engine.is_editor_hint():  # never saved into the scene from the editor
+		return
+	var style := panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if style == null:
+		return
+	if not panel.has_meta("own_style"):
+		style = style.duplicate()
+		panel.add_theme_stylebox_override("panel", style)
+		panel.set_meta("own_style", true)
+	style.set_corner_radius_all(maxi(1, roundi(card_size.x * shadow_corner_share)))
 
 
 func _refresh() -> void:
@@ -155,13 +163,13 @@ func _refresh() -> void:
 	var shown := shown_layers()
 	var total := layers.get_child_count()
 	if shadow != null:
-		# Under the art as drawn (aspect kept, centred), so no corner of it peeks out beside the card.
-		var art := _art_size()
+		# The backs fill the card (same outline as the face), so the shadow is the card's own shape.
+		_shape_shadow()
 		shadow.visible = shown > 0
-		shadow.size = art
-		shadow.pivot_offset = art * 0.5
+		shadow.size = card_size
+		shadow.pivot_offset = card_size * 0.5
 		shadow.rotation = PI * 0.5 if lying else 0.0
-		shadow.position = _layer_position(0) + (card_size - art) * 0.5 + shadow_offset
+		shadow.position = _layer_position(0) + shadow_offset
 	for i in total:
 		var layer := layers.get_child(i) as Control
 		layer.visible = i < shown

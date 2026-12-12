@@ -56,7 +56,6 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("2_back")
 expand_mode = 1
-stretch_mode = 5
 
 [node name="ClaimFace" type="TextureRect" parent="Body" unique_id=432461845]
 visible = false

@@ -46,8 +46,25 @@ BACKS = {
 }
 # Biggest back on screen: the «four» burst card (150 x 214 design px, lifted x1.2) on a 2160 px tall
 # screen or a 3x phone ≈ 430..510 px; 768 keeps it at or under 1:1 with mipmaps for everything smaller.
-TEXTURE_H = 768
-MARGIN = 1.0 / 140.0  # share of the texture height left transparent on each side (as the face card)
+TEXTURE_H = 770
+# Outline of the face card (card_paper_plain.svg, viewBox 100 x 140): rect 1..99 x 1..139, rx 8.5,
+# stroke 1.6 → its outer edge 0.2 from the canvas side, corner radius 9.3. The back gets the same.
+FACE_VIEW = (100.0, 140.0)
+FACE_EDGE = 0.2
+FACE_RADIUS = 9.3
+# How each back gains the face's width: `edge` = share of the width at each side kept 1:1 (frame lines,
+# corner ornaments), `ramp` = smooth transition, then the field stretches evenly; `keep` = pasted 1:1
+# over the stretched field with a soft edge in a plain area: the spade, or a circle (u, v, r).
+PROFILES = {
+# `grow` = source px of the plain field around the spade pasted too: it covers the stretched copy of the
+# spade and its shadow underneath. A circle (the chip) is pasted as it is; the stretched chip peeking out
+# beside it is painted over by its rays continued along the radius (they fan out from its centre).
+    "classic_green": {"edge": 0.16, "ramp": 0.06, "keep": "spade", "grow": 44.0},
+    "leather_black": {"edge": 0.18, "ramp": 0.06, "keep": "spade", "grow": 48.0},
+    "art_deco": {"edge": 0.06, "ramp": 0.05, "keep": "spade", "grow": 44.0},
+    "casino": {"edge": 0.22, "ramp": 0.06, "keep": ("circle", 0.497, 0.4887, 0.335), "grow": 2.0},
+}
+KEEP_FEATHER = 10.0  # source px of the soft edge of what is pasted
 RING = 1.5            # px of the source edge whose colour is replaced by the gold just inside
 
 
@@ -155,33 +172,131 @@ def clean(name: str, source: Path) -> dict:
     return stats
 
 
-def game_texture(stats: dict) -> tuple:
+def keep_mask(stats: dict, keep, grow: float) -> np.ndarray:
+    """Soft mask (source pixels) of what must stay 1:1: the spade (gold, holes filled, the smallest gold
+    shape around the card's centre) or a circle (u, v of the card, radius in card widths)."""
     left, right, top, bottom = stats["edges"]
     card_w, card_h = stats["card"]
-    margin = TEXTURE_H * MARGIN
-    scale = (TEXTURE_H - 2.0 * margin) / card_h
-    width = int(round(card_w * scale + 2.0 * margin))
-    gx = (width - card_w * scale) * 0.5
-    gy = margin
-    # Colour: Lanczos resample of the bled source (padded by edge colour), placed with sub-pixel accuracy.
+    rgb = stats["rgb"]
+    h, w = rgb.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    if isinstance(keep, tuple):
+        _, u, v, r = keep
+        dist = np.hypot(xs + 0.5 - (left + u * card_w), ys + 0.5 - (top + v * card_h)) - r * card_w - grow
+    else:
+        red, green, blue = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+        gold = (red > 140) & (green > 90) & (blue < 130) & (red - blue > 70)
+        labels, count = ndimage.label(gold)
+        cx, cy = int(left + card_w * 0.5), int(top + card_h * 0.48)
+        best = None
+        for index in range(1, count + 1):
+            component = labels == index
+            if component.sum() < 500:
+                continue
+            filled = ndimage.binary_fill_holes(component)
+            if filled[cy, cx] and (best is None or filled.sum() < best.sum()):
+                best = filled
+        if best is None:
+            raise SystemExit(f"{stats['name']}: no spade found around the centre")
+        dist = ndimage.distance_transform_edt(~best) - grow
+    return np.clip(1.0 - dist / KEEP_FEATHER, 0.0, 1.0)
+
+
+def fill_rays(remapped: np.ndarray, mask: np.ndarray, source_x: np.ndarray, rows: np.ndarray, shift: float,
+              left: float, pasted: np.ndarray) -> np.ndarray:
+    """Where the stretched circle peeks out beside the pasted one, continue the stretched rays outward
+    along the radius from the pasted circle's centre (a sunburst keeps its colour along a ray)."""
+    grid_y, grid_x = np.meshgrid(rows.astype(np.float64), source_x, indexing="ij")
+    stretched = ndimage.map_coordinates(mask, [grid_y, grid_x], order=1, mode="constant") > 0.0
+    covered = stretched | (pasted > 0.0)
+    ys, xs = np.nonzero(pasted >= 1.0)
+    cy, cx = (ys.min() + ys.max()) * 0.5, (xs.min() + xs.max()) * 0.5
+    angles = np.linspace(-np.pi, np.pi, 7201)
+    reach = np.zeros_like(angles)
+    for i, angle in enumerate(angles):
+        radius = 0.0
+        while True:
+            y, x = int(round(cy + np.sin(angle) * radius)), int(round(cx + np.cos(angle) * radius))
+            if not (0 <= y < covered.shape[0] and 0 <= x < covered.shape[1]) or not covered[y, x]:
+                break
+            radius += 1.0
+        reach[i] = radius + 3.0
+    gap = stretched & (pasted < 1.0)
+    gy, gx = np.nonzero(gap)
+    angle = np.arctan2(gy - cy, gx - cx)
+    radius = np.interp(angle, angles, reach)
+    sample_y, sample_x = cy + np.sin(angle) * radius, cx + np.cos(angle) * radius
+    out = remapped.copy()
+    for c in range(3):
+        out[gy, gx, c] = ndimage.map_coordinates(remapped[..., c], [sample_y, sample_x], order=1, mode="nearest")
+    return out
+
+
+def stretch_profile(k: float, edge: float, ramp: float):
+    """Horizontal map of the card, u (source share of width) → share of the wider card: slope 1 within
+    `edge` of each side (frame, corner ornaments), a raised-cosine `ramp`, then an even stretch of the
+    field so that the whole card is `k` times wider. Returns (u grid, cumulative target share)."""
+    stretch = (k - 2.0 * edge - ramp) / (1.0 - 2.0 * edge - ramp)
+    u = np.linspace(0.0, 1.0, 200001)
+    side = np.minimum(u, 1.0 - u)
+    t = np.clip((side - edge) / ramp, 0.0, 1.0)
+    density = 1.0 + (stretch - 1.0) * (0.5 - 0.5 * np.cos(np.pi * t))
+    cumulative = np.concatenate([[0.0], np.cumsum((density[1:] + density[:-1]) * 0.5 * np.diff(u))])
+    return u, cumulative / cumulative[-1], stretch
+
+
+def game_texture(stats: dict) -> tuple:
+    """Game texture with the outline of the face card (card_paper_plain.svg): the card fills a 5:7 canvas
+    as the face does; the art keeps its height and its frame, corners and spade 1:1, the field between
+    takes the missing width."""
+    left, right, top, bottom = stats["edges"]
+    card_w, card_h = stats["card"]
+    width = int(round(TEXTURE_H * FACE_VIEW[0] / FACE_VIEW[1]))
+    x0, x1 = width * FACE_EDGE / FACE_VIEW[0], width * (1.0 - FACE_EDGE / FACE_VIEW[0])
+    y0, y1 = TEXTURE_H * FACE_EDGE / FACE_VIEW[1], TEXTURE_H * (1.0 - FACE_EDGE / FACE_VIEW[1])
+    scale = (y1 - y0) / card_h
+    k = (x1 - x0) / (card_w * scale)
+    profile = PROFILES[stats["name"]]
+    u, share, stretch = stretch_profile(k, profile["edge"], profile["ramp"])
+    # Full-resolution remap of the card's columns (rows untouched), then the kept part pasted 1:1.
+    wide = card_w * k
+    rows = np.arange(int(np.floor(top)) - 2, int(np.ceil(bottom)) + 2)
+    columns = np.arange(int(np.ceil(wide)))
+    source_x = left + np.interp((columns + 0.5) / wide, share, u) * card_w - 0.5
+    grid_y, grid_x = np.meshgrid(rows.astype(np.float64), source_x, indexing="ij")
+    rgb = stats["rgb"]
+    remapped = np.dstack([ndimage.map_coordinates(rgb[..., c], [grid_y, grid_x], order=3, mode="nearest") for c in range(3)])
+    mask = keep_mask(stats, profile["keep"], profile["grow"])
+    ys_, xs_ = np.nonzero(mask > 0.0)
+    centre = (xs_.min() + xs_.max() + 1) * 0.5 - left
+    shift = wide * np.interp(centre / card_w, u, share) - centre
+    patch_x = (columns + 0.5) - shift + left - 0.5
+    grid_y, grid_x = np.meshgrid(rows.astype(np.float64), patch_x, indexing="ij")
+    patch = np.dstack([ndimage.map_coordinates(rgb[..., c], [grid_y, grid_x], order=3, mode="nearest") for c in range(3)])
+    weight = ndimage.map_coordinates(mask, [grid_y, grid_x], order=1, mode="constant")[..., None]
+    if isinstance(profile["keep"], tuple):
+        remapped = fill_rays(remapped, mask, source_x, rows, shift, left, weight[..., 0])
+    remapped = remapped * (1.0 - weight) + patch * weight
+    # Down to the texture (Lanczos), the card placed on the face's outline.
     pad = 64
-    rgb = np.pad(stats["rgb"], ((pad, pad), (pad, pad), (0, 0)), mode="edge")
-    image = Image.fromarray(np.round(rgb).astype(np.uint8), "RGB")
-    box = (left - gx / scale + pad, top - gy / scale + pad, left + (width - gx) / scale + pad, top + (TEXTURE_H - gy) / scale + pad)
+    image = Image.fromarray(np.round(np.clip(np.pad(remapped, ((pad, pad), (pad, pad), (0, 0)), mode="edge"), 0, 255)).astype(np.uint8), "RGB")
+    sx = wide / (x1 - x0)
+    card_top = top - rows[0]
+    box = (pad - x0 * sx, pad + card_top - y0 * sx, pad + wide + (width - x1) * sx, pad + card_top + card_h + (TEXTURE_H - y1) * sx)
     colour = np.asarray(image.resize((width, TEXTURE_H), Image.Resampling.LANCZOS, box=box)).astype(np.float64)
-    # Alpha: the silhouette rebuilt at the texture's own resolution (a crisp one-pixel ramp).
+    # Alpha: the face's outline at the texture's own resolution (a crisp one-pixel ramp).
     ys, xs = np.mgrid[0:TEXTURE_H, 0:width]
-    sdf = rounded_rect_sdf(xs + 0.5, ys + 0.5, gx, gx + card_w * scale, gy, gy + card_h * scale, stats["radius"] * scale)
-    mask = coverage(sdf)
+    sdf = rounded_rect_sdf(xs + 0.5, ys + 0.5, x0, x1, y0, y1, width * FACE_RADIUS / FACE_VIEW[0])
+    alpha = coverage(sdf)
     # Transparent pixels keep the nearest edge colour (filtering / mipmaps never pull in a fringe).
     good = sdf <= -1.0
     _, (iy, ix) = ndimage.distance_transform_edt(~good, return_indices=True)
     colour = np.where((sdf > -1.0)[..., None], colour[iy, ix], colour)
-    texture = np.dstack([colour, mask * 255.0])
+    texture = np.dstack([colour, alpha * 255.0])
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{stats['name']}.png"
     Image.fromarray(np.round(np.clip(texture, 0, 255)).astype(np.uint8), "RGBA").save(path, optimize=True)
-    return path, (width, TEXTURE_H), (gx, gy, card_w * scale, card_h * scale)
+    return path, (width, TEXTURE_H), (x0, y0, x1 - x0, y1 - y0, k, stretch, stats["radius"] * scale)
 
 
 def main() -> None:
@@ -193,7 +308,8 @@ def main() -> None:
               f" card {stats['card'][0]:.1f}x{stats['card'][1]:.1f} aspect {stats['aspect']:.4f}"
               f" inner alpha was {stats['inner_alpha'][0]:.0f}..{stats['inner_alpha'][1]:.0f}"
               f" junk px removed {stats['junk_outside']} master {stats['master']}")
-        print(f"  -> {path.relative_to(ROOT)} {size[0]}x{size[1]} card at x{card[0]:.2f} y{card[1]:.2f} {card[2]:.2f}x{card[3]:.2f}")
+        print(f"  -> {path.relative_to(ROOT)} {size[0]}x{size[1]} card at x{card[0]:.2f} y{card[1]:.2f} {card[2]:.2f}x{card[3]:.2f};"
+              f" width x{card[4]:.4f}, field stretched x{card[5]:.4f}; art corner radius {card[6]:.1f} px -> face {size[0] * FACE_RADIUS / FACE_VIEW[0]:.1f}")
 
 
 if __name__ == "__main__":

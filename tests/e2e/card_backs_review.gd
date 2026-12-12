@@ -73,6 +73,8 @@ func _run() -> void:
 		await _table_motion(motion_dir)
 		await _bench(motion_dir)
 		_report.append("  foreign_back_frames=%d of %d checked frames" % [_foreign_frames, _checked_frames])
+	if only.is_empty() or only == "outline":
+		await _outline()
 	var file := FileAccess.open(OUT.path_join("report.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(_report) + "\n")
 	file.close()
@@ -230,6 +232,87 @@ func _sheet(back_name: String) -> void:
 	root.get_texture().get_image().save_png(OUT.path_join("sheet-%s.png" % back_name))
 	sheet.queue_free()
 	await process_frame
+
+
+## Outer outline of the face card and of every back at the same sizes and position, shadows off, on
+## the cloth: bounding box, centre and corner inset (how far the rounded corner cuts in along the
+## diagonal) of the drawn card, measured from the screenshot. Also the flying card's shadow rect.
+func _outline() -> void:
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var sizes: Array[Vector2] = [Vector2(84, 120), Vector2(124, 174), Vector2(146, 206)]
+	root.size = Vector2i(1240, 260 * sizes.size())
+	_report.append("")
+	_report.append("[outline] face vs backs, same size and position, shadows off (px of the screenshot)")
+	var row := 0
+	var strip := Image.create(root.size.x, root.size.y, false, Image.FORMAT_RGBA8)
+	for card_size in sizes:
+		var kinds: Array = [["face", null]]
+		for texture in _all_backs():
+			kinds.append([texture.resource_path.get_file().get_basename(), texture])
+		var x := 20
+		for kind in kinds:
+			var bg := ColorRect.new()
+			bg.color = CLOTH
+			bg.size = Vector2(root.size)
+			root.add_child(bg)
+			var holder := Control.new()
+			holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			holder.position = Vector2(30, 30)
+			bg.add_child(holder)
+			var card: Control
+			if kind[1] == null:
+				card = (load("res://src/ui/components/card_face/card_face.tscn") as PackedScene).instantiate()
+				card.get_node("Body/Shadow").visible = false
+			else:
+				card = (load("res://src/ui/components/card_back/card_back.tscn") as PackedScene).instantiate()
+				card.set("back_texture", kind[1])
+			card.custom_minimum_size = card_size
+			card.size = card_size
+			holder.add_child(card)
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			var box := _drawn_box(image, Rect2i(10, 10, int(card_size.x) + 40, int(card_size.y) + 40))
+			_report.append("  %dx%d %-14s box x%d..%d y%d..%d = %dx%d centre (%.1f, %.1f) corner inset %d" % [
+				card_size.x, card_size.y, kind[0], box[0], box[1], box[2], box[3], box[1] - box[0] + 1, box[3] - box[2] + 1,
+				(box[0] + box[1]) * 0.5, (box[2] + box[3]) * 0.5, box[4]])
+			strip.blit_rect(image, Rect2i(20, 20, int(card_size.x) + 20, int(card_size.y) + 20), Vector2i(x, row * 260 + 10))
+			x += int(card_size.x) + 30
+			bg.queue_free()
+			await process_frame
+		row += 1
+	strip.save_png(OUT.path_join("outline-face-vs-backs.png"))
+	# Flying card: its shadow panel against the card, as table_motion poses it.
+	var flight := (load("res://src/game/scenes/table/flying_card.tscn") as PackedScene).instantiate() as Control
+	root.add_child(flight)
+	var flight_card := flight.get_node("Card") as Control
+	var flight_shadow := flight.get_node("Shadow") as Control
+	_report.append("  flying_card: card %s, shadow %s (corner radius %d)" % [flight_card.size, flight_shadow.size,
+		((flight_shadow as Panel).get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_top_left])
+	flight.queue_free()
+	await process_frame
+
+
+## [left, right, top, bottom, corner inset] of what differs from the cloth inside `area`.
+func _drawn_box(image: Image, area: Rect2i) -> Array:
+	var drawn := func(x: int, y: int) -> bool:
+		var c := image.get_pixel(x, y)
+		return absf(c.r - CLOTH.r) + absf(c.g - CLOTH.g) + absf(c.b - CLOTH.b) > 0.15
+	var left := area.end.x
+	var right := area.position.x
+	var top := area.end.y
+	var bottom := area.position.y
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if drawn.call(x, y):
+				left = mini(left, x)
+				right = maxi(right, x)
+				top = mini(top, y)
+				bottom = maxi(bottom, y)
+	var inset := 0
+	while inset < 40 and not drawn.call(left + inset, top + inset):
+		inset += 1
+	return [left, right, top, bottom, inset]
 
 
 func _rect(texture: Texture2D, filter: CanvasItem.TextureFilter) -> TextureRect:
