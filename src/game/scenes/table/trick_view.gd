@@ -20,6 +20,8 @@ signal ev_pick(index: int)
 @export var spark_top: Control
 @export var spark_bottom: Control
 @export var back_scene: PackedScene
+## Back of the deck in play (set by the table): a closed card of the packet shows it.
+var back_texture: Texture2D
 @export var flip_sec: float = 0.7
 @export_group("Fan")
 ## One claim card at full size; the fan shrinks it to fit the cloth.
@@ -222,6 +224,8 @@ func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
 		child.queue_free()
 	for i in count:
 		var back := back_scene.instantiate() as CardBack
+		if back_texture != null:
+			back.back_texture = back_texture
 		backs.add_child(back)
 		back.custom_minimum_size = Vector2.ZERO
 		back.setup(i, pickable, false, claim)

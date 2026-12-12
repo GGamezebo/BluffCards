@@ -275,7 +275,7 @@ func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
 	if kind in ["play", "collect", "draw"]:
 		token.custom_minimum_size = Vector2(80, 114)
 		var art := TextureRect.new()
-		art.texture = back_texture if back_texture != null else preload("res://assets/art/noir/card_back.svg")
+		art.texture = back_texture if back_texture != null else preload("res://assets/art/noir/backs/classic_green.png")
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE

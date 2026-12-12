@@ -1,13 +1,11 @@
-[gd_resource type="Resource" script_class="DeckBacks" format=3]
+[gd_resource type="Resource" script_class="DeckBacks" format=3 uid="uid://bm662wgl7vgdi"]
 
-[ext_resource type="Script" path="res://src/game/scenes/table/deck_backs.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/backs/back_01.webp" id="2_b01"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/backs/back_04.webp" id="3_b04"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/backs/back_06.webp" id="4_b06"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/backs/back_12.webp" id="5_b12"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/backs/back_25.webp" id="6_b25"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/backs/back_30.webp" id="7_b30"]
+[ext_resource type="Script" uid="uid://clmwd1mi3qfsg" path="res://src/game/scenes/table/deck_backs.gd" id="1_s"]
+[ext_resource type="Texture2D" uid="uid://e7kqlh7uwsey" path="res://assets/art/noir/backs/classic_green.png" id="2_green"]
+[ext_resource type="Texture2D" uid="uid://cmxltw8i5eihy" path="res://assets/art/noir/backs/leather_black.png" id="3_leather"]
+[ext_resource type="Texture2D" uid="uid://berx3l3hmsanf" path="res://assets/art/noir/backs/art_deco.png" id="4_deco"]
+[ext_resource type="Texture2D" uid="uid://b8dgdwcdv0o33" path="res://assets/art/noir/backs/casino.png" id="5_casino"]
 
 [resource]
 script = ExtResource("1_s")
-backs = Array[Texture2D]([ExtResource("2_b01"), ExtResource("3_b04"), ExtResource("4_b06"), ExtResource("5_b12"), ExtResource("6_b25"), ExtResource("7_b30")])
+backs = Array[Texture2D]([ExtResource("2_green"), ExtResource("3_leather"), ExtResource("4_deco"), ExtResource("5_casino")])

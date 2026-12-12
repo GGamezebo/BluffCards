@@ -137,6 +137,16 @@ func _apply_back() -> void:
 		return
 	for layer in layers.get_children():
 		(layer as TextureRect).texture = back_texture
+	_refresh()
+
+
+## Size of the back art inside a layer: the texture's aspect fitted into `card_size`.
+func _art_size() -> Vector2:
+	var texture := (layers.get_child(0) as TextureRect).texture if layers.get_child_count() > 0 else null
+	if texture == null or texture.get_height() == 0:
+		return card_size
+	var aspect := float(texture.get_width()) / texture.get_height()
+	return Vector2(minf(card_size.x, card_size.y * aspect), minf(card_size.y, card_size.x / aspect))
 
 
 func _refresh() -> void:
@@ -145,11 +155,13 @@ func _refresh() -> void:
 	var shown := shown_layers()
 	var total := layers.get_child_count()
 	if shadow != null:
+		# Under the art as drawn (aspect kept, centred), so no corner of it peeks out beside the card.
+		var art := _art_size()
 		shadow.visible = shown > 0
-		shadow.size = card_size
-		shadow.pivot_offset = card_size * 0.5
+		shadow.size = art
+		shadow.pivot_offset = art * 0.5
 		shadow.rotation = PI * 0.5 if lying else 0.0
-		shadow.position = _layer_position(0) + shadow_offset
+		shadow.position = _layer_position(0) + (card_size - art) * 0.5 + shadow_offset
 	for i in total:
 		var layer := layers.get_child(i) as Control
 		layer.visible = i < shown

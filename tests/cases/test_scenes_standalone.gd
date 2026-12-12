@@ -36,9 +36,9 @@ func test_table_demo() -> void:
 	expect(not (node.get("transfer_button") as Button).visible, "no action before cards are chosen")
 	expect((node.get("turn_plate") as Control).visible, "the turn plate holds the bottom bar")
 	expect_eq((node.get("seats_layer") as Control).get_child_count(), 3, "three opponents at the table")
-	# One deck with a lady on the back, picked when the table opens, on every face-down card.
+	# One deck back, picked when the table opens, on every face-down card.
 	var back: Texture2D = (node.get("deck_stack") as CardStack).back_texture
-	expect((node.get("deck_backs") as DeckBacks).backs.has(back), "the deck is one of the ladies' decks")
+	expect((node.get("deck_backs") as DeckBacks).backs.has(back), "the deck is one of the deck backs")
 	expect_eq(masha.hand_stack.back_texture, back, "the opponents' stacks show the same back")
 	expect_eq(trick.pile_view.stack.back_texture, back, "the pile shows the same back")
 	# Flights and stamps pass over the portraits, never under them.
@@ -53,6 +53,7 @@ func test_table_demo() -> void:
 	(node.get("check_button") as Button).pressed.emit()
 	await tree.process_frame
 	expect_eq(trick.backs.get_child_count(), 3, "packet spread for the check")
+	expect_eq((trick.backs.get_child(0) as CardBack).back_texture, back, "the packet's closed cards show the same back")
 	# Series: my seat is out of the series → «Вы выбыли» with a way home.
 	var view: Dictionary = (node.get("demo_view") as TableView).data.duplicate(true)
 	view["mode"] = "series"

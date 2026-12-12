@@ -2,7 +2,7 @@
 class_name CardBack
 extends Button
 
-## Closed card of the noir club: a navy back with a gold lattice, or — with a public claim — a claim
+## Closed card of the noir club: the deck's back (aspect kept, centred in the card), or — with a public claim — a claim
 ## card (aged paper with the claimed rank in two corners and a big «?», never the hidden card).
 ## Disabled = just a picture; enabled = a card to open for the check (`ev_picked`): it lifts under
 ## the pointer and lights a gold rim. An optional number helps to pick in a wide packet.

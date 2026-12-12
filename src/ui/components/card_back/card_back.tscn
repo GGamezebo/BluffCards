@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dloctm35drema"]
 
-[ext_resource type="Script" path="res://src/ui/components/card_back/card_back.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/card_back.svg" id="2_back"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/card_paper_plain.svg" id="3_paper"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
+[ext_resource type="Script" uid="uid://co8mkubnbxi1b" path="res://src/ui/components/card_back/card_back.gd" id="1_s"]
+[ext_resource type="Texture2D" uid="uid://e7kqlh7uwsey" path="res://assets/art/noir/backs/classic_green.png" id="2_back"]
+[ext_resource type="Texture2D" uid="uid://ddur2io6lvq0i" path="res://assets/art/noir/card_paper_plain.svg" id="3_paper"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
 
 [sub_resource type="StyleBoxFlat" id="rim"]
 draw_center = false
@@ -22,9 +22,8 @@ expand_margin_right = 3.0
 expand_margin_bottom = 3.0
 shadow_color = Color(0.945, 0.847, 0.592, 0.6)
 shadow_size = 18
-anti_aliasing = true
 
-[node name="CardBack" type="Button" node_paths=PackedStringArray("number_label", "body", "rim")]
+[node name="CardBack" type="Button" unique_id=651050258 node_paths=PackedStringArray("number_label", "body", "rim")]
 custom_minimum_size = Vector2(60, 84)
 offset_right = 60.0
 offset_bottom = 84.0
@@ -37,7 +36,7 @@ number_label = NodePath("Body/Number")
 body = NodePath("Body")
 rim = NodePath("Body/Rim")
 
-[node name="Body" type="Control" parent="."]
+[node name="Body" type="Control" parent="." unique_id=1550568095]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -46,7 +45,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Art" type="TextureRect" parent="Body"]
+[node name="Art" type="TextureRect" parent="Body" unique_id=1561253619]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -56,8 +56,9 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("2_back")
 expand_mode = 1
+stretch_mode = 5
 
-[node name="ClaimFace" type="TextureRect" parent="Body"]
+[node name="ClaimFace" type="TextureRect" parent="Body" unique_id=432461845]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -69,9 +70,8 @@ mouse_filter = 2
 texture = ExtResource("3_paper")
 expand_mode = 1
 
-[node name="Rank" type="Label" parent="Body/ClaimFace"]
+[node name="Rank" type="Label" parent="Body/ClaimFace" unique_id=1573850010]
 layout_mode = 1
-anchors_preset = 0
 offset_left = 8.0
 offset_top = 2.0
 offset_right = 58.0
@@ -80,7 +80,7 @@ theme_type_variation = &"NoirClaimRank"
 text = "К"
 horizontal_alignment = 1
 
-[node name="RankLow" type="Label" parent="Body/ClaimFace"]
+[node name="RankLow" type="Label" parent="Body/ClaimFace" unique_id=817984059]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -93,13 +93,13 @@ offset_right = -8.0
 offset_bottom = -2.0
 grow_horizontal = 0
 grow_vertical = 0
-pivot_offset = Vector2(25, 26)
 rotation = 3.14159
+pivot_offset = Vector2(25, 26)
 theme_type_variation = &"NoirClaimRank"
 text = "К"
 horizontal_alignment = 1
 
-[node name="Mark" type="Label" parent="Body/ClaimFace"]
+[node name="Mark" type="Label" parent="Body/ClaimFace" unique_id=673329646]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -111,7 +111,7 @@ text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Number" type="Label" parent="Body"]
+[node name="Number" type="Label" parent="Body" unique_id=2009675259]
 visible = false
 layout_mode = 1
 anchors_preset = 3
@@ -129,7 +129,7 @@ theme_type_variation = &"NoirSmall"
 text = "1"
 horizontal_alignment = 2
 
-[node name="Rim" type="Panel" parent="Body"]
+[node name="Rim" type="Panel" parent="Body" unique_id=1522132820]
 visible = false
 layout_mode = 1
 anchors_preset = 15
