@@ -4,7 +4,7 @@ extends SceneTree
 ## Every screen (lobby and its windows, search, room, table, result) on its demo view at phone,
 ## tablet and PC sizes, plus the sound settings over the lobby and the table (music off at 40%,
 ## sounds on at 80%; the player's saved settings are not touched) → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
-const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1280, 800), Vector2i(1920, 1080)]
+const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
 ## Lobby windows shot after home (home itself is the `lobby` shot).
 const LOBBY_WINDOWS: Array[String] = ["tournaments", "friends", "join", "leaders", "account"]

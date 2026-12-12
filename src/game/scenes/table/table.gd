@@ -130,6 +130,12 @@ extends IScene
 @export var seat_max_width_wide: float = 150.0
 @export_range(0.2, 0.6) var hand_share_wide: float = 0.34
 @export var hand_min_wide: float = 230.0
+## Portrait: opponents shrink so the board keeps at least this height (the full 5×3 rank picker).
+@export var board_min_portrait: float = 316.0
+## …but a seat never gets narrower than this; past it the picker shrinks instead.
+@export var seat_min_width: float = 126.0
+## Room the opening rank picker keeps from the deck and the board edges.
+@export var picker_margin: float = 12.0
 ## The rank strip stays this long after the last four of a batch lands, then fades.
 @export var burn_hold_sec: float = 0.8
 @export var burn_fade_sec: float = 0.25
@@ -251,6 +257,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(seats_layer.resized, _place_seats)
 	_listener.add(seats_layer.get_parent().resized, func() -> void: _place_seats.call_deferred())
 	_listener.add(cloth.resized, _fit_cloth)
+	_listener.add(trick.resized, _fit_picker)
 	_fit_cloth()
 	_listener.add(title_plate.item_rect_changed, _queue_fit_title)
 	_listener.add(title_holder.item_rect_changed, _queue_fit_title)
@@ -489,9 +496,12 @@ func _place_seats() -> void:
 	var per_row := ceili(float(n) / rows)
 	var width := minf(seat_max_width_wide if _landscape() else seat_max_width, (area.x - (per_row - 1) * seat_gap) / per_row)
 	var dense := rows > 1
-	var head := width * (0.92 if dense else 1.1)
-	var height := seat_top_room + head + seat_plate_height
+	var head_k := 0.92 if dense else 1.1
 	var depth := arc_depth_rows if dense else arc_depth
+	if not _landscape():
+		width = minf(width, maxf(seat_min_width, _seat_width_for_board(rows, head_k, depth)))
+	var head := width * head_k
+	var height := seat_top_room + head + seat_plate_height
 	var row_step := height - seat_top_room * 0.5 + depth
 	seats_layer.custom_minimum_size.y = (rows - 1) * row_step + height + depth + 8.0
 	for i in n:
@@ -508,10 +518,38 @@ func _place_seats() -> void:
 		node.position = Vector2((area.x - row_width) * 0.5 + j * (width + seat_gap), row * row_step + arc * depth)
 
 
+## Widest seat whose rows still leave the board `board_min_portrait`. Seats and cloth share the
+## frame's height left by its other rows; read from the frame, which holds still while they re-lay out.
+func _seat_width_for_board(rows: int, head_k: float, depth: float) -> float:
+	var frame := seats_layer.get_parent() as Control
+	var split := hand_area.get_parent() as Control
+	var shared := frame.size.y
+	for child in frame.get_children():
+		var row := child as Control
+		if row != null and row.visible and row != seats_layer and row != cloth:
+			shared -= row.size.y
+	var board := board_min_portrait + split.offset_top - split.offset_bottom
+	var cloth_need := board / (1.0 - hand_share)
+	cloth_need = clampf(cloth_need, board + hand_min, board + hand_max)
+	var budget := shared - cloth_need
+	var height := (budget - (rows - 1) * (depth - seat_top_room * 0.5) - depth - 8.0) / rows
+	return (height - seat_top_room - seat_plate_height) / head_k
+
+
 ## The hand takes the lower part of the cloth.
 func _fit_cloth() -> void:
 	var wide := _landscape()
 	hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
+
+
+## The opening picker fills the board right of the deck (Trick and Deck share the Board).
+func _fit_picker() -> void:
+	if not picker.visible:
+		return
+	var deck := deck_stack.get_parent() as Control
+	var left := deck.position.x + deck.size.x + picker_margin
+	var area := Rect2(left, picker_margin, trick.size.x - left - picker_margin, trick.size.y - picker_margin * 2.0)
+	picker.fit(area)
 
 
 func _landscape() -> bool:
@@ -597,6 +635,7 @@ func _render_controls() -> void:
 	# The opening picker occupies the packet's place; the bottom bar never changes height.
 	picker.visible = opening and not lesson
 	trick.backs.get_parent().visible = not picker.visible
+	_fit_picker()
 
 
 ## «Объявить: две дамы» — the button says what goes on the table; just the verb until cards

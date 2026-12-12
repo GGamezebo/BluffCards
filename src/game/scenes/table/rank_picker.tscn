@@ -1,18 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://w7rutmp77n7y"]
 
-[ext_resource type="Script" path="res://src/game/scenes/table/rank_row.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://dmhlihngret4v" path="res://src/game/scenes/table/rank_row.gd" id="1_s"]
 
-[node name="RankPicker" type="GridContainer"]
-columns = 5
-offset_right = 600.0
+[node name="RankPicker" type="GridContainer" unique_id=1104450725 node_paths=PackedStringArray("gap_cells")]
+offset_right = 450.0
 offset_bottom = 290.0
-theme_override_constants/h_separation = 12
+theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 14
+columns = 5
 script = ExtResource("1_s")
 picker = true
+gap_cells = [NodePath("Gap")]
 
-[node name="R0" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R0" type="Button" parent="." unique_id=1041779729]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -20,8 +21,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "2"
 
-[node name="R1" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R1" type="Button" parent="." unique_id=751321654]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -29,8 +30,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "3"
 
-[node name="R2" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R2" type="Button" parent="." unique_id=1714070025]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -38,8 +39,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "4"
 
-[node name="R3" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R3" type="Button" parent="." unique_id=944353132]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -47,8 +48,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "5"
 
-[node name="R4" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R4" type="Button" parent="." unique_id=2047283241]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -56,8 +57,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "6"
 
-[node name="R5" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R5" type="Button" parent="." unique_id=1798729768]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -65,8 +66,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "7"
 
-[node name="R6" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R6" type="Button" parent="." unique_id=1592989603]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -74,8 +75,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "8"
 
-[node name="R7" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R7" type="Button" parent="." unique_id=201498772]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -83,8 +84,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "9"
 
-[node name="R8" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R8" type="Button" parent="." unique_id=1681141548]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -92,8 +93,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "10"
 
-[node name="R9" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R9" type="Button" parent="." unique_id=864031566]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -101,8 +102,12 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "В"
 
-[node name="R10" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="Gap" type="Control" parent="."]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="R10" type="Button" parent="." unique_id=107775725]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -110,8 +115,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "Д"
 
-[node name="R11" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R11" type="Button" parent="." unique_id=1784953102]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
@@ -119,8 +124,8 @@ theme_type_variation = &"NoirPickChip"
 toggle_mode = true
 text = "К"
 
-[node name="R12" type="Button" parent="."]
-custom_minimum_size = Vector2(104, 86)
+[node name="R12" type="Button" parent="." unique_id=1433359640]
+custom_minimum_size = Vector2(82, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
