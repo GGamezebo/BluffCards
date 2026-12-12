@@ -20,6 +20,8 @@ signal ev_rank_pressed(rank: int)
 @export var gap_columns: int = 5
 ## Cells never grow past their design size.
 @export var fit_max_scale: float = 1.0
+## How far a cell may reach into the `avoid` rect (its outer band) before the layout counts as blocked.
+@export var fit_avoid_slack: float = 50.0
 
 var _buttons: Array[Button] = []
 var _claim: int = -1
@@ -58,9 +60,10 @@ func global_center(rank: int) -> Vector2:
 	return _buttons[rank].get_global_rect().get_center()
 
 
-## Grid mode: pick the column count and scale that fit `area` (parent-local rect) best,
-## and centre the grid in it.
-func fit(area: Rect2) -> void:
+## Grid mode: pick the column count and scale that fit `area` (parent-local rect) best; centred
+## across, `valign` down (0 top … 1 bottom). A layout whose cells cut into `avoid` deeper than
+## `fit_avoid_slack` is skipped while another one stays clear.
+func fit(area: Rect2, valign: float = 0.5, avoid: Rect2 = Rect2()) -> void:
 	var grid := self as Object as GridContainer
 	if grid == null or _buttons.is_empty() or area.size.x <= 0.0 or area.size.y <= 0.0:
 		return
@@ -68,24 +71,40 @@ func fit(area: Rect2) -> void:
 	for button in _buttons:
 		cell = cell.max(button.get_combined_minimum_size())
 	var sep := Vector2(get_theme_constant("h_separation"), get_theme_constant("v_separation"))
-	var best_cols := grid.columns
-	var best_scale := -1.0
-	var best_size := Vector2.ZERO
+	var keep_out := avoid.grow(-fit_avoid_slack)
+	var best: Dictionary = {}
 	for cols in fit_columns:
-		var cells := _buttons.size() + (gap_cells.size() if cols == gap_columns else 0)
-		var rows := ceili(float(cells) / cols)
+		var gaps := cols == gap_columns
+		var cells := _cells(gaps)
+		var rows := ceili(float(cells.size()) / cols)
 		var box := Vector2(cols * cell.x + (cols - 1) * sep.x, rows * cell.y + (rows - 1) * sep.y)
 		var k := minf(fit_max_scale, minf(area.size.x / box.x, area.size.y / box.y))
-		if k > best_scale:
-			best_cols = cols
-			best_scale = k
-			best_size = box
-	grid.columns = best_cols
+		var at := Vector2(area.get_center().x - box.x * k * 0.5, area.position.y + (area.size.y - box.y * k) * valign)
+		var clear := true
+		if keep_out.has_area():
+			for i in cells.size():
+				var spot := Rect2(at + Vector2(i % cols, floori(float(i) / cols)) * (cell + sep) * k, cell * k)
+				if cells[i] is Button and spot.intersects(keep_out):
+					clear = false
+					break
+		var better: bool = best.is_empty() or (clear and not best["clear"]) or (clear == best["clear"] and k > best["k"])
+		if better:
+			best = {"cols": cols, "k": k, "box": box, "at": at, "clear": clear, "gaps": gaps}
+	grid.columns = best["cols"]
 	for gap in gap_cells:
-		gap.visible = best_cols == gap_columns
-	size = best_size
-	scale = Vector2.ONE * best_scale
-	position = area.get_center() - best_size * best_scale * 0.5
+		gap.visible = best["gaps"]
+	size = best["box"]
+	scale = Vector2.ONE * best["k"]
+	position = best["at"]
+
+
+## Grid cells in order: the ranks, plus the spacers when they show.
+func _cells(gaps: bool) -> Array[Control]:
+	var out: Array[Control] = []
+	for child in get_children():
+		if child is Button or (gaps and gap_cells.has(child)):
+			out.append(child)
+	return out
 
 
 ## A rank just collected: its cell punches once.

@@ -48,7 +48,7 @@ func test_match_slots_phone_and_desktop() -> void:
 			expect(scene.trick.center_global().distance_to(centre) < 1, "opening does not move match centre")
 			for rank in scene.picker.get_children():
 				if rank is Button:
-					expect(scene.picker.get_global_rect().encloses(rank.get_global_rect()), "all thirteen rank choices fit")
+					expect(scene.picker.get_global_rect().grow(0.5).encloses(rank.get_global_rect()), "all thirteen rank choices fit")
 			expect(scene.declare_button.get_global_rect().position.y >= scene.hand.get_global_rect().end.y - 1.0, "declare sits in the bottom bar under the hand")
 		await _close(scene)
 

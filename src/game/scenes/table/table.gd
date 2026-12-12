@@ -134,8 +134,10 @@ extends IScene
 @export var board_min_portrait: float = 316.0
 ## …but a seat never gets narrower than this; past it the picker shrinks instead.
 @export var seat_min_width: float = 126.0
-## Room the opening rank picker keeps from the deck and the board edges.
+## Room the opening rank picker keeps from the board edges.
 @export var picker_margin: float = 12.0
+## Where the picker sits down the board: 0 top … 0.5 middle (the deck lies low left).
+@export_range(0.0, 1.0) var picker_valign: float = 0.0
 ## The rank strip stays this long after the last four of a batch lands, then fades.
 @export var burn_hold_sec: float = 0.8
 @export var burn_fade_sec: float = 0.25
@@ -542,14 +544,13 @@ func _fit_cloth() -> void:
 	hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
 
 
-## The opening picker fills the board right of the deck (Trick and Deck share the Board).
+## The opening picker sits centred high on the board, clear of the deck (Trick and Deck share the Board).
 func _fit_picker() -> void:
 	if not picker.visible:
 		return
 	var deck := deck_stack.get_parent() as Control
-	var left := deck.position.x + deck.size.x + picker_margin
-	var area := Rect2(left, picker_margin, trick.size.x - left - picker_margin, trick.size.y - picker_margin * 2.0)
-	picker.fit(area)
+	var area := Rect2(Vector2.ONE * picker_margin, trick.size - Vector2.ONE * picker_margin * 2.0)
+	picker.fit(area, picker_valign, deck.get_rect())
 
 
 func _landscape() -> bool:
