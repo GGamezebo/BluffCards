@@ -9,7 +9,7 @@
 - Платформы: Android → iOS → Web (Яндекс Игры, VK Play) → Telegram Mini App → Steam ([audience.md](audience.md)).
 
 ## 2. Стек ✅
-- **Клиент:** Godot 4.7, GDScript, 2D, рендерер **Compatibility** (веб + слабые телефоны). Архитектура — правила `.claude/rules/` (HFSM, изолированные сцены, Resource-события, UI в редакторе).
+- **Клиент:** Godot 4.8, GDScript, 2D, рендерер **Compatibility** (веб + слабые телефоны). Архитектура — правила `.claude/rules/` (HFSM, изолированные сцены, Resource-события, UI в редакторе).
 - **Бэкенд:** **Nakama** + Postgres (как в GoofyBalls) — аккаунты, друзья, группы, матчмейкер, кошелёк, лидерборды, хранилище, сокеты.
 - **Партия:** **авторитарный матч Nakama** (match handler на TypeScript) ✅. Правила, раздача, добор, боты, таймер — внутри матча.
 

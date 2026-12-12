@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## BluffCards
-Godot 4.7 card bluff game («Верю — не верю: Одна карта»): one card of the last packet is checked. Mobile first, then web/PC.
+Godot 4.8 card bluff game («Верю — не верю: Одна карта»): one card of the last packet is checked. Mobile first, then web/PC.
 Client: Godot (HFSM, isolated scenes, Resource events, editor-first UI — same approach as `GoofyBalls` / `GGamezebo/quizmatik`).
 Server: Nakama authoritative match in TypeScript (`server/`); the client holds no rules.
 Agent workspace `.claude/`:
