@@ -76,10 +76,15 @@ if ($Target -eq "local") {
 	$port = if ($vars["NAKAMA_PORT"]) { $vars["NAKAMA_PORT"] } else { "7350" }
 	$url = "http://127.0.0.1:$port/v2/rpc/$rpc"
 	Write-Output "> curl.exe -X POST `"$url`?http_key=<NAKAMA_HTTP_KEY from server/.env>&unwrap`" -d '$body'"
+	# Body from a temp file: a PowerShell pipe would add a BOM and CRLF, the server would not parse it
+	# and would answer the current settings as if nothing was asked.
+	$bodyFile = [IO.Path]::GetTempFileName()
+	[IO.File]::WriteAllText($bodyFile, $body) # UTF-8 without BOM
 	$ErrorActionPreference = "Continue" # stderr of a native program must not throw (PowerShell 5.1)
-	$out = $body | & curl.exe -sS -m 15 -X POST -H "Content-Type: application/json" --data-binary "@-" -w "`n%{http_code}" "$url`?http_key=$key&unwrap" 2>&1
+	$out = & curl.exe -sS -m 15 -X POST -H "Content-Type: application/json" --data-binary "@$bodyFile" -w "`n%{http_code}" "$url`?http_key=$key&unwrap" 2>&1
 	$curlCode = $LASTEXITCODE
 	$ErrorActionPreference = "Stop"
+	Remove-Item -LiteralPath $bodyFile -ErrorAction SilentlyContinue
 } else {
 	$script = @'
 cd __REMOTE__/server || exit 90
