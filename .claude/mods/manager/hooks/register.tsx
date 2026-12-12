@@ -348,7 +348,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Button } = $.ui.resolve(e)
+    const { Box, Text, Button, Link } = $.ui.resolve(e)
     const v = await read($, view)
     const running = v.clients.length > 0
 
@@ -380,6 +380,9 @@ export const register: Register = on => {
           <Text key={`clog-${i}`} dimColor mono wrap="truncate-end">{line}</Text>
         ))}
         <Text bold>Тестовый хост</Text>
+        <Text>
+          Браузерная версия: <Link href={`https://${HOST_NAME}`}>{HOST_NAME}</Link>
+        </Text>
         <Text dimColor>Web-сборка и модуль Nakama на {HOST_NAME}; Nakama перезапускается, если модуль изменился.</Text>
         {v.deploy === 'confirm' ? (
           <Box flexDirection="row" gap={1} alignItems="center">
