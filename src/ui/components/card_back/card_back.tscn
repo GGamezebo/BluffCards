@@ -23,6 +23,16 @@ expand_margin_bottom = 3.0
 shadow_color = Color(0.945, 0.847, 0.592, 0.6)
 shadow_size = 18
 
+[sub_resource type="StyleBoxFlat" id="shadow"]
+bg_color = Color(0.02, 0.031, 0.039, 0.25)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0.02, 0.031, 0.039, 0.5)
+shadow_size = 8
+shadow_offset = Vector2(-3, 3)
+
 [node name="CardBack" type="Button" unique_id=651050258 node_paths=PackedStringArray("number_label", "body", "rim")]
 custom_minimum_size = Vector2(60, 84)
 offset_right = 60.0
@@ -44,6 +54,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="Shadow" type="Panel" parent="Body"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("shadow")
 
 [node name="Art" type="TextureRect" parent="Body" unique_id=1561253619]
 texture_filter = 4

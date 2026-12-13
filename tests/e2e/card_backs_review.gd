@@ -266,6 +266,7 @@ func _outline() -> void:
 			else:
 				card = (load("res://src/ui/components/card_back/card_back.tscn") as PackedScene).instantiate()
 				card.set("back_texture", kind[1])
+				card.get_node("Body/Shadow").visible = false
 			card.custom_minimum_size = card_size
 			card.size = card_size
 			holder.add_child(card)
@@ -282,6 +283,7 @@ func _outline() -> void:
 			await process_frame
 		row += 1
 	strip.save_png(OUT.path_join("outline-face-vs-backs.png"))
+	await _shadow_match()
 	# Flying card: its shadow panel against the card, as table_motion poses it.
 	var flight := (load("res://src/game/scenes/table/flying_card.tscn") as PackedScene).instantiate() as Control
 	root.add_child(flight)
@@ -291,6 +293,49 @@ func _outline() -> void:
 		((flight_shadow as Panel).get_theme_stylebox("panel") as StyleBoxFlat).corner_radius_top_left])
 	flight.queue_free()
 	await process_frame
+
+
+## The card's own soft shadow (`Body/Shadow`, on under the packet's fan and in flights) of the face and
+## of a back, drawn as a flight draws them: same size, both sides of a flip. Shadow pixels outside the
+## card must match, or the shadow jumps when the card turns over.
+func _shadow_match() -> void:
+	var card_size := Vector2(120, 172)
+	var shots: Array[Image] = []
+	for kind in ["face", "back"]:
+		var bg := ColorRect.new()
+		bg.color = CLOTH
+		bg.size = Vector2(root.size)
+		root.add_child(bg)
+		var card: Control
+		if kind == "face":
+			card = (load("res://src/ui/components/card_face/card_face.tscn") as PackedScene).instantiate()
+		else:
+			card = (load("res://src/ui/components/card_back/card_back.tscn") as PackedScene).instantiate()
+			card.set("back_texture", DECK.backs[0])
+		card.custom_minimum_size = card_size
+		card.size = card_size
+		card.position = Vector2(40, 40)
+		bg.add_child(card)
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		shots.append(root.get_texture().get_image())
+		bg.queue_free()
+		await process_frame
+	var worst := 0.0
+	var differing := 0
+	var card_rect := Rect2i(40, 40, int(card_size.x), int(card_size.y))
+	for y in range(10, 40 + int(card_size.y) + 30):
+		for x in range(10, 40 + int(card_size.x) + 30):
+			if card_rect.has_point(Vector2i(x, y)):
+				continue
+			var a := shots[0].get_pixel(x, y)
+			var b := shots[1].get_pixel(x, y)
+			var d := maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
+			worst = maxf(worst, d)
+			if d > 1.0 / 255.0:
+				differing += 1
+	_report.append("  card shadow face vs back (120x172, outside the card): differing px=%d, max diff=%d/255" % [
+		differing, roundi(worst * 255.0)])
 
 
 ## [left, right, top, bottom, corner inset] of what differs from the cloth inside `area`.
