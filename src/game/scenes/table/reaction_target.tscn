@@ -1,10 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dthxx3y43ejbk"]
 
-[node name="ReactionTarget" type="Button"]
+[node name="ReactionTarget" type="Button" unique_id=1342017629]
 custom_minimum_size = Vector2(0, 52)
 offset_right = 120.0
 offset_bottom = 52.0
+focus_mode = 0
 theme_type_variation = &"NoirSegment"
 toggle_mode = true
 text = "Маша"
-focus_mode = 0

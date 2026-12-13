@@ -1,12 +1,12 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c7xjgq8bp5hnr"]
 
-[ext_resource type="Script" path="res://src/game/scenes/table/reactions_sheet.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://haopeflbeoj" path="res://src/game/scenes/table/reactions_sheet.gd" id="1_s"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/reaction_set.tres" id="2_set"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="3_seg"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_option.tscn" id="4_opt"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_target.tscn" id="5_tgt"]
 
-[node name="ReactionsSheet" type="Control" node_paths=PackedStringArray("tabs", "grid", "targets_box", "targets", "close_button")]
+[node name="ReactionsSheet" type="Control" unique_id=1398224602 node_paths=PackedStringArray("tabs", "grid", "targets_box", "targets", "close_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -23,7 +23,7 @@ close_button = NodePath("Sheet/Box/Head/Close")
 option_scene = ExtResource("4_opt")
 target_scene = ExtResource("5_tgt")
 
-[node name="Dim" type="ColorRect" parent="."]
+[node name="Dim" type="ColorRect" parent="." unique_id=1432246201]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -33,66 +33,66 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0196, 0.0745, 0.1059, 0.45)
 
-[node name="Sheet" type="PanelContainer" parent="."]
+[node name="Sheet" type="PanelContainer" parent="." unique_id=589195359]
 layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 7
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -340.0
-offset_right = 340.0
 offset_top = -700.0
+offset_right = 340.0
 offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"NoirPanel"
 
-[node name="Box" type="VBoxContainer" parent="Sheet"]
+[node name="Box" type="VBoxContainer" parent="Sheet" unique_id=592835155]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Head" type="HBoxContainer" parent="Sheet/Box"]
+[node name="Head" type="HBoxContainer" parent="Sheet/Box" unique_id=1133704108]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Sheet/Box/Head"]
+[node name="Title" type="Label" parent="Sheet/Box/Head" unique_id=713461604]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 30
 text = "Реакции"
 
-[node name="Close" type="Button" parent="Sheet/Box/Head"]
+[node name="Close" type="Button" parent="Sheet/Box/Head" unique_id=701417315]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
+focus_mode = 0
 theme_type_variation = &"NoirRoundButton"
 text = "×"
-focus_mode = 0
 
-[node name="Tabs" parent="Sheet/Box" instance=ExtResource("3_seg")]
+[node name="Tabs" parent="Sheet/Box" unique_id=850003825 instance=ExtResource("3_seg")]
 layout_mode = 2
 options = PackedStringArray("Фразы", "Эмоции", "Броски")
 
-[node name="Targets" type="VBoxContainer" parent="Sheet/Box"]
+[node name="Targets" type="VBoxContainer" parent="Sheet/Box" unique_id=351489765]
 visible = false
 layout_mode = 2
 
-[node name="Caption" type="Label" parent="Sheet/Box/Targets"]
+[node name="Caption" type="Label" parent="Sheet/Box/Targets" unique_id=1724136705]
 layout_mode = 2
 theme_type_variation = &"NoirCaption"
 text = "Кому"
 
-[node name="List" type="HFlowContainer" parent="Sheet/Box/Targets"]
+[node name="List" type="HFlowContainer" parent="Sheet/Box/Targets" unique_id=1402798620]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
-[node name="Grid" type="GridContainer" parent="Sheet/Box"]
+[node name="Grid" type="GridContainer" parent="Sheet/Box" unique_id=120956485]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="Note" type="Label" parent="Sheet/Box"]
+[node name="Note" type="Label" parent="Sheet/Box" unique_id=1153192015]
 layout_mode = 2
 theme_type_variation = &"NoirCaption"
 text = "Пауза между реакциями — 3 секунды, не больше трёх за 10 секунд."

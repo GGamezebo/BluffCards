@@ -1,37 +1,37 @@
-[gd_resource type="Resource" script_class="TableView" format=3]
+[gd_resource type="Resource" script_class="TableView" format=3 uid="uid://d2g51xn8dk248"]
 
-[ext_resource type="Script" path="res://src/common/table_view.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://c6wx2574244lo" path="res://src/common/table_view.gd" id="1_s"]
 
 [resource]
 script = ExtResource("1_s")
 data = {
-"kind": "friends",
-"mode": "quick",
-"fee": 0,
-"size": 4,
-"timer": 20,
-"phase": "waiting",
 "code": "BLF042",
 "company": "Пятничные",
+"fee": 0,
+"kind": "friends",
 "me": 0,
-"watchers": [],
+"mode": "quick",
+"phase": "waiting",
 "seats": [{
-"seat": 0,
-"name": "Гость A122",
 "avatar": 4,
+"bot": false,
 "host": true,
-"bot": false
+"name": "Гость A122",
+"seat": 0
 }, {
-"seat": 1,
-"name": "Ира",
 "avatar": 0,
+"bot": false,
 "host": false,
-"bot": false
+"name": "Ира",
+"seat": 1
 }, {
-"seat": 2,
-"name": "Макс",
 "avatar": 2,
+"bot": true,
 "host": false,
-"bot": true
-}]
+"name": "Макс",
+"seat": 2
+}],
+"size": 4,
+"timer": 20,
+"watchers": []
 }

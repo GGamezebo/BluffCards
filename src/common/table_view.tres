@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="TableView" format=3]
+[gd_resource type="Resource" script_class="TableView" format=3 uid="uid://kryhm7lgn0hi"]
 
-[ext_resource type="Script" path="res://src/common/table_view.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://c6wx2574244lo" path="res://src/common/table_view.gd" id="1_s"]
 
 [resource]
 script = ExtResource("1_s")

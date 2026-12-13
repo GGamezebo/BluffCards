@@ -1,19 +1,19 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://pdo76g3jgo1q"]
 
-[ext_resource type="Script" path="res://src/ui/components/card_face/card_face.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/card_paper_plain.svg" id="2_face"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
-[ext_resource type="Texture2D" path="res://assets/art/suits/club.svg" id="3_c"]
-[ext_resource type="Texture2D" path="res://assets/art/suits/diamond.svg" id="4_d"]
-[ext_resource type="Texture2D" path="res://assets/art/suits/heart.svg" id="5_h"]
-[ext_resource type="Texture2D" path="res://assets/art/suits/spade.svg" id="6_s"]
+[ext_resource type="Script" uid="uid://dde1rd2wqnkrd" path="res://src/ui/components/card_face/card_face.gd" id="1_s"]
+[ext_resource type="Texture2D" uid="uid://ddur2io6lvq0i" path="res://assets/art/noir/card_paper_plain.svg" id="2_face"]
+[ext_resource type="Texture2D" uid="uid://dy83ctce64q44" path="res://assets/art/suits/club.svg" id="3_c"]
+[ext_resource type="Texture2D" uid="uid://wne6slv74bdv" path="res://assets/art/suits/diamond.svg" id="4_d"]
+[ext_resource type="Texture2D" uid="uid://b4hfkr0270cpg" path="res://assets/art/suits/heart.svg" id="5_h"]
+[ext_resource type="Texture2D" uid="uid://bjau8l3ycap12" path="res://assets/art/suits/spade.svg" id="6_s"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
 
 [sub_resource type="StyleBoxFlat" id="shadow"]
 bg_color = Color(0.02, 0.031, 0.039, 0.25)
 corner_radius_top_left = 14
 corner_radius_top_right = 14
-corner_radius_bottom_left = 14
 corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
 shadow_color = Color(0.02, 0.031, 0.039, 0.5)
 shadow_size = 8
 shadow_offset = Vector2(-3, 3)
@@ -26,23 +26,22 @@ border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
 border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
 expand_margin_left = 1.0
 expand_margin_top = 1.0
 expand_margin_right = 1.0
 expand_margin_bottom = 1.0
 shadow_color = Color(0.945, 0.847, 0.592, 0.55)
 shadow_size = 16
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-anti_aliasing = true
 
-[node name="CardFace" type="Button" node_paths=PackedStringArray("rank_label", "corner_suit", "center_suit", "body", "selected_frame")]
+[node name="CardFace" type="Button" unique_id=1626120629 node_paths=PackedStringArray("rank_label", "corner_suit", "center_suit", "body", "selected_frame")]
+texture_filter = 4
 custom_minimum_size = Vector2(84, 120)
 offset_right = 84.0
 offset_bottom = 120.0
-texture_filter = 4
 focus_mode = 0
 theme = ExtResource("7_noir")
 theme_type_variation = &"NoirFlat"
@@ -55,7 +54,7 @@ center_suit = NodePath("Body/CenterSuit")
 body = NodePath("Body")
 selected_frame = NodePath("Body/SelectedFrame")
 
-[node name="Body" type="Control" parent="."]
+[node name="Body" type="Control" parent="." unique_id=2074182259]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -64,15 +63,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Shadow" type="Panel" parent="Body"]
+[node name="Shadow" type="Panel" parent="Body" unique_id=1127343818]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("shadow")
 
-[node name="Face" type="TextureRect" parent="Body"]
+[node name="Face" type="TextureRect" parent="Body" unique_id=594845772]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -83,19 +84,19 @@ mouse_filter = 2
 texture = ExtResource("2_face")
 expand_mode = 1
 
-[node name="Rank" type="Label" parent="Body"]
+[node name="Rank" type="Label" parent="Body" unique_id=1065310310]
 layout_mode = 1
-anchors_preset = 0
 offset_left = 7.0
 offset_top = 1.0
 offset_right = 77.0
 offset_bottom = 44.0
 theme_type_variation = &"NoirCardRank"
+theme_override_colors/font_color = Color(0.12941177, 0.13725491, 0.14901961, 1)
 text = "К"
 
-[node name="CornerSuit" type="TextureRect" parent="Body"]
+[node name="CornerSuit" type="TextureRect" parent="Body" unique_id=440851747]
+self_modulate = Color(0.12941177, 0.13725491, 0.14901961, 1)
 layout_mode = 1
-anchors_preset = 0
 offset_left = 9.0
 offset_top = 42.0
 offset_right = 31.0
@@ -105,7 +106,8 @@ texture = ExtResource("3_c")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CenterSuit" type="TextureRect" parent="Body"]
+[node name="CenterSuit" type="TextureRect" parent="Body" unique_id=1129566177]
+self_modulate = Color(0.12941177, 0.13725491, 0.14901961, 1)
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.2
@@ -119,7 +121,7 @@ texture = ExtResource("3_c")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SelectedFrame" type="Panel" parent="Body"]
+[node name="SelectedFrame" type="Panel" parent="Body" unique_id=163551523]
 visible = false
 layout_mode = 1
 anchors_preset = 15

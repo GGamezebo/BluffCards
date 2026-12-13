@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dcfcxb153vnc7"]
 
-[ext_resource type="Script" path="res://src/game/scenes/table/rank_row.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://dmhlihngret4v" path="res://src/game/scenes/table/rank_row.gd" id="1_s"]
 
-[node name="RankRow" type="HBoxContainer"]
+[node name="RankRow" type="HBoxContainer" unique_id=593271040]
 offset_right = 700.0
 offset_bottom = 52.0
 theme_override_constants/separation = 6
 script = ExtResource("1_s")
 
-[node name="R0" type="Button" parent="."]
+[node name="R0" type="Button" parent="." unique_id=1066513768]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -17,7 +17,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "2"
 
-[node name="R1" type="Button" parent="."]
+[node name="R1" type="Button" parent="." unique_id=521903789]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -26,7 +26,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "3"
 
-[node name="R2" type="Button" parent="."]
+[node name="R2" type="Button" parent="." unique_id=103860081]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -35,7 +35,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "4"
 
-[node name="R3" type="Button" parent="."]
+[node name="R3" type="Button" parent="." unique_id=1973485390]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -44,7 +44,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "5"
 
-[node name="R4" type="Button" parent="."]
+[node name="R4" type="Button" parent="." unique_id=872411655]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -53,7 +53,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "6"
 
-[node name="R5" type="Button" parent="."]
+[node name="R5" type="Button" parent="." unique_id=707804255]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -62,7 +62,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "7"
 
-[node name="R6" type="Button" parent="."]
+[node name="R6" type="Button" parent="." unique_id=166707059]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -71,7 +71,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "8"
 
-[node name="R7" type="Button" parent="."]
+[node name="R7" type="Button" parent="." unique_id=116598890]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -80,7 +80,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "9"
 
-[node name="R8" type="Button" parent="."]
+[node name="R8" type="Button" parent="." unique_id=1637827740]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -89,7 +89,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "10"
 
-[node name="R9" type="Button" parent="."]
+[node name="R9" type="Button" parent="." unique_id=2108890553]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -98,7 +98,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "В"
 
-[node name="R10" type="Button" parent="."]
+[node name="R10" type="Button" parent="." unique_id=415029010]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -107,7 +107,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "Д"
 
-[node name="R11" type="Button" parent="."]
+[node name="R11" type="Button" parent="." unique_id=1816142983]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -116,7 +116,7 @@ theme_type_variation = &"NoirBurnChip"
 toggle_mode = true
 text = "К"
 
-[node name="R12" type="Button" parent="."]
+[node name="R12" type="Button" parent="." unique_id=1749126488]
 custom_minimum_size = Vector2(44, 56)
 layout_mode = 2
 size_flags_horizontal = 3

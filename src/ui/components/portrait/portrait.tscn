@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://16vjfki3fx3x"]
 
-[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="2_atlas"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="3_noir"]
+[ext_resource type="Script" uid="uid://bq38h5nqx75ii" path="res://src/ui/components/portrait/portrait.gd" id="1_s"]
+[ext_resource type="Texture2D" uid="uid://dkb6hhn8lbmmu" path="res://assets/art/portraits/noir_portraits.webp" id="2_atlas"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="3_noir"]
 
-[sub_resource type="AtlasTexture" id="face"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_hcw1o"]
 atlas = ExtResource("2_atlas")
 region = Rect2(0, 0, 192, 240)
 
-[node name="Portrait" type="Control" node_paths=PackedStringArray("face")]
+[node name="Portrait" type="Control" unique_id=1025997869 node_paths=PackedStringArray("face")]
 custom_minimum_size = Vector2(96, 96)
 layout_mode = 3
 anchors_preset = 0
@@ -19,7 +19,7 @@ theme = ExtResource("3_noir")
 script = ExtResource("1_s")
 face = NodePath("Shape/Face")
 
-[node name="Shape" type="Panel" parent="."]
+[node name="Shape" type="Panel" parent="." unique_id=891438787]
 self_modulate = Color(0.063, 0.188, 0.196, 1)
 clip_children = 2
 layout_mode = 1
@@ -31,7 +31,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirFill"
 
-[node name="Face" type="TextureRect" parent="Shape"]
+[node name="Face" type="TextureRect" parent="Shape" unique_id=706170927]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -39,11 +39,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = SubResource("face")
+texture = SubResource("AtlasTexture_hcw1o")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Frame" type="Panel" parent="."]
+[node name="Frame" type="Panel" parent="." unique_id=332640161]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://banxq0kdu7g4e"]
 
-[ext_resource type="Script" path="res://src/game/scenes/room/room_seat.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://c6u11edmmsgb1" path="res://src/game/scenes/room/room_seat.gd" id="1_s"]
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="2_av"]
 
-[node name="RoomSeat" type="VBoxContainer" node_paths=PackedStringArray("avatar", "name_label", "button")]
+[node name="RoomSeat" type="VBoxContainer" unique_id=579921808 node_paths=PackedStringArray("avatar", "name_label", "button")]
 custom_minimum_size = Vector2(110, 0)
 offset_right = 110.0
 offset_bottom = 120.0
@@ -13,24 +13,24 @@ avatar = NodePath("Slot/Avatar")
 name_label = NodePath("Name")
 button = NodePath("Slot/Add")
 
-[node name="Slot" type="CenterContainer" parent="."]
+[node name="Slot" type="CenterContainer" parent="." unique_id=1618989490]
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 
-[node name="Avatar" parent="Slot" instance=ExtResource("2_av")]
+[node name="Avatar" parent="Slot" unique_id=2020202607 instance=ExtResource("2_av")]
 layout_mode = 2
 
-[node name="Add" type="Button" parent="Slot"]
+[node name="Add" type="Button" parent="Slot" unique_id=1451941787]
 visible = false
-layout_mode = 2
-text = "+"
-theme_type_variation = &"NoirRoundButton"
 custom_minimum_size = Vector2(72, 72)
-focus_mode = 0
-
-[node name="Name" type="Label" parent="."]
 layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirRoundButton"
+text = "+"
+
+[node name="Name" type="Label" parent="." unique_id=746601155]
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
 text = "Ира"
 horizontal_alignment = 1
 text_overrun_behavior = 3
-theme_type_variation = &"NoirSmall"

@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c2hp1edgsi5oi"]
 
-[ext_resource type="Script" path="res://src/ui/components/list_line/list_line.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://bjjn3b4jc0ba3" path="res://src/ui/components/list_line/list_line.gd" id="1_s"]
 
-[node name="ListLine" type="HBoxContainer" node_paths=PackedStringArray("caption_label", "value_label")]
+[node name="ListLine" type="HBoxContainer" unique_id=447040138 node_paths=PackedStringArray("caption_label", "value_label")]
 custom_minimum_size = Vector2(0, 56)
 offset_right = 640.0
 offset_bottom = 56.0
@@ -11,14 +11,14 @@ script = ExtResource("1_s")
 caption_label = NodePath("Caption")
 value_label = NodePath("Value")
 
-[node name="Caption" type="Label" parent="."]
+[node name="Caption" type="Label" parent="." unique_id=1361463873]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirSmall"
 text = "Подпись"
 text_overrun_behavior = 3
 
-[node name="Value" type="Label" parent="."]
+[node name="Value" type="Label" parent="." unique_id=2105038748]
 layout_mode = 2
 theme_type_variation = &"NoirValue"
 text = "—"

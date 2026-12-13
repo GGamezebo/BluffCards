@@ -1,20 +1,20 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cmxai151jj7db"]
 
-[ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
-[ext_resource type="Script" path="res://src/game/scenes/result/result.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://dygg4pqifs2aj" path="res://src/game/scenes/result/result.gd" id="1_s"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
 [ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="4_mev"]
 [ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="5_oev"]
 [ext_resource type="Resource" path="res://src/common/player_profile.tres" id="6_prof"]
 [ext_resource type="Resource" path="res://src/common/log_settings.tres" id="7_log"]
 [ext_resource type="Resource" path="res://src/game/scenes/result/demo_view.tres" id="8_demo"]
-[ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="9_col"]
+[ext_resource type="Script" uid="uid://b34cdmb3dh8xm" path="res://core/lib/center_column/center_column.gd" id="9_col"]
 [ext_resource type="PackedScene" path="res://src/ui/components/app_bar/app_bar.tscn" id="10_bar"]
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="11_av"]
 [ext_resource type="PackedScene" path="res://src/ui/components/list_line/list_line.tscn" id="12_line"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/result/respect_button.tscn" id="13_resp"]
-[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="14_crown"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
+[ext_resource type="PackedScene" uid="uid://dbc2wpseqg0ks" path="res://src/game/scenes/result/respect_button.tscn" id="13_resp"]
+[ext_resource type="Texture2D" uid="uid://cy7j58j5bosa5" path="res://assets/art/icons/crown.svg" id="14_crown"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
+[ext_resource type="Script" uid="uid://bsl77232yonri" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
 
 [sub_resource type="Gradient" id="noir_glow"]
 colors = PackedColorArray(0.11, 0.294, 0.294, 0.34, 0.11, 0.294, 0.294, 0)
@@ -27,7 +27,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Result" type="Control" node_paths=PackedStringArray("app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "respect_box", "again_button", "home_button")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "respect_box", "again_button", "home_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -55,7 +55,7 @@ avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
 respect_scene = ExtResource("13_resp")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=186833918]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,7 +65,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.02, 0.031, 0.039, 1)
 
-[node name="Glow" type="TextureRect" parent="."]
+[node name="Glow" type="TextureRect" parent="." unique_id=246780467]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -76,7 +76,7 @@ mouse_filter = 2
 texture = SubResource("noir_night_glow")
 expand_mode = 1
 
-[node name="Column" type="Container" parent="."]
+[node name="Column" type="Container" parent="." unique_id=1141365595]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -85,43 +85,43 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("9_col")
 
-[node name="Frame" type="VBoxContainer" parent="Column"]
+[node name="Frame" type="VBoxContainer" parent="Column" unique_id=862395346]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="AppBar" parent="Column/Frame" instance=ExtResource("10_bar")]
+[node name="AppBar" parent="Column/Frame" unique_id=691701239 instance=ExtResource("10_bar")]
 layout_mode = 2
 show_prestige = false
 
-[node name="Paper" type="PanelContainer" parent="Column/Frame"]
+[node name="Paper" type="PanelContainer" parent="Column/Frame" unique_id=273535123]
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"NoirScreen"
 
-[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Paper"]
+[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Paper" unique_id=324465371]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll"]
+[node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll" unique_id=1619958929]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 18
 
-[node name="Title" type="Label" parent="Column/Frame/Paper/Scroll/Box"]
+[node name="Title" type="Label" parent="Column/Frame/Paper/Scroll/Box" unique_id=1602599386]
 layout_mode = 2
-text = "Итог стола"
 theme_type_variation = &"NoirWindowTitle"
+text = "Итог стола"
 horizontal_alignment = 1
 
-[node name="Winners" type="PanelContainer" parent="Column/Frame/Paper/Scroll/Box"]
+[node name="Winners" type="PanelContainer" parent="Column/Frame/Paper/Scroll/Box" unique_id=1970245729]
 layout_mode = 2
 theme_type_variation = &"NoirPanelRed"
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners"]
+[node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners" unique_id=1506558934]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Crown" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
+[node name="Crown" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=512988905]
 self_modulate = Color(0.851, 0.702, 0.4, 1)
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
@@ -129,67 +129,67 @@ texture = ExtResource("14_crown")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Faces" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
+[node name="Faces" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=1586029120]
 layout_mode = 2
 alignment = 1
 
-[node name="Names" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
+[node name="Names" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=1245068423]
 layout_mode = 2
+theme_type_variation = &"NoirTitle"
 text = "Маша"
 horizontal_alignment = 1
 autowrap_mode = 3
-theme_type_variation = &"NoirTitle"
 
-[node name="Sub" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
+[node name="Sub" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=949898560]
 layout_mode = 2
+theme_type_variation = &"NoirCaption"
 text = "Первое место · ваше место 2"
 horizontal_alignment = 1
-theme_type_variation = &"NoirCaption"
 
-[node name="Places" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box"]
+[node name="Places" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box" unique_id=1993141897]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Coins" parent="Column/Frame/Paper/Scroll/Box" instance=ExtResource("12_line")]
+[node name="Coins" parent="Column/Frame/Paper/Scroll/Box" unique_id=888812036 instance=ExtResource("12_line")]
 layout_mode = 2
 caption = "Фишки"
 value_text = "+0"
 
-[node name="RespectTitle" type="Label" parent="Column/Frame/Paper/Scroll/Box"]
+[node name="RespectTitle" type="Label" parent="Column/Frame/Paper/Scroll/Box" unique_id=616906164]
 layout_mode = 2
-text = "Уважение соперникам"
 theme_type_variation = &"NoirClubLabel"
+text = "Уважение соперникам"
 
-[node name="Respect" type="HFlowContainer" parent="Column/Frame/Paper/Scroll/Box"]
+[node name="Respect" type="HFlowContainer" parent="Column/Frame/Paper/Scroll/Box" unique_id=1799870157]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 
-[node name="ActionDock" type="PanelContainer" parent="Column/Frame"]
+[node name="ActionDock" type="PanelContainer" parent="Column/Frame" unique_id=56757817]
 layout_mode = 2
 theme_type_variation = &"NoirDock"
 
-[node name="Actions" type="VBoxContainer" parent="Column/Frame/ActionDock"]
+[node name="Actions" type="VBoxContainer" parent="Column/Frame/ActionDock" unique_id=1109143681]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Again" type="Button" parent="Column/Frame/ActionDock/Actions"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Ещё раз"
-theme_type_variation = &"NoirGoldButton"
+[node name="Again" type="Button" parent="Column/Frame/ActionDock/Actions" unique_id=1986491379]
 custom_minimum_size = Vector2(0, 88)
-focus_mode = 0
-
-[node name="Home" type="Button" parent="Column/Frame/ActionDock/Actions"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "На главную"
-theme_type_variation = &"NoirLineButton"
-custom_minimum_size = Vector2(0, 80)
 focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
+text = "Ещё раз"
 
-[node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
+[node name="Home" type="Button" parent="Column/Frame/ActionDock/Actions" unique_id=1749707863]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
+text = "На главную"
+
+[node name="Presentation" type="Node" parent="." unique_id=2109409675 node_paths=PackedStringArray("safe_column")]
 script = ExtResource("95_motion")
 pages = Array[NodePath]([NodePath("../Column/Frame")])
 safe_column = NodePath("../Column")

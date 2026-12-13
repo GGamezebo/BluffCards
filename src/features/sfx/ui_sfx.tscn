@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://br8whltq6vfge"]
 
-[ext_resource type="Script" path="res://src/features/sfx/ui_sfx.gd" id="1_sfx"]
+[ext_resource type="Script" uid="uid://bjy7akgbnnywj" path="res://src/features/sfx/ui_sfx.gd" id="1_sfx"]
 [ext_resource type="Resource" path="res://src/features/sfx/ui_sfx_cues.tres" id="2_cues"]
 
-[node name="UiSfx" type="Node"]
+[node name="UiSfx" type="Node" unique_id=81648977]
 script = ExtResource("1_sfx")
 cues = ExtResource("2_cues")

@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dbc2wpseqg0ks"]
 
-[ext_resource type="Texture2D" path="res://assets/art/icons/thumb.svg" id="1_thumb"]
+[ext_resource type="Texture2D" uid="uid://dallevykw7lw5" path="res://assets/art/icons/thumb.svg" id="1_thumb"]
 
-[node name="RespectButton" type="Button"]
+[node name="RespectButton" type="Button" unique_id=567317862]
+custom_minimum_size = Vector2(0, 64)
 offset_right = 160.0
 offset_bottom = 56.0
 tooltip_text = "Уважение"
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
 text = "Ира"
 icon = ExtResource("1_thumb")
 expand_icon = true
-custom_minimum_size = Vector2(0, 64)
-focus_mode = 0
-theme_type_variation = &"NoirLineButton"

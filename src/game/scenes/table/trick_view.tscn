@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bhvstrthgfflw"]
 
-[ext_resource type="Script" path="res://src/game/scenes/table/trick_view.gd" id="1_s"]
-[ext_resource type="Script" path="res://src/game/scenes/table/pile_view.gd" id="2_pile"]
+[ext_resource type="Script" uid="uid://cextbih0mod4e" path="res://src/game/scenes/table/trick_view.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://b0dyreuoack4i" path="res://src/game/scenes/table/pile_view.gd" id="2_pile"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="3_back"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="4_face"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/rays.svg" id="5_rays"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/spark.svg" id="6_spark"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/card_stack.tscn" id="8_stack"]
+[ext_resource type="Texture2D" uid="uid://dk8r2nm4mvtr4" path="res://assets/art/noir/rays.svg" id="5_rays"]
+[ext_resource type="Texture2D" uid="uid://b4a8ut1hpb6rd" path="res://assets/art/noir/spark.svg" id="6_spark"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
+[ext_resource type="PackedScene" uid="uid://bsuo7fulxdg6p" path="res://src/game/scenes/table/card_stack.tscn" id="8_stack"]
 
-[node name="TrickView" type="Control" node_paths=PackedStringArray("verdict", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label", "pile_view", "rays", "spark_top", "spark_bottom")]
+[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("verdict", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label", "pile_view", "rays", "spark_top", "spark_bottom")]
 custom_minimum_size = Vector2(380, 420)
 layout_mode = 3
 anchors_preset = 0
@@ -30,7 +30,7 @@ spark_top = NodePath("SparkTop")
 spark_bottom = NodePath("SparkBottom")
 back_scene = ExtResource("3_back")
 
-[node name="Rays" type="TextureRect" parent="."]
+[node name="Rays" type="TextureRect" parent="." unique_id=181752725]
 visible = false
 self_modulate = Color(0.945, 0.847, 0.592, 0.3)
 layout_mode = 0
@@ -41,7 +41,7 @@ texture = ExtResource("5_rays")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PileStack" type="Control" parent="." node_paths=PackedStringArray("stack")]
+[node name="PileStack" type="Control" parent="." unique_id=1225204958 node_paths=PackedStringArray("stack")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -52,18 +52,18 @@ mouse_filter = 2
 script = ExtResource("2_pile")
 stack = NodePath("Stack")
 
-[node name="Stack" parent="PileStack" instance=ExtResource("8_stack")]
+[node name="Stack" parent="PileStack" unique_id=1820684907 instance=ExtResource("8_stack")]
 layout_mode = 0
 offset_right = 260.0
 offset_bottom = 220.0
 count = 0
 card_size = Vector2(146, 206)
-layer_step = Vector2(2.0, 4.5)
+layer_step = Vector2(2, 4.5)
 layer_tilt = 0.03
-growth = 1.4
 lying = true
+growth = 1.4
 
-[node name="Backs" type="Control" parent="."]
+[node name="Backs" type="Control" parent="." unique_id=65675767]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -72,7 +72,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Cards" type="Control" parent="Backs"]
+[node name="Cards" type="Control" parent="Backs" unique_id=1799062428]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -81,7 +81,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="SparkTop" type="TextureRect" parent="."]
+[node name="SparkTop" type="TextureRect" parent="." unique_id=1269025496]
 visible = false
 layout_mode = 0
 offset_right = 44.0
@@ -90,7 +90,7 @@ mouse_filter = 2
 texture = ExtResource("6_spark")
 expand_mode = 1
 
-[node name="SparkBottom" type="TextureRect" parent="."]
+[node name="SparkBottom" type="TextureRect" parent="." unique_id=729703916]
 visible = false
 layout_mode = 0
 offset_right = 44.0
@@ -100,21 +100,21 @@ texture = ExtResource("6_spark")
 expand_mode = 1
 flip_v = true
 
-[node name="Reveal" type="Control" parent="."]
+[node name="Reveal" type="Control" parent="." unique_id=1281047638]
 visible = false
-layout_mode = 0
+anchors_preset = 0
 offset_right = 190.0
 offset_bottom = 270.0
 mouse_filter = 2
 
-[node name="Card" parent="Reveal" instance=ExtResource("4_face")]
+[node name="Card" parent="Reveal" unique_id=2068304319 instance=ExtResource("4_face")]
 layout_mode = 0
 offset_right = 190.0
 offset_bottom = 270.0
 mouse_filter = 2
 disabled = true
 
-[node name="Verdict" type="PanelContainer" parent="."]
+[node name="Verdict" type="PanelContainer" parent="." unique_id=1658752710]
 visible = false
 layout_mode = 0
 offset_right = 200.0
@@ -123,13 +123,13 @@ rotation = -0.157
 mouse_filter = 2
 theme_type_variation = &"NoirStamp"
 
-[node name="Text" type="Label" parent="Verdict"]
+[node name="Text" type="Label" parent="Verdict" unique_id=1855160353]
 layout_mode = 2
 theme_type_variation = &"NoirStampBluff"
 text = "Блеф!"
 horizontal_alignment = 1
 
-[node name="Pile" type="Label" parent="."]
+[node name="Pile" type="Label" parent="." unique_id=1566742979]
 layout_mode = 0
 offset_right = 200.0
 offset_bottom = 34.0

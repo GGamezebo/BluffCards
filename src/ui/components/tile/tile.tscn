@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bw4dqrnrmlkc0"]
 
-[ext_resource type="Script" path="res://src/ui/components/tile/tile.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://8v33ge7auu8s" path="res://src/ui/components/tile/tile.gd" id="1_s"]
 
-[node name="Tile" type="Button" node_paths=PackedStringArray("title_label", "subtitle_label", "badge_label", "selected_panel")]
+[node name="Tile" type="Button" unique_id=839339166 node_paths=PackedStringArray("title_label", "subtitle_label", "badge_label", "selected_panel")]
 custom_minimum_size = Vector2(0, 104)
 offset_right = 640.0
 offset_bottom = 104.0
@@ -14,7 +14,7 @@ subtitle_label = NodePath("Margin/Row/Text/Subtitle")
 badge_label = NodePath("Margin/Row/Badge")
 selected_panel = NodePath("Selected")
 
-[node name="Selected" type="Panel" parent="."]
+[node name="Selected" type="Panel" parent="." unique_id=33548188]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -25,7 +25,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirRowMark"
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=695032977]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,31 +38,31 @@ theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 12
 
-[node name="Row" type="HBoxContainer" parent="Margin"]
+[node name="Row" type="HBoxContainer" parent="Margin" unique_id=497119526]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="Text" type="VBoxContainer" parent="Margin/Row"]
+[node name="Text" type="VBoxContainer" parent="Margin/Row" unique_id=1531989179]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="Margin/Row/Text"]
+[node name="Title" type="Label" parent="Margin/Row/Text" unique_id=1192459852]
 layout_mode = 2
 theme_type_variation = &"NoirName"
 text = "Название"
 text_overrun_behavior = 3
 
-[node name="Subtitle" type="Label" parent="Margin/Row/Text"]
+[node name="Subtitle" type="Label" parent="Margin/Row/Text" unique_id=1245088263]
 visible = false
 layout_mode = 2
 theme_type_variation = &"NoirCaption"
 text_overrun_behavior = 3
 
-[node name="Badge" type="Label" parent="Margin/Row"]
+[node name="Badge" type="Label" parent="Margin/Row" unique_id=829865601]
 layout_mode = 2
 theme_type_variation = &"NoirBadge"
 text = "→"

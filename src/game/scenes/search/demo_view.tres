@@ -1,26 +1,26 @@
-[gd_resource type="Resource" script_class="TableView" format=3]
+[gd_resource type="Resource" script_class="TableView" format=3 uid="uid://dlddiga00ffh7"]
 
-[ext_resource type="Script" path="res://src/common/table_view.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://c6wx2574244lo" path="res://src/common/table_view.gd" id="1_s"]
 
 [resource]
 script = ExtResource("1_s")
 data = {
-"kind": "public",
-"mode": "series",
 "fee": 0,
-"size": 6,
-"timer": 20,
-"phase": "waiting",
+"kind": "public",
 "me": 0,
+"mode": "series",
+"phase": "waiting",
 "search_left": 14.0,
 "search_total": 20,
 "seats": [{
-"seat": 0,
+"avatar": 4,
 "name": "Гость A122",
-"avatar": 4
+"seat": 0
 }, {
-"seat": 1,
+"avatar": 0,
 "name": "Ира",
-"avatar": 0
-}]
+"seat": 1
+}],
+"size": 6,
+"timer": 20
 }

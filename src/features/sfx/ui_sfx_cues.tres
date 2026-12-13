@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="UiSfxCues" format=3]
+[gd_resource type="Resource" script_class="UiSfxCues" format=3 uid="uid://cars8fogvrl05"]
 
-[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="1_8aetq"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/sheet.wav" id="2_jrexd"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/chip.wav" id="3_q3wc0"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/tick.wav" id="4_47etk"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/tap.wav" id="5_hy003"]
-[ext_resource type="Script" path="res://src/features/sfx/ui_sfx_cues.gd" id="6_u3au7"]
+[ext_resource type="Script" uid="uid://36lk460hhd1a" path="res://src/features/sfx/sfx_cue.gd" id="1_8aetq"]
+[ext_resource type="AudioStream" uid="uid://ckplaf77lqk17" path="res://assets/audio/sfx/sheet.wav" id="2_jrexd"]
+[ext_resource type="AudioStream" uid="uid://dkklu5ob80my3" path="res://assets/audio/sfx/chip.wav" id="3_q3wc0"]
+[ext_resource type="AudioStream" uid="uid://dupbmbyjk2mmc" path="res://assets/audio/sfx/tick.wav" id="4_47etk"]
+[ext_resource type="AudioStream" uid="uid://biynhsgoow8ip" path="res://assets/audio/sfx/tap.wav" id="5_hy003"]
+[ext_resource type="Script" uid="uid://bgea7qb3h7gh5" path="res://src/features/sfx/ui_sfx_cues.gd" id="6_u3au7"]
 
 [sub_resource type="Resource" id="cue_sheet_out"]
 script = ExtResource("1_8aetq")

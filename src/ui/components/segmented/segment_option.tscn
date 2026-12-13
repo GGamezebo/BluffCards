@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bmsxciqrpbafc"]
 
-[node name="Option" type="Button"]
+[node name="Option" type="Button" unique_id=2015096252]
 custom_minimum_size = Vector2(0, 72)
 offset_right = 160.0
 offset_bottom = 72.0

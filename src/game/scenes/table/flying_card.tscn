@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://stdms75a5vco"]
 
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="1_face"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="2_back"]
@@ -7,30 +7,32 @@
 bg_color = Color(0.02, 0.035, 0.07, 0.25)
 corner_radius_top_left = 11
 corner_radius_top_right = 11
-corner_radius_bottom_left = 11
 corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
 shadow_color = Color(0.02, 0.035, 0.07, 0.28)
 shadow_size = 18
 
-[node name="FlyingCard" type="Control"]
-mouse_filter = 2
+[node name="FlyingCard" type="Control" unique_id=1037863119]
+layout_mode = 3
+anchors_preset = 0
 offset_right = 120.0
 offset_bottom = 172.0
+mouse_filter = 2
 
-[node name="Shadow" type="Panel" parent="."]
+[node name="Shadow" type="Panel" parent="." unique_id=1289422268]
 layout_mode = 0
 offset_right = 120.0
 offset_bottom = 172.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("shadow")
 
-[node name="Card" type="Control" parent="."]
-layout_mode = 0
+[node name="Card" type="Control" parent="." unique_id=223441368]
+anchors_preset = 0
 offset_right = 120.0
 offset_bottom = 172.0
 mouse_filter = 2
 
-[node name="Face" parent="Card" instance=ExtResource("1_face")]
+[node name="Face" parent="Card" unique_id=921632305 instance=ExtResource("1_face")]
 visible = false
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 1
@@ -39,11 +41,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = 0.0
 offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-focus_mode = 0
 disabled = true
 
-[node name="Back" parent="Card" instance=ExtResource("2_back")]
+[node name="Back" parent="Card" unique_id=1304896691 instance=ExtResource("2_back")]
 custom_minimum_size = Vector2(0, 0)
 layout_mode = 1
 anchors_preset = 15
@@ -51,6 +54,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_right = 0.0
 offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-focus_mode = 0
-disabled = true

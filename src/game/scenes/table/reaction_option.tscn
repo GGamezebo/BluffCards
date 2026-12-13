@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ck118ojs1ayc1"]
 
-[node name="ReactionOption" type="Button"]
+[node name="ReactionOption" type="Button" unique_id=2065156717]
 custom_minimum_size = Vector2(0, 72)
 offset_right = 150.0
 offset_bottom = 72.0
 size_flags_horizontal = 3
+focus_mode = 0
 theme_type_variation = &"NoirPhraseButton"
 icon_alignment = 1
 expand_icon = true
-focus_mode = 0

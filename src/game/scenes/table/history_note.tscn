@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b524p20bcsyrj"]
 
-[node name="HistoryNote" type="Label"]
+[node name="HistoryNote" type="Label" unique_id=764129405]
 custom_minimum_size = Vector2(0, 34)
 offset_right = 320.0
 offset_bottom = 34.0
