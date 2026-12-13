@@ -13,6 +13,7 @@
 [ext_resource type="Texture2D" uid="uid://bt8gfrcwxercy" path="res://assets/art/noir/settings_panel.svg" id="11_settings"]
 [ext_resource type="Texture2D" uid="uid://ileyrdvhy4b8" path="res://assets/art/noir/slider_knob.svg" id="12_knob"]
 [ext_resource type="Texture2D" uid="uid://c21ia84vhk6mm" path="res://assets/art/noir/slider_knob_muted.svg" id="13_knob_muted"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_hand_frame.webp" id="14_club_hand"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -541,6 +542,13 @@ texture = ExtResource("9_hand")
 texture_margin_left = 88.0
 texture_margin_top = 88.0
 texture_margin_right = 88.0
+
+[sub_resource type="StyleBoxTexture" id="t_club_hand"]
+texture = ExtResource("14_club_hand")
+texture_margin_left = 50.0
+texture_margin_top = 58.0
+texture_margin_right = 50.0
+texture_margin_bottom = 58.0
 
 [sub_resource type="StyleBoxTexture" id="t_hand_mask"]
 texture = ExtResource("10_handfill")
@@ -1441,6 +1449,8 @@ NoirHandFrame/base_type = &"Panel"
 NoirHandFrame/styles/panel = SubResource("t_hand")
 NoirHandMask/base_type = &"Panel"
 NoirHandMask/styles/panel = SubResource("t_hand_mask")
+NoirClubHandFrame/base_type = &"Panel"
+NoirClubHandFrame/styles/panel = SubResource("t_club_hand")
 NoirHeadline/base_type = &"Label"
 NoirHeadline/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirHeadline/colors/font_shadow_color = Color(0, 0, 0, 0.7)

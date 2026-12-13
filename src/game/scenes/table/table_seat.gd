@@ -27,6 +27,8 @@ signal ev_seat_pressed(seat: int)
 ## Portrait + plate; the space above it holds the bubble.
 @export var box: Control
 @export var bubble_sec: float = 2.0
+## A bubble keeps this far from the screen edges.
+@export var bubble_edge: float = 6.0
 ## Dimming of a player out of the deal.
 @export var gone_tint: Color = Color(0.55, 0.55, 0.58)
 ## Portrait height / seat width.
@@ -44,7 +46,7 @@ var _dense: bool = false
 
 func _ready() -> void:
 	pressed.connect(func() -> void: ev_seat_pressed.emit(seat))
-	resized.connect(_fit)
+	item_rect_changed.connect(_fit)
 	bubble.hide()
 	_fit()
 
@@ -172,7 +174,13 @@ func _show_bubble(line: String, picture: Texture2D) -> void:
 	bubble.visible = not line.is_empty() or picture != null
 	if bubble.visible:
 		bubble.reset_size()
-		bubble.position = Vector2((size.x - bubble.size.x) * 0.5, 0.0)
+		bubble.position = Vector2(_bubble_x(), 0.0)
+
+
+## Portrait + plate height (no bubble room) of this seat at `width`.
+func visible_height(width: float) -> float:
+	var head := roundf(width * (head_ratio_dense if _dense else head_ratio))
+	return head + float(box.get_theme_constant("separation")) + plate.get_combined_minimum_size().y
 
 
 ## Head height follows the width.
@@ -182,4 +190,15 @@ func _fit() -> void:
 	var head := box.get_node("Head") as Control
 	head.custom_minimum_size.y = roundf(size.x * (head_ratio_dense if _dense else head_ratio))
 	if bubble.visible:
-		bubble.position.x = (size.x - bubble.size.x) * 0.5
+		bubble.position.x = _bubble_x()
+
+
+## Centred over the portrait, but kept on screen: an end seat's long reaction slides inwards.
+func _bubble_x() -> float:
+	var x := (size.x - bubble.size.x) * 0.5
+	if not is_inside_tree():
+		return x
+	var screen := get_viewport_rect().size.x
+	var left := global_position.x + x
+	var room := maxf(bubble_edge, screen - bubble_edge - bubble.size.x)
+	return x + clampf(left, bubble_edge, room) - left

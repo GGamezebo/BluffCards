@@ -22,6 +22,14 @@ signal ev_pick(index: int)
 @export var back_scene: PackedScene
 ## Back of the deck in play (set by the table): a closed card of the packet shows it.
 var back_texture: Texture2D
+## Rays behind the packet and sparks over and under it (set by the table): off in the club room,
+## whose concept has a warm light on the felt instead.
+var show_flourish: bool = true:
+	set(value):
+		show_flourish = value
+		for node in [rays, spark_top, spark_bottom]:
+			if node != null:
+				(node as Control).visible = value and (node as Control).visible
 @export var flip_sec: float = 0.7
 @export_group("Fan")
 ## One claim card at full size; the fan shrinks it to fit the cloth.
@@ -277,7 +285,7 @@ func _layout_backs() -> void:
 	if pile_view.card_count > 0 and not reveal_slot.visible:
 		bottom += pile_card.x * pile_peek
 	# Sparks over and under a short packet, then the pile count.
-	var sparked := n > 0 and n <= spark_max_packet and not reveal_slot.visible
+	var sparked := show_flourish and n > 0 and n <= spark_max_packet and not reveal_slot.visible
 	for spark in [spark_top, spark_bottom]:
 		(spark as Control).visible = sparked
 	spark_top.position = Vector2(_center.x - spark_top.size.x * 0.5, top - spark_top.size.y - 6.0)
@@ -287,7 +295,7 @@ func _layout_backs() -> void:
 		below = _center.y + reveal_card.size.y * 0.5 + 58.0
 	pile_label.reset_size()
 	pile_label.position = Vector2(_center.x - pile_label.size.x * 0.5, minf(below, area.y - pile_label.size.y - 4.0))
-	rays.visible = n > 0 or reveal_slot.visible
+	rays.visible = show_flourish and (n > 0 or reveal_slot.visible)
 	var glow := clampf(maxf(back_size.y * 3.0 * k, _box.x * 1.3), back_size.y * 2.0, area.x * 1.2)
 	rays.size = Vector2(glow, glow)
 	rays.pivot_offset = rays.size * 0.5

@@ -31,6 +31,19 @@ extends IScene
 @export var rank_strip: RankRow
 @export var burn_strip: Control
 @export var seats_layer: Control
+## Room of the private club behind tables of 4 and 6 (wall, arched window, sconces, felt, leather rail).
+@export var club_room: ClubRoom
+## Area between the side panels: the club room centres its window and table on it.
+@export var room_area: Control
+## Decor of the other tables (city band, cloth frame and fill), hidden in the club room.
+@export var classic_layers: Array[CanvasItem] = []
+## Frame over the hand: the gold frame of the concept in the club room (`NoirClubHandFrame`).
+@export var hand_frame: Control
+@export var hand_frame_type: StringName = &"NoirHandFrame"
+@export var club_hand_frame_type: StringName = &"NoirClubHandFrame"
+## Opacity of the hand frame in the club room (the concept's frame is bright gold); other tables
+## keep the frame's own `modulate`.
+@export_range(0.0, 1.0) var club_hand_frame_alpha: float = 1.0
 ## Petrol cloth with the deck, the packet and the hand (`hand_area` takes its lower part).
 @export var cloth: Control
 @export var hand_area: Control
@@ -155,6 +168,30 @@ extends IScene
 ## Checks come every round: their stamp holds shorter than the rare news.
 @export var verdict_hold_sec: float = 0.7
 
+@export_group("Club room")
+## Table sizes (players at the start of the match) that play in the club room; others keep the city band.
+@export var club_seat_counts: PackedInt32Array = PackedInt32Array([4, 6])
+## Seats as in the concept, in plate px (`assets/art/noir/club/layout.json`; × the plate scale on
+## screen): width and gap of a seat; 5 opponents as drawn, 3 bigger ones gathered nearer the middle.
+@export var club_seat_width_5: float = 156.0
+@export var club_seat_gap_5: float = 7.5
+@export var club_seat_width_3: float = 236.0
+@export var club_seat_gap_3: float = 14.0
+## Landscape: widest seat of three (px; five use `seat_max_width_wide`).
+@export var club_seat_width_wide_3: float = 176.0
+## How much lower the end plates stand than the middle one (plate px): they sit on the rail, which
+## runs down to the sides. The inner seats of five follow y ~ |x| ^ power (concept: 0, 20, 58.5).
+@export var club_drop_3: float = 44.0
+@export var club_drop_5: float = 58.5
+@export_range(1.0, 3.0) var club_rail_power: float = 1.55
+## The middle plate stands this far above the top of the rail (plate px).
+@export var club_lift: float = 9.0
+## Gap between the lowest plates and the top of the cloth (deck, packet).
+@export var club_rail_gap: float = 6.0
+## Portrait: the hand starts about here (share of the screen height, concept 0.68), as long as the
+## board keeps `board_min_portrait`.
+@export_range(0.4, 0.9) var club_hand_top: float = 0.68
+
 var _listener := EventListener.new()
 var _title_fit_queued := false
 var _log: LogChannel
@@ -191,10 +228,21 @@ var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
 var _hints: TableHints
 var _deck_back: Texture2D
+## Club room or city band: fixed by the table size of the first view, so a player leaving never
+## switches the interior.
+var _club_seats: int = -1
+var _club: bool = false
+var _room_queued: bool = false
+## Club seats: top middle of the rail in seats layer coordinates (`apex`), plate scale (`k`).
+var _rail: Dictionary = {}
+## The hand frame's own opacity, read before the club room first changes it.
+var _hand_frame_alpha: float = -1.0
 
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("table", log_settings)
+	_club_seats = -1
+	_club = false
 	_deck_back = deck_backs.pick() if deck_backs != null else null
 	_apply_deck_back()
 	if hint_texts.enabled:
@@ -260,6 +308,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(seats_layer.get_parent().resized, func() -> void: _place_seats.call_deferred())
 	_listener.add(cloth.resized, _fit_cloth)
 	_listener.add(trick.resized, _fit_picker)
+	_listener.add(trick.resized, _queue_room)
+	_listener.add(club_room.resized, _queue_room)
 	_fit_cloth()
 	_listener.add(title_plate.item_rect_changed, _queue_fit_title)
 	_listener.add(title_holder.item_rect_changed, _queue_fit_title)
@@ -404,6 +454,8 @@ func _has_motion(events: Array) -> bool:
 func _apply(view: Dictionary, _events: Array) -> void:
 	_move_pending = false
 	_view.set_view(view)
+	if _club_seats < 0 and not _view.is_empty():
+		_set_interior(_view.seats().size())
 	var d := _view.deal()
 	var selection_round := "%d:%d" % [int(view.get("deal_no", 0)), int(d.get("round", 0))]
 	if selection_round != _selection_round:
@@ -494,6 +546,9 @@ func _place_seats() -> void:
 	var area := seats_layer.size
 	if n == 0 or area.x <= 0.0:
 		return
+	if _club and (n == 3 or n == 5):
+		_place_seats_club(order)
+		return
 	var rows := ceili(float(n) / seats_per_row)
 	var per_row := ceili(float(n) / rows)
 	var width := minf(seat_max_width_wide if _landscape() else seat_max_width, (area.x - (per_row - 1) * seat_gap) / per_row)
@@ -523,6 +578,12 @@ func _place_seats() -> void:
 ## Widest seat whose rows still leave the board `board_min_portrait`. Seats and cloth share the
 ## frame's height left by its other rows; read from the frame, which holds still while they re-lay out.
 func _seat_width_for_board(rows: int, head_k: float, depth: float) -> float:
+	var height := (_seats_budget() - (rows - 1) * (depth - seat_top_room * 0.5) - depth - 8.0) / rows
+	return (height - seat_top_room - seat_plate_height) / head_k
+
+
+## Height the seats may take while the cloth keeps the board `board_min_portrait` and the hand.
+func _seats_budget() -> float:
 	var frame := seats_layer.get_parent() as Control
 	var split := hand_area.get_parent() as Control
 	var shared := frame.size.y
@@ -533,15 +594,120 @@ func _seat_width_for_board(rows: int, head_k: float, depth: float) -> float:
 	var board := board_min_portrait + split.offset_top - split.offset_bottom
 	var cloth_need := board / (1.0 - hand_share)
 	cloth_need = clampf(cloth_need, board + hand_min, board + hand_max)
-	var budget := shared - cloth_need
-	var height := (budget - (rows - 1) * (depth - seat_top_room * 0.5) - depth - 8.0) / rows
-	return (height - seat_top_room - seat_plate_height) / head_k
+	return shared - cloth_need
 
 
-## The hand takes the lower part of the cloth.
+## Club room: the opponents along the far rail as in the concept: one row of equal seats, the plate
+## scale set by the main column (the concept look on a phone), smaller only while the board needs
+## the room. Their plates stand on the rail curve of the table plate, the end seats lowest; the
+## cloth (deck, packet, picker) starts below the end seats.
+func _place_seats_club(order: Array) -> void:
+	var n := order.size()
+	var area := seats_layer.size
+	var three := n == 3
+	var wide := _landscape()
+	var seat_w := club_seat_width_3 if three else club_seat_width_5
+	var gap_w := club_seat_gap_3 if three else club_seat_gap_5
+	var drop_w := club_drop_3 if three else club_drop_5
+	var seats: Array[TableSeat] = []
+	for s in order:
+		var seat_node: TableSeat = _seat_nodes.get(int(s["seat"]))
+		if seat_node != null:
+			seats.append(seat_node)
+	if seats.is_empty():
+		return
+	var k := minf(club_room.fit_scale(room_area.size.x), area.x / (n * seat_w + (n - 1) * gap_w))
+	if wide:
+		k = minf(k, (club_seat_width_wide_3 if three else seat_max_width_wide) / seat_w)
+	else:
+		var budget := _seats_budget()
+		for i in 3:
+			var need := seat_top_room + _club_seat_height(seats, seat_w * k) + drop_w * k + club_rail_gap
+			if need <= budget:
+				break
+			k *= budget / need
+		k = maxf(k, seat_min_width / seat_w)
+	var width := seat_w * k
+	var gap := gap_w * k
+	var h := _club_seat_height(seats, width)
+	var drop := drop_w * k
+	var lift := club_lift * k
+	var base := seat_top_room + h + drop + club_rail_gap
+	# Portrait: the rail's top middle as low as in the concept (its height in the room plate from the
+	# top of the main column), while the board can spare it.
+	var pad := 0.0
+	if not wide:
+		var want := room_area.global_position.y + club_room.rail_apex_in_room * k - seats_layer.global_position.y - (seat_top_room + h + lift)
+		pad = clampf(want, 0.0, maxf(0.0, _seats_budget() - base))
+	seats_layer.custom_minimum_size.y = pad + base
+	var row_width := n * width + (n - 1) * gap
+	var x0 := (area.x - row_width) * 0.5
+	var half := (n - 1) * 0.5 * (width + gap)
+	for j in n:
+		var node: TableSeat = _seat_nodes.get(int(order[j]["seat"]))
+		if node == null:
+			continue
+		var x := x0 + j * (width + gap)
+		var t := (x + width * 0.5 - area.x * 0.5) / half
+		node.size = Vector2(width, seat_top_room + h)
+		node.position = Vector2(x, pad + drop * pow(absf(t), club_rail_power))
+	_rail = {"apex": Vector2(area.x * 0.5, pad + seat_top_room + h + lift), "k": k}
+	_queue_room()
+
+
+## Equal seats: the tallest plate (a status line) sets the height of all.
+func _club_seat_height(seats: Array[TableSeat], width: float) -> float:
+	var h := 0.0
+	for seat_node in seats:
+		h = maxf(h, seat_node.visible_height(width))
+	return h
+
+
+## Fixes the interior by the table size of the first view.
+func _set_interior(players: int) -> void:
+	_club_seats = players
+	_club = club_seat_counts.has(players)
+	club_room.visible = _club
+	for layer in classic_layers:
+		layer.visible = not _club
+	trick.show_flourish = not _club
+	hand_frame.theme_type_variation = club_hand_frame_type if _club else hand_frame_type
+	if _hand_frame_alpha < 0.0:
+		_hand_frame_alpha = hand_frame.modulate.a
+	hand_frame.modulate.a = club_hand_frame_alpha if _club else _hand_frame_alpha
+	_log.info("interior", {"club": _club, "players": players})
+	_place_seats.call_deferred()
+	_fit_cloth.call_deferred()
+
+
+func _queue_room() -> void:
+	if _club and not _room_queued:
+		_room_queued = true
+		_place_room.call_deferred()
+
+
+## The rail apex of the seats (seats layer coordinates) goes to the room in global coordinates.
+func _place_room() -> void:
+	_room_queued = false
+	if not _club or _rail.is_empty() or not is_inside_tree():
+		return
+	var origin := seats_layer.global_position
+	club_room.apply(room_area.get_global_rect(), origin + (_rail["apex"] as Vector2), float(_rail["k"]))
+
+
+## The hand takes the lower part of the cloth. In the club room on a portrait screen it starts at
+## about `club_hand_top` of the screen height, as long as the board keeps `board_min_portrait`.
 func _fit_cloth() -> void:
 	var wide := _landscape()
-	hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
+	if _club and not wide and cloth.size.y > 0.0:
+		var split := hand_area.get_parent() as Control
+		var bottom := cloth.global_position.y + cloth.size.y + split.offset_bottom
+		var want := bottom - club_hand_top * get_viewport().get_visible_rect().size.y
+		var room := cloth.size.y - split.offset_top + split.offset_bottom - board_min_portrait
+		hand_area.custom_minimum_size.y = clampf(want, hand_min, maxf(hand_min, minf(hand_max, room)))
+	else:
+		hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
+	_queue_room()
 
 
 ## The opening picker sits centred high on the board, clear of the deck (Trick and Deck share the Board).

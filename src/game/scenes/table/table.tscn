@@ -41,6 +41,7 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/turn_glow.tscn" id="94_glow"]
 [ext_resource type="PackedScene" path="res://src/ui/components/settings_button/settings_button.tscn" id="60_gear"]
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/settings_dialog/settings_dialog.tscn" id="61_settings"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/club_room.tscn" id="62_club"]
 
 [sub_resource type="StyleBoxFlat" id="side"]
 content_margin_left = 22.0
@@ -119,7 +120,7 @@ seamless = true
 color_ramp = SubResource("grain_g")
 noise = SubResource("grain_noise")
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "cloth", "hand_area", "deck_label", "deck_stack", "trick", "motion_status", "status_panel", "hint_panel", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "classic_layers", "hand_frame", "cloth", "hand_area", "deck_label", "deck_stack", "trick", "motion_status", "status_panel", "hint_panel", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -143,6 +144,10 @@ title_holder = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Center")
 rank_strip = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Burn/RankStrip")
 burn_strip = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Burn")
 seats_layer = NodePath("Layout/Main/Column/Safe/Frame/Seats")
+club_room = NodePath("ClubRoom")
+room_area = NodePath("Layout/Main")
+classic_layers = [NodePath("CityLow"), NodePath("City"), NodePath("CityFade"), NodePath("Layout/Main/Column/Safe/Frame/Cloth/Fill"), NodePath("Layout/Main/Column/Safe/Frame/Cloth/Frame"), NodePath("Layout/Main/Column/Safe/Frame/Cloth/Crest")]
+hand_frame = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandFrame")
 cloth = NodePath("Layout/Main/Column/Safe/Frame/Cloth")
 hand_area = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea")
 deck_label = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Count")
@@ -251,6 +256,10 @@ grow_horizontal = 2
 mouse_filter = 2
 texture = SubResource("city_fade")
 expand_mode = 1
+
+[node name="ClubRoom" parent="." instance=ExtResource("62_club")]
+visible = false
+layout_mode = 1
 
 [node name="Layout" type="Container" parent="."]
 layout_mode = 1

@@ -4,6 +4,8 @@ extends SceneTree
 ## Every screen (lobby and its windows, search, room, table, result) on its demo view at phone,
 ## tablet and PC sizes, plus the sound settings over the lobby and the table (music off at 40%,
 ## sounds on at 80%; the player's saved settings are not touched) → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
+## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`) in the
+## club room, 10 players (`table-full`) on the city band layout.
 const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
 ## Lobby windows shot after home (home itself is the `lobby` shot).
@@ -32,24 +34,58 @@ func _run() -> void:
 			elif kind == "table":
 				var view: Dictionary = scene.demo_view.data.duplicate(true)
 				view["hand"] = range(39)
-				for count in [6, 10]:
-					while view["seats"].size() < count:
-						var seat: Dictionary = view["seats"][1].duplicate(true)
-						seat["seat"] = view["seats"].size()
-						seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
-						view["seats"].append(seat)
-					scene.match_events.ev_view.emit(view.duplicate(true), [])
-					await create_timer(0.3).timeout
-					await _shot("table-6" if count == 6 else "table-full", dimensions)
 				view["deal"]["phase"] = "open"
 				scene.match_events.ev_view.emit(view.duplicate(true), [])
 				await create_timer(0.3).timeout
 				await _shot("table-open", dimensions)
 				await _shot_table_dialogs(scene, dimensions)
+			var demo: Dictionary = scene.demo_view.data if kind == "table" else {}
 			scene.deinit()
 			scene.queue_free()
 			await process_frame
+			if kind == "table":
+				await _shot_big_tables(demo, dimensions)
 	quit()
+
+## The demo view with `count` seats: the extra players copy the second seat.
+static func table_with_seats(demo: Dictionary, count: int) -> Dictionary:
+	var view: Dictionary = demo.duplicate(true)
+	while view["seats"].size() < count:
+		var seat: Dictionary = view["seats"][1].duplicate(true)
+		seat["seat"] = view["seats"].size()
+		seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
+		view["seats"].append(seat)
+	return view
+
+
+## Tables of 6 and 10 players. The interior follows the table size of the first view, so each size
+## gets a table of its own (opened after the 4-player one is gone: they share `MatchEvents`).
+func _shot_big_tables(demo: Dictionary, dimensions: Vector2i) -> void:
+	for count in [6, 10]:
+		var big: Dictionary = table_with_seats(demo, count)
+		big["hand"] = range(39)
+		var table := await _open_table(big)
+		await _shot("table-6" if count == 6 else "table-full", dimensions)
+		if count == 6:
+			big["deal"]["phase"] = "open"
+			table.match_events.ev_view.emit(big.duplicate(true), [])
+			await create_timer(0.3).timeout
+			await _shot("table-6-open", dimensions)
+		table.deinit()
+		table.queue_free()
+		await process_frame
+
+
+## A table scene opened on `view` as its first view (the way a match of that size opens).
+func _open_table(view: Dictionary) -> Node:
+	var scene: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	scene.demo_view = TableView.new()
+	scene.demo_view.data = view.duplicate(true)
+	root.add_child(scene)
+	scene.initialize(scene._default_data())
+	await create_timer(0.6).timeout
+	return scene
+
 
 func _shot(label: String, dimensions: Vector2i) -> void:
 	await RenderingServer.frame_post_draw

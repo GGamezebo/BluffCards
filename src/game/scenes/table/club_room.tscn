@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/club_room.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_room.webp" id="2_room"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_side.webp" id="3_side"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_table.webp" id="4_table"]
+
+[node name="ClubRoom" type="Control" node_paths=PackedStringArray("room", "side_left", "side_right", "table")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_s")
+room = NodePath("Room")
+side_left = NodePath("SideLeft")
+side_right = NodePath("SideRight")
+table = NodePath("Table")
+
+[node name="Night" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0196, 0.0314, 0.0392, 1)
+
+[node name="SideLeft" type="TextureRect" parent="."]
+texture_repeat = 3
+layout_mode = 0
+offset_left = -53.0
+offset_bottom = 696.0
+mouse_filter = 2
+texture = ExtResource("3_side")
+expand_mode = 1
+stretch_mode = 1
+flip_h = true
+
+[node name="SideRight" type="TextureRect" parent="."]
+texture_repeat = 3
+layout_mode = 0
+offset_left = 720.0
+offset_right = 773.0
+offset_bottom = 696.0
+mouse_filter = 2
+texture = ExtResource("3_side")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Room" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 869.0
+offset_bottom = 696.0
+scale = Vector2(0.8285, 0.8285)
+mouse_filter = 2
+texture = ExtResource("2_room")
+expand_mode = 1
+
+[node name="Table" type="NinePatchRect" parent="."]
+layout_mode = 0
+offset_top = 411.0
+offset_right = 869.0
+offset_bottom = 1880.0
+scale = Vector2(0.8285, 0.8285)
+mouse_filter = 2
+texture = ExtResource("4_table")
+patch_margin_top = 280
