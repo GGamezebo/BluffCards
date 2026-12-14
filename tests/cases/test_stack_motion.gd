@@ -92,15 +92,15 @@ func test_draw_flies_from_deck_into_hand_and_stack() -> void:
 		{"t": "draw", "seat": 0, "count": 2, "cards": [2, 3]},
 		{"t": "draw", "seat": 3, "count": 3},
 	])
-	expect_eq(scene.deck_label.text, "Колода 22", "deck starts with the cards to deal")
+	expect_eq(scene.deck_label.text, "22", "deck starts with the cards to deal")
 	var hand := scene.hand as HandView
 	var incoming: Array = hand.fan.get_children().filter(func(card: Node) -> bool: return (card as CardFace).card in [2, 3])
 	expect_eq(incoming.size(), 2, "new cards have their places in the hand")
 	expect(incoming.all(func(card: Node) -> bool: return (card as Control).modulate.a == 0.0), "places wait hidden for the flights")
 	await tree.create_timer(0.3).timeout
-	expect(int(scene.deck_label.text.get_slice(" ", 1)) < 22, "deck shrinks card by card")
+	expect(int(scene.deck_label.text) < 22, "deck shrinks card by card")
 	await _wait_idle(scene)
-	expect_eq(scene.deck_label.text, "Колода 17", "deck matches the server")
+	expect_eq(scene.deck_label.text, "17", "deck matches the server")
 	expect_eq(scene.deck_stack.count, 17, "deck stack matches the server")
 	expect_eq(_seat(scene, 3).hand_stack.count, 5, "opponent stack grew")
 	incoming = hand.fan.get_children().filter(func(card: Node) -> bool: return (card as CardFace).card in [2, 3])
@@ -179,9 +179,9 @@ func test_entrance_deals_from_an_empty_table() -> void:
 	var scene := await _open(events)
 	expect_eq((scene.hand as HandView).fan.get_child_count(), 0, "hand starts empty")
 	expect_eq(_seat(scene, 1).hand_stack.count, 0, "seats start empty")
-	expect_eq(scene.deck_label.text, "Колода 41", "deck holds everything to deal")
+	expect_eq(scene.deck_label.text, "41", "deck holds everything to deal")
 	await _wait_idle(scene)
 	expect_eq((scene.hand as HandView).fan.get_child_count(), 7, "my seven cards arrived")
 	expect_eq(_seat(scene, 1).hand_stack.count, 5, "opponents got theirs")
-	expect_eq(scene.deck_label.text, "Колода 22", "deck ends at the server count")
+	expect_eq(scene.deck_label.text, "22", "deck ends at the server count")
 	await _close(scene)

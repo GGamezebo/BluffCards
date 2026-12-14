@@ -1,11 +1,95 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/game/scenes/table/club_room.gd" id="1_s"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_room.webp" id="2_room"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_side.webp" id="3_side"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_table.webp" id="4_table"]
 
-[node name="ClubRoom" type="Control" node_paths=PackedStringArray("room", "side_left", "side_right", "table")]
+[sub_resource type="Gradient" id="g_backdrop"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.075, 0.169, 0.169, 1, 0.075, 0.169, 0.169, 0.5, 0.075, 0.169, 0.169, 0)
+
+[sub_resource type="GradientTexture2D" id="t_backdrop"]
+gradient = SubResource("g_backdrop")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="g_shade"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.12)
+
+[sub_resource type="GradientTexture2D" id="t_shade"]
+gradient = SubResource("g_shade")
+width = 4
+height = 128
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_light"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.118, 0.251, 0.251, 1, 0.118, 0.251, 0.251, 0.45, 0.118, 0.251, 0.251, 0)
+
+[sub_resource type="GradientTexture2D" id="t_light"]
+gradient = SubResource("g_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="g_pool"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0.275, 0.408, 0.369, 1, 0.173, 0.298, 0.278, 0.6, 0.173, 0.298, 0.278, 0)
+
+[sub_resource type="GradientTexture2D" id="t_pool"]
+gradient = SubResource("g_pool")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="g_rail"]
+offsets = PackedFloat32Array(0, 0.04, 0.22, 0.27, 0.31, 0.36, 0.7, 0.84, 0.88, 1)
+colors = PackedColorArray(0.431, 0.353, 0.275, 0, 0.588, 0.471, 0.361, 1, 0.541, 0.424, 0.314, 1, 0.667, 0.533, 0.392, 1, 0.353, 0.275, 0.212, 1, 0.259, 0.204, 0.165, 1, 0.173, 0.145, 0.122, 1, 0.133, 0.125, 0.118, 1, 0.0627, 0.0941, 0.0941, 1, 0.0549, 0.102, 0.102, 1)
+
+[sub_resource type="GradientTexture2D" id="t_rail"]
+gradient = SubResource("g_rail")
+width = 4
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_shadow"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0, 0, 0, 0.45, 0, 0, 0, 0.15, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="t_shadow"]
+gradient = SubResource("g_shadow")
+width = 4
+height = 32
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_glint_profile"]
+offsets = PackedFloat32Array(0, 0.04, 0.27, 0.31, 0.36, 0.84, 0.88)
+colors = PackedColorArray(0, 0, 0, 1, 1, 0.92, 0.63, 1, 1, 0.92, 0.63, 1, 0.4, 0.28, 0.14, 1, 0.25, 0.17, 0.08, 1, 0.15, 0.1, 0.05, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="t_glint"]
+gradient = SubResource("g_glint_profile")
+width = 4
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="g_glint"]
+offsets = PackedFloat32Array(0, 0.12, 0.25, 0.5, 0.75, 0.88, 1)
+colors = PackedColorArray(0, 0, 0, 1, 0.05, 0.05, 0.05, 1, 0.22, 0.22, 0.22, 1, 0.42, 0.42, 0.42, 1, 0.22, 0.22, 0.22, 1, 0.05, 0.05, 0.05, 1, 0, 0, 0, 1)
+
+[sub_resource type="CanvasItemMaterial" id="m_add"]
+blend_mode = 1
+
+[node name="ClubRoom" type="Control" node_paths=PackedStringArray("backdrop_glow", "felt", "felt_shade", "felt_light", "felt_pool", "rail", "rail_shadow", "rail_glint")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,10 +98,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_s")
-room = NodePath("Room")
-side_left = NodePath("SideLeft")
-side_right = NodePath("SideRight")
-table = NodePath("Table")
+backdrop_glow = NodePath("BackdropGlow")
+felt = NodePath("Felt")
+felt_shade = NodePath("Felt/Shade")
+felt_light = NodePath("Felt/Light")
+felt_pool = NodePath("Felt/Pool")
+rail = NodePath("Rail")
+rail_shadow = NodePath("RailShadow")
+rail_glint = NodePath("RailGlint")
 
 [node name="Night" type="ColorRect" parent="."]
 layout_mode = 1
@@ -27,45 +115,65 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.0196, 0.0314, 0.0392, 1)
+color = Color(0.039, 0.094, 0.102, 1)
 
-[node name="SideLeft" type="TextureRect" parent="."]
-texture_repeat = 3
+[node name="BackdropGlow" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = -53.0
-offset_bottom = 696.0
+offset_left = -180.0
+offset_top = -124.0
+offset_right = 900.0
+offset_bottom = 622.0
 mouse_filter = 2
-texture = ExtResource("3_side")
-expand_mode = 1
-stretch_mode = 1
-flip_h = true
-
-[node name="SideRight" type="TextureRect" parent="."]
-texture_repeat = 3
-layout_mode = 0
-offset_left = 720.0
-offset_right = 773.0
-offset_bottom = 696.0
-mouse_filter = 2
-texture = ExtResource("3_side")
-expand_mode = 1
-stretch_mode = 1
-
-[node name="Room" type="TextureRect" parent="."]
-layout_mode = 0
-offset_right = 869.0
-offset_bottom = 696.0
-scale = Vector2(0.8285, 0.8285)
-mouse_filter = 2
-texture = ExtResource("2_room")
+texture = SubResource("t_backdrop")
 expand_mode = 1
 
-[node name="Table" type="NinePatchRect" parent="."]
-layout_mode = 0
-offset_top = 411.0
-offset_right = 869.0
-offset_bottom = 1880.0
-scale = Vector2(0.8285, 0.8285)
+[node name="Felt" type="Polygon2D" parent="."]
+clip_children = 2
+color = Color(0.043, 0.122, 0.129, 1)
+polygon = PackedVector2Array(-29.8, 606.7, 2.7, 582.2, 35.1, 561.0, 67.6, 542.8, 100.1, 527.5, 132.6, 514.9, 165.1, 504.8, 197.6, 497.0, 230.1, 491.3, 262.5, 487.4, 295.0, 485.1, 327.5, 484.1, 360.0, 483.9, 392.5, 484.1, 425.0, 485.1, 457.5, 487.4, 489.9, 491.3, 522.4, 497.0, 554.9, 504.8, 587.4, 514.9, 619.9, 527.5, 652.4, 542.8, 684.9, 561.0, 717.3, 582.2, 749.8, 606.7, 749.8, 1280.0, -29.8, 1280.0)
+
+[node name="Shade" type="TextureRect" parent="Felt"]
+offset_top = 469.0
+offset_right = 720.0
+offset_bottom = 1280.0
 mouse_filter = 2
-texture = ExtResource("4_table")
-patch_margin_top = 280
+texture = SubResource("t_shade")
+expand_mode = 1
+
+[node name="Light" type="TextureRect" parent="Felt"]
+offset_left = -72.0
+offset_top = 419.2
+offset_right = 792.0
+offset_bottom = 949.5
+mouse_filter = 2
+texture = SubResource("t_light")
+expand_mode = 1
+
+[node name="Pool" type="TextureRect" parent="Felt"]
+offset_left = 90.0
+offset_top = 407.6
+offset_right = 630.0
+offset_bottom = 589.9
+mouse_filter = 2
+texture = SubResource("t_pool")
+expand_mode = 1
+
+[node name="RailShadow" type="Line2D" parent="."]
+points = PackedVector2Array(-29.8, 634.0, 2.7, 609.6, 35.1, 588.4, 67.6, 570.2, 100.1, 554.9, 132.6, 542.3, 165.1, 532.2, 197.6, 524.4, 230.1, 518.7, 262.5, 514.8, 295.0, 512.5, 327.5, 511.4, 360.0, 511.2, 392.5, 511.4, 425.0, 512.5, 457.5, 514.8, 489.9, 518.7, 522.4, 524.4, 554.9, 532.2, 587.4, 542.3, 619.9, 554.9, 652.4, 570.2, 684.9, 588.4, 717.3, 609.6, 749.8, 634.0)
+width = 24.9
+texture = SubResource("t_shadow")
+texture_mode = 2
+
+[node name="Rail" type="Line2D" parent="."]
+points = PackedVector2Array(-29.8, 606.7, 2.7, 582.2, 35.1, 561.0, 67.6, 542.8, 100.1, 527.5, 132.6, 514.9, 165.1, 504.8, 197.6, 497.0, 230.1, 491.3, 262.5, 487.4, 295.0, 485.1, 327.5, 484.1, 360.0, 483.9, 392.5, 484.1, 425.0, 485.1, 457.5, 487.4, 489.9, 491.3, 522.4, 497.0, 554.9, 504.8, 587.4, 514.9, 619.9, 527.5, 652.4, 542.8, 684.9, 561.0, 717.3, 582.2, 749.8, 606.7)
+width = 29.8
+texture = SubResource("t_rail")
+texture_mode = 2
+
+[node name="RailGlint" type="Line2D" parent="."]
+material = SubResource("m_add")
+points = PackedVector2Array(262.5, 487.4, 295.0, 485.1, 327.5, 484.1, 360.0, 483.9, 392.5, 484.1, 425.0, 485.1, 457.5, 487.4)
+width = 29.8
+gradient = SubResource("g_glint")
+texture = SubResource("t_glint")
+texture_mode = 2

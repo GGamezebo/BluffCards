@@ -24,11 +24,20 @@ signal ev_seat_pressed(seat: int)
 @export var bubble: Control
 @export var bubble_label: Label
 @export var bubble_icon: TextureRect
+## Tail of the bubble pointing down at the portrait (drawn at the bubble's bottom edge).
+@export var bubble_tail: Node2D
 ## Portrait + plate; the space above it holds the bubble.
 @export var box: Control
 @export var bubble_sec: float = 2.0
 ## A bubble keeps this far from the screen edges.
 @export var bubble_edge: float = 6.0
+## The bubble stands this far right of the portrait's middle (the mock's «Короли!»), its tail at
+## `bubble_tail_x` of its width.
+@export var bubble_shift: float = 30.0
+@export_range(0.0, 1.0) var bubble_tail_x: float = 0.44
+## Draw order of the bubble: a reaction stands over the neighbours' claim bubbles while it shows.
+@export var bubble_z: int = 5
+@export var reaction_z: int = 7
 ## Dimming of a player out of the deal.
 @export var gone_tint: Color = Color(0.55, 0.55, 0.58)
 ## Portrait height / seat width.
@@ -42,6 +51,8 @@ var _minus: int = 0
 var _gone_text: String = ""
 var _say: String = ""
 var _dense: bool = false
+## Arch top to plate bottom, set by the club room layout; < 0 = the portrait follows the width.
+var _body: float = -1.0
 
 
 func _ready() -> void:
@@ -107,11 +118,13 @@ func set_say(line: String) -> void:
 
 func show_reaction(line: String, picture: Texture2D) -> void:
 	_show_bubble(line, picture)
+	bubble.z_index = reaction_z
 	_bubble_token += 1
 	var token := _bubble_token
 	get_tree().create_timer(bubble_sec).timeout.connect(func() -> void:
 		if token == _bubble_token and is_instance_valid(bubble):
 			_bubble_token = 0
+			bubble.z_index = bubble_z
 			_show_bubble(_say, null)
 	)
 
@@ -175,27 +188,49 @@ func _show_bubble(line: String, picture: Texture2D) -> void:
 	if bubble.visible:
 		bubble.reset_size()
 		bubble.position = Vector2(_bubble_x(), 0.0)
+		_place_tail()
 
 
 ## Portrait + plate height (no bubble room) of this seat at `width`.
 func visible_height(width: float) -> float:
-	var head := roundf(width * (head_ratio_dense if _dense else head_ratio))
-	return head + float(box.get_theme_constant("separation")) + plate.get_combined_minimum_size().y
+	return _head_height(width) + float(box.get_theme_constant("separation")) + plate.get_combined_minimum_size().y
 
 
-## Head height follows the width.
+## Club room: the seat is `height` tall from the arch top to the plate bottom, whatever its width;
+## < 0 gives the portrait back to the width (`head_ratio`).
+func set_body_height(height: float) -> void:
+	if is_equal_approx(height, _body):
+		return
+	_body = height
+	_fit()
+
+
+func _head_height(width: float) -> float:
+	if _body > 0.0:
+		return maxf(0.0, roundf(_body - float(box.get_theme_constant("separation")) - plate.get_combined_minimum_size().y))
+	return roundf(width * (head_ratio_dense if _dense else head_ratio))
+
+
+## Head height follows the width (or the club room's seat height).
 func _fit() -> void:
 	if box == null:
 		return
 	var head := box.get_node("Head") as Control
-	head.custom_minimum_size.y = roundf(size.x * (head_ratio_dense if _dense else head_ratio))
+	head.custom_minimum_size.y = _head_height(size.x)
 	if bubble.visible:
 		bubble.position.x = _bubble_x()
+		_place_tail()
 
 
-## Centred over the portrait, but kept on screen: an end seat's long reaction slides inwards.
+## The tail hangs from the bubble's bottom edge, under its text.
+func _place_tail() -> void:
+	if bubble_tail != null:
+		bubble_tail.position = Vector2(bubble.size.x * bubble_tail_x, bubble.size.y)
+
+
+## A little right of the portrait's middle, but kept on screen: an end seat's long reaction slides inwards.
 func _bubble_x() -> float:
-	var x := (size.x - bubble.size.x) * 0.5
+	var x := (size.x - bubble.size.x) * 0.5 + bubble_shift
 	if not is_inside_tree():
 		return x
 	var screen := get_viewport_rect().size.x

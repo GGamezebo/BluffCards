@@ -13,7 +13,6 @@
 [ext_resource type="Texture2D" uid="uid://bt8gfrcwxercy" path="res://assets/art/noir/settings_panel.svg" id="11_settings"]
 [ext_resource type="Texture2D" uid="uid://ileyrdvhy4b8" path="res://assets/art/noir/slider_knob.svg" id="12_knob"]
 [ext_resource type="Texture2D" uid="uid://c21ia84vhk6mm" path="res://assets/art/noir/slider_knob_muted.svg" id="13_knob_muted"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club/club_hand_frame.webp" id="14_club_hand"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -94,7 +93,7 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.78, 0.7, 0.52, 1)
+border_color = Color(0.3, 0.227, 0.118, 1)
 corner_radius_top_left = 22
 corner_radius_top_right = 22
 corner_radius_bottom_right = 22
@@ -112,13 +111,13 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.961, 0.835, 1)
+border_color = Color(0.42, 0.318, 0.161, 1)
 corner_radius_top_left = 22
 corner_radius_top_right = 22
 corner_radius_bottom_right = 22
 corner_radius_bottom_left = 22
-shadow_color = Color(0.945, 0.847, 0.592, 0.45)
-shadow_size = 22
+shadow_color = Color(0.945, 0.847, 0.592, 0.22)
+shadow_size = 14
 shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="t_action"]
@@ -131,35 +130,35 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.941, 0.769, 1)
+border_color = Color(0.361, 0.271, 0.137, 1)
 corner_radius_top_left = 22
 corner_radius_top_right = 22
 corner_radius_bottom_right = 22
 corner_radius_bottom_left = 22
-shadow_color = Color(0.851, 0.702, 0.4, 0.3)
-shadow_size = 18
+shadow_color = Color(0.851, 0.702, 0.4, 0.16)
+shadow_size = 12
 shadow_offset = Vector2(0, 4)
 
 [sub_resource type="StyleBoxFlat" id="t_arch_fill"]
 bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 74
-corner_radius_top_right = 74
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
 corner_detail = 16
 
 [sub_resource type="StyleBoxFlat" id="t_arch_frame"]
 bg_color = Color(1, 1, 1, 1)
 draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.851, 0.702, 0.4, 0.75)
-corner_radius_top_left = 74
-corner_radius_top_right = 74
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.82, 0.56, 0.92)
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
 corner_detail = 16
 
 [sub_resource type="StyleBoxFlat" id="t_arch_target"]
@@ -170,15 +169,14 @@ border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
 border_color = Color(0.647, 0.165, 0.165, 1)
-corner_radius_top_left = 74
-corner_radius_top_right = 74
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
 corner_detail = 16
 expand_margin_left = 2.0
 expand_margin_top = 2.0
 expand_margin_right = 2.0
-expand_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="bar"]
 content_margin_left = 20.0
@@ -246,22 +244,20 @@ shadow_color = Color(0.851, 0.702, 0.4, 0.18)
 shadow_size = 16
 
 [sub_resource type="StyleBoxFlat" id="t_bubble"]
-content_margin_left = 20.0
-content_margin_top = 6.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
-bg_color = Color(0.043, 0.078, 0.094, 0.98)
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 6.0
+bg_color = Color(0.051, 0.122, 0.125, 0.98)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.851, 0.702, 0.4, 0.62)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-shadow_size = 12
-shadow_offset = Vector2(0, 6)
+border_color = Color(0.93, 0.82, 0.56, 0.92)
+corner_radius_top_left = 27
+corner_radius_top_right = 27
+corner_radius_bottom_right = 27
+corner_radius_bottom_left = 27
 
 [sub_resource type="StyleBoxFlat" id="t_burn"]
 bg_color = Color(0.055, 0.094, 0.11, 1)
@@ -543,12 +539,19 @@ texture_margin_left = 88.0
 texture_margin_top = 88.0
 texture_margin_right = 88.0
 
-[sub_resource type="StyleBoxTexture" id="t_club_hand"]
-texture = ExtResource("14_club_hand")
-texture_margin_left = 50.0
-texture_margin_top = 58.0
-texture_margin_right = 50.0
-texture_margin_bottom = 58.0
+[sub_resource type="StyleBoxFlat" id="t_club_hand"]
+bg_color = Color(1, 1, 1, 1)
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.82, 0.56, 0.92)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 1
 
 [sub_resource type="StyleBoxTexture" id="t_hand_mask"]
 texture = ExtResource("10_handfill")
@@ -923,38 +926,35 @@ bg_color = Color(0.008, 0.016, 0.02, 0.84)
 
 [sub_resource type="StyleBoxFlat" id="t_seat_plate"]
 content_margin_left = 6.0
-content_margin_top = 9.0
+content_margin_top = 4.0
 content_margin_right = 6.0
-content_margin_bottom = 8.0
-bg_color = Color(0.051, 0.09, 0.106, 0.97)
+content_margin_bottom = 5.0
+bg_color = Color(0.039, 0.1, 0.106, 0.97)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.851, 0.702, 0.4, 0.62)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0, 0, 0, 0.55)
-shadow_size = 10
-shadow_offset = Vector2(0, 6)
+border_color = Color(0.93, 0.82, 0.56, 0.92)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 
 [sub_resource type="StyleBoxFlat" id="t_seat_plate_on"]
 content_margin_left = 6.0
-content_margin_top = 9.0
+content_margin_top = 4.0
 content_margin_right = 6.0
-content_margin_bottom = 8.0
-bg_color = Color(0.051, 0.09, 0.106, 0.97)
+content_margin_bottom = 5.0
+bg_color = Color(0.039, 0.1, 0.106, 0.97)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.851, 0.702, 0.4, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
 shadow_color = Color(0.945, 0.847, 0.592, 0.35)
 shadow_size = 14
 
@@ -1072,15 +1072,15 @@ corner_radius_bottom_right = 30
 corner_radius_bottom_left = 30
 
 [sub_resource type="StyleBoxTexture" id="t_title"]
-content_margin_left = 46.0
-content_margin_top = 10.0
-content_margin_right = 46.0
-content_margin_bottom = 12.0
+content_margin_left = 56.0
+content_margin_top = 6.0
+content_margin_right = 56.0
+content_margin_bottom = 8.0
 texture = ExtResource("6_title")
-texture_margin_left = 36.0
-texture_margin_top = 37.0
-texture_margin_right = 36.0
-texture_margin_bottom = 37.0
+texture_margin_left = 20.0
+texture_margin_top = 27.0
+texture_margin_right = 20.0
+texture_margin_bottom = 27.0
 
 [sub_resource type="StyleBoxFlat" id="icon_round"]
 bg_color = Color(0.02, 0.031, 0.039, 0.92)
@@ -1199,6 +1199,70 @@ shadow_color = Color(0.973, 0.91, 0.69, 0.4)
 shadow_size = 12
 anti_aliasing_size = 1.2
 
+[sub_resource type="StyleBoxFlat" id="t_club_hand_mask"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="t_count_token"]
+bg_color = Color(0.035, 0.078, 0.082, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="t_pill"]
+content_margin_left = 30.0
+content_margin_top = 3.0
+content_margin_right = 30.0
+content_margin_bottom = 4.0
+bg_color = Color(0.039, 0.098, 0.102, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.82, 0.56, 0.8)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+corner_detail = 2
+
+[sub_resource type="StyleBoxFlat" id="t_bar_round"]
+bg_color = Color(0.043, 0.11, 0.114, 0.55)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.82, 0.56, 0.92)
+corner_radius_top_left = 48
+corner_radius_top_right = 48
+corner_radius_bottom_right = 48
+corner_radius_bottom_left = 48
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="t_bar_round_hover"]
+bg_color = Color(0.07, 0.15, 0.15, 0.75)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 48
+corner_radius_top_right = 48
+corner_radius_bottom_right = 48
+corner_radius_bottom_left = 48
+anti_aliasing_size = 1.2
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -1278,7 +1342,7 @@ NoirBubble/base_type = &"PanelContainer"
 NoirBubble/styles/panel = SubResource("t_bubble")
 NoirBubbleLabel/base_type = &"Label"
 NoirBubbleLabel/colors/font_color = Color(0.973, 0.933, 0.839, 1)
-NoirBubbleLabel/font_sizes/font_size = 26
+NoirBubbleLabel/font_sizes/font_size = 30
 NoirBubbleLabel/fonts/font = SubResource("serif")
 NoirBurnChip/base_type = &"Button"
 NoirBurnChip/colors/font_color = Color(0.973, 0.933, 0.839, 1)
@@ -1327,6 +1391,11 @@ NoirCodeField/base_type = &"LineEdit"
 NoirCodeField/colors/font_color = Color(0.973, 0.91, 0.69, 1)
 NoirCodeField/font_sizes/font_size = 72
 NoirCodeField/fonts/font = SubResource("serif_spaced")
+NoirCountToken/base_type = &"Label"
+NoirCountToken/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirCountToken/font_sizes/font_size = 32
+NoirCountToken/fonts/font = ExtResource("1_sans")
+NoirCountToken/styles/normal = SubResource("t_count_token")
 NoirCount/base_type = &"Label"
 NoirCount/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirCount/font_sizes/font_size = 32
@@ -1570,13 +1639,6 @@ NoirPickChip/styles/hover = SubResource("t_pick_hover")
 NoirPickChip/styles/hover_pressed = SubResource("t_pick_on")
 NoirPickChip/styles/normal = SubResource("t_pick")
 NoirPickChip/styles/pressed = SubResource("t_pick_on")
-NoirPileLabel/base_type = &"Label"
-NoirPileLabel/colors/font_color = Color(0.929, 0.863, 0.714, 1)
-NoirPileLabel/colors/font_shadow_color = Color(0, 0, 0, 0.7)
-NoirPileLabel/constants/shadow_offset_x = 0
-NoirPileLabel/constants/shadow_offset_y = 2
-NoirPileLabel/font_sizes/font_size = 24
-NoirPileLabel/fonts/font = SubResource("serif")
 NoirPill/base_type = &"PanelContainer"
 NoirPill/styles/panel = SubResource("pill")
 NoirPlaque/base_type = &"PanelContainer"
@@ -1636,12 +1698,12 @@ NoirScreen/styles/panel = SubResource("w_screen")
 NoirScrim/base_type = &"Panel"
 NoirScrim/styles/panel = SubResource("w_scrim")
 NoirSeatCount/base_type = &"Label"
-NoirSeatCount/colors/font_color = Color(0.929, 0.863, 0.714, 1)
-NoirSeatCount/font_sizes/font_size = 23
-NoirSeatCount/fonts/font = ExtResource("1_sans")
+NoirSeatCount/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirSeatCount/font_sizes/font_size = 29
+NoirSeatCount/fonts/font = SubResource("serif")
 NoirSeatName/base_type = &"Label"
 NoirSeatName/colors/font_color = Color(0.973, 0.933, 0.839, 1)
-NoirSeatName/font_sizes/font_size = 25
+NoirSeatName/font_sizes/font_size = 29
 NoirSeatName/fonts/font = SubResource("serif")
 NoirSeatOut/base_type = &"Label"
 NoirSeatOut/colors/font_color = Color(0.733, 0.663, 0.541, 1)
@@ -1720,7 +1782,7 @@ NoirTab/styles/normal = SubResource("tab")
 NoirTab/styles/pressed = SubResource("tab_on")
 NoirTableTitle/base_type = &"Label"
 NoirTableTitle/colors/font_color = Color(0.973, 0.933, 0.839, 1)
-NoirTableTitle/font_sizes/font_size = 32
+NoirTableTitle/font_sizes/font_size = 30
 NoirTableTitle/fonts/font = SubResource("serif")
 NoirTag/base_type = &"PanelContainer"
 NoirTag/styles/panel = SubResource("tag")
@@ -1739,7 +1801,7 @@ NoirTagline/font_sizes/font_size = 42
 NoirTagline/fonts/font = SubResource("serif_italic")
 NoirTakerLabel/base_type = &"Label"
 NoirTakerLabel/colors/font_color = Color(0.973, 0.933, 0.839, 1)
-NoirTakerLabel/colors/font_shadow_color = Color(0, 0, 0, 0.7)
+NoirTakerLabel/colors/font_shadow_color = Color(0, 0, 0, 0)
 NoirTakerLabel/constants/shadow_offset_x = 0
 NoirTakerLabel/constants/shadow_offset_y = 2
 NoirTakerLabel/font_sizes/font_size = 27
@@ -1781,3 +1843,21 @@ VScrollBar/styles/grabber_highlight = SubResource("w_grabber_hi")
 VScrollBar/styles/grabber_pressed = SubResource("w_grabber_hi")
 VScrollBar/styles/scroll = SubResource("w_scroll")
 VScrollBar/styles/scroll_focus = SubResource("w_scroll")
+NoirTakerLabel/styles/normal = SubResource("t_pill")
+NoirClubHandMask/base_type = &"Panel"
+NoirClubHandMask/styles/panel = SubResource("t_club_hand_mask")
+NoirBarButton/base_type = &"NoirRoundButton"
+NoirBarButton/styles/disabled = SubResource("t_bar_round")
+NoirBarButton/styles/normal = SubResource("t_bar_round")
+NoirBarButton/styles/hover = SubResource("t_bar_round_hover")
+NoirBarButton/styles/hover_pressed = SubResource("t_bar_round_hover")
+NoirBarButton/styles/pressed = SubResource("t_bar_round_hover")
+NoirBarButton/styles/focus = SubResource("empty")
+NoirBarButton/font_sizes/font_size = 40
+NoirBarIconButton/base_type = &"NoirIconButton"
+NoirBarIconButton/constants/icon_max_width = 50
+NoirBarIconButton/styles/disabled = SubResource("t_bar_round")
+NoirBarIconButton/styles/normal = SubResource("t_bar_round")
+NoirBarIconButton/styles/hover = SubResource("t_bar_round_hover")
+NoirBarIconButton/styles/hover_pressed = SubResource("t_bar_round_hover")
+NoirBarIconButton/styles/pressed = SubResource("t_bar_round_hover")

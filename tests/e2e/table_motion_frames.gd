@@ -91,7 +91,7 @@ func _cloth(scene: Node) -> String:
 	var air := 0
 	var air_alpha := 0.0
 	var stack := 0
-	for node in scene.motion.get_children():
+	for node in scene.motion.get_children() + trick.stack_layer.get_children():
 		var control := node as Control
 		if control == null or not control.visible:
 			continue

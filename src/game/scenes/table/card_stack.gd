@@ -75,6 +75,21 @@ func shown_layers() -> int:
 	return mini(layers.get_child_count(), 1 + floori(sqrt(float(count - 1)) * growth))
 
 
+## Middle of the bottom edge of the whole visible pack on screen: the lowest corner of the shown
+## layers (their thickness and tilt) under the stack's middle, through its scale and turn. A count
+## token sits on it.
+func bottom_center_global() -> Vector2:
+	var bottom := size.y
+	var shown := shown_layers()
+	if shown > 0:
+		var half := card_size * 0.5
+		bottom = -INF
+		for i in shown:
+			var turn := (layers.get_child(i) as Control).rotation
+			bottom = maxf(bottom, _layer_center(i).y + absf(half.x * sin(turn)) + absf(half.y * cos(turn)))
+	return get_global_transform() * Vector2(size.x * 0.5, bottom)
+
+
 ## The card on top (departures). An empty stack answers with its base slot.
 func top_rect_global() -> Rect2:
 	return _layer_rect_global(maxi(0, shown_layers() - 1))

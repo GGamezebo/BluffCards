@@ -31,7 +31,7 @@ extends IScene
 @export var rank_strip: RankRow
 @export var burn_strip: Control
 @export var seats_layer: Control
-## Room of the private club behind tables of 4 and 6 (wall, arched window, sconces, felt, leather rail).
+## Minimal club table behind tables of 4 and 6 (dark backdrop, one brown rail, teal felt).
 @export var club_room: ClubRoom
 ## Area between the side panels: the club room centres its window and table on it.
 @export var room_area: Control
@@ -47,12 +47,19 @@ extends IScene
 ## Petrol cloth with the deck, the packet and the hand (`hand_area` takes its lower part).
 @export var cloth: Control
 @export var hand_area: Control
+## Clip of the hand cards inside the hand frame.
+@export var hand_mask: Panel
+## Deck count: a round token (`NoirCountToken`) on the middle of the deck's bottom edge.
 @export var deck_label: Label
 @export var deck_stack: CardStack
+## Both count tokens (deck, pile) are this share of the deck card's width across.
+@export_range(0.2, 0.8) var count_token_share: float = 0.4
 @export var trick: TrickView
-## Event line over the cloth: shown only while table events play («Маша → стопка · 3»).
+## Event line over the cloth while table events play («Маша → стопка · 3», «Ходит Вера»).
 @export var motion_status: Label
 @export var status_panel: Control
+## Off: the line stays hidden (the turn glow, the bubbles and the flights already tell it).
+@export var show_status_line: bool = false
 ## First-time hints: each one once per device, so a newcomer learns the game while playing.
 @export var hint_panel: TableHint
 @export var hint_texts: TableHintTexts
@@ -171,26 +178,20 @@ extends IScene
 @export_group("Club room")
 ## Table sizes (players at the start of the match) that play in the club room; others keep the city band.
 @export var club_seat_counts: PackedInt32Array = PackedInt32Array([4, 6])
-## Seats as in the concept, in plate px (`assets/art/noir/club/layout.json`; × the plate scale on
-## screen): width and gap of a seat; 5 opponents as drawn, 3 bigger ones gathered nearer the middle.
-@export var club_seat_width_5: float = 156.0
-@export var club_seat_gap_5: float = 7.5
-@export var club_seat_width_3: float = 236.0
-@export var club_seat_gap_3: float = 14.0
-## Landscape: widest seat of three (px; five use `seat_max_width_wide`).
+## Phone portrait: every seat, the board, the hand and the bar where the mocks have them (mock px).
+@export var club_layout: ClubLayout
+## Landscape: the widest seat (px; the seats keep the phone proportions of `club_layout`).
 @export var club_seat_width_wide_3: float = 176.0
-## How much lower the end plates stand than the middle one (plate px): they sit on the rail, which
-## runs down to the sides. The inner seats of five follow y ~ |x| ^ power (concept: 0, 20, 58.5).
-@export var club_drop_3: float = 44.0
-@export var club_drop_5: float = 58.5
-@export_range(1.0, 3.0) var club_rail_power: float = 1.55
-## The middle plate stands this far above the top of the rail (plate px).
-@export var club_lift: float = 9.0
-## Gap between the lowest plates and the top of the cloth (deck, packet).
+@export var club_seat_width_wide_5: float = 150.0
+## Landscape: gap between the lowest plates (or the rail's lower edge) and the top of the cloth.
 @export var club_rail_gap: float = 6.0
-## Portrait: the hand starts about here (share of the screen height, concept 0.68), as long as the
-## board keeps `board_min_portrait`.
-@export_range(0.4, 0.9) var club_hand_top: float = 0.68
+## Clip of the hand in the club room: the shape inside `NoirClubHandFrame`.
+@export var club_hand_mask_type: StringName = &"NoirClubHandMask"
+## Phone portrait: empty room above the top bar and below the bottom bar of a screen taller than the
+## mock (first and last rows of the safe frame); the bottom bar's height comes off that room.
+@export var club_pad_top: Control
+@export var club_pad_bottom: Control
+@export var bottom_bar: Control
 
 var _listener := EventListener.new()
 var _title_fit_queued := false
@@ -237,6 +238,14 @@ var _room_queued: bool = false
 var _rail: Dictionary = {}
 ## The hand frame's own opacity, read before the club room first changes it.
 var _hand_frame_alpha: float = -1.0
+## The deck's own layout from the scene (offsets of the deck and its stack; stack scale), put back
+## when the club phone layout gives way.
+var _deck_home: Dictionary = {}
+## Club phone layout: the rank picker's box on the board (trick space); empty = the whole board.
+var _picker_box := Rect2()
+## What the club phone layout changes, as the scene has it (restored on other screens and tables):
+## offsets of the hand frame, clip and cards, the deck and its pill; the clip look; the bar height.
+var _hand_mask_type: StringName = &""
 
 
 func initialize(data: Dictionary) -> void:
@@ -307,6 +316,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(seats_layer.resized, _place_seats)
 	_listener.add(seats_layer.get_parent().resized, func() -> void: _place_seats.call_deferred())
 	_listener.add(cloth.resized, _fit_cloth)
+	_listener.add((deck_stack.get_parent() as Control).resized, func() -> void: _place_deck_count.call_deferred())
 	_listener.add(trick.resized, _fit_picker)
 	_listener.add(trick.resized, _queue_room)
 	_listener.add(club_room.resized, _queue_room)
@@ -483,7 +493,7 @@ func _render() -> void:
 		return
 	var d := v.deal()
 	var deal_no := int(v.data.get("deal_no", 0))
-	title_label.text = "%s · %s" % [v.title(), Cards.players_word(v.seats().size())]
+	title_label.text = "%s - %s" % [v.title(), Cards.players_word(v.seats().size())]
 	deal_label.text = "Миссия" if v.kind() == "lesson" else ("Раздача %d" % deal_no if v.mode() == "series" else "")
 	deal_label.visible = not deal_label.text.is_empty()
 	rank_strip.set_state(v.dead_ranks(), -1)
@@ -597,70 +607,115 @@ func _seats_budget() -> float:
 	return shared - cloth_need
 
 
-## Club room: the opponents along the far rail as in the concept: one row of equal seats, the plate
-## scale set by the main column (the concept look on a phone), smaller only while the board needs
-## the room. Their plates stand on the rail curve of the table plate, the end seats lowest; the
-## cloth (deck, packet, picker) starts below the end seats.
+## Club room: the opponents along the far rail as on the mocks (`club_layout`), the rail under them.
 func _place_seats_club(order: Array) -> void:
-	var n := order.size()
-	var area := seats_layer.size
-	var three := n == 3
-	var wide := _landscape()
-	var seat_w := club_seat_width_3 if three else club_seat_width_5
-	var gap_w := club_seat_gap_3 if three else club_seat_gap_5
-	var drop_w := club_drop_3 if three else club_drop_5
 	var seats: Array[TableSeat] = []
 	for s in order:
 		var seat_node: TableSeat = _seat_nodes.get(int(s["seat"]))
 		if seat_node != null:
 			seats.append(seat_node)
-	if seats.is_empty():
+	if seats.size() != order.size():
 		return
-	var k := minf(club_room.fit_scale(room_area.size.x), area.x / (n * seat_w + (n - 1) * gap_w))
-	if wide:
-		k = minf(k, (club_seat_width_wide_3 if three else seat_max_width_wide) / seat_w)
+	if _landscape():
+		_set_club_pad(0.0)
+		_place_seats_club_wide(seats, order.size() == 3)
 	else:
-		var budget := _seats_budget()
-		for i in 3:
-			var need := seat_top_room + _club_seat_height(seats, seat_w * k) + drop_w * k + club_rail_gap
-			if need <= budget:
-				break
-			k *= budget / need
-		k = maxf(k, seat_min_width / seat_w)
-	var width := seat_w * k
-	var gap := gap_w * k
-	var h := _club_seat_height(seats, width)
-	var drop := drop_w * k
-	var lift := club_lift * k
-	var base := seat_top_room + h + drop + club_rail_gap
-	# Portrait: the rail's top middle as low as in the concept (its height in the room plate from the
-	# top of the main column), while the board can spare it.
-	var pad := 0.0
-	if not wide:
-		var want := room_area.global_position.y + club_room.rail_apex_in_room * k - seats_layer.global_position.y - (seat_top_room + h + lift)
-		pad = clampf(want, 0.0, maxf(0.0, _seats_budget() - base))
-	seats_layer.custom_minimum_size.y = pad + base
-	var row_width := n * width + (n - 1) * gap
-	var x0 := (area.x - row_width) * 0.5
-	var half := (n - 1) * 0.5 * (width + gap)
-	for j in n:
-		var node: TableSeat = _seat_nodes.get(int(order[j]["seat"]))
-		if node == null:
-			continue
-		var x := x0 + j * (width + gap)
-		var t := (x + width * 0.5 - area.x * 0.5) / half
-		node.size = Vector2(width, seat_top_room + h)
-		node.position = Vector2(x, pad + drop * pow(absf(t), club_rail_power))
-	_rail = {"apex": Vector2(area.x * 0.5, pad + seat_top_room + h + lift), "k": k}
+		_set_club_pad(_club_pad(_club_scale()))
+		_place_seats_club_phone(seats, order.size() == 3)
 	_queue_room()
 
 
-## Equal seats: the tallest plate (a status line) sets the height of all.
-func _club_seat_height(seats: Array[TableSeat], width: float) -> float:
-	var h := 0.0
-	for seat_node in seats:
-		h = maxf(h, seat_node.visible_height(width))
-	return h
+## Portrait: each seat where the phone mock has it, y counted from the top of the safe frame; the
+## rail's top middle at `ClubLayout.rail_top`, the cloth (deck, packet) from its lower edge on.
+func _place_seats_club_phone(seats: Array[TableSeat], three: bool) -> void:
+	var lay := club_layout
+	var k := _club_scale()
+	var origin := _club_origin(k)
+	var layer := seats_layer.global_position
+	var widths := lay.seat_widths(three)
+	var drops := lay.seat_drops(three)
+	var height := lay.seat_height(three) * k
+	var x := lay.seat_margin(three)
+	for j in seats.size():
+		var w := widths[mini(j, widths.size() - 1)]
+		var node := seats[j]
+		node.set_body_height(height)
+		node.size = Vector2(w * k, seat_top_room + height)
+		node.position = origin + Vector2(x, lay.seat_top(three) + drops[mini(j, drops.size() - 1)]) * k - Vector2(0.0, seat_top_room) - layer
+		x += w + lay.seat_gap(three)
+	var apex := origin + Vector2(lay.width * 0.5, lay.rail_top) * k
+	seats_layer.custom_minimum_size.y = maxf(0.0, apex.y + club_room.rail_reach() * k - layer.y)
+	_rail = {"apex": apex - layer, "k": k, "power": club_room.rail_power, "main": Rect2(origin, Vector2(lay.width * k, room_area.size.y))}
+
+
+## Landscape: the phone row of seats, as wide as the side panels leave (at most the widest seat
+## `club_seat_width_wide_*`); the rail fits under the plates with a small gap (`ClubRoom.fit_rail`).
+func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
+	var lay := club_layout
+	var n := seats.size()
+	var area := seats_layer.size
+	var widths := lay.seat_widths(three)
+	var drops := lay.seat_drops(three)
+	var gap := lay.seat_gap(three)
+	var row := gap * (n - 1)
+	var widest := 0.0
+	var lowest := 0.0
+	for j in n:
+		row += widths[mini(j, widths.size() - 1)]
+		widest = maxf(widest, widths[mini(j, widths.size() - 1)])
+		lowest = maxf(lowest, drops[mini(j, drops.size() - 1)])
+	var k := minf(club_room.fit_scale(room_area.size.x), area.x / row)
+	k = minf(k, (club_seat_width_wide_3 if three else club_seat_width_wide_5) / widest)
+	var h := lay.seat_height(three) * k
+	var x := (area.x - row * k) * 0.5
+	var xs: Array[float] = []
+	var corners := PackedVector2Array()
+	for j in n:
+		var w := widths[mini(j, widths.size() - 1)] * k
+		xs.append(x)
+		for edge in [x, x + w]:
+			corners.append(Vector2(edge - area.x * 0.5, drops[mini(j, drops.size() - 1)] * k) / k)
+		x += w + gap * k
+	var fit := club_room.fit_rail(corners, room_area.size.x * 0.5 / k)
+	var lift := fit.x * k
+	seats_layer.custom_minimum_size.y = seat_top_room + h + maxf(lowest * k, lift + club_room.rail_reach() * k) + club_rail_gap
+	for j in n:
+		var node := seats[j]
+		node.set_body_height(h)
+		node.size = Vector2(widths[mini(j, widths.size() - 1)] * k, seat_top_room + h)
+		node.position = Vector2(xs[j], drops[mini(j, drops.size() - 1)] * k)
+	_rail = {"apex": Vector2(area.x * 0.5, seat_top_room + h + lift), "k": k, "power": fit.y}
+
+
+## Mock px → screen px of the phone layout: the main column width over the mock width, smaller
+## only when the safe frame is too short for the mock.
+func _club_scale() -> float:
+	var frame := seats_layer.get_parent() as Control
+	return minf(room_area.size.x / club_layout.width, frame.size.y / club_layout.fit_height)
+
+
+## Global point of the mock's top left: the mock centred on the main column, its frame top on the
+## top of the safe frame below the empty room.
+func _club_origin(k: float) -> Vector2:
+	var frame := seats_layer.get_parent() as Control
+	var main := room_area.get_global_rect()
+	return Vector2(main.position.x + (main.size.x - club_layout.width * k) * 0.5, frame.global_position.y + _club_pad(k) * club_layout.pad_top_share - club_layout.frame_top * k)
+
+
+## Empty room of a portrait frame taller than the mock at scale `k` (split by `pad_top_share`
+## above the top bar and below the bottom bar), less what the bottom bar takes over the mock's.
+func _club_pad(k: float) -> float:
+	var frame := seats_layer.get_parent() as Control
+	var bar := maxf(0.0, bottom_bar.size.y - club_layout.bar_height * k) if bottom_bar != null else 0.0
+	return maxf(0.0, frame.size.y - club_layout.fit_height * k - bar)
+
+
+func _set_club_pad(pad: float) -> void:
+	var top := pad * club_layout.pad_top_share
+	for pair in [[club_pad_top, top], [club_pad_bottom, pad - top]]:
+		var node := pair[0] as Control
+		if node != null and not is_equal_approx(node.custom_minimum_size.y, float(pair[1])):
+			node.custom_minimum_size.y = float(pair[1])
 
 
 ## Fixes the interior by the table size of the first view.
@@ -671,7 +726,10 @@ func _set_interior(players: int) -> void:
 	for layer in classic_layers:
 		layer.visible = not _club
 	trick.show_flourish = not _club
+	if _hand_mask_type.is_empty():
+		_hand_mask_type = hand_mask.theme_type_variation
 	hand_frame.theme_type_variation = club_hand_frame_type if _club else hand_frame_type
+	hand_mask.theme_type_variation = club_hand_mask_type if _club else _hand_mask_type
 	if _hand_frame_alpha < 0.0:
 		_hand_frame_alpha = hand_frame.modulate.a
 	hand_frame.modulate.a = club_hand_frame_alpha if _club else _hand_frame_alpha
@@ -686,33 +744,113 @@ func _queue_room() -> void:
 		_place_room.call_deferred()
 
 
-## The rail apex of the seats (seats layer coordinates) goes to the room in global coordinates.
+## The rail apex of the seats (seats layer coordinates) goes to the room in global coordinates; on a
+## portrait screen the claim fan stands where the phone mock has it.
 func _place_room() -> void:
 	_room_queued = false
 	if not _club or _rail.is_empty() or not is_inside_tree():
 		return
 	var origin := seats_layer.global_position
-	club_room.apply(room_area.get_global_rect(), origin + (_rail["apex"] as Vector2), float(_rail["k"]))
+	var main: Rect2 = _rail.get("main", room_area.get_global_rect())
+	club_room.apply(main, origin + (_rail["apex"] as Vector2), float(_rail["k"]), float(_rail["power"]))
+	if _landscape():
+		trick.set_fan_slot(Rect2(), 0.0)
+		_picker_box = Rect2()
+		_restore_deck()
+	else:
+		_place_board_club()
 
 
-## The hand takes the lower part of the cloth. In the club room on a portrait screen it starts at
-## about `club_hand_top` of the screen height, as long as the board keeps `board_min_portrait`.
+## Portrait club: the claim fan and the deck as on the phone mock. The deck keeps the mock's
+## distance from the hand frame; the fan moves down by `fan_follow` of the
+## extra board height. The hand and the bottom bar stand as on the other tables.
+func _place_board_club() -> void:
+	var lay := club_layout
+	var k := _club_scale()
+	var origin := _club_origin(k)
+	var drop := hand_frame.global_position.y - (origin.y + lay.hand_top * k)
+	var shift := Vector2(0.0, drop)
+	var box := Rect2(origin + lay.fan_box.position * k + Vector2(0.0, maxf(0.0, drop) * lay.fan_follow) - trick.global_position, lay.fan_box.size * k)
+	trick.set_fan_slot(box.intersection(Rect2(Vector2.ZERO, trick.size)), lay.fan_card_height * k)
+	var pick := Rect2(origin + lay.picker_box.position * k + Vector2(0.0, maxf(0.0, drop) * lay.fan_follow) - trick.global_position, lay.picker_box.size * k)
+	_picker_box = pick.intersection(Rect2(Vector2.ZERO, trick.size))
+	_fit_picker()
+	_place_deck_club(origin + lay.deck_bottom * k + shift, lay.deck_card_height * k)
+
+
+## Deck of the phone mock: its stack scaled to `card_height`, its bottom middle on `bottom` (global px).
+func _place_deck_club(bottom: Vector2, card_height: float) -> void:
+	var deck := deck_stack.get_parent() as Control
+	if _deck_home.is_empty():
+		_deck_home = {"deck": _offsets(deck), "stack": _offsets(deck_stack), "scale": deck_stack.scale}
+	var s := card_height / deck_stack.card_size.y
+	var size := deck_stack.size * s
+	deck.global_position = bottom - Vector2(size.x * 0.5, size.y)
+	deck.size = size
+	deck_stack.scale = Vector2.ONE * s
+	deck_stack.position = deck_stack.pivot_offset * (s - 1.0)
+	_place_deck_count()
+
+
+func _restore_deck() -> void:
+	if _deck_home.is_empty():
+		return
+	_set_offsets(deck_stack.get_parent() as Control, _deck_home["deck"])
+	_set_offsets(deck_stack, _deck_home["stack"])
+	deck_stack.scale = _deck_home["scale"]
+	_deck_home = {}
+	_place_deck_count.call_deferred()
+
+
+## Deck count token on the middle of the deck's bottom edge (upright, whatever the deck's tilt);
+## both tokens `count_token_share` of the deck card's width across.
+func _place_deck_count() -> void:
+	if not is_inside_tree():
+		return
+	var d := deck_stack.card_size.x * deck_stack.get_global_transform().get_scale().x * count_token_share
+	deck_label.reset_size()
+	deck_label.pivot_offset = deck_label.size * 0.5
+	deck_label.scale = Vector2.ONE * d / maxf(1.0, deck_label.size.x)
+	var parent := deck_label.get_parent() as Control
+	var at := deck_stack.bottom_center_global()
+	deck_label.position = parent.get_global_transform().affine_inverse() * at - deck_label.size * 0.5
+	var token := Rect2(at - Vector2.ONE * d * 0.5, Vector2.ONE * d) if deck_label.visible else Rect2()
+	if token.has_area():
+		token.position = trick.get_global_transform().affine_inverse() * token.position
+	trick.set_count_diameter(d, token)
+
+
+static func _offsets(node: Control) -> Array[float]:
+	return [node.offset_left, node.offset_top, node.offset_right, node.offset_bottom]
+
+
+static func _set_offsets(node: Control, offsets: Array[float]) -> void:
+	node.offset_left = offsets[0]
+	node.offset_top = offsets[1]
+	node.offset_right = offsets[2]
+	node.offset_bottom = offsets[3]
+
+
+## The hand takes the lower part of the cloth.
 func _fit_cloth() -> void:
 	var wide := _landscape()
-	if _club and not wide and cloth.size.y > 0.0:
-		var split := hand_area.get_parent() as Control
-		var bottom := cloth.global_position.y + cloth.size.y + split.offset_bottom
-		var want := bottom - club_hand_top * get_viewport().get_visible_rect().size.y
-		var room := cloth.size.y - split.offset_top + split.offset_bottom - board_min_portrait
-		hand_area.custom_minimum_size.y = clampf(want, hand_min, maxf(hand_min, minf(hand_max, room)))
-	else:
-		hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
+	if _club and not wide:
+		# The mock's frame height, but never below `hand_min`: the hand's cards keep their size
+		# (`HandView.min_card_height`) and a shorter hand would crop a lone card at the bottom.
+		hand_area.custom_minimum_size.y = clampf((club_layout.hand_bottom - club_layout.hand_top) * _club_scale(), hand_min, hand_max)
+		_queue_room()
+		return
+	hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
 	_queue_room()
 
 
-## The opening picker sits centred high on the board, clear of the deck (Trick and Deck share the Board).
+## The opening picker sits centred high on the board, clear of the deck (Trick and Deck share the Board);
+## on a club phone in its mock box.
 func _fit_picker() -> void:
 	if not picker.visible:
+		return
+	if _picker_box.has_area():
+		picker.fit(_picker_box, 0.5)
 		return
 	var deck := deck_stack.get_parent() as Control
 	var area := Rect2(Vector2.ONE * picker_margin, trick.size - Vector2.ONE * picker_margin * 2.0)
@@ -1067,7 +1205,7 @@ func _animate_play(e: Dictionary, seat: int, count: int) -> void:
 		sources = _stack_sources(seat, count, targets.size())
 	# Start at once: the old packet has just left the cloth and the flights follow the landing
 	# controls live (`TableMotion._pose`), so a frame's wait would only show an empty cloth.
-	await motion.fly_packet(sources, targets, outgoing, trick.pile_view, stored_count)
+	await motion.fly_packet(sources, targets, outgoing, trick.pile_view, stored_count, trick.stack_layer)
 	if mine and is_inside_tree():
 		# The rest of the hand closes the gaps.
 		hand.show_incoming(_shown_hand, [])
@@ -1318,7 +1456,10 @@ func _own_card_landed() -> void:
 func _show_deck(count: int) -> void:
 	_shown_deck = maxi(0, count)
 	deck_stack.count = _shown_deck
-	deck_label.text = "Колода %d" % _shown_deck
+	deck_label.text = str(_shown_deck)
+	deck_label.visible = _shown_deck > 0
+	_place_deck_count.call_deferred()
+	_queue_room()
 
 
 func _show_own_counts(cards: int, minus: int) -> void:
@@ -1349,7 +1490,7 @@ func _show_own_minus(minus: int) -> void:
 ## Event line over the cloth: shown while it has something to say.
 func _status(text: String) -> void:
 	motion_status.text = text
-	status_panel.visible = not text.is_empty()
+	status_panel.visible = show_status_line and not text.is_empty()
 
 
 ## The rank strip under the title: slides out for a collected four and hides again.

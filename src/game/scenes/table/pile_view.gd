@@ -7,11 +7,17 @@ extends Control
 ## (`place`); a transferred packet flies onto it turning crosswise (`rest_turn`), and a taken pile
 ## leaves from its top card (`top_rect_global`).
 
+## The pile's count changed (a packet card landed, a taken card left, a new view).
+signal ev_count_changed(count: int)
+
 @export var card_count: int = 0:
 	set(value):
+		var changed := card_count != maxi(0, value)
 		card_count = maxi(0, value)
 		if stack != null:
 			stack.count = card_count
+		if changed:
+			ev_count_changed.emit(card_count)
 @export var stack: CardStack
 ## Room for the stack's layers over its bottom card.
 @export var depth_room: float = 60.0

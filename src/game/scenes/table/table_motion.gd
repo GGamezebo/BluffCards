@@ -17,6 +17,12 @@ var back_texture: Texture2D
 @export var lift_px: float = 100.0
 @export var lift_scale: float = 1.18
 @export var stack_sec: float = 0.54
+## A landing flight's shadow fades out over this share of its way, ending as the resting card shows.
+@export var shadow_fade: float = 0.14
+## The outgoing packet lands on the pile card after card this far apart (the pile's count ticks up
+## with each), all within `stack_span_sec`.
+@export var stack_stagger_sec: float = 0.14
+@export var stack_span_sec: float = 0.5
 ## The outgoing packet's claim cards turn over to backs from this share of their way to the pile.
 @export_range(0.0, 0.9) var stack_flip_from: float = 0.15
 @export_group("Hand flights")
@@ -36,7 +42,8 @@ var back_texture: Texture2D
 @export var max_flying: int = 10
 ## Cards landing narrower than this keep their departure layout and shrink (a seat's stack).
 @export var min_layout_width: float = 60.0
-## A look-matched card hands over to its resting place from this point of the flight.
+## A look-matched card hands over to its resting place (in one frame) at this point of the flight;
+## other landings at 0.86.
 @export var match_handover: float = 0.94
 @export_group("Other flights")
 @export var card_sec: float = 0.7
@@ -53,12 +60,12 @@ var back_texture: Texture2D
 
 ## Land on the actual table controls, retaining them until the next server render.
 ## Only local-hand sources may carry a private card id; a source `depart` runs as its card lifts off.
-func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Control = null, stored_count: int = 0) -> void:
+func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Control = null, stored_count: int = 0, stack_layer: Control = null) -> void:
 	if targets.is_empty() or sources.is_empty():
 		return
 	var tween := create_tween().set_parallel(true)
 	if pile != null and not outgoing.is_empty():
-		_stack_packet(tween, outgoing, pile, stored_count)
+		_stack_packet(tween, outgoing, pile, stored_count, stack_layer if stack_layer != null else self)
 	var flights: Array = []
 	var gap := spacing(targets.size(), stagger_sec, packet_span_sec)
 	for i in targets.size():
@@ -144,10 +151,15 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 
 
 ## Added to the same parallel timeline as the incoming cards, behind them.
-func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: int) -> void:
+## The outgoing packet flies down onto the pile in `layer` (under the new fan, over the pile), card
+## after card; each landed card hands over to the pile at once (its count ticks up), so nothing of
+## the old packet stays over the new one.
+func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: int, layer: Control) -> void:
+	var gap := spacing(outgoing.size(), stack_stagger_sec, stack_span_sec)
+	var base := mini(int(pile.get("card_count")), stored_count)
 	for i in outgoing.size():
 		var flight := flying_card_scene.instantiate() as Control
-		add_child(flight)
+		layer.add_child(flight)
 		flight.set_meta("stack_flight", true)
 		flight.visible = false
 		var back := flight.get_node("Card/Back") as CardBack
@@ -158,21 +170,23 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 		back.claim_rank = claim
 		var start: Rect2 = outgoing[i]["rect"]
 		var start_turn := float(outgoing[i].get("turn", 0.0))
-		var delay := i * 0.035
+		var delay := i * gap
 		var pose := func(t: float) -> void:
 			var progress := smoothstep(0.0, 1.0, t)
-			var inverse := get_global_transform().affine_inverse()
+			var inverse := layer.get_global_transform().affine_inverse()
 			var end: Vector2 = inverse * pile.top_center_global()
 			var center := (inverse * start.get_center()).lerp(end, progress)
 			center.y -= sin(t * PI) * 18.0
 			var final_size: Vector2 = pile.card_size
-			flight.size = final_size
-			flight.position = center - final_size * 0.5
+			# Laid out at the fan card's own size and scaled, so its claim corners read as they did.
+			var layout: Vector2 = outgoing[i].get("layout", final_size)
+			flight.size = layout
+			flight.position = center - layout * 0.5
 			var card := flight.get_node("Card") as Control
-			card.size = final_size
-			card.pivot_offset = final_size * 0.5
+			card.size = layout
+			card.pivot_offset = layout * 0.5
 			card.rotation = lerpf(start_turn, float(pile.get("rest_turn")), progress)
-			card.scale = start.size.lerp(final_size, progress) / final_size
+			card.scale = start.size.lerp(final_size, progress) / layout
 			if claim >= 0:
 				var flip := clampf((t - stack_flip_from) / (1.0 - stack_flip_from), 0.0, 1.0)
 				var side := claim if flip < 0.5 else -1
@@ -182,8 +196,8 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 			flight.get_node("Card/Face").hide()
 			back.show()
 			var shadow := flight.get_node("Shadow") as Control
-			shadow.size = final_size
-			shadow.pivot_offset = final_size * 0.5
+			shadow.size = layout
+			shadow.pivot_offset = layout * 0.5
 			shadow.rotation = card.rotation
 			shadow.scale = card.scale
 			shadow.position = Vector2(3, 4 + sin(t * PI) * 8)
@@ -192,13 +206,13 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 		pose.call(0.0)
 		flight.visible = true
 		tween.tween_method(pose, 0.0, 1.0, stack_sec).set_delay(delay)
-	# Retain all landed visuals until the last one arrives, then hand off atomically.
-	tween.tween_callback(func() -> void:
-		pile.card_count = stored_count
-		for child in get_children():
-			if child.has_meta("stack_flight"):
-				child.queue_free()
-	).set_delay(stack_sec + (outgoing.size() - 1) * 0.035)
+		# Landed: the pile takes the card (2 → 3, 4, 5 in the rhythm of the landings), the stand-in goes.
+		var landed := base + roundi(float(i + 1) * (stored_count - base) / outgoing.size())
+		tween.tween_callback(func() -> void:
+			pile.set("card_count", maxi(int(pile.get("card_count")), landed))
+			flight.queue_free()
+		).set_delay(delay + stack_sec)
+	tween.tween_callback(func() -> void: pile.set("card_count", stored_count)).set_delay(stack_sec + (outgoing.size() - 1) * gap)
 
 
 func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> void:
@@ -214,8 +228,12 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	var departure := inverse * start.get_center()
 	var arrival := inverse * end.get_center()
 	var center := departure.lerp(arrival, travel) - Vector2(0, height * lift)
-	# The card is laid out once at its landing size (or its departure size for a tiny landing) and scaled.
+	# The card is laid out once and scaled: at the resting control's own size when it lands on one (a
+	# fan card is drawn at its design size and scaled, so its claim corners and «?» match the flight's
+	# and nothing jumps at the handover), else at its landing size (its departure size for a tiny one).
 	var end_size := end.size if end.size.x >= min_layout_width else start.size
+	if has_target and (target as Control).size.x > 0.0:
+		end_size = (target as Control).size
 	var card_size := start.size.lerp(end.size, travel)
 	card_size *= 1.0 + (lift_scale - 1.0) * height
 	node.position = center - end_size * 0.5
@@ -246,14 +264,18 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	shadow.position = Vector2(4, 5 + height * 34)
 	shadow.scale = card_size / end_size * (1.0 + height * 0.08)
 	shadow.rotation = card.rotation
-	shadow.modulate.a = (1.0 - height * 0.5) * (1.0 - smoothstep(0.86, 1.0, t))
+	var handover := match_handover if bool(f.get("match", false)) else 0.86
+	# The flight's shadow is gone by the handover: left over the landed card it would veil it grey.
+	var shadow_off := smoothstep(handover - shadow_fade, handover, t) if has_target else smoothstep(0.86, 1.0, t)
+	shadow.modulate.a = (1.0 - height * 0.5) * (1.0 - shadow_off)
 	if has_target:
-		# Hand over to the resting control: it shows up in full under the card first, then the card
-		# fades off it. Both fading at once would leave two half-clear cards: the cloth shows through.
-		var handover := match_handover if bool(f.get("match", false)) else 0.86
-		var under := lerpf(handover, 1.0, 0.5)
-		(target as Control).modulate.a = smoothstep(handover, under, t)
-		card.modulate.a = 1.0 - smoothstep(under, 1.0, t)
+		# Hand over in one frame: from `handover` on the flight lies exactly on the resting control (its
+		# layout size, place and tilt), so the swap shows no seam. A crossfade would grey both cards:
+		# modulate alpha fades each part on its own, so a half-clear card shows its own drop shadow
+		# through its paper.
+		var landed := t >= handover
+		(target as Control).modulate.a = 1.0 if landed else 0.0
+		card.modulate.a = 0.0 if landed else 1.0
 
 
 func _resolve(value: Variant) -> Rect2:

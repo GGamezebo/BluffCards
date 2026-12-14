@@ -23,7 +23,7 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	var first := scene.hand.fan.get_child(0) as CardFace
 	scene.match_events.ev_view.emit(next, [{"t": "play", "seat": 0, "count": 3, "cards": played, "rank": 11}])
 	expect(first.modulate.a == 1.0, "played card stays in the hand until its flight lifts off")
-	var stand_ins: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
+	var stand_ins: Array = scene.trick.stack_layer.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
 	expect(not stand_ins.is_empty() and stand_ins.all(func(node: Control) -> bool: return node.visible), "outgoing packet shows its stand-ins at once")
 	await tree.process_frame
 	await tree.process_frame
@@ -34,7 +34,7 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	await tree.create_timer(0.35).timeout
 	expect(scene.get("_busy"), "input stays locked while cards travel")
 	var incoming: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("packet_flight"))
-	var outgoing: Array = scene.motion.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
+	var outgoing: Array = scene.trick.stack_layer.get_children().filter(func(node: Node) -> bool: return node.has_meta("stack_flight"))
 	expect_eq(incoming.size(), 3, "packet uses individual flying cards")
 	for flight in incoming:
 		var back := flight.get_node("Card/Back") as CardBack
@@ -54,7 +54,7 @@ func test_play_cards_land_and_server_queue_resumes() -> void:
 	expect_eq(scene.hand.fan.get_child_count(), 4, "authoritative hand is applied after landing")
 	expect_eq(scene.trick.backs.get_child_count(), 3, "three resting cards remain on table")
 	expect_eq((scene.trick.backs.get_child(0) as Control).get_global_rect(), landing, "landing matches final table geometry")
-	expect_eq(scene.trick.pile_label.text, "Стопка 14", "queued server update is not lost")
+	expect_eq(scene.trick.pile_label.text, "11", "queued server update is not lost (the token counts the stacked pile)")
 	expect_eq(scene.trick.pile_view.card_count, 11, "old packet joins pile exactly once")
 	scene.deinit()
 	scene.get_parent().queue_free()
@@ -74,9 +74,12 @@ func test_pile_growth_and_reset_follow_server_state() -> void:
 		expect(pile.stack.shown_layers() >= previous_layers, "more cards make a thicker pile")
 		previous_layers = pile.stack.shown_layers()
 		expect(is_equal_approx(pile.rest_turn, PI * 0.5), "the pile's cards lie crosswise")
-		expect_eq(scene.trick.pile_label.text, "Стопка %d" % (count + 3), "the count names the whole pile")
-		var label: Rect2 = scene.trick.pile_label.get_global_rect()
-		expect(pile.top_rect_global().get_center().y < label.position.y, "the pile lies above its count")
+		expect_eq(scene.trick.pile_label.text, str(count), "the token counts only the stacked pile, not the fan")
+		var token: Rect2 = scene.trick.pile_label.get_global_rect()
+		var edge := pile.stack.bottom_center_global()
+		expect(absf(token.get_center().x - edge.x) < 1.5, "the count token sits on the pile's middle")
+		expect(pile.top_rect_global().get_center().y < token.get_center().y, "the pile lies above its count")
+		expect(is_equal_approx(token.size.x, token.size.y), "the count token is round")
 	view["deal"]["pile"] = 0
 	view["deal"]["packet"] = 0
 	view["deal"]["phase"] = "open"

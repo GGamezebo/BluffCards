@@ -57,7 +57,8 @@ func test_gear_centred_in_each_bar() -> void:
 		await _close(lobby)
 		var table := await _open("res://src/game/scenes/table/table.tscn", size)
 		var table_gear: Rect2 = table.settings_button.get_global_rect()
-		expect(table_gear.size.is_equal_approx(lobby_gear.size), "one gear size in both bars at %s" % size)
+		# The table bar follows the phone mock (gear and «…» of one size there); the lobby keeps its own.
+		expect(table_gear.size.x >= 60.0 and lobby_gear.size.x >= 60.0, "both gears stay easy to tap at %s" % size)
 		var menu: Rect2 = table.menu_button.get_global_rect()
 		expect(table_gear.size.is_equal_approx(menu.size), "gear is the size of «…» at %s" % size)
 		expect(absf(table_gear.get_center().y - menu.get_center().y) < 1.0, "gear and «…» share a centre line at %s (%s vs %s)" % [size, table_gear, menu])

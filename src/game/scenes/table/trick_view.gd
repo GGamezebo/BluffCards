@@ -12,6 +12,8 @@ signal ev_pick(index: int)
 @export var verdict: PanelContainer
 @export var verdict_label: Label
 @export var backs: Control
+## Between the pile and the fan: the old packet flies down onto the pile here, under the new fan.
+@export var stack_layer: Control
 @export var reveal_slot: Control
 @export var reveal_card: CardFace
 @export var pile_label: Label
@@ -54,8 +56,14 @@ var show_flourish: bool = true:
 @export var pick_wave_sec: float = 0.05
 ## The opened card lies this much bigger than a card of the fan.
 @export var reveal_scale: float = 1.12
-## Pile count under the fan: gap below the fan (or below the lower spark).
+## Taker line under the opened card: gap below the fan (or below the lower spark).
 @export var label_gap: float = 16.0
+## Pile count: a round token (`count_type`) on the middle of the pile's bottom edge; the line
+## «Стопку забирает …» while a check is open (`taker_type`).
+@export var count_type: StringName = &"NoirCountToken"
+@export var taker_type: StringName = &"NoirTakerLabel"
+## Least gap between the token and the fan's light cards (and the hand below the board).
+@export var count_gap: float = 4.0
 @export_group("Last cards")
 ## The packet flares with this tint when a player's hand empties into it.
 @export var alarm_tint: Color = Color(1.5, 0.92, 0.78)
@@ -64,6 +72,17 @@ var show_flourish: bool = true:
 ## Each back rocks by this much per beat (radians), neighbours in opposite directions.
 @export var alarm_wiggle: float = 0.08
 
+## Club room phone layout (set by the table, `set_fan_slot`): the fan fills this box (local px), its
+## cards at most `_fan_card` tall. An empty box lays the fan out by the shares above.
+var _fan_slot := Rect2()
+var _fan_card: float = 0.0
+## Token across (screen px, the table's deck token); 0 keeps the token's own size.
+var _count_diameter: float = 0.0
+## The token's design size (its node in the scene); the taker line sizes to its text.
+var _token_size := Vector2.ZERO
+var _taker: bool = false
+## Where the deck's token stands (this control's space): the taker line keeps clear of it.
+var _keep_clear := Rect2()
 var _reveal_key: String = ""
 var _backs_key: String = ""
 var packet_count: int = 0
@@ -74,6 +93,8 @@ var _fh: float = 0.0
 
 
 func _ready() -> void:
+	_token_size = pile_label.custom_minimum_size
+	pile_view.ev_count_changed.connect(_on_pile_count)
 	backs.resized.connect(_layout_backs)
 	_layout_backs()
 
@@ -126,8 +147,7 @@ func render(view: TableView, checking: bool) -> void:
 		_fill_backs(0, false)
 	else:
 		_fill_backs(packet, checking, claim)
-	var pile := int(deal.get("pile", 0))
-	_set_pile_text("Стопка %d" % pile if pile > 0 else "", false)
+	_on_pile_count(pile_view.card_count, true)
 
 
 ## Where the packet lies (also when it is empty): the fan box.
@@ -178,7 +198,7 @@ func outgoing_packet() -> Array:
 		return sources
 	for back in backs.get_children():
 		sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
-			"claim_rank": (back as CardBack).claim_rank})
+			"claim_rank": (back as CardBack).claim_rank, "layout": (back as Control).size})
 	return sources
 
 
@@ -216,9 +236,30 @@ func loose_sources() -> Array:
 
 
 func _set_pile_text(text: String, taker: bool) -> void:
+	_taker = taker
 	pile_label.text = text
 	pile_label.visible = not text.is_empty()
-	pile_label.theme_type_variation = &"NoirTakerLabel" if taker else &"NoirPileLabel"
+	pile_label.theme_type_variation = taker_type if taker else count_type
+	pile_label.custom_minimum_size = Vector2.ZERO if taker else _token_size
+	_layout_backs()
+
+
+## The pile token counts only the cards stacked crosswise under the fan (the transferred packets),
+## following the pile as it grows and shrinks; while the taker line shows (`force` = a new view
+## off the check) it stays.
+func _on_pile_count(count: int, force: bool = false) -> void:
+	if _taker and not force:
+		return
+	_set_pile_text(str(count) if count > 0 else "", false)
+
+
+## Both count tokens are this wide (the table sizes them by its deck card); the taker line keeps
+## clear of `keep_clear`, the deck's token (this control's space, empty while the deck is gone).
+func set_count_diameter(diameter: float, keep_clear: Rect2 = Rect2()) -> void:
+	if is_equal_approx(diameter, _count_diameter) and keep_clear.is_equal_approx(_keep_clear):
+		return
+	_count_diameter = diameter
+	_keep_clear = keep_clear
 	_layout_backs()
 
 
@@ -248,6 +289,16 @@ func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
 	_layout_backs()
 
 
+## Fan box and card height of the club room phone layout; an empty `slot` gives the layout back to
+## the shares.
+func set_fan_slot(slot: Rect2, card_height: float) -> void:
+	if slot.is_equal_approx(_fan_slot) and is_equal_approx(card_height, _fan_card):
+		return
+	_fan_slot = slot
+	_fan_card = card_height
+	_layout_backs()
+
+
 ## Lays the packet out as a fan (one row or two), then the earlier packets, sparks, rays and the
 ## pile count around it.
 func _layout_backs() -> void:
@@ -257,9 +308,16 @@ func _layout_backs() -> void:
 	var n := cards.size()
 	var area := backs.size
 	var shape := fan_shape(maxi(n, 1), one_row_max, max_spread_deg)
-	_fh = maxf(40.0, minf(back_size.y, minf((area.x - 2.0 * side_room) / float(shape["wide"]), (area.y - minf(vertical_room_max, area.y * vertical_room_share)) / float(shape["tall"]))))
+	# The mock's fan box holds a fan of one row; a packet of two rows takes the whole board again,
+	# or its cards would leave no rim to tap.
+	var in_slot := _fan_slot.has_area() and (shape["rows"] as Array).size() <= 1
+	if in_slot:
+		_fh = maxf(40.0, minf(_fan_card, minf(_fan_slot.size.x / float(shape["wide"]), _fan_slot.size.y / float(shape["tall"]))))
+		_center = _fan_slot.get_center()
+	else:
+		_fh = maxf(40.0, minf(back_size.y, minf((area.x - 2.0 * side_room) / float(shape["wide"]), (area.y - minf(vertical_room_max, area.y * vertical_room_share)) / float(shape["tall"]))))
+		_center = Vector2(area.x * 0.5, area.y * fan_y)
 	var k := _fh / back_size.y
-	_center = Vector2(area.x * 0.5, area.y * fan_y)
 	_box = Vector2(float(shape["wide"]), float(shape["tall"])) * _fh
 	var pivot := _center + Vector2(0, float(shape["mid"]) * _fh)
 	var spread := float(shape["spread"])
@@ -281,6 +339,7 @@ func _layout_backs() -> void:
 	var pile_card := back_size * k * pile_scale
 	var top := _center.y - _box.y * 0.5
 	var bottom := _center.y + _box.y * 0.5
+	var fan_bottom := bottom
 	pile_view.place(Vector2(_center.x, bottom - pile_card.x * (0.5 - pile_peek)), pile_card)
 	if pile_view.card_count > 0 and not reveal_slot.visible:
 		bottom += pile_card.x * pile_peek
@@ -294,7 +353,10 @@ func _layout_backs() -> void:
 	if reveal_slot.visible:
 		below = _center.y + reveal_card.size.y * 0.5 + 58.0
 	pile_label.reset_size()
-	pile_label.position = Vector2(_center.x - pile_label.size.x * 0.5, minf(below, area.y - pile_label.size.y - 4.0))
+	if _taker:
+		_place_taker(area, below)
+	else:
+		_place_count(area, fan_bottom)
 	rays.visible = show_flourish and (n > 0 or reveal_slot.visible)
 	var glow := clampf(maxf(back_size.y * 3.0 * k, _box.x * 1.3), back_size.y * 2.0, area.x * 1.2)
 	rays.size = Vector2(glow, glow)
@@ -308,6 +370,34 @@ func _layout_backs() -> void:
 	verdict.reset_size()
 	verdict.pivot_offset = verdict.size * 0.5
 	verdict.position = Vector2(_center.x - verdict.size.x * 0.5, _center.y + face.y * 0.5 - verdict.size.y * 0.6)
+
+
+## «Стопку забирает …» under the opened card, moved right of the deck's token (or above it) when
+## they would meet.
+func _place_taker(area: Vector2, below: float) -> void:
+	pile_label.scale = Vector2.ONE
+	var line := Rect2(Vector2(_center.x - pile_label.size.x * 0.5, minf(below, area.y - pile_label.size.y - 4.0)), pile_label.size)
+	var clear := _keep_clear.grow(count_gap)
+	if clear.has_area() and line.intersects(clear):
+		line.position.x = minf(maxf(line.position.x, clear.end.x), area.x - line.size.x)
+		if line.intersects(clear):
+			line.position.y = clear.position.y - line.size.y
+	pile_label.position = line.position
+
+
+## The pile count token: always centred on the middle of the pile's bottom edge (upright), never
+## over the fan's light cards and clear of the board's foot.
+func _place_count(area: Vector2, fan_bottom: float) -> void:
+	var d := _count_diameter if _count_diameter > 0.0 else pile_label.size.x
+	pile_label.pivot_offset = pile_label.size * 0.5
+	pile_label.scale = Vector2.ONE * d / maxf(1.0, pile_label.size.x)
+	var lowest := fan_bottom + d * 0.5 + count_gap
+	var at := Vector2(_center.x, lowest)
+	if pile_view.card_count > 0 and pile_view.stack != null:
+		at = get_global_transform().affine_inverse() * pile_view.stack.bottom_center_global()
+		at.y = maxf(at.y, lowest)
+	at.y = minf(at.y, area.y - d * 0.5 - count_gap)
+	pile_label.position = at - pile_label.size * 0.5
 
 
 ## Shows the opened card; returns the flip tween the first time this reveal is shown, else null.

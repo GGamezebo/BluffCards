@@ -9,7 +9,7 @@
 [ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
 [ext_resource type="PackedScene" uid="uid://bsuo7fulxdg6p" path="res://src/game/scenes/table/card_stack.tscn" id="8_stack"]
 
-[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("verdict", "verdict_label", "backs", "reveal_slot", "reveal_card", "pile_label", "pile_view", "rays", "spark_top", "spark_bottom")]
+[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("verdict", "verdict_label", "backs", "stack_layer", "reveal_slot", "reveal_card", "pile_label", "pile_view", "rays", "spark_top", "spark_bottom")]
 custom_minimum_size = Vector2(380, 420)
 layout_mode = 3
 anchors_preset = 0
@@ -21,6 +21,7 @@ script = ExtResource("1_s")
 verdict = NodePath("Verdict")
 verdict_label = NodePath("Verdict/Text")
 backs = NodePath("Backs/Cards")
+stack_layer = NodePath("StackFlights")
 reveal_slot = NodePath("Reveal")
 reveal_card = NodePath("Reveal/Card")
 pile_label = NodePath("Pile")
@@ -62,6 +63,15 @@ layer_step = Vector2(2, 4.5)
 layer_tilt = 0.03
 lying = true
 growth = 1.4
+
+[node name="StackFlights" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Backs" type="Control" parent="." unique_id=65675767]
 layout_mode = 1
@@ -130,9 +140,12 @@ text = "Блеф!"
 horizontal_alignment = 1
 
 [node name="Pile" type="Label" parent="." unique_id=1566742979]
-layout_mode = 0
-offset_right = 200.0
-offset_bottom = 34.0
-theme_type_variation = &"NoirPileLabel"
-text = "Стопка 11"
+custom_minimum_size = Vector2(52, 52)
+offset_right = 52.0
+offset_bottom = 52.0
+pivot_offset = Vector2(26, 26)
+mouse_filter = 2
+theme_type_variation = &"NoirCountToken"
+text = "11"
 horizontal_alignment = 1
+vertical_alignment = 1
