@@ -707,7 +707,7 @@ func _club_origin(k: float) -> Vector2:
 func _club_pad(k: float) -> float:
 	var frame := seats_layer.get_parent() as Control
 	var bar := maxf(0.0, bottom_bar.size.y - club_layout.bar_height * k) if bottom_bar != null else 0.0
-	return maxf(0.0, frame.size.y - club_layout.fit_height * k - bar)
+	return clampf(frame.size.y - club_layout.fit_height * k - bar, 0.0, club_layout.max_padding * k)
 
 
 func _set_club_pad(pad: float) -> void:
