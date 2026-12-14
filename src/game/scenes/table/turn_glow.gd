@@ -4,7 +4,9 @@ extends Control
 
 ## Turn timer drawn as a glowing gold outline around a rounded shape (the arch of the acting
 ## player's portrait, the gold action button). The outline melts from the top middle clockwise:
-## `ratio` = time left (1 = whole outline). The script only feeds points to its Line2D nodes.
+## `ratio` = time left (1 = whole outline, drawn as one closed line). The lines have flat ends: the
+## two ends meet at the top middle, and round caps of the soft glow would overlap there into a bright
+## dot. The script only feeds points to its Line2D nodes.
 
 @export var track: Line2D
 @export var glow: Line2D
@@ -19,7 +21,9 @@ extends Control
 	set(value):
 		corner_bottom = value
 		_rebuild()
-## How far the outline runs outside this control's rect (negative = inside).
+## How far the outline runs outside this control's rect (negative = inside). Set it, and the corner
+## radii, so the line runs along the middle of the owner's own border: the border itself seems to
+## glow, and where the time has melted it is the plain border again (the `Track` stays hidden).
 @export var inset: float = 0.0:
 	set(value):
 		inset = value
@@ -29,7 +33,7 @@ extends Control
 ## One breath of the glow (brighter and back), seconds.
 @export var pulse_sec: float = 0.9
 ## Peak brightness of a breath.
-@export var pulse_color: Color = Color(1.3, 1.2, 1.0)
+@export var pulse_color: Color = Color(1.12, 1.08, 1.0)
 ## Time left, 0…1.
 @export_range(0.0, 1.0) var ratio: float = 1.0:
 	set(value):
@@ -92,7 +96,9 @@ func _rebuild() -> void:
 	_lengths = PackedFloat32Array([0.0])
 	for i in range(1, _path.size()):
 		_lengths.append(_lengths[i - 1] + _path[i].distance_to(_path[i - 1]))
-	track.points = _path
+	# The track is the whole outline: one closed line, no seam at the top middle.
+	track.points = _path.slice(0, _path.size() - 1)
+	track.closed = true
 	_trim()
 
 
@@ -110,7 +116,13 @@ func _trim() -> void:
 	var total := _lengths[_lengths.size() - 1]
 	var from := (1.0 - ratio) * total
 	var part := PackedVector2Array()
-	if ratio > 0.0:
+	# Full time: the whole outline as one closed line, so its two ends make no seam.
+	var full := ratio >= 1.0
+	glow.closed = full
+	core.closed = full
+	if full:
+		part = _path.slice(0, _path.size() - 1)
+	elif ratio > 0.0:
 		for i in range(1, _path.size()):
 			if _lengths[i] <= from:
 				continue
