@@ -320,6 +320,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(trick.resized, _fit_picker)
 	_listener.add(trick.resized, _queue_room)
 	_listener.add(club_room.resized, _queue_room)
+	_listener.add(club_room.resized, func() -> void: _place_seats.call_deferred())
 	_fit_cloth()
 	_listener.add(title_plate.item_rect_changed, _queue_fit_title)
 	_listener.add(title_holder.item_rect_changed, _queue_fit_title)
@@ -648,8 +649,7 @@ func _place_seats_club_phone(seats: Array[TableSeat], three: bool) -> void:
 	_rail = {"apex": apex - layer, "k": k, "power": club_room.rail_power, "main": Rect2(origin, Vector2(lay.width * k, room_area.size.y))}
 
 
-## Landscape: the phone row of seats, as wide as the side panels leave (at most the widest seat
-## `club_seat_width_wide_*`); the rail fits under the plates with a small gap (`ClubRoom.fit_rail`).
+## Landscape: the compact panels leave the upper part of the screen free for a wider arc.
 func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
 	var lay := club_layout
 	var n := seats.size()
@@ -667,7 +667,11 @@ func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
 	var k := minf(club_room.fit_scale(room_area.size.x), area.x / row)
 	k = minf(k, (club_seat_width_wide_3 if three else club_seat_width_wide_5) / widest)
 	var h := lay.seat_height(three) * k
-	var x := (area.x - row * k) * 0.5
+	# Spread the seats along the rail without increasing their height on short screens.
+	var span := minf(club_room.size.x * (0.52 if three else 0.70), area.x * 1.5)
+	var extra := maxf(0.0, span - row * k)
+	var spacing := gap * k + extra / maxi(1, n - 1)
+	var x := (area.x - row * k - extra) * 0.5
 	var xs: Array[float] = []
 	var corners := PackedVector2Array()
 	for j in n:
@@ -675,8 +679,9 @@ func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
 		xs.append(x)
 		for edge in [x, x + w]:
 			corners.append(Vector2(edge - area.x * 0.5, drops[mini(j, drops.size() - 1)] * k) / k)
-		x += w + gap * k
-	var fit := club_room.fit_rail(corners, room_area.size.x * 0.5 / k)
+		x += w + spacing
+	var rail_width := maxf(room_area.size.x, club_room.size.x * 0.80)
+	var fit := club_room.fit_rail(corners, rail_width * 0.5 / k)
 	var lift := fit.x * k
 	seats_layer.custom_minimum_size.y = seat_top_room + h + maxf(lowest * k, lift + club_room.rail_reach() * k) + club_rail_gap
 	for j in n:
@@ -684,7 +689,10 @@ func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
 		node.set_body_height(h)
 		node.size = Vector2(widths[mini(j, widths.size() - 1)] * k, seat_top_room + h)
 		node.position = Vector2(xs[j], drops[mini(j, drops.size() - 1)] * k)
-	_rail = {"apex": Vector2(area.x * 0.5, seat_top_room + h + lift), "k": k, "power": fit.y}
+	var rail_rect := club_room.get_global_rect()
+	rail_rect.position.x += (rail_rect.size.x - rail_width) * 0.5
+	rail_rect.size.x = rail_width
+	_rail = {"apex": Vector2(area.x * 0.5, seat_top_room + h + lift), "k": k, "power": fit.y, "main": rail_rect}
 
 
 ## Mock px → screen px of the phone layout: the main column width over the mock width, smaller

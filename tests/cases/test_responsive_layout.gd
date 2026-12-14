@@ -37,6 +37,8 @@ func test_resizing_preserves_selected_cards_and_dialog() -> void:
 		var viewport_rect := Rect2(Vector2.ZERO, Vector2(dimensions))
 		expect(viewport_rect.encloses(main.get_global_rect()), "stage fits the canvas")
 		if scene.side_left.visible:
+			expect(viewport_rect.encloses(scene.side_left.get_global_rect()), "history fits the canvas")
+			expect(viewport_rect.encloses(scene.side_right.get_global_rect()), "all reaction buttons fit the canvas")
 			expect(scene.side_left.get_global_rect().end.x <= main.global_position.x, "history does not overlap the stage")
 			expect(scene.side_right.global_position.x >= main.get_global_rect().end.x, "reactions do not overlap the stage")
 		else:
