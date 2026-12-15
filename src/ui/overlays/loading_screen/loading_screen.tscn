@@ -57,6 +57,7 @@ grow_vertical = 2
 color = Color(0.0196, 0.0314, 0.0392, 1)
 
 [node name="Hero" type="TextureRect" parent="Root"]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
