@@ -1,0 +1,53 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="frame"]
+bg_color = Color(1, 1, 1, 1)
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="target"]
+bg_color = Color(1, 1, 1, 1)
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.647, 0.165, 0.165, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+[sub_resource type="StyleBoxEmpty" id="plate"]
+content_margin_top = 4.0
+content_margin_bottom = 5.0
+
+[resource]
+PreviewRoundFill/base_type = &"Panel"
+PreviewRoundFill/styles/panel = SubResource("fill")
+PreviewRoundFrame/base_type = &"Panel"
+PreviewRoundFrame/styles/panel = SubResource("frame")
+PreviewRoundTarget/base_type = &"Panel"
+PreviewRoundTarget/styles/panel = SubResource("target")
+PreviewNamePlate/base_type = &"PanelContainer"
+PreviewNamePlate/styles/panel = SubResource("plate")
+PreviewNameDense/base_type = &"NoirSeatName"
+PreviewNameDense/font_sizes/font_size = 24
