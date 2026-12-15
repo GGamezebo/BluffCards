@@ -8,6 +8,12 @@ extends Control
 ## one pivot, so every card of even a 39-card packet shows its rank corner to tap.
 
 signal ev_pick(index: int)
+## The opened card starts to turn over.
+signal ev_card_flipped
+## The verdict stamp falls on the opened card.
+signal ev_verdict(truth: bool)
+## The pointer runs over a card that can be opened.
+signal ev_card_hovered
 
 @export var verdict: PanelContainer
 @export var verdict_label: Label
@@ -307,7 +313,13 @@ func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
 			pulse.tween_property(back, "modulate", Color(1.14, 1.1, 1.0), 0.6)
 			pulse.tween_property(back, "modulate", Color.WHITE, 0.6)
 			back.ev_picked.connect(func(index: int) -> void: ev_pick.emit(index))
+			back.mouse_entered.connect(_on_back_hovered.bind(back))
 	_layout_backs()
+
+
+func _on_back_hovered(back: CardBack) -> void:
+	if not back.disabled:
+		ev_card_hovered.emit()
 
 
 ## Fan box and card height of the club room phone layout; an empty `slot` gives the layout back to
@@ -442,8 +454,10 @@ func _show_reveal(reveal: Dictionary, truth: bool) -> Tween:
 	reveal_card.scale = Vector2(0.05, 1.0)
 	verdict.modulate.a = 0.0
 	verdict.scale = Vector2.ONE * 1.6
+	ev_card_flipped.emit()
 	var tween := create_tween()
 	tween.tween_property(reveal_card, "scale", Vector2.ONE, flip_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void: ev_verdict.emit(truth))
 	tween.tween_property(verdict, "modulate:a", 1.0, 0.16)
 	tween.parallel().tween_property(verdict, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return tween

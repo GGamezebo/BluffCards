@@ -5,6 +5,11 @@ extends Control
 ## seats: joined players flip to their portraits, free seats stay strangers' silhouettes. Under the gold
 ## loupe the gold card keeps changing suspects while the search runs. Visual only: the server picks.
 
+## Card `index` of the opening fan leaves the centre (the gold one is the last).
+signal ev_card_dealt(index: int)
+## A side card turns over: an opponent sat down.
+signal ev_player_found
+
 ## Fan art drawn at `stage_size`; scaled to the free space, centred.
 @export var stage: Control
 @export var stage_size := Vector2(720, 480)
@@ -71,6 +76,8 @@ func set_players(portrait_ids: Array) -> void:
 		var was_known := i < _known.size()
 		if i < portrait_ids.size():
 			side_cards[i].show_player(int(portrait_ids[i]), _dealt and not was_known)
+			if _dealt and not was_known:
+				ev_player_found.emit()
 		else:
 			side_cards[i].show_stranger(i + 1, _dealt and was_known)
 	_known = portrait_ids.duplicate()
@@ -111,6 +118,7 @@ func _deal() -> void:
 		tween.tween_property(card, "position", target_pos, deal_sec).set_delay(delay)
 		tween.tween_property(card, "rotation", target_rot, deal_sec).set_delay(delay)
 		tween.tween_property(card, "modulate:a", 1.0, deal_sec * 0.5).set_delay(delay)
+		tween.tween_callback(func() -> void: ev_card_dealt.emit(i)).set_delay(delay)
 	_centre_home = origin
 	tween.chain().tween_callback(func() -> void: _dealt = true)
 

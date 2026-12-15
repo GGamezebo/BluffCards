@@ -34,6 +34,11 @@ extends IScene
 @export var friends_list: VBoxContainer
 @export var tile_scene: PackedScene
 @export var send_button: Button
+@export_group("Sound")
+@export var sfx: SfxPlayer
+## Somebody takes a seat / leaves it.
+@export var sat_cue: SfxCue
+@export var left_cue: SfxCue
 
 const TIMERS: Array[int] = [20, 60, 0]
 const MODES: Array[String] = ["quick", "series"]
@@ -41,6 +46,8 @@ const MODES: Array[String] = ["quick", "series"]
 var _listener := EventListener.new()
 var _log: LogChannel
 var _picked: Array[String] = []
+## Taken seats on screen (-1 = nothing shown yet).
+var _taken: int = -1
 
 
 func initialize(data: Dictionary) -> void:
@@ -97,6 +104,9 @@ func _render() -> void:
 	var size := _size()
 	var host := view.is_host()
 	var waiting := view.phase() == "waiting"
+	if _taken >= 0 and seats.size() != _taken:
+		sfx.play(sat_cue if seats.size() > _taken else left_cue, seats.size() - 1)
+	_taken = seats.size()
 	for child in seats_box.get_children():
 		seats_box.remove_child(child)
 		child.queue_free()

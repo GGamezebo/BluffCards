@@ -82,7 +82,7 @@ func _close(scene: Node) -> void:
 
 func _point(hand: HandView, index: int) -> Vector2:
 	var card := hand.fan.get_child(index) as CardFace
-	return card.corner_suit.global_position + card.corner_suit.size * 0.5
+	return card.corner_suit.get_global_transform() * (card.corner_suit.size * 0.5)
 
 func _mouse(viewport: Viewport, point: Vector2, pressed: bool) -> void:
 	var event := InputEventMouseButton.new()

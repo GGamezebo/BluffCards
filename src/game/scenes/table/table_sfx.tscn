@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/table_sfx.gd" id="1_sfx"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/table_sfx_cues.tres" id="2_cues"]
+
+[node name="TableSfx" type="Node"]
+script = ExtResource("1_sfx")
+cues = ExtResource("2_cues")
+voice_count = 20

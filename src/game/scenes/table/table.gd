@@ -101,6 +101,8 @@ extends IScene
 @export var four_burst: FourBurst
 @export var table_news: TableNews
 @export var reactions_sheet: ReactionsSheet
+## Sounds of the table: its parts report their moments, the table leads them here.
+@export var sfx: TableSfx
 
 @export_group("Dialogs")
 @export var menu_dialog: ModalDialog
@@ -289,6 +291,7 @@ func initialize(data: Dictionary) -> void:
 		_render_controls()
 	)
 	_listener.add(trick.ev_pick, _on_pick)
+	_connect_sounds()
 	_listener.add(check_button.pressed, _on_check_pressed)
 	_listener.add(transfer_button.pressed, _submit_play)
 	_listener.add(declare_button.pressed, _submit_play)
@@ -345,16 +348,36 @@ func initialize(data: Dictionary) -> void:
 	_log.info("open", {"kind": _view.kind(), "mode": _view.mode(), "seats": _view.seats().size()})
 
 
+## The table's parts say what happens; `TableSfx` decides how it sounds.
+func _connect_sounds() -> void:
+	var cues := sfx.cues
+	_listener.add(hand.ev_card_flicked, sfx.card_flicked)
+	_listener.add(hand.ev_closed_up, sfx.play.bind(cues.hand_closed))
+	_listener.add(motion.ev_card_left, sfx.card_left)
+	_listener.add(motion.ev_card_landed, sfx.card_landed)
+	_listener.add(motion.ev_token_left, sfx.token_left)
+	_listener.add(motion.ev_token_landed, sfx.token_landed)
+	_listener.add(trick.ev_card_hovered, sfx.play.bind(cues.card_hovered))
+	_listener.add(trick.ev_card_flipped, sfx.play.bind(cues.card_flipped))
+	_listener.add(trick.ev_verdict, sfx.verdict)
+	_listener.add(table_news.ev_slammed, sfx.play.bind(cues.stamp))
+	_listener.add(four_burst.ev_card_gathered, func(i: int) -> void: sfx.play(cues.four_gathered, i))
+	_listener.add(four_burst.ev_news_popped, sfx.play.bind(cues.four_news))
+	_listener.add(four_burst.ev_folded, sfx.play.bind(cues.four_folded))
+	_listener.add(four_burst.ev_left, sfx.play.bind(cues.four_left))
+
+
 func _deal_entrance(events: Array) -> void:
 	_busy = true
 	_render_controls()
 	_status("Тасуем и раздаём карты")
 	# The dealt view is already on screen: rewind to an empty table, shuffle, deal it out.
 	_begin_replay(events, table_view.data)
+	sfx.play(sfx.cues.shuffle)
 	await deck_stack.shuffle()
 	if not is_inside_tree():
 		return
-	await _animate(events)
+	await _animate(events, true)
 	if not is_inside_tree():
 		return
 	_busy = false
@@ -852,8 +875,8 @@ static func _set_offsets(node: Control, offsets: Array[float]) -> void:
 func _fit_cloth() -> void:
 	var wide := _landscape()
 	if _club and not wide:
-		# The mock's frame height, but never below `hand_min`: the hand's cards keep their size
-		# (`HandView.min_card_height`) and a shorter hand would crop a lone card at the bottom.
+		# The mock's frame height, but never below `hand_min`: the fan's cards take their size from it
+		# (`HandFan.fit`) and must stay big enough to read and tap.
 		hand_area.custom_minimum_size.y = clampf((club_layout.hand_bottom - club_layout.hand_top) * _club_scale(), hand_min, hand_max)
 		_queue_room()
 		return
@@ -1027,6 +1050,7 @@ func _show_hint(id: String) -> void:
 	if id.is_empty():
 		return
 	hint_panel.show_hint(id, hint_texts.text(id, TableHints.values(_view)))
+	sfx.play(sfx.cues.hint)
 	_hints.mark_seen(id)
 	_log.info("hint", {"id": id})
 
@@ -1059,6 +1083,8 @@ func _update_timer() -> void:
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
 	turn_seconds.text = ("· %d с" if _view.is_my_turn() else "%d с") % seconds
 	turn_glow.ratio = _turn_left / _turn_total
+	if turn_glow.visible:
+		sfx.time_left(seconds)
 	var node: TableSeat = _seat_nodes.get(_view.actor())
 	if node != null:
 		node.set_turn_ratio(_turn_left / _turn_total)
@@ -1124,6 +1150,7 @@ func _on_pick(index: int) -> void:
 	if not _can_check():
 		return
 	_log.info("check", {"pick": index})
+	sfx.play(sfx.cues.card_picked)
 	_checking = false
 	_move_pending = true
 	_render_controls()
@@ -1187,7 +1214,8 @@ func _clear_for_deal() -> void:
 	rank_strip.set_state({}, -1)
 
 
-func _animate(events: Array) -> void:
+## `entrance`: the deck has just been shuffled on an empty table (`_deal_entrance`).
+func _animate(events: Array, entrance: bool = false) -> void:
 	for index in events.size():
 		var e: Dictionary = events[index]
 		if not is_inside_tree():
@@ -1202,6 +1230,9 @@ func _animate(events: Array) -> void:
 			if not is_inside_tree():
 				return
 		match t:
+			"deal":
+				if not entrance:
+					sfx.play(sfx.cues.shuffle)
 			"play":
 				await _animate_play(e, seat, count)
 				if _hand_emptied(seat):
@@ -1223,6 +1254,8 @@ func _animate(events: Array) -> void:
 				_status("Ваш ход" if to == _view.me() else "Ходит %s" % _view.seat_name(to))
 				var from := trick.center_global() if seat < 0 else _place_of(seat)
 				await motion.fly(from, _place_of(to), "•", t)
+				if to == _view.me() and to >= 0 and is_inside_tree():
+					sfx.play(sfx.cues.my_turn)
 	await _land_all()
 	_status("")
 
@@ -1308,7 +1341,9 @@ func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
 				flight["to"] = Rect2(_place_of(seat) - Vector2(20, 28), Vector2(40, 56))
 			_take_from_table(flight, loose, i, shares[i])
 			flights.append(flight)
-	var tween := motion.fly_cards(flights, motion.collect_sec, motion.collect_lift_px)
+	if count >= big_pile:
+		sfx.play(sfx.cues.avalanche)
+	var tween := motion.fly_cards(flights, motion.collect_sec, motion.collect_lift_px, motion.COLLECT_OWN if mine else motion.COLLECT)
 	if tween != null:
 		await tween.finished
 	if not is_inside_tree():
@@ -1317,6 +1352,7 @@ func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
 	if count >= big_pile:
 		var receiver: Control = hand.fan if node == null else node
 		motion.shake(receiver)
+		sfx.play(sfx.cues.avalanche_landed)
 
 
 ## The i-th card off the felt: loose pieces first, then the pile's top layers (`share` cards each).
@@ -1359,7 +1395,7 @@ func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
 			else:
 				flight["to"] = Rect2(_place_of(seat) - Vector2(20, 28), Vector2(40, 56))
 			flights.append(flight)
-	var tween := motion.fly_cards(flights, motion.deal_sec, motion.deal_lift_px)
+	var tween := motion.fly_cards(flights, motion.deal_sec, motion.deal_lift_px, motion.DRAW_OWN if mine else motion.DRAW)
 	if tween == null:
 		return
 	_in_air.append(tween)
@@ -1403,6 +1439,7 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	_shown_dead[rank] = seat
 	rank_strip.set_state(_shown_dead, -1)
 	rank_strip.pulse(rank)
+	sfx.play(sfx.cues.four_stored)
 	if not more:
 		await get_tree().create_timer(burn_hold_sec).timeout
 		if not is_inside_tree():
@@ -1472,6 +1509,7 @@ func _animate_last_cards(seat: int, next: int) -> void:
 	_status("%s · последние карты" % _view.seat_name(seat))
 	_log.info("last_cards", {"seat": seat, "next": next})
 	trick.alarm_packet()
+	sfx.play(sfx.cues.last_cards)
 	var who := "Ваша рука пуста" if mine else "%s · рука пуста" % _view.seat_name(seat)
 	var note := "Ваш ход — только проверка" if next >= 0 and next == _view.me() else "Следующий ход — только проверка"
 	await table_news.play("Последние карты!", who, note, last_cards_color, trick.packet_rect_global(), _place_of(seat))
@@ -1486,6 +1524,7 @@ func _animate_out(seat: int) -> void:
 	_status("%s · выход из раздачи" % _view.seat_name(seat))
 	_log.info("out", {"seat": seat, "minus": minus})
 	var who := "Вы выходите из раздачи" if mine else "%s выходит из раздачи" % _view.seat_name(seat)
+	sfx.play(sfx.cues.player_out)
 	await table_news.play("Без карт!", who, "Минусы: %d" % minus, out_color, trick.packet_rect_global(), _place_of(seat))
 	if node != null and is_inside_tree():
 		node.show_gone("вышел")
@@ -1618,6 +1657,7 @@ func _show_bubble(seat: int, text: String, icon: Texture2D) -> void:
 	var node: TableSeat = _seat_nodes.get(seat)
 	if node != null:
 		node.show_reaction(text, icon)
+		sfx.play(sfx.cues.reaction)
 
 
 # ------------------------------------------------------------------ dialogs

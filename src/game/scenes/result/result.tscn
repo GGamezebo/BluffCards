@@ -15,6 +15,11 @@
 [ext_resource type="Texture2D" uid="uid://cy7j58j5bosa5" path="res://assets/art/icons/crown.svg" id="14_crown"]
 [ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
 [ext_resource type="Script" uid="uid://bsl77232yonri" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="sfx_1_sfxplayer"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="sfx_2_sfxcue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/win.wav" id="sfx_3_win"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/lose.wav" id="sfx_4_lose"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/pour.wav" id="sfx_5_pour"]
 
 [sub_resource type="Gradient" id="noir_glow"]
 colors = PackedColorArray(0.11, 0.294, 0.294, 0.34, 0.11, 0.294, 0.294, 0)
@@ -27,7 +32,22 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "respect_box", "again_button", "home_button")]
+[sub_resource type="Resource" id="win_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_3_win")])
+volume_db = -2.0
+
+[sub_resource type="Resource" id="lose_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_4_lose")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="payout_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_5_pour")])
+volume_db = 3.0
+
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "respect_box", "again_button", "home_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -54,6 +74,10 @@ home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
 avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
 respect_scene = ExtResource("13_resp")
+sfx = NodePath("Sfx")
+win_cue = SubResource("win_cue")
+lose_cue = SubResource("lose_cue")
+payout_cue = SubResource("payout_cue")
 
 [node name="Background" type="ColorRect" parent="." unique_id=186833918]
 layout_mode = 1
@@ -193,3 +217,7 @@ text = "На главную"
 script = ExtResource("95_motion")
 pages = Array[NodePath]([NodePath("../Column/Frame")])
 safe_column = NodePath("../Column")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("sfx_1_sfxplayer")
+voice_count = 6

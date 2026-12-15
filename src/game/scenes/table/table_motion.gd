@@ -4,6 +4,22 @@ extends Control
 ## Flight layer over the table (concept/art-direction «При раздаче и доборе»): cards fly from one
 ## place to another along an arc — packets to the pile, the pile to its new owner, the deck to the
 ## players; tokens mark the check and pass the turn. Await `fly_packet`/`fly`, or the tween of `fly_cards`.
+## Every flight reports when it lifts off and touches down (sounds): `kind` names the batch, `index`
+## of `count` = the card's place in it.
+
+signal ev_card_left(kind: StringName, index: int, count: int)
+signal ev_card_landed(kind: StringName, index: int, count: int)
+signal ev_token_left(kind: StringName)
+signal ev_token_landed(kind: StringName)
+
+## Kinds of card flights: the packet just played, the old packet going onto the pile, the deck and
+## the pile towards an opponent or into the own hand.
+const PLAY := &"play"
+const STACK := &"stack"
+const DRAW := &"draw"
+const DRAW_OWN := &"draw_own"
+const COLLECT := &"collect"
+const COLLECT_OWN := &"collect_own"
 
 @export var token_scene: PackedScene
 @export var flying_card_scene: PackedScene = preload("res://src/game/scenes/table/flying_card.tscn")
@@ -45,6 +61,9 @@ var back_texture: Texture2D
 ## A look-matched card hands over to its resting place (in one frame) at this point of the flight;
 ## other landings at 0.86.
 @export var match_handover: float = 0.94
+## A flight touches down for the ear (`ev_card_landed`) at this share of its way: the eased end of the
+## arc already looks like rest, and the sound needs a moment to come out.
+@export_range(0.5, 1.0) var touch_at: float = 0.8
 @export_group("Other flights")
 @export var card_sec: float = 0.7
 ## Give the player time to follow each recipient during the deal and refill.
@@ -79,7 +98,7 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 		if source.has("depart") and i < sources.size():
 			flight["depart"] = source["depart"]
 		flights.append(flight)
-	_add_flights(tween, flights, play_sec, lift_px, "packet_flight")
+	_add_flights(tween, flights, play_sec, lift_px, "packet_flight", PLAY)
 	await tween.finished
 
 
@@ -89,11 +108,12 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 ## (faded in at contact) · `card` id with `face_from`/`face_to` (the card turns over on the way) ·
 ## `turn` start rotation · `delay` · `depart`/`land` callbacks that hand counters over ·
 ## `match` copies a CardFace target's look and hands over in a blink (no grey crossfade).
-func fly_cards(flights: Array, sec: float, lift: float) -> Tween:
+## `kind` names the batch in `ev_card_left` / `ev_card_landed`.
+func fly_cards(flights: Array, sec: float, lift: float, kind: StringName) -> Tween:
 	if flights.is_empty():
 		return null
 	var tween := create_tween().set_parallel(true)
-	_add_flights(tween, flights, sec, lift, "card_flight")
+	_add_flights(tween, flights, sec, lift, "card_flight", kind)
 	return tween
 
 
@@ -115,7 +135,7 @@ func spacing(count: int, base: float, span: float) -> float:
 	return minf(base, span / maxf(1.0, count - 1.0))
 
 
-func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: String) -> void:
+func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: String, kind: StringName) -> void:
 	for i in flights.size():
 		var f: Dictionary = flights[i]
 		var node := flying_card_scene.instantiate() as Control
@@ -138,7 +158,11 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 				f["start"] = _resolve(f["from"])
 				if f.has("depart"):
 					(f["depart"] as Callable).call()
+				ev_card_left.emit(kind, i, flights.size())
 			_pose(node, f, i, t, lift)
+			if t >= touch_at and not f.has("touched"):
+				f["touched"] = true
+				ev_card_landed.emit(kind, i, flights.size())
 		, 0.0, 1.0, sec).set_delay(delay)
 		tween.tween_callback(func() -> void:
 			var target: Variant = f.get("target")
@@ -202,6 +226,9 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 			shadow.scale = card.scale
 			shadow.position = Vector2(3, 4 + sin(t * PI) * 8)
 			shadow.modulate.a = 1.0 - progress
+			if t >= touch_at and not flight.has_meta("touched"):
+				flight.set_meta("touched", true)
+				ev_card_landed.emit(STACK, i, outgoing.size())
 		# The outgoing packet is already gone from the cloth: its stand-ins lie in its place at once.
 		pose.call(0.0)
 		flight.visible = true
@@ -317,6 +344,7 @@ func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
 	var seconds := turn_sec if kind == "turn" else card_sec
 	if kind == "draw":
 		seconds = draw_sec
+	ev_token_left.emit(StringName(kind))
 	var tween := create_tween()
 	tween.tween_method(func(t: float) -> void:
 		var p := start.lerp(finish, t)
@@ -325,6 +353,7 @@ func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
 		token.rotation = lerpf(-0.2, 0.0, t)
 	, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
+	ev_token_landed.emit(StringName(kind))
 	token.queue_free()
 
 

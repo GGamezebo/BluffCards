@@ -16,6 +16,14 @@
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="14_modal"]
 [ext_resource type="PackedScene" path="res://src/ui/components/tile/tile.tscn" id="15_tile"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="sfx_1_sfxplayer"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="sfx_2_sfxcue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/stack_1.wav" id="sfx_3_stack1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/stack_2.wav" id="sfx_4_stack2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/stack_3.wav" id="sfx_5_stack3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_1.wav" id="sfx_6_lay1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_2.wav" id="sfx_7_lay2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_3.wav" id="sfx_8_lay3"]
 
 [sub_resource type="Gradient" id="noir_glow"]
 colors = PackedColorArray(0.11, 0.294, 0.294, 0.34, 0.11, 0.294, 0.294, 0)
@@ -28,7 +36,22 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Room" type="Control" node_paths=PackedStringArray("app_bar", "back_button", "seats_box", "company_label", "info_label", "queue_notice", "host_box", "guest_label", "mode_tabs", "size_label", "size_minus", "size_plus", "timer_tabs", "invite_button", "add_bot_button", "start_button", "invite_dialog", "copy_button", "friends_list", "send_button")]
+[sub_resource type="Resource" id="sat_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_3_stack1"), ExtResource("sfx_4_stack2"), ExtResource("sfx_5_stack3")])
+volume_db = 1.0
+pitch = 0.96
+pitch_jitter = 0.03
+step_semitones = 0.3
+
+[sub_resource type="Resource" id="left_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_6_lay1"), ExtResource("sfx_7_lay2"), ExtResource("sfx_8_lay3")])
+volume_db = -2.0
+pitch = 0.9
+pitch_jitter = 0.03
+
+[node name="Room" type="Control" node_paths=PackedStringArray("sfx", "app_bar", "back_button", "seats_box", "company_label", "info_label", "queue_notice", "host_box", "guest_label", "mode_tabs", "size_label", "size_minus", "size_plus", "timer_tabs", "invite_button", "add_bot_button", "start_button", "invite_dialog", "copy_button", "friends_list", "send_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -66,6 +89,9 @@ copy_button = NodePath("InviteDialog/Center/Panel/Box/Content/Copy")
 friends_list = NodePath("InviteDialog/Center/Panel/Box/Content/Scroll/List")
 tile_scene = ExtResource("15_tile")
 send_button = NodePath("InviteDialog/Center/Panel/Box/Content/Send")
+sfx = NodePath("Sfx")
+sat_cue = SubResource("sat_cue")
+left_cue = SubResource("left_cue")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -312,3 +338,7 @@ focus_mode = 0
 script = ExtResource("95_motion")
 pages = Array[NodePath]([NodePath("../Column/Frame")])
 safe_column = NodePath("../Column")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("sfx_1_sfxplayer")
+voice_count = 6

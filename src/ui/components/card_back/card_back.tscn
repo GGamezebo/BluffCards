@@ -34,7 +34,7 @@ shadow_color = Color(0.02, 0.031, 0.039, 0.5)
 shadow_size = 8
 shadow_offset = Vector2(-3, 3)
 
-[node name="CardBack" type="Button" unique_id=651050258 node_paths=PackedStringArray("number_label", "body", "rim")]
+[node name="CardBack" type="Button" unique_id=651050258 node_paths=PackedStringArray("number_label", "body", "rim") groups=["own_sound"]]
 custom_minimum_size = Vector2(60, 84)
 offset_right = 60.0
 offset_bottom = 84.0

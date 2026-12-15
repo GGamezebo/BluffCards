@@ -105,6 +105,9 @@ func test_connection_shutdown_after_table_detaches() -> void:
 	viewport.queue_free()
 	await tree.process_frame
 
+func _center(card: Control) -> Vector2:
+	return card.position + card.size * 0.5
+
 func test_rank_stacks_one_to_thirteen() -> void:
 	for viewport_size in [Vector2i(720, 1280), Vector2i(2048, 1280)]:
 		var scene := await _open("res://src/game/scenes/table/table.tscn", viewport_size)
@@ -123,14 +126,16 @@ func test_rank_stacks_one_to_thirteen() -> void:
 			for rank in count:
 				var top := hand.fan.get_child(rank * 3) as CardFace
 				var lower := hand.fan.get_child(rank * 3 + 1) as CardFace
-				expect(is_equal_approx(top.position.y, first.position.y), "all ranks share one row")
-				expect(is_equal_approx(top.position.x, lower.position.x) and lower.position.y > top.position.y, "duplicates stack vertically")
+				expect(is_equal_approx(top.rotation, lower.rotation), "a rank shares one tilt")
+				var along := (_center(lower) - _center(top)).rotated(-top.rotation)
+				expect(absf(along.x) < 0.5 and along.y > 0.0, "duplicates stack along their column")
 				if rank + 1 < count:
 					var next := hand.fan.get_child((rank + 1) * 3) as CardFace
-					expect(top.get_rect().end.x > next.position.x, "higher rank overlaps lower rank")
+					expect(next.rotation >= top.rotation, "the fan opens from left to right")
+					expect(_center(next).x > _center(top).x and _center(next).x - _center(top).x < top.size.x, "higher rank overlaps lower rank")
 			for child in hand.fan.get_children():
 				var card := child as CardFace
-				var point := card.corner_suit.global_position + card.corner_suit.size * 0.5
+				var point := card.corner_suit.get_global_transform() * (card.corner_suit.size * 0.5)
 				expect(hand.fan.get_parent().get_global_rect().has_point(point), "every card has a visible suit corner")
 				hand._visited.clear()
 				hand._selected.clear()

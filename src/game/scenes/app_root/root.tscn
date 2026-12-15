@@ -27,7 +27,7 @@ levels = ExtResource("10_levels")
 
 [node name="Music" type="AudioStreamPlayer" parent="." unique_id=1480166335]
 stream = ExtResource("7_music")
-volume_db = -8.0
+volume_db = -13.0
 autoplay = true
 bus = &"Music"
 

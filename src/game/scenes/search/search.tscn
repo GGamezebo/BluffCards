@@ -16,6 +16,16 @@
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="13_chip"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="sfx_1_sfxplayer"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="sfx_2_sfxcue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_1.wav" id="sfx_3_slide1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_2.wav" id="sfx_4_slide2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_3.wav" id="sfx_5_slide3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_4.wav" id="sfx_6_slide4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_5.wav" id="sfx_7_slide5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_6.wav" id="sfx_8_slide6"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_1.wav" id="sfx_9_flip1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_2.wav" id="sfx_10_flip2"]
 
 [sub_resource type="Gradient" id="fade"]
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
@@ -36,7 +46,21 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[node name="Search" type="Control" node_paths=PackedStringArray("app_bar", "fan", "mode_label", "fee_row", "fee_label", "timer_label", "progress", "tip_label", "cancel_button")]
+[sub_resource type="Resource" id="dealt_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_3_slide1"), ExtResource("sfx_4_slide2"), ExtResource("sfx_5_slide3"), ExtResource("sfx_6_slide4"), ExtResource("sfx_7_slide5"), ExtResource("sfx_8_slide6")])
+volume_db = -4.5
+pitch = 0.94
+pitch_jitter = 0.04
+step_semitones = 0.35
+
+[sub_resource type="Resource" id="found_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_9_flip1"), ExtResource("sfx_10_flip2")])
+volume_db = -1.5
+pitch_jitter = 0.04
+
+[node name="Search" type="Control" node_paths=PackedStringArray("sfx", "app_bar", "fan", "mode_label", "fee_row", "fee_label", "timer_label", "progress", "tip_label", "cancel_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -59,6 +83,9 @@ timer_label = NodePath("Safe/Column/Frame/Body/Box/TimerRow/Timer")
 progress = NodePath("Safe/Column/Frame/Body/Box/Progress")
 tip_label = NodePath("Safe/Column/Frame/Body/Box/Hint/Row/Tip")
 cancel_button = NodePath("Safe/Column/Frame/Body/Box/CancelRow/Cancel")
+sfx = NodePath("Sfx")
+dealt_cue = SubResource("dealt_cue")
+found_cue = SubResource("found_cue")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -287,3 +314,7 @@ pressed_scale = 0.97
 [node name="Presentation" type="Node" parent="."]
 script = ExtResource("95_motion")
 pages = Array[NodePath]([NodePath("../Safe/Column")])
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("sfx_1_sfxplayer")
+voice_count = 10

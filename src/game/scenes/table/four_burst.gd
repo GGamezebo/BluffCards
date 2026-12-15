@@ -5,6 +5,15 @@ extends Control
 ## from the player and open in a fan over a dimmed screen with the news, then fold into a stack and
 ## leave the game towards their rank on the strip. Await `play`; texts and places come from the table.
 
+## Card `index` of the four arrives in the fan.
+signal ev_card_gathered(index: int)
+## The title pops up over the open fan.
+signal ev_news_popped
+## The fan starts to fold into a stack.
+signal ev_folded
+## The stack lifts off towards its rank.
+signal ev_left
+
 @export var dim: Control
 @export var glow: Control
 @export var title_label: Label
@@ -38,6 +47,8 @@ extends Control
 ## Flight of one card into the fan.
 @export var gather_sec: float = 0.62
 @export var gather_stagger_sec: float = 0.09
+## A card has arrived for the ear (`ev_card_gathered`) at this share of its eased flight.
+@export_range(0.5, 1.0) var gather_touch_at: float = 0.82
 @export var gather_lift_px: float = 70.0
 ## Spin of a card on its way in (radians at the top of the arc).
 @export var gather_spin: float = 0.7
@@ -97,9 +108,12 @@ func play(title: String, who: String, note: String, cards: Array, sources: Array
 	gather.tween_property(glow, "modulate:a", 1.0, gather_sec).set_delay(dim_sec)
 	gather.tween_property(glow, "scale", Vector2.ONE, gather_sec).set_delay(dim_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for i in _cards.size():
-		gather.tween_method(_pose_gather.bind(i, starts[i], faces_up), 0.0, 1.0, gather_sec).set_delay(dim_sec * 0.5 + i * gather_stagger_sec)
+		var lift_off := dim_sec * 0.5 + i * gather_stagger_sec
+		gather.tween_method(_pose_gather.bind(i, starts[i], faces_up), 0.0, 1.0, gather_sec).set_delay(lift_off)
+		gather.tween_callback(func() -> void: ev_card_gathered.emit(i)).set_delay(lift_off + gather_sec * gather_touch_at)
 	var landed := dim_sec * 0.5 + (_cards.size() - 1) * gather_stagger_sec + gather_sec
 	_pop(gather, title_label, landed - 0.2)
+	gather.tween_callback(func() -> void: ev_news_popped.emit()).set_delay(maxf(0.0, landed - 0.2))
 	_pop(gather, who_label, landed - 0.05)
 	_pop(gather, badge, landed + 0.1)
 	await gather.finished
@@ -113,6 +127,7 @@ func play(title: String, who: String, note: String, cards: Array, sources: Array
 	if not is_inside_tree():
 		return
 	# 3. Fold into a stack.
+	ev_folded.emit()
 	var fold := create_tween().set_parallel(true)
 	for i in _cards.size():
 		fold.tween_method(_pose_fold.bind(i), 0.0, 1.0, fold_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -121,6 +136,7 @@ func play(title: String, who: String, note: String, cards: Array, sources: Array
 		return
 	# 4. The stack leaves the game towards its rank; the screen clears behind it.
 	var target := to_fan * destination
+	ev_left.emit()
 	var leave := create_tween().set_parallel(true)
 	for i in _cards.size():
 		leave.tween_method(_pose_leave.bind(i, target), 0.0, 1.0, leave_sec).set_delay((_cards.size() - 1 - i) * leave_stagger_sec)

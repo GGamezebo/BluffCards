@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://b7ureuu8kpcd4" path="res://assets/art/noir/speaker.svg" id="5_speaker"]
 [ext_resource type="Texture2D" uid="uid://dxn15lu83rjvk" path="res://assets/art/noir/speaker_off.svg" id="6_speaker_off"]
 [ext_resource type="Texture2D" uid="uid://by82lebdpy8v1" path="res://assets/art/noir/corner_rays.svg" id="7_rays"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/card.wav" id="8_card"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_1.wav" id="8_card"]
 [ext_resource type="Texture2D" uid="uid://bhg6iersaridt" path="res://assets/art/noir/cross.svg" id="9_cross"]
 
 [node name="SettingsDialog" node_paths=PackedStringArray("rows", "preview") instance=ExtResource("1_modal")]

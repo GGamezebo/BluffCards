@@ -6,6 +6,9 @@ extends Control
 ## must check), «Без карт!» when a player leaves the deal. The screen flashes in the accent colour, rings spread from the player, the stamp slams onto
 ## the felt, holds and lifts off. Await `play`; texts, colour and places come from the table.
 
+## The stamp hits the felt.
+signal ev_slammed
+
 @export var flash: ColorRect
 ## Tinted with the accent (`self_modulate`); its frame and texts keep their colours.
 @export var stamp: Control
@@ -34,6 +37,8 @@ extends Control
 @export_group("Timing")
 @export var flash_sec: float = 0.45
 @export var slam_sec: float = 0.34
+## The stamp touches the felt (`ev_slammed`) at this share of the slam: its overshoot comes after.
+@export_range(0.0, 1.0) var slam_touch_at: float = 0.36
 @export var ring_sec: float = 0.8
 @export var ring_stagger_sec: float = 0.16
 ## Everybody reads the news.
@@ -74,6 +79,7 @@ func play(title: String, who: String, note: String, accent: Color, keep_clear: R
 	tween.tween_property(flash, "color:a", 0.0, flash_sec * 0.7).set_delay(flash_sec * 0.3)
 	tween.tween_property(stamp, "modulate:a", 1.0, slam_sec * 0.4)
 	tween.tween_property(stamp, "scale", Vector2.ONE, slam_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(func() -> void: ev_slammed.emit()).set_delay(slam_sec * slam_touch_at)
 	tween.tween_property(stamp, "rotation", rest_tilt, slam_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var point := to_local * focus
 	for i in rings.size():

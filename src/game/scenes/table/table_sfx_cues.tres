@@ -1,0 +1,385 @@
+[gd_resource type="Resource" script_class="TableSfxCues" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/table_sfx_cues.gd" id="1_tablesfxcues"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="2_sfxcue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/pick_1.wav" id="3_pick1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/pick_2.wav" id="4_pick2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/pick_3.wav" id="5_pick3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/pick_4.wav" id="6_pick4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/pick_5.wav" id="7_pick5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/drop_1.wav" id="8_drop1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/drop_2.wav" id="9_drop2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/drop_3.wav" id="10_drop3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/fan_1.wav" id="11_fan1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/fan_2.wav" id="12_fan2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/brush_1.wav" id="13_brush1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/brush_2.wav" id="14_brush2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/brush_3.wav" id="15_brush3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_1.wav" id="16_slide1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_2.wav" id="17_slide2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_3.wav" id="18_slide3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_4.wav" id="19_slide4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_5.wav" id="20_slide5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/slide_6.wav" id="21_slide6"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/deal_1.wav" id="22_deal1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/deal_2.wav" id="23_deal2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/deal_3.wav" id="24_deal3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/deal_4.wav" id="25_deal4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/deal_5.wav" id="26_deal5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_1.wav" id="27_land1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_2.wav" id="28_land2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_3.wav" id="29_land3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_4.wav" id="30_land4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_5.wav" id="31_land5"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_6.wav" id="32_land6"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_7.wav" id="33_land7"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/tuck_1.wav" id="34_tuck1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/tuck_2.wav" id="35_tuck2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/tuck_3.wav" id="36_tuck3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/toss_1.wav" id="37_toss1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/toss_2.wav" id="38_toss2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/stack_1.wav" id="39_stack1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/stack_2.wav" id="40_stack2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/stack_3.wav" id="41_stack3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_1.wav" id="42_lay1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_2.wav" id="43_lay2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_3.wav" id="44_lay3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/shuffle_1.wav" id="45_shuffle1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/shuffle_2.wav" id="46_shuffle2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/sweep.wav" id="47_sweep"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/crash.wav" id="48_crash"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_1.wav" id="49_flip1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_2.wav" id="50_flip2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/truth.wav" id="51_truth"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/bluff.wav" id="52_bluff"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/stamp_1.wav" id="53_stamp1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/stamp_2.wav" id="54_stamp2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/last_cards.wav" id="55_lastcards"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/player_out.wav" id="56_playerout"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_1.wav" id="57_four1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_2.wav" id="58_four2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_3.wav" id="59_four3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_4.wav" id="60_four4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_news.wav" id="61_fournews"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/whoosh.wav" id="62_whoosh"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/my_turn.wav" id="63_myturn"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/clock_1.wav" id="64_clock1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/clock_2.wav" id="65_clock2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/clock_3.wav" id="66_clock3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_1.wav" id="67_bubble1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_2.wav" id="68_bubble2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_3.wav" id="69_bubble3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/sheet_in.wav" id="70_sheetin"]
+
+[sub_resource type="Resource" id="chosen"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("3_pick1"), ExtResource("4_pick2"), ExtResource("5_pick3"), ExtResource("6_pick4"), ExtResource("7_pick5")])
+volume_jitter_db = 0.5
+pitch = 0.96
+pitch_jitter = 0.02
+step_semitones = 0.5
+
+[sub_resource type="Resource" id="returned"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("8_drop1"), ExtResource("9_drop2"), ExtResource("10_drop3")])
+volume_db = -3.0
+volume_jitter_db = 0.5
+pitch = 0.96
+pitch_jitter = 0.02
+step_semitones = 0.4
+
+[sub_resource type="Resource" id="closed"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("11_fan1"), ExtResource("12_fan2")])
+volume_db = -5.5
+pitch = 0.96
+pitch_jitter = 0.04
+
+[sub_resource type="Resource" id="hovered"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("13_brush1"), ExtResource("14_brush2"), ExtResource("15_brush3")])
+volume_db = -14.5
+pitch_jitter = 0.08
+min_gap_sec = 0.04
+
+[sub_resource type="Resource" id="picked"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("3_pick1"), ExtResource("4_pick2"), ExtResource("5_pick3"), ExtResource("6_pick4"), ExtResource("7_pick5")])
+pitch = 0.9
+pitch_jitter = 0.02
+
+[sub_resource type="Resource" id="play_left"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("16_slide1"), ExtResource("17_slide2"), ExtResource("18_slide3"), ExtResource("19_slide4"), ExtResource("20_slide5"), ExtResource("21_slide6")])
+volume_db = -7.0
+volume_jitter_db = 1.0
+pitch = 0.94
+pitch_jitter = 0.04
+step_semitones = 0.3
+min_gap_sec = 0.02
+
+[sub_resource type="Resource" id="draw_left"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("22_deal1"), ExtResource("23_deal2"), ExtResource("24_deal3"), ExtResource("25_deal4"), ExtResource("26_deal5")])
+volume_db = -8.5
+volume_jitter_db = 1.5
+pitch = 0.94
+pitch_jitter = 0.06
+step_semitones = 0.3
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="own_left"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("22_deal1"), ExtResource("23_deal2"), ExtResource("24_deal3"), ExtResource("25_deal4"), ExtResource("26_deal5")])
+volume_db = -7.0
+volume_jitter_db = 1.0
+pitch = 0.94
+pitch_jitter = 0.05
+step_semitones = 0.3
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="collect_left"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("22_deal1"), ExtResource("23_deal2"), ExtResource("24_deal3"), ExtResource("25_deal4"), ExtResource("26_deal5")])
+volume_db = -7.5
+volume_jitter_db = 1.5
+pitch = 1.04
+pitch_jitter = 0.06
+step_semitones = -0.2
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="collect_own_left"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("22_deal1"), ExtResource("23_deal2"), ExtResource("24_deal3"), ExtResource("25_deal4"), ExtResource("26_deal5")])
+volume_db = -7.5
+volume_jitter_db = 1.5
+pitch = 1.04
+pitch_jitter = 0.06
+step_semitones = -0.2
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="play_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("27_land1"), ExtResource("28_land2"), ExtResource("29_land3"), ExtResource("30_land4"), ExtResource("31_land5"), ExtResource("32_land6"), ExtResource("33_land7")])
+volume_db = -1.0
+volume_jitter_db = 0.5
+pitch = 0.92
+pitch_jitter = 0.02
+step_semitones = 0.35
+
+[sub_resource type="Resource" id="stack_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("34_tuck1"), ExtResource("35_tuck2"), ExtResource("36_tuck3")])
+volume_db = -7.5
+volume_jitter_db = 0.5
+pitch = 0.94
+pitch_jitter = 0.03
+step_semitones = 0.3
+
+[sub_resource type="Resource" id="draw_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("27_land1"), ExtResource("28_land2"), ExtResource("29_land3"), ExtResource("30_land4"), ExtResource("31_land5"), ExtResource("32_land6"), ExtResource("33_land7")])
+volume_db = -8.5
+volume_jitter_db = 1.5
+pitch = 0.94
+pitch_jitter = 0.05
+step_semitones = 0.3
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="own_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("3_pick1"), ExtResource("4_pick2"), ExtResource("5_pick3"), ExtResource("6_pick4"), ExtResource("7_pick5")])
+volume_db = -3.0
+volume_jitter_db = 0.5
+pitch = 0.86
+pitch_jitter = 0.015
+step_semitones = 0.45
+max_steps = 14
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="collect_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("27_land1"), ExtResource("28_land2"), ExtResource("29_land3"), ExtResource("30_land4"), ExtResource("31_land5"), ExtResource("32_land6"), ExtResource("33_land7")])
+volume_db = -7.0
+volume_jitter_db = 1.0
+pitch = 1.02
+pitch_jitter = 0.05
+step_semitones = -0.25
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="collect_own_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("27_land1"), ExtResource("28_land2"), ExtResource("29_land3"), ExtResource("30_land4"), ExtResource("31_land5"), ExtResource("32_land6"), ExtResource("33_land7")])
+volume_db = -4.0
+volume_jitter_db = 1.0
+pitch = 1.06
+pitch_jitter = 0.03
+step_semitones = -0.25
+max_steps = 16
+min_gap_sec = 0.03
+
+[sub_resource type="Resource" id="check_toss"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("37_toss1"), ExtResource("38_toss2")])
+volume_db = -1.0
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="check_lay"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("39_stack1"), ExtResource("40_stack2"), ExtResource("41_stack3")])
+volume_db = 1.5
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="turn_lay"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("42_lay1"), ExtResource("43_lay2"), ExtResource("44_lay3")])
+volume_db = -7.0
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="shuffle"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("45_shuffle1"), ExtResource("46_shuffle2")])
+volume_db = -1.5
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="avalanche"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("47_sweep")])
+volume_db = -3.5
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="avalanche_land"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("48_crash")])
+volume_db = 1.5
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="flipped"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("49_flip1"), ExtResource("50_flip2")])
+volume_db = 1.0
+pitch_jitter = 0.02
+
+[sub_resource type="Resource" id="truth"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("51_truth")])
+volume_db = -4.0
+
+[sub_resource type="Resource" id="bluff"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("52_bluff")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="stamp"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("53_stamp1"), ExtResource("54_stamp2")])
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="last_cards"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("55_lastcards")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="player_out"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("56_playerout")])
+volume_db = -5.0
+
+[sub_resource type="Resource" id="four_gathered"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("57_four1"), ExtResource("58_four2"), ExtResource("59_four3"), ExtResource("60_four4")])
+order = 1
+volume_db = -4.0
+
+[sub_resource type="Resource" id="four_news"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("61_fournews")])
+volume_db = -3.5
+
+[sub_resource type="Resource" id="four_folded"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("11_fan1")])
+volume_db = -2.5
+pitch = 1.08
+
+[sub_resource type="Resource" id="four_left"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("62_whoosh")])
+volume_db = -4.5
+
+[sub_resource type="Resource" id="four_stored"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("39_stack1"), ExtResource("40_stack2"), ExtResource("41_stack3")])
+volume_db = 2.5
+pitch_jitter = 0.02
+
+[sub_resource type="Resource" id="my_turn"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("63_myturn")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="countdown"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("64_clock1"), ExtResource("65_clock2"), ExtResource("66_clock3")])
+volume_db = -5.0
+step_semitones = 0.35
+
+[sub_resource type="Resource" id="reaction"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("67_bubble1"), ExtResource("68_bubble2"), ExtResource("69_bubble3")])
+volume_db = -5.0
+pitch_jitter = 0.06
+
+[sub_resource type="Resource" id="hint"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("70_sheetin")])
+volume_db = -8.5
+pitch = 1.06
+
+[resource]
+script = ExtResource("1_tablesfxcues")
+card_chosen = SubResource("chosen")
+card_returned = SubResource("returned")
+hand_closed = SubResource("closed")
+card_hovered = SubResource("hovered")
+card_picked = SubResource("picked")
+card_left = Dictionary[StringName, ExtResource("2_sfxcue")]({
+&"play": SubResource("play_left"),
+&"draw": SubResource("draw_left"),
+&"draw_own": SubResource("own_left"),
+&"collect": SubResource("collect_left"),
+&"collect_own": SubResource("collect_own_left")
+})
+card_landed = Dictionary[StringName, ExtResource("2_sfxcue")]({
+&"play": SubResource("play_land"),
+&"stack": SubResource("stack_land"),
+&"draw": SubResource("draw_land"),
+&"draw_own": SubResource("own_land"),
+&"collect": SubResource("collect_land"),
+&"collect_own": SubResource("collect_own_land")
+})
+token_left = Dictionary[StringName, ExtResource("2_sfxcue")]({
+&"reveal": SubResource("check_toss")
+})
+token_landed = Dictionary[StringName, ExtResource("2_sfxcue")]({
+&"reveal": SubResource("check_lay"),
+&"turn": SubResource("turn_lay")
+})
+shuffle = SubResource("shuffle")
+avalanche = SubResource("avalanche")
+avalanche_landed = SubResource("avalanche_land")
+card_flipped = SubResource("flipped")
+truth = SubResource("truth")
+bluff = SubResource("bluff")
+stamp = SubResource("stamp")
+last_cards = SubResource("last_cards")
+player_out = SubResource("player_out")
+four_gathered = SubResource("four_gathered")
+four_news = SubResource("four_news")
+four_folded = SubResource("four_folded")
+four_left = SubResource("four_left")
+four_stored = SubResource("four_stored")
+my_turn = SubResource("my_turn")
+countdown = SubResource("countdown")
+reaction = SubResource("reaction")
+hint = SubResource("hint")

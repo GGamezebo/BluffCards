@@ -4,11 +4,6 @@ extends Resource
 ## Which sound each UI event plays. A button sounds by its look (`theme_type_variation`):
 ## a new look = one entry in `press_by_look`, no code; a look missing there uses its base look's sound.
 
-## Bus of every UI sound (`default_bus_layout.tres`); a missing bus falls back to Master.
-@export var bus: StringName = &"SFX"
-## Sounds that may ring at once (fast taps, a dialog opening on a tap).
-@export_range(1, 16) var voices: int = 6
-
 @export_group("Buttons")
 ## Look (`theme_type_variation`) → its press sound.
 @export var press_by_look: Dictionary[StringName, SfxCue] = {}

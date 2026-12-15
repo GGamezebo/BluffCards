@@ -2,15 +2,15 @@
 
 [ext_resource type="Script" path="res://src/game/scenes/table/hand_view.gd" id="1"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="2"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/card.wav" id="3_card"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/hand_fan.tres" id="3_fan"]
 
-[node name="HandView" type="VBoxContainer" node_paths=PackedStringArray("fan", "tools", "clear_button", "card_sound")]
+[node name="HandView" type="VBoxContainer" node_paths=PackedStringArray("fan", "tools", "clear_button")]
 script = ExtResource("1")
 fan = NodePath("HandClip/Fan")
 tools = NodePath("Tools")
 clear_button = NodePath("Tools/Clear")
 card_scene = ExtResource("2")
-card_sound = NodePath("CardSound")
+fan_config = ExtResource("3_fan")
 
 [node name="Tools" type="HBoxContainer" parent="."]
 layout_mode = 2
@@ -26,7 +26,7 @@ focus_mode = 0
 
 [node name="HandClip" type="MarginContainer" parent="."]
 clip_contents = true
-custom_minimum_size = Vector2(0, 224)
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
@@ -36,9 +36,3 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 0
-
-[node name="CardSound" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("3_card")
-volume_db = -9.0
-max_polyphony = 4
-bus = &"SFX"

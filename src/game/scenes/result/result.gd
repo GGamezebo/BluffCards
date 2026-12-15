@@ -22,6 +22,14 @@ extends IScene
 @export var avatar_scene: PackedScene
 @export var line_scene: PackedScene
 @export var respect_scene: PackedScene
+@export_group("Sound")
+@export var sfx: SfxPlayer
+## First place / any other place of the local player (watchers hear nothing).
+@export var win_cue: SfxCue
+@export var lose_cue: SfxCue
+## Won chips pour out this long after the first note.
+@export var payout_cue: SfxCue
+@export var payout_delay_sec: float = 0.95
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -42,7 +50,15 @@ func initialize(data: Dictionary) -> void:
 	app_bar.account_button.hide()
 	_render()
 	var res := table_view.result()
+	_play_outcome(int(res.get("place", 0)), int(res.get("coins", 0)) if table_view.kind() == "public" else 0)
 	_log.info("open", {"place": res.get("place", 0), "coins": res.get("coins", 0), "kind": table_view.kind()})
+
+
+func _play_outcome(place: int, coins: int) -> void:
+	if place > 0:
+		sfx.play(win_cue if place == 1 else lose_cue)
+	if coins > 0 and is_inside_tree():
+		_listener.add(get_tree().create_timer(payout_delay_sec).timeout, sfx.play.bind(payout_cue))
 
 
 func deinit() -> void:

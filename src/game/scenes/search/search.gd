@@ -21,6 +21,13 @@ extends IScene
 @export var progress: ProgressBar
 @export var tip_label: Label
 @export var cancel_button: Button
+@export_group("Sound")
+@export var sfx: SfxPlayer
+## A card of the opening fan.
+@export var dealt_cue: SfxCue
+## An opponent has been found: their card turns over.
+@export var found_cue: SfxCue
+@export_group("Tips")
 ## Rotating tips under the table, seconds per tip.
 @export var tip_sec: float = 4.0
 @export var tips: PackedStringArray = [
@@ -47,6 +54,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
 	_listener.add(cancel_button.pressed, _on_cancel)
 	_listener.add(app_bar.ev_home, _on_cancel)
+	_listener.add(fan.ev_card_dealt, func(i: int) -> void: sfx.play(dealt_cue, i))
+	_listener.add(fan.ev_player_found, sfx.play.bind(found_cue))
 	app_bar.account_button.hide()
 	_listener.add(profile.changed, func() -> void: app_bar.set_balance(profile.balance))
 	app_bar.set_balance(profile.balance)

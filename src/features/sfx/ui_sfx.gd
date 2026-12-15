@@ -1,27 +1,21 @@
 class_name UiSfx
-extends Node
+extends SfxPlayer
 
 ## App-wide UI sounds: every button press clicks by its look, a `ModalDialog` rustles in and out.
 ## Lives in the app root and hooks buttons and dialogs as they enter the tree, so screens carry no
-## sound code. Which sound and how loud = `cues`; a sound only one screen makes (a hand card) is an
-## `AudioStreamPlayer` of that screen.
+## sound code. Which sound and how loud = `cues`. Buttons in the group `OWN_SOUND` stay silent here:
+## their screen plays its own sound for them (cards).
 
+const OWN_SOUND := &"own_sound"
 const _HOOKED := &"ui_sfx_hooked"
 
 @export var cues: UiSfxCues
-var _voices: Array[AudioStreamPlayer] = []
-var _next := 0
 
 
 func _ready() -> void:
+	super._ready()
 	if cues == null:
 		cues = UiSfxCues.new()
-	var bus := cues.bus if AudioServer.get_bus_index(cues.bus) >= 0 else &"Master"
-	for i in maxi(1, cues.voices):
-		var voice := AudioStreamPlayer.new()
-		voice.bus = bus
-		add_child(voice)
-		_voices.append(voice)
 	get_tree().node_added.connect(_hook)
 	_hook_tree(get_tree().root)
 
@@ -31,29 +25,9 @@ func _exit_tree() -> void:
 		get_tree().node_added.disconnect(_hook)
 
 
-## Plays `cue` on a free voice; when all ring, the oldest one is cut.
-func play(cue: SfxCue) -> void:
-	if cue == null or cue.stream == null or _voices.is_empty():
-		return
-	var voice := _free_voice()
-	voice.stream = cue.stream
-	voice.volume_db = cue.volume_db
-	voice.pitch_scale = cue.pitch * (1.0 + randf_range(-cue.pitch_jitter, cue.pitch_jitter))
-	voice.play()
-
-
 ## Press sound of `button` by its look.
 func press_cue(button: BaseButton) -> SfxCue:
 	return cues.press_cue(button.theme_type_variation, ThemeDB.get_project_theme())
-
-
-func _free_voice() -> AudioStreamPlayer:
-	for voice in _voices:
-		if not voice.playing:
-			return voice
-	var voice := _voices[_next]
-	_next = (_next + 1) % _voices.size()
-	return voice
 
 
 func _hook_tree(node: Node) -> void:
@@ -67,6 +41,8 @@ func _hook(node: Node) -> void:
 	if node.get_meta(_HOOKED, 0) == get_instance_id():
 		return
 	if node is BaseButton:
+		if node.is_in_group(OWN_SOUND):
+			return
 		node.set_meta(_HOOKED, get_instance_id())
 		var button := node as BaseButton
 		button.pressed.connect(func() -> void: play(press_cue(button)))

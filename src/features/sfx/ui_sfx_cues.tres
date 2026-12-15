@@ -1,53 +1,64 @@
 [gd_resource type="Resource" script_class="UiSfxCues" format=3 uid="uid://cars8fogvrl05"]
 
-[ext_resource type="Script" uid="uid://36lk460hhd1a" path="res://src/features/sfx/sfx_cue.gd" id="1_8aetq"]
-[ext_resource type="AudioStream" uid="uid://ckplaf77lqk17" path="res://assets/audio/sfx/sheet.wav" id="2_jrexd"]
-[ext_resource type="AudioStream" uid="uid://dkklu5ob80my3" path="res://assets/audio/sfx/chip.wav" id="3_q3wc0"]
-[ext_resource type="AudioStream" uid="uid://dupbmbyjk2mmc" path="res://assets/audio/sfx/tick.wav" id="4_47etk"]
-[ext_resource type="AudioStream" uid="uid://biynhsgoow8ip" path="res://assets/audio/sfx/tap.wav" id="5_hy003"]
-[ext_resource type="Script" uid="uid://bgea7qb3h7gh5" path="res://src/features/sfx/ui_sfx_cues.gd" id="6_u3au7"]
-
-[sub_resource type="Resource" id="cue_sheet_out"]
-script = ExtResource("1_8aetq")
-stream = ExtResource("2_jrexd")
-volume_db = -10.0
-pitch = 1.35
-pitch_jitter = 0.03
-
-[sub_resource type="Resource" id="cue_sheet_in"]
-script = ExtResource("1_8aetq")
-stream = ExtResource("2_jrexd")
-volume_db = -6.0
-pitch_jitter = 0.03
+[ext_resource type="Script" path="res://src/features/sfx/ui_sfx_cues.gd" id="1_uisfxcues"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="2_sfxcue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/clack_1.wav" id="3_clack1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/clack_2.wav" id="4_clack2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/clack_3.wav" id="5_clack3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/clack_4.wav" id="6_clack4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/tick_1.wav" id="7_tick1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/tick_2.wav" id="8_tick2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/tick_3.wav" id="9_tick3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/tap_1.wav" id="10_tap1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/tap_2.wav" id="11_tap2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/tap_3.wav" id="12_tap3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_1.wav" id="13_lay1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_2.wav" id="14_lay2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/lay_3.wav" id="15_lay3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/sheet_in.wav" id="16_sheetin"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/sheet_out.wav" id="17_sheetout"]
 
 [sub_resource type="Resource" id="cue_chip"]
-script = ExtResource("1_8aetq")
-stream = ExtResource("3_q3wc0")
-volume_db = -7.0
-pitch_jitter = 0.03
-
-[sub_resource type="Resource" id="cue_tick"]
-script = ExtResource("1_8aetq")
-stream = ExtResource("4_47etk")
-volume_db = -6.0
-pitch_jitter = 0.06
-
-[sub_resource type="Resource" id="cue_danger"]
-script = ExtResource("1_8aetq")
-stream = ExtResource("5_hy003")
-volume_db = -8.0
-pitch = 0.78
-pitch_jitter = 0.02
-
-[sub_resource type="Resource" id="cue_tap"]
-script = ExtResource("1_8aetq")
-stream = ExtResource("5_hy003")
-volume_db = -10.0
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("3_clack1"), ExtResource("4_clack2"), ExtResource("5_clack3"), ExtResource("6_clack4")])
+volume_jitter_db = 0.5
 pitch_jitter = 0.04
 
+[sub_resource type="Resource" id="cue_tick"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("7_tick1"), ExtResource("8_tick2"), ExtResource("9_tick3")])
+volume_db = -6.0
+volume_jitter_db = 0.5
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="cue_tap"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("10_tap1"), ExtResource("11_tap2"), ExtResource("12_tap3")])
+volume_db = -6.0
+pitch_jitter = 0.04
+
+[sub_resource type="Resource" id="cue_danger"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("13_lay1"), ExtResource("14_lay2"), ExtResource("15_lay3")])
+volume_db = -1.0
+pitch = 0.82
+pitch_jitter = 0.02
+
+[sub_resource type="Resource" id="cue_sheet_in"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("16_sheetin")])
+volume_db = -5.5
+pitch_jitter = 0.03
+
+[sub_resource type="Resource" id="cue_sheet_out"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("17_sheetout")])
+volume_db = -9.5
+pitch_jitter = 0.03
+
 [resource]
-script = ExtResource("6_u3au7")
-press_by_look = Dictionary[StringName, ExtResource("1_8aetq")]({
+script = ExtResource("1_uisfxcues")
+press_by_look = Dictionary[StringName, ExtResource("2_sfxcue")]({
 &"NoirActionButton": SubResource("cue_chip"),
 &"NoirBurnChip": SubResource("cue_tick"),
 &"NoirDangerButton": SubResource("cue_danger"),

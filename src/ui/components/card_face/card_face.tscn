@@ -37,7 +37,7 @@ expand_margin_bottom = 1.0
 shadow_color = Color(0.945, 0.847, 0.592, 0.55)
 shadow_size = 16
 
-[node name="CardFace" type="Button" unique_id=1626120629 node_paths=PackedStringArray("rank_label", "corner_suit", "center_suit", "body", "selected_frame")]
+[node name="CardFace" type="Button" unique_id=1626120629 node_paths=PackedStringArray("rank_label", "corner_suit", "center_suit", "body", "selected_frame") groups=["own_sound"]]
 texture_filter = 4
 custom_minimum_size = Vector2(84, 120)
 offset_right = 84.0
