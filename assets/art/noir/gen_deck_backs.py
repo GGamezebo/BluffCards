@@ -73,10 +73,11 @@ def back(cell, colours):
     # Cameo: the lady inside an oval with a double gold ring and a soft shadow.
     ow, oh = 128 * S, 170 * S
     ox, oy = (w - ow) // 2, int(h * 0.5 - oh / 2)
-    atlas = Image.open(ATLAS).convert("RGB")
+    atlas = Image.open(ATLAS).convert("RGBA")
     col, row = cell % COLUMNS, cell // COLUMNS
     face = atlas.crop((col * CELL[0] + 14, row * CELL[1] + 4, col * CELL[0] + CELL[0] - 14, row * CELL[1] + CELL[1] - 4))
-    face = face.resize((ow, oh), Image.LANCZOS).convert("RGBA")
+    face = Image.alpha_composite(Image.new("RGBA", face.size, "#0b1b1d"), face)
+    face = face.resize((ow, oh), Image.LANCZOS)
     mask = Image.new("L", (ow, oh), 0)
     ImageDraw.Draw(mask).ellipse([0, 0, ow - 1, oh - 1], fill=255)
     shade = Image.new("RGBA", (w, h), (0, 0, 0, 0))

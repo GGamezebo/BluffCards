@@ -2,7 +2,7 @@
 class_name Portrait
 extends Control
 
-## Noir player portrait: one face of the portrait atlas (concept/charachters sheets) under the
+## Noir player portrait: one face of the transparent portrait atlas under the
 ## art-deco frame. Look lives in portrait.tscn; the script only picks the atlas cell.
 
 ## Face in the atlas; any id wraps into it (server avatar ids are small numbers).
@@ -10,7 +10,7 @@ extends Control
 	set(value):
 		portrait_id = value
 		_refresh()
-## Atlas grid, as cut by assets/art/portraits/cut_portraits.py.
+## Atlas grid shared with Avatar.
 @export var columns: int = 12
 @export var cell_size: Vector2 = Vector2(192, 240)
 @export var count: int = 72

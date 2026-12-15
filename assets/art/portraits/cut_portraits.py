@@ -1,4 +1,4 @@
-"""Cut the noir portrait sheets (concept/charachters) into one atlas: 12 columns, cells 192x240.
+"""Rebuild the legacy opaque atlas for reference only: 12 columns, cells 192x240.
 
 Each sheet frame is cropped inside its gold border (the game draws its own art-deco frame),
 trimmed to 4:5 from the top (the head stays) and scaled to the cell. Order: sheet A row by row
@@ -47,7 +47,7 @@ def main():
     atlas = Image.new("RGB", (CELL[0] * COLS, CELL[1] * rows))
     for i, face in enumerate(all_faces):
         atlas.paste(face, ((i % COLS) * CELL[0], (i // COLS) * CELL[1]))
-    atlas.save(HERE / "noir_portraits.webp", quality=88, method=6)
+    atlas.save(HERE / "legacy_portraits.webp", quality=88, method=6)
     print(len(all_faces), "faces", atlas.size)
 
 

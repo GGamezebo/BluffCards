@@ -51,4 +51,6 @@
 - `club/layout.json` — линия верха борта, места пяти соперников и поля рамки в пикселях слоёв (по ним заданы числа `ClubRoom` и `table.gd`, группа «Club room»).
 - `cut_club_plates.py` вырезает всё это из концепта: `python -I cut_club_plates.py` в этой папке (OpenCV, NumPy, SciPy).
 
-Портреты игроков — `../portraits/noir_portraits.webp` (атлас 12 × 6 клеток 192 × 240, `cut_portraits.py`).
+Портреты игроков — `../portraits/noir_portraits.webp` (прозрачный атлас 12 × 6 клеток 192 × 240, ID 0–71 по строкам).
+Фон можно перекрасить или скрыть в `Portrait/Shape/Background` и `Avatar/Mask/Background`. Маска и рамка остаются.
+`cut_portraits.py` собирает только старый непрозрачный атлас для сравнения.

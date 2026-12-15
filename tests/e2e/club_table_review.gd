@@ -96,6 +96,7 @@ func _with_seats(demo: Dictionary, count: int) -> Dictionary:
 	while view["seats"].size() < count:
 		var seat: Dictionary = view["seats"][1].duplicate(true)
 		seat["seat"] = view["seats"].size()
+		seat["avatar"] = view["seats"].size() + 1
 		seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
 		view["seats"].append(seat)
 	return view

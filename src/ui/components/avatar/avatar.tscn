@@ -58,7 +58,7 @@ portrait = NodePath("Mask/Portrait")
 ring_panel = NodePath("Ring")
 
 [node name="Mask" type="Panel" parent="." unique_id=1382566286]
-clip_children = 2
+clip_children = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -67,6 +67,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("mask")
+
+[node name="Background" type="ColorRect" parent="Mask"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.043, 0.105, 0.114, 1)
 
 [node name="Portrait" type="TextureRect" parent="Mask" unique_id=17512742]
 layout_mode = 1
