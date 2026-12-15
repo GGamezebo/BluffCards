@@ -47,6 +47,8 @@ extends IScene
 ## Petrol cloth with the deck, the packet and the hand (`hand_area` takes its lower part).
 @export var cloth: Control
 @export var hand_area: Control
+## Soft light behind the hand, visible only while playing cards is available.
+@export var hand_turn_light: TextureRect
 ## Clip of the hand cards inside the hand frame.
 @export var hand_mask: Panel
 ## Deck count: a round token (`NoirCountToken`) on the middle of the deck's bottom edge.
@@ -74,6 +76,10 @@ extends IScene
 @export var turn_plate: PanelContainer
 @export var turn_label: Label
 @export var turn_seconds: Label
+## Existing hourglass softly pulses while an action awaits the server.
+@export var turn_hourglass: TextureRect
+@export var wait_pulse_sec: float = 0.65
+@export_range(0.0, 1.0) var wait_pulse_alpha: float = 0.35
 @export var reactions_button: Button
 @export var hand: HandView
 @export var picker: RankRow
@@ -204,6 +210,7 @@ var _hand_replay_busy: bool = false
 var _away: bool = false
 var _return_pending: bool = false
 var _move_pending: bool = false
+var _wait_pulse: Tween
 var _selected: Array[int] = []
 var _claim: int = -1
 var _checking: bool = false
@@ -356,6 +363,7 @@ func _deal_entrance(events: Array) -> void:
 
 
 func deinit() -> void:
+	_set_wait_indicator(false)
 	_listener.deinit()
 	_queue.clear()
 	super.deinit()
@@ -918,7 +926,7 @@ func _render_controls() -> void:
 	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
 	picker.visible = opening and not lesson
-	picker.set_state(v.dead_ranks(), _claim)
+	picker.set_state(v.dead_ranks(), _claim, mine)
 	# The gold action takes the turn plate's place once cards are chosen.
 	declare_button.visible = opening and chosen > 0
 	declare_button.tooltip_text = _action_text("Объявить", _claim)
@@ -933,7 +941,9 @@ func _render_controls() -> void:
 	back_button.visible = false
 	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
 	turn_plate.tooltip_text = _instruction(opening, replying and mine, mandatory or lesson)
-	turn_plate.theme_type_variation = &"NoirBoardMine" if v.is_my_turn() and dphase in ["open", "reply"] else &"NoirBoard"
+	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"
+	hand_turn_light.visible = _can_select()
+	trick.set_check_available(_can_check())
 	# Only the player name may be shortened. The clock keeps its own space at every width.
 	var show_actor := not _busy and not v.is_my_turn() and dphase in ["open", "reply"]
 	turn_label.theme_type_variation = &"NoirTurnWait" if show_actor else &"NoirTurnLabel"
@@ -942,6 +952,8 @@ func _render_controls() -> void:
 	_update_hint()
 	if _busy:
 		turn_label.text = "…"
+	elif _move_pending:
+		turn_label.text = "Отправляем…"
 	elif dphase == "done" or v.phase() == "interlude":
 		turn_label.text = "Раздача окончена"
 	elif dphase == "reveal":
@@ -950,6 +962,7 @@ func _render_controls() -> void:
 		turn_label.text = "Ваш ход"
 	else:
 		turn_label.text = "Ходит %s" % v.seat_name(v.actor())
+	_set_wait_indicator(_move_pending and not _busy)
 	_update_timer()
 	# The opening picker occupies the packet's place; the bottom bar never changes height.
 	picker.visible = opening and not lesson
@@ -967,6 +980,8 @@ func _action_text(verb: String, rank: int) -> String:
 
 ## One line over the packet: what to do now, in the words of the table.
 func _instruction(opening: bool, replying: bool, check_only: bool) -> String:
+	if _move_pending and not _busy:
+		return "Ждём подтверждения хода"
 	var v := _view
 	var dphase := v.deal_phase()
 	if opening:
@@ -1016,14 +1031,31 @@ func _show_hint(id: String) -> void:
 	_log.info("hint", {"id": id})
 
 
+func _set_wait_indicator(waiting: bool) -> void:
+	if _wait_pulse != null and _wait_pulse.is_valid():
+		if waiting:
+			return
+		_wait_pulse.kill()
+	_wait_pulse = null
+	turn_hourglass.modulate.a = 1.0
+	if waiting:
+		_wait_pulse = create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		_wait_pulse.tween_property(turn_hourglass, "modulate:a", wait_pulse_alpha, wait_pulse_sec)
+		_wait_pulse.tween_property(turn_hourglass, "modulate:a", 1.0, wait_pulse_sec)
+
+
 func _update_timer() -> void:
-	var timed := _turn_total > 0.0 and not _busy and _view.deal_phase() in ["open", "reply"]
+	var timed := _turn_total > 0.0 and not _busy and not _move_pending and _view.deal_phase() in ["open", "reply"]
+	# The bottom glow belongs to our turn; opponents keep the timer on their portrait.
+	turn_glow.visible = _my_turn()
 	turn_seconds.visible = timed
-	if not timed:
+	if not timed or not turn_glow.visible:
 		turn_glow.ratio = 1.0
 		turn_glow.stop_pulse()
+	if not timed:
 		return
-	turn_glow.start_pulse()
+	if turn_glow.visible:
+		turn_glow.start_pulse()
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
 	turn_seconds.text = ("· %d с" if _view.is_my_turn() else "%d с") % seconds
 	turn_glow.ratio = _turn_left / _turn_total
@@ -1094,8 +1126,8 @@ func _on_pick(index: int) -> void:
 	_log.info("check", {"pick": index})
 	_checking = false
 	_move_pending = true
-	match_events.ev_intent.emit(MatchOps.CHECK, {"index": index})
 	_render_controls()
+	match_events.ev_intent.emit(MatchOps.CHECK, {"index": index})
 
 
 func _submit_play() -> void:
@@ -1106,11 +1138,12 @@ func _submit_play() -> void:
 		return
 	var rank := _claim if opening else int(_view.deal().get("claim", -1))
 	_log.info("play", {"open": opening, "count": _selected.size()})
+	var cards := _selected.duplicate()
 	_move_pending = true
-	match_events.ev_intent.emit(MatchOps.PLAY, {"cards": _selected.duplicate(), "rank": rank})
 	_selected.clear()
 	_claim = -1
 	_render_controls()
+	match_events.ev_intent.emit(MatchOps.PLAY, {"cards": cards, "rank": rank})
 
 
 # ------------------------------------------------------------------ animations

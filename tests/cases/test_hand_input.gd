@@ -1,5 +1,69 @@
 extends TestCase
 
+func test_pending_move_reports_wait_and_recovers_on_error_or_reply() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	scene._on_pick(0)
+	expect_eq(scene.turn_label.text, "Отправляем…", "checking acknowledges the tap immediately")
+	expect(not scene.turn_seconds.visible, "pending is not a countdown to another action")
+	expect(scene._wait_pulse != null, "hourglass shows ongoing work")
+	await tree.create_timer(0.8).timeout
+	expect_eq(scene.turn_label.text, "Отправляем…", "delayed reply keeps waiting visible")
+	expect(scene.turn_hourglass.modulate.a < 1.0, "waiting indicator animates")
+	scene.match_events.ev_error.emit("invalid_move")
+	expect_eq(scene.turn_label.text, "Ваш ход", "rejected check returns control")
+	expect(scene.trick.check_light.visible and scene.turn_seconds.visible, "error restores available actions and time")
+	expect_eq(scene.turn_hourglass.modulate.a, 1.0, "error resets the hourglass")
+	scene._selected.assign([view["hand"][0]])
+	scene._submit_play()
+	expect_eq(scene.turn_label.text, "Отправляем…", "transfer uses the same waiting state")
+	view["deal"]["actor"] = 1
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	expect(scene.turn_label.text.begins_with("Ходит "), "reply changes waiting to the opponent's turn")
+	expect(scene._wait_pulse == null, "reply stops the waiting pulse")
+	view["deal"]["actor"] = 0
+	view["deal"]["phase"] = "open"
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	scene._selected.assign([view["hand"][0]])
+	scene._claim = 5
+	scene._submit_play()
+	expect(scene.turn_plate.visible and not scene.declare_button.visible, "opening move also displays the waiting plate")
+	for button in scene.picker._buttons:
+		expect(button.disabled, "pending opening cannot change its claim")
+	scene.match_events.ev_error.emit("invalid_move")
+	expect_eq(scene.turn_label.text, "Ваш ход", "opening rejection restores the turn")
+	expect(not scene.picker._buttons[5].disabled, "opening rejection restores rank choice")
+	await _close(scene)
+
+func test_action_cues_follow_available_moves_and_pending_intent() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	expect(scene.hand_turn_light.visible, "reply allows playing cards")
+	expect(scene.trick.check_light.visible, "reply also allows checking")
+	view["deal"]["mandatory"] = true
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	expect(not scene.hand_turn_light.visible, "mandatory check must not invite a transfer")
+	expect(scene.trick.check_light.visible, "mandatory check keeps the packet available")
+	scene._on_pick(0)
+	expect(not scene.trick.check_light.visible, "checking removes its cue immediately")
+	for back in scene.trick.backs.get_children():
+		expect(back.disabled, "pending check stops packet input before the server responds")
+	view["deal"]["mandatory"] = false
+	view["deal"]["actor"] = 1
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	expect(not scene.hand_turn_light.visible and not scene.trick.check_light.visible, "opponent turn has no action cues")
+	view["deal"]["actor"] = 0
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	scene._selected.assign([view["hand"][0]])
+	scene._render()
+	expect(scene.transfer_button.visible, "selected cards expose transfer")
+	expect(scene.trick.check_light.visible, "selection does not remove the check alternative")
+	scene._submit_play()
+	expect(not scene.hand_turn_light.visible and not scene.trick.check_light.visible, "pending transfer removes both cues")
+	for back in scene.trick.backs.get_children():
+		expect(back.disabled, "pending transfer stops checking too")
+	await _close(scene)
+
 func _open() -> Node:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(720, 1560)

@@ -12,6 +12,10 @@ signal ev_pick(index: int)
 @export var verdict: PanelContainer
 @export var verdict_label: Label
 @export var backs: Control
+## Persistent soft light around the packet while a card can be checked.
+@export var check_light: TextureRect
+## Light extends beyond the packet so the cue remains visible behind its cards.
+@export var check_light_scale := Vector2(1.65, 1.8)
 ## Between the pile and the fan: the old packet flies down onto the pile here, under the new fan.
 @export var stack_layer: Control
 @export var reveal_slot: Control
@@ -129,6 +133,7 @@ static func fan_shape(n: int, one_row: int = 13, max_spread: float = 140.0) -> D
 
 
 func render(view: TableView, checking: bool) -> void:
+	set_check_available(checking)
 	var deal := view.deal()
 	var phase := str(deal.get("phase", ""))
 	var claim := int(deal.get("claim", -1))
@@ -267,6 +272,18 @@ func set_count_diameter(diameter: float, keep_clear: Rect2 = Rect2()) -> void:
 	_layout_backs()
 
 
+## Update input and its light together, including the wait for an intent acknowledgement.
+## This does not rebuild cards or disturb an ongoing flight/reveal animation.
+func set_check_available(available: bool) -> void:
+	check_light.visible = available
+	for child in backs.get_children():
+		var back := child as CardBack
+		back.disabled = not available
+		back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available else Control.CURSOR_ARROW
+		if not available:
+			back.rim.hide()
+
+
 func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
 	var key := "%d:%s:%d" % [count, pickable, claim]
 	if key == _backs_key:
@@ -323,6 +340,8 @@ func _layout_backs() -> void:
 		_center = Vector2(area.x * 0.5, area.y * fan_y)
 	var k := _fh / back_size.y
 	_box = Vector2(float(shape["wide"]), float(shape["tall"])) * _fh
+	check_light.size = _box * check_light_scale
+	check_light.position = _center - check_light.size * 0.5
 	var pivot := _center + Vector2(0, float(shape["mid"]) * _fh)
 	var spread := float(shape["spread"])
 	var i := 0

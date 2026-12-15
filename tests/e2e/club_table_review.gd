@@ -7,6 +7,9 @@ extends SceneTree
 ## the old city band layout (the «before» look of the same states); `-- --sizes=390x844,1920x1080`
 ## replaces the window sizes; `-- --states=base,count9` shoots only those states.
 ##   base     demo deal: my turn with the timer, the claimant's bubble («Короли!»)
+##   mandatory check only: the packet is available, the hand has no action light
+##   reply_selected two cards selected for a transfer; checking remains available
+##   pending  a check sent, awaiting the server; both action lights are off
 ##   edge     the right end opponent acts (timer arch), a long reaction bubble on the left end seat
 ##   pick     my opening turn: the rank picker
 ##   choose   cards chosen and a rank claimed: the gold action button
@@ -55,6 +58,14 @@ func _run() -> void:
 			var left := 1
 			var right := players - 1
 			await _state(view, tag, "base", func(_t: Node) -> void: pass)
+			var mandatory := view.duplicate(true)
+			mandatory["deal"]["mandatory"] = true
+			await _state(mandatory, tag, "mandatory", func(_t: Node) -> void: pass)
+			await _state(view, tag, "reply_selected", func(t: Node) -> void:
+				t._selected.assign([view["hand"][0], view["hand"][1]])
+				t._render())
+			await _state(view, tag, "pending", func(t: Node) -> void:
+				t._on_pick(0))
 			var edge := view.duplicate(true)
 			edge["deal"]["actor"] = right
 			edge["deal"]["last"] = right - 1

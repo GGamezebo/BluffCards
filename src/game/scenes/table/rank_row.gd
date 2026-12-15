@@ -41,13 +41,13 @@ func _ready() -> void:
 
 
 ## `dead`: rank → seat holding that minus. `claim`: lit rank in strip mode / chosen rank in picker mode.
-func set_state(dead: Dictionary, claim: int) -> void:
+func set_state(dead: Dictionary, claim: int, enabled: bool = true) -> void:
 	_claim = claim
 	for rank in _buttons.size():
 		var button := _buttons[rank]
 		var is_dead := dead.has(rank)
 		if picker:
-			button.disabled = is_dead
+			button.disabled = is_dead or not enabled
 			button.set_pressed_no_signal(rank == claim and not is_dead)
 		else:
 			button.set_pressed_no_signal(rank == claim)
