@@ -4,7 +4,7 @@
 
 [sub_resource type="Gradient" id="g_backdrop"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.075, 0.169, 0.169, 1, 0.075, 0.169, 0.169, 0.5, 0.075, 0.169, 0.169, 0)
+colors = PackedColorArray(0.089, 0.215, 0.217, 1, 0.075, 0.19, 0.2, 0.65, 0.075, 0.169, 0.169, 0)
 
 [sub_resource type="GradientTexture2D" id="t_backdrop"]
 gradient = SubResource("g_backdrop")
@@ -39,7 +39,7 @@ fill_to = Vector2(1, 0.5)
 
 [sub_resource type="Gradient" id="g_pool"]
 offsets = PackedFloat32Array(0, 0.45, 1)
-colors = PackedColorArray(0.275, 0.408, 0.369, 1, 0.173, 0.298, 0.278, 0.6, 0.173, 0.298, 0.278, 0)
+colors = PackedColorArray(0.19, 0.327, 0.287, 1, 0.154, 0.287, 0.258, 0.74, 0.135, 0.265, 0.255, 0)
 
 [sub_resource type="GradientTexture2D" id="t_pool"]
 gradient = SubResource("g_pool")

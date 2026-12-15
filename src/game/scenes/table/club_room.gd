@@ -47,7 +47,7 @@ extends Control
 
 @export_group("Light")
 ## Backdrop glow: its centre above the rail apex and its size (× main column width, × design px).
-@export var backdrop_glow_rise: float = 140.0
+@export var backdrop_glow_rise: float = 205.0
 @export var backdrop_glow_width: float = 1.4
 @export var backdrop_glow_height: float = 736.0
 ## Light behind the fan: its centre below the rail apex and its size.
@@ -56,7 +56,7 @@ extends Control
 @export var felt_light_height: float = 560.0
 ## Pool of light right under the rail centre: its size.
 @export var felt_pool_width: float = 0.75
-@export var felt_pool_height: float = 191.0
+@export var felt_pool_height: float = 270.0
 
 const _POWER_STEP := 0.05
 
