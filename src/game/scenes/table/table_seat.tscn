@@ -75,9 +75,9 @@ theme_type_variation = &"NoirArchTarget"
 [node name="TurnGlow" parent="Box/Head" instance=ExtResource("5_glow")]
 visible = false
 layout_mode = 1
-corner_top = 95.0
+corner_top = 94.5
 corner_bottom = 0.0
-inset = -1.0
+inset = -1.5
 
 [node name="Minus" type="PanelContainer" parent="Box/Head"]
 visible = false
@@ -184,6 +184,6 @@ polygon = PackedVector2Array(-10, -3, 10, -3, -6, 17)
 
 [node name="Edge" type="Line2D" parent="Bubble/Tail"]
 points = PackedVector2Array(-10, -1, -6, 17, 10, -1)
-width = 2.0
-default_color = Color(0.93, 0.82, 0.56, 0.92)
+width = 3.0
+default_color = Color(0.851, 0.702, 0.4, 1)
 antialiased = true

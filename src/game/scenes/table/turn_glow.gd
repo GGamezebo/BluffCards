@@ -2,8 +2,8 @@
 class_name TurnGlow
 extends Control
 
-## Turn timer drawn as a glowing gold outline around a rounded shape (the arch of the acting
-## player's portrait, the gold action button). The outline melts from the top middle clockwise:
+## Turn timer drawn as a glowing gold outline around the acting player's arch or the cut corners
+## of the turn plate and action buttons. The outline melts from the top middle clockwise:
 ## `ratio` = time left (1 = whole outline, drawn as one closed line). The lines have flat ends: the
 ## two ends meet at the top middle, and round caps of the soft glow would overlap there into a bright
 ## dot. The script only feeds points to its Line2D nodes.
@@ -28,8 +28,11 @@ extends Control
 	set(value):
 		inset = value
 		_rebuild()
-## Points per rounded corner.
-@export var corner_steps: int = 12
+## Segments per corner. One follows a chamfer (StyleBoxFlat.corner_detail = 1).
+@export_range(1, 32) var corner_steps: int = 12:
+	set(value):
+		corner_steps = value
+		_rebuild()
 ## One breath of the glow (brighter and back), seconds.
 @export var pulse_sec: float = 0.9
 ## Peak brightness of a breath.

@@ -73,6 +73,7 @@ extends IScene
 ## to the gold «Перевести» / «Объявить» once cards are chosen.
 @export var turn_plate: PanelContainer
 @export var turn_label: Label
+@export var turn_seconds: Label
 @export var reactions_button: Button
 @export var hand: HandView
 @export var picker: RankRow
@@ -933,6 +934,11 @@ func _render_controls() -> void:
 	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
 	turn_plate.tooltip_text = _instruction(opening, replying and mine, mandatory or lesson)
 	turn_plate.theme_type_variation = &"NoirBoardMine" if v.is_my_turn() and dphase in ["open", "reply"] else &"NoirBoard"
+	# Only the player name may be shortened. The clock keeps its own space at every width.
+	var show_actor := not _busy and not v.is_my_turn() and dphase in ["open", "reply"]
+	turn_label.theme_type_variation = &"NoirTurnWait" if show_actor else &"NoirTurnLabel"
+	turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if show_actor else TextServer.OVERRUN_NO_TRIMMING
+	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if show_actor else Control.SIZE_FILL
 	_update_hint()
 	if _busy:
 		turn_label.text = "…"
@@ -1012,14 +1018,14 @@ func _show_hint(id: String) -> void:
 
 func _update_timer() -> void:
 	var timed := _turn_total > 0.0 and not _busy and _view.deal_phase() in ["open", "reply"]
+	turn_seconds.visible = timed
 	if not timed:
 		turn_glow.ratio = 1.0
 		turn_glow.stop_pulse()
 		return
 	turn_glow.start_pulse()
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
-	var base := "Ваш ход" if _view.is_my_turn() else "Ходит %s" % _view.seat_name(_view.actor())
-	turn_label.text = "%s · %d с" % [base, seconds]
+	turn_seconds.text = ("· %d с" if _view.is_my_turn() else "%d с") % seconds
 	turn_glow.ratio = _turn_left / _turn_total
 	var node: TableSeat = _seat_nodes.get(_view.actor())
 	if node != null:

@@ -19,6 +19,32 @@ func _close(scene: Node) -> void:
 	scene.get_parent().queue_free()
 	await tree.process_frame
 
+func test_table_turn_plate_preserves_time_and_chamfers() -> void:
+	var scene := await _open("table")
+	var plate := scene.turn_plate as PanelContainer
+	var timer := scene.turn_seconds as Label
+	var glow := scene.turn_glow as TurnGlow
+	var rim := plate.get_theme_stylebox("panel") as StyleBoxFlat
+	expect_eq(glow.corner_steps, rim.corner_detail, "timer follows the plate corners")
+	expect_eq(glow.corner_steps, 1, "turn plate has straight cuts")
+	expect(is_equal_approx(glow.inset, -rim.border_width_top * 0.5), "timer runs through the rim centre")
+	expect(is_equal_approx(glow.corner_top, rim.corner_radius_top_left + glow.inset), "timer turns at the chamfer")
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["deal"]["actor"] = 1
+	view["seats"][1]["name"] = "Очень длинное имя соперника"
+	scene.match_events.ev_view.emit(view, [])
+	await _settle()
+	expect(plate.size.is_equal_approx(glow.size), "long names cannot push the plate beyond its timer")
+	expect(timer.is_visible_in_tree() and timer.text.ends_with(" с"), "seconds remain visible next to a long name")
+	expect(plate.get_global_rect().encloses(timer.get_global_rect()), "seconds stay inside the rim")
+	var untimed := view.duplicate(true)
+	untimed["deal"]["turn_total"] = 0
+	untimed["deal"]["turn_left"] = 0
+	scene.match_events.ev_view.emit(untimed, [])
+	await _settle()
+	expect(not timer.visible, "no leftover seconds on an untimed turn")
+	await _close(scene)
+
 func test_resizing_preserves_selected_cards_and_dialog() -> void:
 	var scene := await _open("table")
 	var hand := scene.hand as HandView

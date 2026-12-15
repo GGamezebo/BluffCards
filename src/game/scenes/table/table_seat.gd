@@ -117,14 +117,16 @@ func set_say(line: String) -> void:
 
 
 func show_reaction(line: String, picture: Texture2D) -> void:
+	_bubble_token += 1
+	bubble_label.theme_type_variation = &"NoirSeatReaction"
 	_show_bubble(line, picture)
 	bubble.z_index = reaction_z
-	_bubble_token += 1
 	var token := _bubble_token
 	get_tree().create_timer(bubble_sec).timeout.connect(func() -> void:
 		if token == _bubble_token and is_instance_valid(bubble):
 			_bubble_token = 0
 			bubble.z_index = bubble_z
+			bubble_label.theme_type_variation = &"NoirBubbleLabel"
 			_show_bubble(_say, null)
 	)
 
@@ -225,15 +227,20 @@ func _fit() -> void:
 ## The tail hangs from the bubble's bottom edge, under its text.
 func _place_tail() -> void:
 	if bubble_tail != null:
-		bubble_tail.position = Vector2(bubble.size.x * bubble_tail_x, bubble.size.y)
+		var x := bubble.size.x * bubble_tail_x
+		var inset := minf(0.25 * size.x, 28.0)
+		x = clampf(x, inset - bubble.position.x, size.x - inset - bubble.position.x)
+		bubble_tail.position = Vector2(clampf(x, 20.0, bubble.size.x - 20.0), bubble.size.y)
 
 
-## A little right of the portrait's middle, but kept on screen: an end seat's long reaction slides inwards.
+## Claims lean right as in the mock. Reactions lean outwards to leave room for the central claim.
 func _bubble_x() -> float:
 	var x := (size.x - bubble.size.x) * 0.5 + bubble_shift
 	if not is_inside_tree():
 		return x
 	var screen := get_viewport_rect().size.x
+	if _bubble_token > 0 and global_position.x + size.x * 0.5 < screen * 0.5:
+		x -= 2.0 * bubble_shift
 	var left := global_position.x + x
 	var room := maxf(bubble_edge, screen - bubble_edge - bubble.size.x)
 	return x + clampf(left, bubble_edge, room) - left
