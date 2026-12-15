@@ -12,8 +12,8 @@ signal ev_card_toggled(card: int, selected: bool)
 		card = value
 		_refresh()
 @export var lift_px: float = 18.0
-@export var red: Color = Color("#b8302a")
-@export var black: Color = Color("#212326")
+@export var red: Color = Color("#aa3522")
+@export var black: Color = Color("#171411")
 @export var suit_textures: Array[Texture2D] = []
 @export var rank_label: Label
 @export var corner_suit: TextureRect

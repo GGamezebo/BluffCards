@@ -187,7 +187,8 @@ func test_check_cards_follow_public_claim() -> void:
 	var first := node.trick.backs.get_child(0) as CardBack
 	expect_eq(first.get_node("Body/ClaimFace/Rank").text, "К", "check cards display the public claim")
 	expect(not first.get_node("Body/Art").visible, "the back is replaced by the claim card")
-	expect_eq(first.get_node("Body/ClaimFace/Mark").text, "?", "the hidden card is marked with a question")
+	var mark := first.get_node("Body/ClaimFace/Mark") as TextureRect
+	expect(mark.is_visible_in_tree() and mark.texture == preload("res://assets/art/noir/claim_question.svg"), "the hidden card is marked with a question")
 	view["deal"]["claim"] = 9
 	node.match_events.ev_view.emit(view.duplicate(true), [])
 	first = node.trick.backs.get_child(0) as CardBack

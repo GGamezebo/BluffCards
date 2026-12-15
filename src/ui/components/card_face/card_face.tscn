@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://pdo76g3jgo1q"]
 
 [ext_resource type="Script" uid="uid://dde1rd2wqnkrd" path="res://src/ui/components/card_face/card_face.gd" id="1_s"]
-[ext_resource type="Texture2D" uid="uid://ddur2io6lvq0i" path="res://assets/art/noir/card_paper_plain.svg" id="2_face"]
+[ext_resource type="Texture2D" uid="uid://cn1y3wwjic6bn" path="res://assets/art/noir/ivory_card.webp" id="2_face"]
 [ext_resource type="Texture2D" uid="uid://dy83ctce64q44" path="res://assets/art/suits/club.svg" id="3_c"]
 [ext_resource type="Texture2D" uid="uid://wne6slv74bdv" path="res://assets/art/suits/diamond.svg" id="4_d"]
 [ext_resource type="Texture2D" uid="uid://b4hfkr0270cpg" path="res://assets/art/suits/heart.svg" id="5_h"]

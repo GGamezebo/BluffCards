@@ -2,8 +2,9 @@
 
 [ext_resource type="Script" uid="uid://co8mkubnbxi1b" path="res://src/ui/components/card_back/card_back.gd" id="1_s"]
 [ext_resource type="Texture2D" uid="uid://e7kqlh7uwsey" path="res://assets/art/noir/backs/classic_green.png" id="2_back"]
-[ext_resource type="Texture2D" uid="uid://ddur2io6lvq0i" path="res://assets/art/noir/card_paper_plain.svg" id="3_paper"]
+[ext_resource type="Texture2D" uid="uid://cn1y3wwjic6bn" path="res://assets/art/noir/ivory_card.webp" id="3_paper"]
 [ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/claim_question.svg" id="5_mark"]
 
 [sub_resource type="StyleBoxFlat" id="rim"]
 draw_center = false
@@ -79,6 +80,7 @@ expand_mode = 1
 
 [node name="ClaimFace" type="TextureRect" parent="Body" unique_id=432461845]
 visible = false
+texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -91,10 +93,10 @@ expand_mode = 1
 
 [node name="Rank" type="Label" parent="Body/ClaimFace" unique_id=1573850010]
 layout_mode = 1
-offset_left = 8.0
-offset_top = 2.0
-offset_right = 58.0
-offset_bottom = 54.0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 68.0
+offset_bottom = 81.0
 theme_type_variation = &"NoirClaimRank"
 text = "К"
 horizontal_alignment = 1
@@ -106,29 +108,28 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -58.0
-offset_top = -54.0
-offset_right = -8.0
-offset_bottom = -2.0
+offset_left = -68.0
+offset_top = -81.0
+offset_right = -4.0
+offset_bottom = -1.0
 grow_horizontal = 0
 grow_vertical = 0
 rotation = 3.14159
-pivot_offset = Vector2(25, 26)
+pivot_offset = Vector2(32, 40)
 theme_type_variation = &"NoirClaimRank"
 text = "К"
 horizontal_alignment = 1
 
-[node name="Mark" type="Label" parent="Body/ClaimFace" unique_id=673329646]
+[node name="Mark" type="TextureRect" parent="Body/ClaimFace" unique_id=673329646]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"NoirClaimMark"
-text = "?"
-horizontal_alignment = 1
-vertical_alignment = 1
+anchor_left = 0.31
+anchor_top = 0.335
+anchor_right = 0.64
+anchor_bottom = 0.77
+mouse_filter = 2
+texture = ExtResource("5_mark")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Number" type="Label" parent="Body" unique_id=2009675259]
 visible = false

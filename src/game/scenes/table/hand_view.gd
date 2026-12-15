@@ -158,7 +158,7 @@ func _layout_cards() -> void:
 	var left := (fan.size.x - (pitch * (count - 1) + face_size.x)) * 0.5
 	var step := clampf(152.0 - count * 4.0, 104.0, 148.0)
 	var corner := minf(84.0, pitch)
-	var rank_font := clampi(68 - count * 2, 38, 64)
+	var rank_font := clampi(76 - count * 2, 38, 68)
 	var suit_size := clampf(58.0 - count * 1.6, 34.0, 52.0)
 	var stack_counts := {}
 	var deepest := 1
@@ -172,7 +172,7 @@ func _layout_cards() -> void:
 	# Card height does not depend on the stack depth: a second row must not shorten the first one,
 	# the lower cards of deep stacks are cropped by the hand frame instead.
 	face_size.y = minf(face_size.y, maxf(min_card_height, fan.size.y - 20.0))
-	rank_font = mini(rank_font, floori(band * 0.52))
+	rank_font = mini(rank_font, floori(minf(band * 0.52, corner * 0.92)))
 	suit_size = minf(suit_size, band * 0.38)
 	var in_rank := {}
 	for child in fan.get_children():
@@ -190,13 +190,13 @@ func _layout_cards() -> void:
 		card.corner_suit.position = Vector2((corner - suit_size) * 0.5, rank_font * 1.12)
 		card.corner_suit.size = Vector2(suit_size, suit_size)
 		# The big pip sits under the index, inside the strip the next card leaves open.
-		var pip := clampf(suit_size * pip_scale, 30.0, minf(face_size.x * 0.42, 96.0))
-		var pip_x := minf(face_size.x * 0.5, maxf(corner * 0.5, pitch * 0.56))
+		var pip := minf(suit_size * pip_scale, minf(corner * 0.85, face_size.x * 0.42))
+		var pip_x := corner * 0.5
 		var pip_y := card.corner_suit.position.y + suit_size + pip * 0.75
 		card.center_suit.modulate.a = 0.94
 		card.center_suit.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		card.center_suit.position = Vector2(pip_x - pip * 0.5, minf(pip_y - pip * 0.5, face_size.y - pip - 12.0))
 		card.center_suit.size = Vector2(pip, pip)
+		card.center_suit.position = Vector2(pip_x - pip * 0.5, minf(pip_y - pip * 0.5, face_size.y - pip - 12.0))
 
 func _begin_hold(card: CardFace) -> void:
 	if not _selectable or card.disabled:

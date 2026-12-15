@@ -108,6 +108,10 @@ static func fan_shape(n: int, one_row: int = 13, max_spread: float = 140.0) -> D
 	if m > 1:
 		spread = minf(max_spread, 10.0 + 6.8 * (m - 1) if rows > 1 else 7.0 + 5.3 * (m - 1))
 	var rf := 3.4 - (m - 3) * 0.1 if m <= 5 else maxf(1.75, 3.2 - (m - 5) * 0.15)
+	# Short packets tilt more around a closer pivot so the question marks stay visible.
+	if rows == 1 and m in [2, 3]:
+		spread = minf(max_spread, 13.5 * (m - 1))
+		rf = 2.7
 	var reach: Array[float] = []
 	if rows > 1:
 		reach.append(rf + 0.58)
