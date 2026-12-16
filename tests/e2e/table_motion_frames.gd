@@ -3,7 +3,7 @@ extends SceneTree
 ## Frame-by-frame record of table flights, to catch blinks a person sees but a test misses:
 ## godot --path . --script res://tests/e2e/table_motion_frames.gd [-- --size=390x844 --every=1 --slow=4]
 ## (`--slow=N` runs the game N times slower, so short handovers get several frames.)
-## Plays the demo table's own move, then an opponent's, each followed by the turn hand-off, and
+## Plays the demo table's own move, an opponent's, then an own opening move (rank picker up), each followed by the turn hand-off, and
 ## writes build/motion-frames/<step>-<frame>.png plus build/motion-frames/frames.log: one line per
 ## frame with what is visible on the cloth (`backs` resting packet cards and their summed alpha,
 ## `air` packet flights, `stack` outgoing stand-ins, `pile`) — a card count that dips and comes back is a blink.
@@ -57,6 +57,21 @@ func _run() -> void:
 	theirs["deal"]["packets"] = [5, 3, 3, 3, 2]
 	await _record(scene, "theirs", theirs, [{"t": "play", "seat": 1, "count": 2, "rank": 11},
 		{"t": "turn", "seat": 1, "to": 2}])
+	# Own opening move: the rank picker stands in the packet's place until the cards leave the hand.
+	var opening: Dictionary = view.duplicate(true)
+	opening["deal"]["phase"] = "open"
+	opening["deal"]["actor"] = 0
+	opening["deal"]["claim"] = -1
+	opening["deal"]["packet"] = 0
+	opening["deal"]["pile"] = 0
+	opening["deal"]["packets"] = []
+	scene.match_events.ev_view.emit(opening, [])
+	await create_timer(0.5, true, false, true).timeout
+	var opened: Dictionary = mine.duplicate(true)
+	opened["deal"]["pile"] = 3
+	opened["deal"]["packets"] = [3]
+	await _record(scene, "opening", opened, [{"t": "play", "seat": 0, "count": 3, "cards": [8, 17, 27], "rank": 11},
+		{"t": "turn", "seat": 0, "to": 1}])
 	var file := FileAccess.open(OUT.path_join("frames.log"), FileAccess.WRITE)
 	file.store_string("\n".join(_log) + "\n")
 	file.close()

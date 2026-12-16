@@ -60,6 +60,37 @@ func test_opening_light_follows_missing_choice() -> void:
 	await _close(scene)
 
 
+func test_opening_cards_stay_visible_when_they_land() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	var cards: Array = [view["hand"][0], view["hand"][1]]
+	view["deal"]["phase"] = "open"
+	view["deal"]["packet"] = 0
+	view["deal"]["pile"] = 0
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	expect(scene.picker.visible, "the opening shows the rank picker")
+	view["deal"]["phase"] = "reply"
+	view["deal"]["packet"] = 2
+	view["deal"]["pile"] = 2
+	view["deal"]["actor"] = 1
+	view["deal"]["last"] = 0
+	view["hand"] = view["hand"].slice(2)
+	scene.match_events.ev_view.emit(view, [{"t": "play", "seat": 0, "count": 2, "cards": cards, "rank": 5},
+		{"t": "turn", "seat": 0, "to": 1}])
+	var frames := 0
+	var hidden := 0
+	while scene._busy and frames < 6000:
+		await tree.process_frame
+		frames += 1
+		# A card the flight has handed over lies on the cloth in plain sight.
+		for back in scene.trick.backs.get_children():
+			if back.modulate.a > 0.0 and not back.is_visible_in_tree():
+				hidden += 1
+	expect_eq(hidden, 0, "landed cards stay visible until the replay ends")
+	expect(frames > 0 and not scene._busy, "the opening replay runs to its end")
+	await _close(scene)
+
+
 func test_portrait_light_follows_only_the_actor() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)

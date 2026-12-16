@@ -1019,9 +1019,15 @@ func _render_controls() -> void:
 	_set_wait_indicator(_move_pending and not _busy)
 	_update_timer()
 	# The opening picker occupies the packet's place; the bottom bar never changes height.
-	picker.visible = opening and not lesson
-	trick.backs.get_parent().visible = not picker.visible
+	_show_picker(opening and not lesson)
 	_fit_picker()
+
+
+## The rank picker stands in the packet's place: one shows, the other hides, always together
+## (cards landing after an opening move need the packet back before the next render).
+func _show_picker(on: bool) -> void:
+	picker.visible = on
+	trick.backs.get_parent().visible = not on
 
 
 ## «Объявить: две дамы» — the button says what goes on the table; just the verb until cards
@@ -1313,7 +1319,7 @@ func _animate_play(e: Dictionary, seat: int, count: int) -> void:
 		sources = hand.take_flight_sources(played)
 		for c in played:
 			_shown_hand.erase(c)
-	picker.hide()
+	_show_picker(false)
 	var outgoing := trick.outgoing_packet()
 	var stored_count := int(trick.pile_view.card_count) + trick.packet_count
 	var targets := trick.prepare_landing(count, int(e.get("rank", _view.deal().get("claim", -1))))
