@@ -30,8 +30,8 @@ func _open(view: Dictionary) -> Node:
 	# Both versions use the same back; only the portraits differ.
 	scene.deck_backs = scene.deck_backs.duplicate()
 	scene.deck_backs.backs.assign([scene.deck_backs.backs[0]])
-	if _round_seats:
-		scene.seat_scene = load("res://tests/e2e/portrait_review/round_seat.tscn")
+	if not _round_seats:
+		scene.club_seat_scene = scene.seat_scene
 	root.add_child(scene)
 	scene.initialize(scene._default_data())
 	await create_timer(0.6).timeout

@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table.tscn" id="1_table"]
-[ext_resource type="PackedScene" path="res://tests/e2e/portrait_review/round_seat.tscn" id="2_seat"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/round_seat.tscn" id="2_seat"]
 
 [node name="RoundPortraitPreview" instance=ExtResource("1_table")]
-seat_scene = ExtResource("2_seat")
+club_seat_scene = ExtResource("2_seat")

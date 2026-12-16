@@ -36,18 +36,31 @@ corner_radius_bottom_right = 1024
 corner_radius_bottom_left = 1024
 corner_detail = 24
 
-[sub_resource type="StyleBoxEmpty" id="plate"]
-content_margin_top = 4.0
-content_margin_bottom = 5.0
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(1, 1, 1, 1)
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.79, 0.33, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+shadow_color = Color(1, 0.66, 0.16, 0.85)
+shadow_size = 19
 
 [resource]
-PreviewRoundFill/base_type = &"Panel"
-PreviewRoundFill/styles/panel = SubResource("fill")
-PreviewRoundFrame/base_type = &"Panel"
-PreviewRoundFrame/styles/panel = SubResource("frame")
-PreviewRoundTarget/base_type = &"Panel"
-PreviewRoundTarget/styles/panel = SubResource("target")
-PreviewNamePlate/base_type = &"PanelContainer"
-PreviewNamePlate/styles/panel = SubResource("plate")
-PreviewNameDense/base_type = &"NoirSeatName"
-PreviewNameDense/font_sizes/font_size = 24
+NoirRoundFill/base_type = &"Panel"
+NoirRoundFill/styles/panel = SubResource("fill")
+NoirRoundFrame/base_type = &"Panel"
+NoirRoundFrame/styles/panel = SubResource("frame")
+NoirRoundTarget/base_type = &"Panel"
+NoirRoundTarget/styles/panel = SubResource("target")
+NoirActiveFrame/base_type = &"Panel"
+NoirActiveFrame/styles/panel = SubResource("active")
+NoirNameDense/base_type = &"NoirSeatCount"
+NoirNameDense/font_sizes/font_size = 23

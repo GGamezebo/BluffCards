@@ -136,6 +136,8 @@ extends IScene
 
 @export_group("Templates")
 @export var seat_scene: PackedScene
+## Round portraits for the four- and six-player club layouts.
+@export var club_seat_scene: PackedScene
 @export var line_scene: PackedScene
 @export var note_scene: PackedScene
 
@@ -568,7 +570,7 @@ func _render_seats() -> void:
 		var seat := int(s["seat"])
 		var node: TableSeat = _seat_nodes.get(seat)
 		if node == null:
-			node = seat_scene.instantiate() as TableSeat
+			node = (club_seat_scene if _club else seat_scene).instantiate() as TableSeat
 			seats_layer.add_child(node)
 			if _deck_back != null:
 				node.hand_stack.back_texture = _deck_back
