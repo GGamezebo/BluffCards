@@ -555,9 +555,9 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
-offset_top = -262.0
+offset_top = -250.0
 offset_right = 178.0
-offset_bottom = -14.0
+offset_bottom = -2.0
 grow_vertical = 0
 
 [node name="Stack" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck" instance=ExtResource("90_stack")]

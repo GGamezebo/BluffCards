@@ -12,13 +12,13 @@ extends Resource
 ## Packets of up to this many cards tilt by `short_turn_deg` per card around a close pivot …
 @export var short_cards: int = 3
 @export var short_turn_deg: float = 13.5
-@export var short_reach: float = 2.7
+@export var short_reach: float = 3.1
 ## … longer ones open by `open_deg` + `open_step_deg` per neighbour around a farther one.
-@export var open_deg: float = 7.0
-@export var open_step_deg: float = 5.3
+@export var open_deg: float = 9.0
+@export var open_step_deg: float = 6.3
 @export var long_reach: float = 3.2
 ## A row never opens wider than this, degrees: its outer cards must not hang over the hand.
-@export var max_spread_deg: float = 34.0
+@export var max_spread_deg: float = 40.0
 ## The pivot comes no closer to the top of a card than this; a narrower row opens less instead.
 @export var reach_min: float = 2.0
 
@@ -33,4 +33,4 @@ extends Resource
 @export_range(0.1, 0.8) var row_step: float = 0.45
 @export_range(0.1, 0.8) var row_step_min: float = 0.15
 ## Height of one row with its hanging outer cards, for choosing how many rows the board can hold.
-@export var arc_room: float = 1.2
+@export var arc_room: float = 1.26

@@ -6,7 +6,7 @@ extends Resource
 ## `minimal-table-6p.png` (same arc, scaled to 640 wide). Numbers are mock px; on screen they are
 ## × (main column width / `width`), counted from the top of the safe frame, so the seats, the rail
 ## and the claim fan stand where the mock has them; the hand frame is as tall as the mock's. The deck
-## keeps the mock's distance from the hand frame (its top = `hand_top`); the
+## keeps a fixed distance from the hand frame (its top = `hand_top`), a little lower than the mock's; the
 ## bottom bar keeps the table's own look. Extra height beyond the padding goes to the board.
 
 ## Width of the mock: the main column on screen.
@@ -48,7 +48,7 @@ extends Resource
 
 @export_group("Board")
 ## Box of the claim fan (its middle card stands this tall at most).
-@export var fan_box: Rect2 = Rect2(144.0, 482.0, 352.0, 210.0)
+@export var fan_box: Rect2 = Rect2(100.0, 482.0, 440.0, 210.0)
 @export var fan_card_height: float = 186.0
 ## Box of the opening rank picker (three rows of 5 · 5 · 3), clear of the deck; it moves with the fan.
 @export var picker_box: Rect2 = Rect2(170.0, 469.0, 438.0, 300.0)
@@ -60,7 +60,7 @@ extends Resource
 ## it under the rail, 1 keeps it on the deck.
 @export_range(0.0, 1.0) var fan_follow: float = 0.5
 ## Deck: centre of its bottom edge and the height of its top card.
-@export var deck_bottom: Vector2 = Vector2(101.0, 772.0)
+@export var deck_bottom: Vector2 = Vector2(101.0, 806.0)
 @export var deck_card_height: float = 150.0
 
 

@@ -20,6 +20,8 @@ signal ev_fan_fitted(bounds: Rect2, height: float)
 @export var fan_config: HandFanConfig
 ## The same without a frame, over the bottom bar: the club room (hand_fan_open.tres).
 @export var open_fan_config: HandFanConfig
+## Gap between «×» and the edge of the card under it (open hand).
+@export var clear_gap: float = 4.0
 ## Cards already in hand slide to their new places when cards arrive or leave.
 @export var glide_sec: float = 0.32
 var _hand: Array = []
@@ -213,9 +215,6 @@ func _layout_cards() -> void:
 		_measured_for = [fan.size, cfg]
 		_card_height = HandFan.card_height(fan.size, cfg)
 	var shape := HandFan.fit(ranks.size(), deepest, fan.size, cfg, _card_height)
-	if _open_config != null:
-		clear_button.offset_top = -59.0 if deepest > 1 or ranks.size() > 8 else 3.0
-		clear_button.offset_bottom = clear_button.offset_top + 64.0
 	var bounds := Rect2()
 	in_rank.clear()
 	for child in fan.get_children():
@@ -231,7 +230,22 @@ func _layout_cards() -> void:
 		_layout_face(card, shape)
 		var rect := card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
 		bounds = bounds.merge(rect) if bounds.has_area() else rect
+	if _open_config != null:
+		_place_clear(shape, ranks.size() - 1)
 	ev_fan_fitted.emit(bounds, shape.card_size.y)
+
+
+## «×» of an open hand sits right over the edge of the last rank's back card; chosen, that card
+## rises a little under it.
+func _place_clear(shape: HandFan, column: int) -> void:
+	var turn := shape.angle(column)
+	var middle := shape.center(column, 0)
+	var to_button := (clear_button.get_parent() as Control).get_global_transform().affine_inverse() * fan.get_global_transform()
+	var left := to_button * (middle + (shape.card_size * Vector2(-0.5, -0.5)).rotated(turn))
+	var right := to_button * (middle + (shape.card_size * Vector2(0.5, -0.5)).rotated(turn))
+	var x := clampf(clear_button.position.x, left.x, right.x)
+	var edge := lerpf(left.y, right.y, (x - left.x) / maxf(1.0, right.x - left.x))
+	clear_button.position.y = edge - clear_gap - clear_button.size.y
 
 
 ## Index and pip inside the part of the card its neighbours leave open.
