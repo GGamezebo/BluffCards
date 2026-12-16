@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://bhvstrthgfflw"]
 
+[ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
 [ext_resource type="Script" uid="uid://cextbih0mod4e" path="res://src/game/scenes/table/trick_view.gd" id="1_s"]
 [ext_resource type="Script" uid="uid://b0dyreuoack4i" path="res://src/game/scenes/table/pile_view.gd" id="2_pile"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="3_back"]
@@ -50,6 +51,7 @@ visible = false
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("9_action_light")
+script = ExtResource("felt_light")
 expand_mode = 1
 
 [node name="PileStack" type="Control" parent="." unique_id=1225204958 node_paths=PackedStringArray("stack")]

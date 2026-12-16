@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table_hint.tscn" id="90_hint"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/table_hint_texts.tres" id="91_hinttexts"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
@@ -108,7 +109,7 @@ seamless = true
 color_ramp = SubResource("grain_g")
 noise = SubResource("grain_noise")
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "classic_layers", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "hand_mask", "deck_label", "deck_stack", "trick", "motion_status", "status_panel", "hint_panel", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "classic_layers", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "hand_mask", "deck_label", "deck_stack", "trick", "motion_status", "status_panel", "hint_panel", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -166,6 +167,7 @@ declare_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare
 back_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Back")
 transfer_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer/Badge/Label")
 declare_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare/Badge/Label")
+action_light = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/ActionLight")
 turn_glow = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnGlow")
 side_left = NodePath("Layout/SideLeft")
 side_right = NodePath("Layout/SideRight")
@@ -625,6 +627,7 @@ offset_bottom = 146.0
 grow_horizontal = 2
 grow_vertical = 2
 picker = true
+fit_max_scale = 1.5
 
 [node name="HandArea" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split"]
 custom_minimum_size = Vector2(0, 360)
@@ -634,12 +637,13 @@ mouse_filter = 2
 [node name="TurnLight" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
 visible = false
 layout_mode = 1
-anchor_left = -0.12
-anchor_top = -0.65
-anchor_right = 1.12
-anchor_bottom = 1.45
+anchor_left = -0.24
+anchor_top = -0.34
+anchor_right = 1.24
+anchor_bottom = 1.08
 mouse_filter = 2
 texture = ExtResource("64_action_light")
+script = ExtResource("felt_light")
 expand_mode = 1
 
 [node name="HandMask" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
@@ -760,6 +764,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
+
+[node name="ActionLight" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
+visible = false
+layout_mode = 1
+anchor_left = -0.22
+anchor_top = -0.65
+anchor_right = 1.22
+anchor_bottom = 1.65
+mouse_filter = 2
+texture = ExtResource("64_action_light")
+expand_mode = 1
+script = ExtResource("felt_light")
 
 [node name="TurnPlate" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
 layout_mode = 1

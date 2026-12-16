@@ -35,6 +35,31 @@ func test_pending_move_reports_wait_and_recovers_on_error_or_reply() -> void:
 	expect(not scene.picker._buttons[5].disabled, "opening rejection restores rank choice")
 	await _close(scene)
 
+func test_opening_light_follows_missing_choice() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["deal"]["phase"] = "open"
+	view["deal"]["packet"] = 0
+	scene.match_events.ev_view.emit(view, [])
+	scene._selected.assign([view["hand"][0]])
+	scene._render()
+	expect(scene.turn_plate.visible and not scene.declare_button.visible, "no declaration without a rank")
+	expect_eq(scene.action_light.target, 0.0, "no light behind an incomplete move")
+	expect(is_equal_approx(scene.picker.scale.x, scene.picker.scale.y), "rank grid scales uniformly")
+	expect(scene.trick.check_light.target > 0 and scene.hand_turn_light.target == 0, "only the picker needs attention")
+	scene._claim = 5
+	scene._render()
+	expect(scene.declare_button.visible and scene.declare_button.text.ends_with(scene.turn_seconds.text), "declare keeps the countdown")
+	expect_eq(scene.trick.check_light.target, 0.0, "rank choice removes the picker cue")
+	expect(scene.action_light.target > 0.0, "a complete declaration lights its button")
+	scene._selected.clear()
+	scene._render()
+	await tree.create_timer(0.35).timeout
+	expect(not scene.action_light.visible, "clearing the choice fades the action light")
+	expect(scene.hand_turn_light.visible and not scene.trick.check_light.visible, "reversing a fade restores the hand cue")
+	await _close(scene)
+
+
 func test_action_cues_follow_available_moves_and_pending_intent() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)
@@ -42,23 +67,32 @@ func test_action_cues_follow_available_moves_and_pending_intent() -> void:
 	expect(scene.trick.check_light.visible, "reply also allows checking")
 	view["deal"]["mandatory"] = true
 	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	expect_eq(scene.hand_turn_light.target, 0.0, "mandatory check starts fading the hand")
+	expect(scene.hand.modulate.r < 1.0, "inactive cards are dimmed")
+	await tree.create_timer(0.35).timeout
 	expect(not scene.hand_turn_light.visible, "mandatory check must not invite a transfer")
 	expect(scene.trick.check_light.visible, "mandatory check keeps the packet available")
 	scene._on_pick(0)
-	expect(not scene.trick.check_light.visible, "checking removes its cue immediately")
+	expect_eq(scene.trick.check_light.target, 0.0, "checking immediately starts fading the cue")
 	for back in scene.trick.backs.get_children():
 		expect(back.disabled, "pending check stops packet input before the server responds")
 	view["deal"]["mandatory"] = false
 	view["deal"]["actor"] = 1
 	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	await tree.create_timer(0.35).timeout
 	expect(not scene.hand_turn_light.visible and not scene.trick.check_light.visible, "opponent turn has no action cues")
 	view["deal"]["actor"] = 0
 	scene.match_events.ev_view.emit(view.duplicate(true), [])
 	scene._selected.assign([view["hand"][0]])
 	scene._render()
 	expect(scene.transfer_button.visible, "selected cards expose transfer")
+	expect(scene.action_light.target > 0.0, "a transfer lights the action button")
+	expect(scene.transfer_button.text.ends_with(scene.turn_seconds.text), "transfer keeps the countdown")
+	expect_eq(scene.hand_turn_light.target, 0.0, "selection supersedes the hand cue")
 	expect(scene.trick.check_light.visible, "selection does not remove the check alternative")
 	scene._submit_play()
+	await tree.create_timer(0.35).timeout
+	expect(not scene.action_light.visible, "pending transfer has no action light")
 	expect(not scene.hand_turn_light.visible and not scene.trick.check_light.visible, "pending transfer removes both cues")
 	for back in scene.trick.backs.get_children():
 		expect(back.disabled, "pending transfer stops checking too")

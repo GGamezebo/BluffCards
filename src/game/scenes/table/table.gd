@@ -6,6 +6,8 @@ extends IScene
 ## plus local choices (selected cards, claim, picking a card). Moves go out as MatchEvents intents.
 ## Server events play as flights first; the new view replaces the old one when they land.
 
+const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
+
 @export var table_view: TableView
 @export var match_events: MatchEvents
 @export var online_events: OnlineEvents
@@ -48,7 +50,7 @@ extends IScene
 @export var cloth: Control
 @export var hand_area: Control
 ## Soft light behind the hand, visible only while playing cards is available.
-@export var hand_turn_light: TextureRect
+@export var hand_turn_light: FeltLight
 ## Clip of the hand cards inside the hand frame.
 @export var hand_mask: Panel
 ## Deck count: a round token (`NoirCountToken`) on the middle of the deck's bottom edge.
@@ -92,6 +94,7 @@ extends IScene
 ## Turn timer of the bottom bar: a glowing outline around the plate or the gold action button,
 ## melting clockwise from the top middle.
 @export var turn_glow: TurnGlow
+@export var action_light: FeltLight
 @export var back_button: Button
 @export var side_left: Control
 @export var side_right: Control
@@ -909,10 +912,13 @@ func _fit_picker() -> void:
 		return
 	if _picker_box.has_area():
 		picker.fit(_picker_box, 0.5)
-		return
-	var deck := deck_stack.get_parent() as Control
-	var area := Rect2(Vector2.ONE * picker_margin, trick.size - Vector2.ONE * picker_margin * 2.0)
-	picker.fit(area, picker_valign, deck.get_rect())
+	else:
+		var deck := deck_stack.get_parent() as Control
+		var area := Rect2(Vector2.ONE * picker_margin, trick.size - Vector2.ONE * picker_margin * 2.0)
+		picker.fit(area, picker_valign, deck.get_rect())
+	var grid := picker.size * picker.scale
+	trick.check_light.size = grid * Vector2(1.68, 1.85)
+	trick.check_light.position = picker.position + (grid - trick.check_light.size) * 0.5
 
 
 func _landscape() -> bool:
@@ -968,8 +974,8 @@ func _render_controls() -> void:
 	hand.set_selectable(_can_preselect())
 	picker.visible = opening and not lesson
 	picker.set_state(v.dead_ranks(), _claim, mine)
-	# The gold action takes the turn plate's place once cards are chosen.
-	declare_button.visible = opening and chosen > 0
+	# Keep the turn plate until the action is ready to submit.
+	declare_button.visible = opening and mine and chosen > 0 and _claim >= 0
 	declare_button.tooltip_text = _action_text("Объявить", _claim)
 	declare_button.disabled = not mine or chosen == 0 or _claim < 0
 	declare_badge.text = str(chosen)
@@ -980,11 +986,16 @@ func _render_controls() -> void:
 	transfer_button.disabled = not _can_select() or chosen == 0
 	transfer_badge.text = str(chosen)
 	back_button.visible = false
+	var ready_to_play := (declare_button.visible and not declare_button.disabled) or (transfer_button.visible and not transfer_button.disabled)
+	action_light.illuminate(0.92 if ready_to_play else 0.0)
 	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
 	turn_plate.tooltip_text = _instruction(opening, replying and mine, mandatory or lesson)
 	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"
-	hand_turn_light.visible = _can_select()
-	trick.set_check_available(_can_check())
+	var invite_hand := _can_select() and chosen == 0
+	hand.set_action_available(invite_hand)
+	hand_turn_light.illuminate(0.55 if invite_hand else 0.0)
+	hand.modulate = Color(0.74, 0.76, 0.77) if _move_pending or (_can_check() and mandatory) else Color.WHITE
+	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0)
 	# Only the player name may be shortened. The clock keeps its own space at every width.
 	var show_actor := not _busy and not v.is_my_turn() and dphase in ["open", "reply"]
 	turn_label.theme_type_variation = &"NoirTurnWait" if show_actor else &"NoirTurnLabel"
@@ -1091,6 +1102,12 @@ func _update_timer() -> void:
 	# The bottom glow belongs to our turn; opponents keep the timer on their portrait.
 	turn_glow.visible = _my_turn()
 	turn_seconds.visible = timed
+	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
+	var suffix := "  · %d с" % seconds if timed else ""
+	if transfer_button.visible:
+		transfer_button.text = "Перевести" + suffix
+	if declare_button.visible:
+		declare_button.text = "Объявить" + suffix
 	if not timed or not turn_glow.visible:
 		turn_glow.ratio = 1.0
 		turn_glow.stop_pulse()
@@ -1098,7 +1115,6 @@ func _update_timer() -> void:
 		return
 	if turn_glow.visible:
 		turn_glow.start_pulse()
-	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
 	turn_seconds.text = ("· %d с" if _view.is_my_turn() else "%d с") % seconds
 	turn_glow.ratio = _turn_left / _turn_total
 	if turn_glow.visible:

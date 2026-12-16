@@ -16,13 +16,15 @@ signal ev_verdict(truth: bool)
 signal ev_card_hovered
 signal ev_card_size_changed(dimensions: Vector2)
 
+const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
+
 @export var verdict: PanelContainer
 @export var verdict_label: Label
 @export var backs: Control
 ## Persistent soft light around the packet while a card can be checked.
-@export var check_light: TextureRect
+@export var check_light: FeltLight
 ## Light extends beyond the packet so the cue remains visible behind its cards.
-@export var check_light_scale := Vector2(1.65, 1.8)
+@export var check_light_scale := Vector2(1.76, 2.0)
 ## Between the pile and the fan: the old packet flies down onto the pile here, under the new fan.
 @export var stack_layer: Control
 @export var reveal_slot: Control
@@ -63,8 +65,6 @@ var show_flourish: bool = true:
 @export_range(0.0, 1.0) var pile_peek: float = 0.45
 ## Sparks over and under packets up to this size.
 @export var spark_max_packet: int = 9
-## Pickable cards pulse one after another (seconds between neighbours).
-@export var pick_wave_sec: float = 0.05
 ## The opened card lies this much bigger than a card of the fan.
 @export var reveal_scale: float = 1.12
 ## Taker line under the opened card: gap below the fan (or below the lower spark).
@@ -140,7 +140,7 @@ static func fan_shape(n: int, one_row: int = 13, max_spread: float = 140.0) -> D
 
 
 func render(view: TableView, checking: bool) -> void:
-	set_check_available(checking)
+	set_check_available(checking, bool(view.deal().get("mandatory", false)))
 	var deal := view.deal()
 	var phase := str(deal.get("phase", ""))
 	var claim := int(deal.get("claim", -1))
@@ -281,14 +281,14 @@ func set_count_diameter(diameter: float, keep_clear: Rect2 = Rect2()) -> void:
 
 ## Update input and its light together, including the wait for an intent acknowledgement.
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
-func set_check_available(available: bool) -> void:
-	check_light.visible = available
+func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false) -> void:
+	var power := 0.94 if mandatory and available else 0.68
+	check_light.illuminate(power if available or picking_rank else 0.0)
 	for child in backs.get_children():
 		var back := child as CardBack
 		back.disabled = not available
 		back.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if available else Control.CURSOR_ARROW
-		if not available:
-			back.rim.hide()
+		back.rim.visible = available
 
 
 func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
@@ -306,13 +306,9 @@ func _fill_backs(count: int, pickable: bool, claim: int = -1) -> void:
 		backs.add_child(back)
 		back.custom_minimum_size = Vector2.ZERO
 		back.setup(i, pickable, false, claim)
+		back.rim.visible = pickable
 		back.focus_mode = Control.FOCUS_ALL if pickable else Control.FOCUS_NONE
 		if pickable:
-			# A slow wave runs over the pickable fan, card after card.
-			var pulse := back.create_tween().set_loops(2)
-			pulse.tween_interval(i * pick_wave_sec)
-			pulse.tween_property(back, "modulate", Color(1.14, 1.1, 1.0), 0.6)
-			pulse.tween_property(back, "modulate", Color.WHITE, 0.6)
 			back.ev_picked.connect(func(index: int) -> void: ev_pick.emit(index))
 			back.mouse_entered.connect(_on_back_hovered.bind(back))
 	_layout_backs()
@@ -354,7 +350,7 @@ func _layout_backs() -> void:
 	var k := _fh / back_size.y
 	ev_card_size_changed.emit(back_size * k)
 	_box = Vector2(float(shape["wide"]), float(shape["tall"])) * _fh
-	check_light.size = _box * check_light_scale
+	check_light.size = _box.max(Vector2(_fh * 1.6, _fh)) * check_light_scale
 	check_light.position = _center - check_light.size * 0.5
 	var pivot := _center + Vector2(0, float(shape["mid"]) * _fh)
 	var spread := float(shape["spread"])

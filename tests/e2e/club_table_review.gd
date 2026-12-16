@@ -74,6 +74,7 @@ func _run() -> void:
 			var pick := view.duplicate(true)
 			pick["deal"]["phase"] = "open"
 			pick["deal"]["opener"] = 0
+			pick["deal"]["pile"] = 0
 			pick["deal"]["packet"] = 0
 			pick["deal"]["packets"] = []
 			pick["deal"]["claim"] = -1

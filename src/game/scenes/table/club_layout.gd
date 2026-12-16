@@ -51,7 +51,7 @@ extends Resource
 @export var fan_box: Rect2 = Rect2(144.0, 482.0, 352.0, 210.0)
 @export var fan_card_height: float = 186.0
 ## Box of the opening rank picker (three rows of 5 · 5 · 3), clear of the deck; it moves with the fan.
-@export var picker_box: Rect2 = Rect2(196.0, 470.0, 292.0, 250.0)
+@export var picker_box: Rect2 = Rect2(170.0, 469.0, 438.0, 300.0)
 ## Hand frame on the mock, top and bottom: its height is the hand's; the deck stands this far
 ## above the real one.
 @export var hand_top: float = 845.0

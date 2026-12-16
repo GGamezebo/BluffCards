@@ -72,7 +72,7 @@ func _hover(on: bool) -> void:
 		_lift.kill()
 	var lit := on and not disabled
 	if rim != null:
-		rim.visible = lit
+		rim.visible = not disabled and (lit or claim_rank >= 0)
 	var y := -size.y * hover_lift if lit else 0.0
 	_lift = create_tween()
 	_lift.tween_property(body, "position:y", y, hover_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

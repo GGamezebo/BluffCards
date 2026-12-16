@@ -30,6 +30,24 @@ var _erase := false
 var _visited: Array[int] = []
 var _glide_tween: Tween
 var _open_config: HandFanConfig
+var _available_shadow: StyleBoxFlat
+var _plain_shadow: StyleBoxFlat
+
+
+## Keep a single pair of shared styles even for a full hand.
+func set_action_available(available: bool) -> void:
+	for face: CardFace in fan.get_children():
+		var shadow := face.body.get_node("Shadow") as Panel
+		if _plain_shadow == null:
+			_plain_shadow = shadow.get_theme_stylebox("panel")
+			_available_shadow = _plain_shadow.duplicate()
+			_available_shadow.set_border_width_all(2)
+			_available_shadow.set_expand_margin_all(1)
+			_available_shadow.border_color = Color("bd974fa8")
+		var style := _available_shadow if available else _plain_shadow
+		if shadow.get_theme_stylebox("panel") != style:
+			shadow.add_theme_stylebox_override("panel", style)
+
 
 ## Use the cloth's card dimensions without changing the shared classic hand resource.
 func set_open_cards(dimensions: Vector2) -> void:
