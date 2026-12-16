@@ -4,7 +4,7 @@ render_mode unshaded;
 // Distances in card heights. The same falloff surrounds a single card and a wide fan.
 uniform vec2 half_extent = vec2(1.0);
 uniform float margin = 0.55;
-uniform vec4 light_color : source_color = vec4(1.0, 0.89, 0.66, 1.0);
+uniform vec4 light_color : source_color = vec4(1.0);
 
 // Read the fade before Godot multiplies it by the original radial texture.
 varying float opacity;

@@ -919,7 +919,7 @@ func _fit_picker() -> void:
 		picker.fit(area, picker_valign, deck.get_rect())
 	var grid := picker.size * picker.scale
 	trick.check_light.material = null
-	trick.check_light.size = grid * Vector2(1.68, 1.85)
+	trick.check_light.size = grid * Vector2(1.55, 1.65)
 	trick.check_light.position = picker.position + (grid - trick.check_light.size) * 0.5
 
 
@@ -989,7 +989,7 @@ func _render_controls() -> void:
 	transfer_badge.text = str(chosen)
 	back_button.visible = false
 	var ready_to_play := (declare_button.visible and not declare_button.disabled) or (transfer_button.visible and not transfer_button.disabled)
-	action_light.illuminate(0.92 if ready_to_play else 0.0)
+	action_light.illuminate(0.64 if ready_to_play else 0.0)
 	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
 	turn_plate.tooltip_text = _instruction(opening, replying and mine, mandatory or lesson)
 	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"

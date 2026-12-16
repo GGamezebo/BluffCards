@@ -280,7 +280,9 @@ func set_count_diameter(diameter: float, keep_clear: Rect2 = Rect2()) -> void:
 ## Update input and its light together, including the wait for an intent acknowledgement.
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
 func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false) -> void:
-	var power := 0.68 if mandatory or picking_rank else FeltLight.CARD_POWER
+	var power := 0.46 if mandatory and available else FeltLight.CARD_POWER
+	if picking_rank:
+		power = 0.25
 	check_light.illuminate(power if available or picking_rank else 0.0)
 	for child in backs.get_children():
 		var back := child as CardBack

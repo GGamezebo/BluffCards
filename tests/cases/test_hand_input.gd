@@ -60,6 +60,23 @@ func test_opening_light_follows_missing_choice() -> void:
 	await _close(scene)
 
 
+func test_portrait_light_follows_only_the_actor() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	for actor in [1, 2, 0]:
+		view["deal"]["actor"] = actor
+		scene.match_events.ev_view.emit(view.duplicate(true), [])
+		await tree.create_timer(0.35).timeout
+		for seat in scene._seat_nodes:
+			var opponent: Node = scene._seat_nodes[seat]
+			var light: TextureRect = opponent.actor_light
+			expect_eq(light.visible, seat == actor, "only the current opponent has a halo")
+			if light.visible:
+				var center: Vector2 = opponent.portrait.get_global_rect().get_center()
+				expect(light.get_global_rect().get_center().distance_to(center) < 1.0, "halo follows the portrait")
+	await _close(scene)
+
+
 func test_action_lights_match_across_card_counts() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)
