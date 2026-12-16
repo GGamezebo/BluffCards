@@ -201,15 +201,19 @@ function viewFor(state: TableState, me: number): any {
       for (var m = 0; m < deal.players[j].minus.length; m++) dead.push({rank: deal.players[j].minus[m], seat: deal.players[j].seat});
     }
     var r = deal.reveal;
-    var humanTurn = deal.phase === 'open' || deal.phase === 'reply';
+    var acting = deal.phase === 'open' || deal.phase === 'reply';
+    // Automatic moves use their scheduled delay, without the human network grace period.
+    var automatic = acting && state.actDue > 0;
+    var timed = acting && state.turnDeadline > 0;
     d = {
       phase: deal.phase, deck: deal.deck.length, pile: deal.pile.length, packets: deal.packets.slice(),
       packet: deal.packet.length, claim: deal.rank, actor: seatOfIndex(state, deal.actor),
       last: seatOfIndex(state, deal.last), opener: seatOfIndex(state, deal.opener),
       mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
       reveal: r ? {card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count} : null,
-      turn_total: humanTurn && state.turnDeadline > 0 ? state.timer : 0,
-      turn_left: humanTurn && state.turnDeadline > 0 ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - state.cfg.turnGraceSec) : 0,
+      turn_total: automatic ? (state.actDue - state.turnStarted) / CONFIG.tickRate : timed ? state.timer : 0,
+      turn_left: automatic ? Math.max(0, state.actDue - state.tick) / CONFIG.tickRate
+        : timed ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - state.cfg.turnGraceSec) : 0,
     };
   }
   var hand: number[] = [];
