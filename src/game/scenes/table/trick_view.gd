@@ -23,8 +23,6 @@ const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 @export var backs: Control
 ## Persistent soft light around the packet while a card can be checked.
 @export var check_light: FeltLight
-## Light extends beyond the packet so the cue remains visible behind its cards.
-@export var check_light_scale := Vector2(1.76, 2.0)
 ## Between the pile and the fan: the old packet flies down onto the pile here, under the new fan.
 @export var stack_layer: Control
 @export var reveal_slot: Control
@@ -282,7 +280,7 @@ func set_count_diameter(diameter: float, keep_clear: Rect2 = Rect2()) -> void:
 ## Update input and its light together, including the wait for an intent acknowledgement.
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
 func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false) -> void:
-	var power := 0.94 if mandatory and available else 0.68
+	var power := 0.68 if mandatory or picking_rank else FeltLight.CARD_POWER
 	check_light.illuminate(power if available or picking_rank else 0.0)
 	for child in backs.get_children():
 		var back := child as CardBack
@@ -350,8 +348,7 @@ func _layout_backs() -> void:
 	var k := _fh / back_size.y
 	ev_card_size_changed.emit(back_size * k)
 	_box = Vector2(float(shape["wide"]), float(shape["tall"])) * _fh
-	check_light.size = _box.max(Vector2(_fh * 1.6, _fh)) * check_light_scale
-	check_light.position = _center - check_light.size * 0.5
+	var bounds := Rect2()
 	var pivot := _center + Vector2(0, float(shape["mid"]) * _fh)
 	var spread := float(shape["spread"])
 	var i := 0
@@ -367,7 +364,11 @@ func _layout_backs() -> void:
 			back.scale = Vector2(k, k)
 			back.position = pivot - back.pivot_offset
 			back.rotation = deg_to_rad(angle)
+			var rect := back.get_global_transform() * Rect2(Vector2.ZERO, back.size)
+			bounds = bounds.merge(rect) if i > 0 else rect
 			i += 1
+	if n > 0:
+		check_light.fit_cards(bounds, _fh)
 	# The earlier packets lie crosswise under the fan, their bottom card peeking out below it.
 	var pile_card := back_size * k * pile_scale
 	var top := _center.y - _box.y * 0.5

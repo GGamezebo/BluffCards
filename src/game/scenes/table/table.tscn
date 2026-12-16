@@ -637,10 +637,6 @@ mouse_filter = 2
 [node name="TurnLight" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
 visible = false
 layout_mode = 1
-anchor_left = -0.24
-anchor_top = -0.34
-anchor_right = 1.24
-anchor_bottom = 1.08
 mouse_filter = 2
 texture = ExtResource("64_action_light")
 script = ExtResource("felt_light")

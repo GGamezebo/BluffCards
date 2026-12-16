@@ -291,6 +291,7 @@ func initialize(data: Dictionary) -> void:
 		_claim = rank
 		_render()
 	)
+	_listener.add(hand.ev_fan_fitted, hand_turn_light.fit_cards)
 	_listener.add(hand.ev_selection_changed, func(sel: Array) -> void:
 		_selected.assign(sel)
 		_render_controls()
@@ -917,6 +918,7 @@ func _fit_picker() -> void:
 		var area := Rect2(Vector2.ONE * picker_margin, trick.size - Vector2.ONE * picker_margin * 2.0)
 		picker.fit(area, picker_valign, deck.get_rect())
 	var grid := picker.size * picker.scale
+	trick.check_light.material = null
 	trick.check_light.size = grid * Vector2(1.68, 1.85)
 	trick.check_light.position = picker.position + (grid - trick.check_light.size) * 0.5
 
@@ -993,7 +995,7 @@ func _render_controls() -> void:
 	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"
 	var invite_hand := _can_select() and chosen == 0
 	hand.set_action_available(invite_hand)
-	hand_turn_light.illuminate(0.55 if invite_hand else 0.0)
+	hand_turn_light.illuminate(FeltLight.CARD_POWER if invite_hand else 0.0)
 	hand.modulate = Color(0.74, 0.76, 0.77) if _move_pending or (_can_check() and mandatory) else Color.WHITE
 	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0)
 	# Only the player name may be shortened. The clock keeps its own space at every width.

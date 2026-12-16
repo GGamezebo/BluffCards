@@ -10,6 +10,7 @@ signal ev_selection_changed(selected: Array)
 signal ev_card_flicked(lifted: bool, chosen: int)
 ## The cards left in the hand glide together after others have gone.
 signal ev_closed_up
+signal ev_fan_fitted(bounds: Rect2, height: float)
 @export var fan: Control
 @export var tools: Control
 @export var show_toolbar: bool = true
@@ -221,6 +222,7 @@ func _layout_cards() -> void:
 		shift.y = shape.lift + shape.card_size.y * 0.5 - shape.center(ranks.size() >> 1, 0).y
 		clear_button.offset_top = -59.0 if deepest > 1 or ranks.size() > 8 else 3.0
 		clear_button.offset_bottom = clear_button.offset_top + 64.0
+	var bounds := Rect2()
 	in_rank.clear()
 	for child in fan.get_children():
 		var card := child as CardFace
@@ -233,6 +235,9 @@ func _layout_cards() -> void:
 		card.lift_px = shape.lift
 		card.set_selected(card.button_pressed)
 		_layout_face(card, shape)
+		var rect := card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
+		bounds = bounds.merge(rect) if bounds.has_area() else rect
+	ev_fan_fitted.emit(bounds, shape.card_size.y)
 
 
 ## Index and pip inside the part of the card its neighbours leave open.

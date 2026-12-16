@@ -60,6 +60,28 @@ func test_opening_light_follows_missing_choice() -> void:
 	await _close(scene)
 
 
+func test_action_lights_match_across_card_counts() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	var packet := scene.trick.check_light as TextureRect
+	var hand := scene.hand_turn_light as TextureRect
+	var wide_packet := packet.size.x
+	view["deal"]["packet"] = 1
+	view["deal"]["packets"] = [3, 1]
+	view["deal"]["pile"] = 4
+	view["hand"] = [6, 7, 22, 28, 31]
+	scene.match_events.ev_view.emit(view.duplicate(true), [])
+	await tree.create_timer(0.35).timeout
+	expect(packet.size.x < wide_packet, "one card casts a narrower light than three")
+	expect(hand.size.x > packet.size.x, "the hand light follows its three columns")
+	expect(packet.self_modulate.a > 0.0 and is_equal_approx(packet.self_modulate.a, hand.self_modulate.a), "check and transfer are equally bright")
+	view["hand"] = [6]
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	expect(hand.size.is_equal_approx(packet.size), "single cards have the same light on either side")
+	await _close(scene)
+
+
 func test_action_cues_follow_available_moves_and_pending_intent() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)
