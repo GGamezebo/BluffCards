@@ -29,6 +29,24 @@ var _touch_index := -1
 var _erase := false
 var _visited: Array[int] = []
 var _glide_tween: Tween
+var _open_config: HandFanConfig
+
+## Use the cloth's card dimensions without changing the shared classic hand resource.
+func set_open_cards(dimensions: Vector2) -> void:
+	if dimensions.y <= 0:
+		_open_config = null
+	elif _open_config != null and is_equal_approx(_open_config.max_height, dimensions.y):
+		return
+	else:
+		_open_config = fan_config.duplicate()
+		_open_config.max_height = dimensions.y
+		_open_config.aspect = dimensions.x / dimensions.y
+		_open_config.tilt_step_deg = 6.0
+		_open_config.tilt_max_deg = 36.0
+		_open_config.row_step = 0.31
+	_layout_cards()
+
+
 
 func _ready() -> void:
 	if fan_config == null:
@@ -55,8 +73,7 @@ func setup(hand: Array, selectable: bool, selection: Array[int]) -> void:
 		set_selectable(selectable)
 		_changed(false)
 		return
-	_held = null
-	_painting = false
+	_end_hold()
 	_hand = sorted
 	for child in fan.get_children():
 		fan.remove_child(child)
@@ -81,7 +98,7 @@ func selected() -> Array[int]:
 func set_selectable(value: bool) -> void:
 	_selectable = value
 	if not value:
-		_held = null
+		_end_hold()
 	for card in fan.get_children():
 		(card as BaseButton).disabled = not value
 	# Keep the toolbar slot while watching: cards must not jump at turn boundaries.
@@ -171,7 +188,21 @@ func _layout_cards() -> void:
 	if _glide_tween != null:
 		_glide_tween.kill()
 		_glide_tween = null
-	var shape := HandFan.fit(ranks.size(), deepest, fan.size, fan_config)
+	var area := fan.size
+	var cfg := fan_config
+	if _open_config != null:
+		cfg = _open_config.duplicate()
+		# The bottom bar can cover the card tails, but never the rank indices.
+		var rows_height := cfg.row_step * (deepest - 1)
+		var visible := rows_height + (0.54 if deepest > 1 else 0.85)
+		cfg.max_height = minf(cfg.max_height, area.y / visible)
+		area.y = cfg.max_height * (1.6 + rows_height)
+	var shape := HandFan.fit(ranks.size(), deepest, area, cfg)
+	var shift := Vector2.ZERO
+	if _open_config != null:
+		shift.y = shape.lift + shape.card_size.y * 0.5 - shape.center(ranks.size() >> 1, 0).y
+		clear_button.offset_top = -59.0 if deepest > 1 or ranks.size() > 8 else 3.0
+		clear_button.offset_bottom = clear_button.offset_top + 64.0
 	in_rank.clear()
 	for child in fan.get_children():
 		var card := child as CardFace
@@ -180,7 +211,7 @@ func _layout_cards() -> void:
 		in_rank[rank] = row + 1
 		# Sorted sibling order is the draw AND hit order: higher ranks cover lower ranks.
 		var column := ranks.find(rank)
-		_place(card, shape.center(column, row), shape.angle(column), shape.card_size)
+		_place(card, shape.center(column, row) + shift, shape.angle(column), shape.card_size)
 		card.lift_px = shape.lift
 		card.set_selected(card.button_pressed)
 		_layout_face(card, shape)
@@ -211,6 +242,12 @@ func _begin_hold(card: CardFace) -> void:
 	_erase = _selected.has(card.card)
 	card.grab_focus()
 	_paint_card(card)
+
+
+func _end_hold() -> void:
+	_held = null
+	_painting = false
+	_touch_index = -1
 
 
 func _on_fan_input(event: InputEvent) -> void:
@@ -252,9 +289,7 @@ func _input(event: InputEvent) -> void:
 			released = (event.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0
 			moving = not released
 	if released:
-		_held = null
-		_painting = false
-		_touch_index = -1
+		_end_hold()
 		get_viewport().set_input_as_handled()
 	elif moving:
 		# Sample the whole segment so fast swipes cannot skip narrow exposed corners.
@@ -267,9 +302,7 @@ func _input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_held = null
-		_painting = false
-		_touch_index = -1
+		_end_hold()
 
 
 func _card_at(point: Vector2) -> CardFace:

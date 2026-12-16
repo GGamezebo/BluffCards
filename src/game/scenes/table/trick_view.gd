@@ -14,6 +14,7 @@ signal ev_card_flipped
 signal ev_verdict(truth: bool)
 ## The pointer runs over a card that can be opened.
 signal ev_card_hovered
+signal ev_card_size_changed(dimensions: Vector2)
 
 @export var verdict: PanelContainer
 @export var verdict_label: Label
@@ -351,6 +352,7 @@ func _layout_backs() -> void:
 		_fh = maxf(40.0, minf(back_size.y, minf((area.x - 2.0 * side_room) / float(shape["wide"]), (area.y - minf(vertical_room_max, area.y * vertical_room_share)) / float(shape["tall"]))))
 		_center = Vector2(area.x * 0.5, area.y * fan_y)
 	var k := _fh / back_size.y
+	ev_card_size_changed.emit(back_size * k)
 	_box = Vector2(float(shape["wide"]), float(shape["tall"])) * _fh
 	check_light.size = _box * check_light_scale
 	check_light.position = _center - check_light.size * 0.5

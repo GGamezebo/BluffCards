@@ -41,7 +41,11 @@ func test_match_slots_phone_and_desktop() -> void:
 				expect(seat.get_global_rect().end.y <= scene.trick.global_position.y, "opponent does not cover match stage")
 			var clip := scene.hand.fan.get_parent() as Control
 			var mask := scene.hand.get_parent() as CanvasItem
-			expect(not clip is ScrollContainer and mask.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED, "the frame's shape clips the hand without scrolling")
+			expect(not clip is ScrollContainer, "the hand never scrolls")
+			if scene._club:
+				expect(not scene.hand_frame.visible and mask.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED, "club hand has no frame or mask")
+			else:
+				expect(scene.hand_frame.visible and mask.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED, "classic hand keeps its frame")
 			view["deal"]["phase"] = "open"
 			scene.match_events.ev_view.emit(view.duplicate(true), [])
 			await _layout()
@@ -121,7 +125,7 @@ func test_rank_stacks_one_to_thirteen() -> void:
 			hand.setup(cards, true, [])
 			await _layout()
 			var first := hand.fan.get_child(0) as CardFace
-			expect(first.size.x <= previous_width, "cards get larger as ranks disappear")
+			expect(first.size.x <= previous_width or is_equal_approx(first.size.x, previous_width), "cards get larger as ranks disappear")
 			previous_width = first.size.x
 			for rank in count:
 				var top := hand.fan.get_child(rank * 3) as CardFace

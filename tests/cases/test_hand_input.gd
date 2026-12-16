@@ -91,6 +91,27 @@ func _mouse(viewport: Viewport, point: Vector2, pressed: bool) -> void:
 	event.position = point
 	viewport.push_input(event, true)
 
+func test_dense_hand_swipe() -> void:
+	var scene := await _open()
+	var hand := scene.hand as HandView
+	var viewport := scene.get_parent() as Viewport
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["hand"] = range(52).filter(func(id: int) -> bool: return Cards.suit_of(id) != 3)
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	for face: CardFace in hand.fan.get_children():
+		expect(face.center_suit.size.x > 0 and face.center_suit.size.y > 0, "stacked cards keep their large suit")
+	_mouse(viewport, _point(hand, 18), true)
+	expect_eq(hand.selected(), [24], "press selects the eight")
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag.position = _point(hand, 21)
+	viewport.push_input(drag, true)
+	_mouse(viewport, drag.position, false)
+	expect_eq(hand.selected(), [24, 28], "swipe adds the nine and release keeps both cards")
+	await _close(scene)
+
+
 func test_mouse_press_swipe_reverse_and_release() -> void:
 	var scene := await _open()
 	var hand := scene.hand as HandView

@@ -86,7 +86,7 @@ func _run() -> void:
 			await _flight(view, tag, left)
 			await _reveal(view, tag, right)
 			var big := view.duplicate(true)
-			big["hand"] = range(39)
+			big["hand"] = range(52).filter(func(id: int) -> bool: return Cards.suit_of(id) != 3)
 			big["deal"]["pile"] = 30
 			big["deal"]["packets"] = [5, 3, 3, 4, 2]
 			await _state(big, tag, "big", func(_t: Node) -> void: pass)

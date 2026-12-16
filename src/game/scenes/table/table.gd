@@ -293,6 +293,10 @@ func initialize(data: Dictionary) -> void:
 		_render_controls()
 	)
 	_listener.add(trick.ev_pick, _on_pick)
+	_listener.add(trick.ev_card_size_changed, func(dimensions: Vector2) -> void:
+		if _club:
+			hand.set_open_cards(dimensions)
+	)
 	_connect_sounds()
 	_listener.add(check_button.pressed, _on_check_pressed)
 	_listener.add(transfer_button.pressed, _submit_play)
@@ -770,6 +774,18 @@ func _set_interior(players: int) -> void:
 	trick.show_flourish = not _club
 	if _hand_mask_type.is_empty():
 		_hand_mask_type = hand_mask.theme_type_variation
+	hand_frame.visible = not _club
+	hand_mask.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED if _club else CanvasItem.CLIP_CHILDREN_ONLY
+	hand_mask.self_modulate.a = 0.0 if _club else 1.0
+	hand.offset_left = 0.0 if _club else 34.0
+	hand.offset_right = -hand.offset_left
+	hand.offset_top = 0.0 if _club else 34.0
+	hand.clear_button.position = Vector2(hand_area.size.x - 84, -8)
+	if _club:
+		hand.clear_button.offset_left = -72.0
+		hand.clear_button.offset_right = -8.0
+	else:
+		hand.set_open_cards(Vector2.ZERO)
 	hand_frame.theme_type_variation = club_hand_frame_type if _club else hand_frame_type
 	hand_mask.theme_type_variation = club_hand_mask_type if _club else _hand_mask_type
 	if _hand_frame_alpha < 0.0:
