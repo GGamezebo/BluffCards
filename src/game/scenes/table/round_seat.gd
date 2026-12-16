@@ -24,7 +24,6 @@ func landing_rect() -> Rect2:
 
 func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, turn_ratio: float, dense: bool) -> void:
 	super.setup(info, title, is_actor, is_target, turn_ratio, dense)
-	portrait.get_node("Frame").theme_type_variation = &"NoirActiveFrame" if is_actor else &"NoirRoundFrame"
 	actor_light.illuminate(light_power if is_actor else 0.0)
 	highlight.theme_type_variation = &"NoirRoundTarget"
 	plate.theme_type_variation = &"NoirSeatPlate"
