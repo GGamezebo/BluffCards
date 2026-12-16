@@ -52,8 +52,6 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_2.wav" id="50_flip2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/truth.wav" id="51_truth"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/bluff.wav" id="52_bluff"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/stamp_1.wav" id="53_stamp1"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/stamp_2.wav" id="54_stamp2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/last_cards.wav" id="55_lastcards"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/player_out.wav" id="56_playerout"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_1.wav" id="57_four1"]
@@ -69,7 +67,6 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_1.wav" id="67_bubble1"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_2.wav" id="68_bubble2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_3.wav" id="69_bubble3"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/sheet_in.wav" id="70_sheetin"]
 
 [sub_resource type="Resource" id="chosen"]
 script = ExtResource("2_sfxcue")
@@ -270,11 +267,6 @@ script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("52_bluff")])
 volume_db = -3.0
 
-[sub_resource type="Resource" id="stamp"]
-script = ExtResource("2_sfxcue")
-takes = Array[AudioStream]([ExtResource("53_stamp1"), ExtResource("54_stamp2")])
-pitch_jitter = 0.03
-
 [sub_resource type="Resource" id="last_cards"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("55_lastcards")])
@@ -330,12 +322,6 @@ takes = Array[AudioStream]([ExtResource("67_bubble1"), ExtResource("68_bubble2")
 volume_db = -5.0
 pitch_jitter = 0.06
 
-[sub_resource type="Resource" id="hint"]
-script = ExtResource("2_sfxcue")
-takes = Array[AudioStream]([ExtResource("70_sheetin")])
-volume_db = -8.5
-pitch = 1.06
-
 [resource]
 script = ExtResource("1_tablesfxcues")
 card_chosen = SubResource("chosen")
@@ -371,7 +357,6 @@ avalanche_landed = SubResource("avalanche_land")
 card_flipped = SubResource("flipped")
 truth = SubResource("truth")
 bluff = SubResource("bluff")
-stamp = SubResource("stamp")
 last_cards = SubResource("last_cards")
 player_out = SubResource("player_out")
 four_gathered = SubResource("four_gathered")
@@ -382,4 +367,3 @@ four_stored = SubResource("four_stored")
 my_turn = SubResource("my_turn")
 countdown = SubResource("countdown")
 reaction = SubResource("reaction")
-hint = SubResource("hint")

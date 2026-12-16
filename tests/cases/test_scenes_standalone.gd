@@ -41,10 +41,10 @@ func test_table_demo() -> void:
 	expect((node.get("deck_backs") as DeckBacks).backs.has(back), "the deck is one of the deck backs")
 	expect_eq(masha.hand_stack.back_texture, back, "the opponents' stacks show the same back")
 	expect_eq(trick.pile_view.stack.back_texture, back, "the pile shows the same back")
-	# Flights and stamps pass over the portraits, never under them.
+	# Flights pass over the portraits, never under them.
 	var seats_z := (node.get("seats_layer") as CanvasItem).z_index
 	expect((node.get("motion") as CanvasItem).z_index > seats_z, "flying cards stay over the seats")
-	expect((node.get("table_news") as CanvasItem).z_index > seats_z and (node.get("four_burst") as CanvasItem).z_index > seats_z, "stamps cover the seats")
+	expect((node.get("four_burst") as CanvasItem).z_index > seats_z, "the open four covers the seats")
 	(hand.fan.get_child(0) as CardFace).button_pressed = true
 	expect((node.get("transfer_button") as Button).visible, "«Перевести» takes the turn plate's place once a card is chosen")
 	expect(not (node.get("turn_plate") as Control).visible, "the gold action replaces the turn plate")

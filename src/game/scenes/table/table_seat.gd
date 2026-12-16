@@ -88,7 +88,6 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	status_label.text = status
 	status_label.visible = not status.is_empty()
 	show_counts(int(info.get("cards", 0)), minus.size())
-	tooltip_text = "%s · %d карт · %d минусов" % [title, int(info.get("cards", 0)), minus.size()]
 	# The actor's arch is the timer glow; the static red arch marks the claim's author.
 	highlight.visible = is_target and not is_actor
 	highlight.theme_type_variation = &"NoirArchTarget"

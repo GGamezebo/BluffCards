@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HandFanConfig" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/hand_fan_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+tilt_step_deg = 6.0
+tilt_max_deg = 36.0
+front_visible = PackedFloat32Array(0.78, 0.5, 0.42, 0.32)
+edges_inside = false
+rest_drop = 0.2

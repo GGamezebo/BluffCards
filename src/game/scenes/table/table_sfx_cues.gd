@@ -40,17 +40,15 @@ extends Resource
 @export var bluff: SfxCue
 
 @export_group("News")
-## Any stamp slams onto the felt.
-@export var stamp: SfxCue
-## «Последние карты!»: a roll up to the stamp.
+## A hand empties into the packet: the next move can only be a check.
 @export var last_cards: SfxCue
-## «Без карт!»: a player leaves the deal.
+## A player without cards leaves the deal.
 @export var player_out: SfxCue
 
 @export_group("Four")
 ## The four cards arrive one after another (step = card).
 @export var four_gathered: SfxCue
-## «Четвёрка!» pops up.
+## The fan of four stands open.
 @export var four_news: SfxCue
 ## The fan folds into a stack.
 @export var four_folded: SfxCue
@@ -70,5 +68,3 @@ extends Resource
 @export_group("Talk")
 ## A player's reaction or throw shows over a portrait.
 @export var reaction: SfxCue
-## A first-time hint slides in.
-@export var hint: SfxCue

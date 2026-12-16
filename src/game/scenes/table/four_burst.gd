@@ -2,13 +2,13 @@ class_name FourBurst
 extends Control
 
 ## «Четвёрка» for everybody at the table (concept/reactions «веер четвёрки»): the four cards fly in
-## from the player and open in a fan over a dimmed screen with the news, then fold into a stack and
-## leave the game towards their rank on the strip. Await `play`; texts and places come from the table.
+## from the player and open in a fan over a dimmed screen, then fold into a stack and leave the game
+## towards their rank on the strip. Await `play`; the places come from the table.
 
 ## Card `index` of the four arrives in the fan.
 signal ev_card_gathered(index: int)
-## The title pops up over the open fan.
-signal ev_news_popped
+## The fan is about to stand open.
+signal ev_opened
 ## The fan starts to fold into a stack.
 signal ev_folded
 ## The stack lifts off towards its rank.
@@ -16,10 +16,6 @@ signal ev_left
 
 @export var dim: Control
 @export var glow: Control
-@export var title_label: Label
-@export var who_label: Label
-@export var badge: Control
-@export var badge_label: Label
 ## Origin of the fan; holds the four card nodes (flying_card.tscn: Shadow, Card/Face, Card/Back).
 @export var fan: Control
 @export_group("Fan")
@@ -52,9 +48,9 @@ signal ev_left
 @export var gather_lift_px: float = 70.0
 ## Spin of a card on its way in (radians at the top of the arc).
 @export var gather_spin: float = 0.7
-## Title, name and badge pop in this long.
-@export var pop_sec: float = 0.42
-## Everybody reads the news.
+## `ev_opened` comes this long before the last card lands.
+@export var open_lead_sec: float = 0.2
+## Everybody looks at the open fan.
 @export var hold_sec: float = 1.15
 @export var fold_sec: float = 0.36
 ## Flight of the stack to the rank strip.
@@ -78,16 +74,11 @@ func _ready() -> void:
 
 ## `sources` = global rects the cards start from (their places in the player's hand or stack);
 ## `faces_up` when they already show their faces there. `destination` = global point they leave to.
-func play(title: String, who: String, note: String, cards: Array, sources: Array, faces_up: bool, destination: Vector2) -> void:
-	title_label.text = title
-	who_label.text = who
-	badge_label.text = note
+func play(cards: Array, sources: Array, faces_up: bool, destination: Vector2) -> void:
 	show()
 	modulate.a = 1.0
 	dim.modulate.a = 0.0
 	glow.modulate.a = 0.0
-	for label in [title_label, who_label, badge]:
-		(label as Control).modulate.a = 0.0
 	var to_fan := fan.get_global_transform().affine_inverse()
 	var starts: Array[Rect2] = []
 	for i in _cards.size():
@@ -100,7 +91,7 @@ func play(title: String, who: String, note: String, cards: Array, sources: Array
 		(node.get_node("Card") as Control).size = card_size
 		(node.get_node("Shadow") as Control).size = card_size
 		node.visible = false
-	# 1. Gather: the cards fly in and open into a fan; the news pops up.
+	# 1. Gather: the cards fly in and open into a fan.
 	var gather := create_tween().set_parallel(true)
 	gather.tween_property(dim, "modulate:a", 1.0, dim_sec)
 	glow.pivot_offset = glow.size * 0.5
@@ -112,14 +103,11 @@ func play(title: String, who: String, note: String, cards: Array, sources: Array
 		gather.tween_method(_pose_gather.bind(i, starts[i], faces_up), 0.0, 1.0, gather_sec).set_delay(lift_off)
 		gather.tween_callback(func() -> void: ev_card_gathered.emit(i)).set_delay(lift_off + gather_sec * gather_touch_at)
 	var landed := dim_sec * 0.5 + (_cards.size() - 1) * gather_stagger_sec + gather_sec
-	_pop(gather, title_label, landed - 0.2)
-	gather.tween_callback(func() -> void: ev_news_popped.emit()).set_delay(maxf(0.0, landed - 0.2))
-	_pop(gather, who_label, landed - 0.05)
-	_pop(gather, badge, landed + 0.1)
+	gather.tween_callback(func() -> void: ev_opened.emit()).set_delay(maxf(0.0, landed - open_lead_sec))
 	await gather.finished
 	if not is_inside_tree():
 		return
-	# 2. Hold: the glow breathes while everybody reads.
+	# 2. Hold: the glow breathes while everybody looks.
 	var hold := create_tween()
 	hold.tween_property(glow, "scale", Vector2.ONE * 1.07, hold_sec * 0.5).set_trans(Tween.TRANS_SINE)
 	hold.tween_property(glow, "scale", Vector2.ONE, hold_sec * 0.5).set_trans(Tween.TRANS_SINE)
@@ -140,17 +128,10 @@ func play(title: String, who: String, note: String, cards: Array, sources: Array
 	var leave := create_tween().set_parallel(true)
 	for i in _cards.size():
 		leave.tween_method(_pose_leave.bind(i, target), 0.0, 1.0, leave_sec).set_delay((_cards.size() - 1 - i) * leave_stagger_sec)
-	for node in [dim, glow, title_label, who_label, badge]:
+	for node in [dim, glow]:
 		leave.tween_property(node, "modulate:a", 0.0, leave_sec * 0.8)
 	await leave.finished
 	hide()
-
-
-func _pop(tween: Tween, node: Control, delay: float) -> void:
-	node.pivot_offset = node.size * 0.5
-	node.scale = Vector2.ONE * 0.4
-	tween.tween_property(node, "modulate:a", 1.0, pop_sec * 0.45).set_delay(maxf(0.0, delay))
-	tween.tween_property(node, "scale", Vector2.ONE, pop_sec).set_delay(maxf(0.0, delay)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _slot(i: int) -> Vector2:

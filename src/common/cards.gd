@@ -70,11 +70,6 @@ static func noun_for(rank: int, count: int) -> String:
 	return noun[2]
 
 
-## «короли», «дамы».
-static func plural_nominative(rank: int) -> String:
-	return PLURALS[rank] if rank >= 0 and rank < RANK_COUNT else ""
-
-
 ## The claimant's shout over the portrait: the rank alone, «Король!» for one card, «Короли!» for more
 ## (the cards on the table show how many).
 static func shout(rank: int, count: int) -> String:
@@ -84,28 +79,9 @@ static func shout(rank: int, count: int) -> String:
 	return word.left(1).to_upper() + word.substr(1) + "!"
 
 
-## «открыта семёрка», «открыт король»: the rank of one card with a participle that agrees with it.
-static func opened_text(rank: int) -> String:
-	if rank < 0 or rank >= RANK_COUNT:
-		return ""
-	var noun: Array = NOUNS[rank]
-	return "%s %s" % ["открыта" if noun[3] else "открыт", noun[0]]
-
-
 ## Genitive plural for «Четвёрка королей».
 static func plural(rank: int) -> String:
 	return NOUNS[rank][2] if rank >= 0 and rank < RANK_COUNT else ""
-
-
-## «5 карт», «2 карты», «1 карта».
-static func cards_word(count: int) -> String:
-	var n10 := count % 10
-	var n100 := count % 100
-	if n10 == 1 and n100 != 11:
-		return "%d карта" % count
-	if n10 >= 2 and n10 <= 4 and (n100 < 12 or n100 > 14):
-		return "%d карты" % count
-	return "%d карт" % count
 
 
 ## «4 места», «6 мест».

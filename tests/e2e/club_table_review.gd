@@ -14,8 +14,10 @@ extends SceneTree
 ##   pick     my opening turn: the rank picker
 ##   choose   cards chosen and a rank claimed: the gold action button
 ##   flight   the left end opponent's packet in the air (0.25 s after the event)
-##   reveal   a check opened: bluff stamp over the opened card
+##   reveal   a check opened: the card face up beside the claim in the bubble
 ##   big      39 cards in hand (stacks) and a 30-card pile
+##   packet6, packet13, packet39  a last packet of that many cards over a pile of 4: same card size,
+##            closer and in more rows
 ##   count0   empty deck, a pile of 1 (the packet only)
 ##   count9   deck 9, pile 9 (one digit)
 ##   count10  deck 10, pile 10 (two digits)
@@ -91,6 +93,13 @@ func _run() -> void:
 			big["deal"]["pile"] = 30
 			big["deal"]["packets"] = [5, 3, 3, 4, 2]
 			await _state(big, tag, "big", func(_t: Node) -> void: pass)
+			for packet in [6, 13, 39]:
+				var thrown := view.duplicate(true)
+				thrown["deal"]["packet"] = packet
+				thrown["deal"]["pile"] = packet + 4
+				thrown["deal"]["packets"] = [4, packet]
+				thrown["deal"]["deck"] = 0
+				await _state(thrown, tag, "packet%d" % packet, func(_t: Node) -> void: pass)
 			for counts in [[0, 1, 1, []], [9, 9, 2, [3, 2, 2]], [10, 10, 3, [3, 2, 2]]]:
 				var few := view.duplicate(true)
 				few["deal"]["deck"] = counts[0]

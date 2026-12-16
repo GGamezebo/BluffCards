@@ -91,6 +91,3 @@ func _refresh_claim() -> void:
 		var rank := Cards.label(claim_rank)
 		($Body/ClaimFace/Rank as Label).text = rank
 		($Body/ClaimFace/RankLow as Label).text = rank
-		tooltip_text = "Заявлено: %s. Откройте карту, чтобы проверить." % Cards.plural(claim_rank)
-	else:
-		tooltip_text = ""

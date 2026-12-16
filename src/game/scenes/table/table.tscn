@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/table_hint.tscn" id="90_hint"]
-[ext_resource type="Resource" path="res://src/game/scenes/table/table_hint_texts.tres" id="91_hinttexts"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
 [ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
 [ext_resource type="Script" path="res://src/game/scenes/table/table.gd" id="1_s"]
@@ -36,7 +34,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/cards_icon.svg" id="29_cards"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/card_stack.tscn" id="90_stack"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/four_burst.tscn" id="98_four"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/table_news.tscn" id="99_news"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_picker.tscn" id="92_picker"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/deck_backs.tres" id="93_backs"]
@@ -109,7 +106,7 @@ seamless = true
 color_ramp = SubResource("grain_g")
 noise = SubResource("grain_noise")
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "classic_layers", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "hand_mask", "deck_label", "deck_stack", "trick", "motion_status", "status_panel", "hint_panel", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "table_news", "reactions_sheet", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "classic_layers", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "hand_mask", "deck_label", "deck_stack", "trick", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "reactions_sheet", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -143,14 +140,10 @@ bottom_bar = NodePath("Layout/Main/Column/Safe/Frame/Bottom")
 cloth = NodePath("Layout/Main/Column/Safe/Frame/Cloth")
 hand_area = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea")
 hand_turn_light = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/TurnLight")
-hand_mask = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask")
+hand_mask = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/BarCut/HandMask")
 deck_label = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Count")
 deck_stack = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Stack")
 trick = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick")
-motion_status = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Status/Label")
-status_panel = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Status")
-hint_panel = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Hint")
-hint_texts = ExtResource("91_hinttexts")
 hand_head_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row/Count")
 own_minus_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Minus")
 own_minus_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Minus/Label")
@@ -159,7 +152,7 @@ turn_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/B
 turn_seconds = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/Box/Row/Seconds")
 turn_hourglass = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/TurnPlate/Box/Row/Hourglass")
 reactions_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Chat")
-hand = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask/Hand")
+hand = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/BarCut/HandMask/Hand")
 picker = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick/Picker")
 check_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Check")
 transfer_button = NodePath("Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer")
@@ -176,7 +169,6 @@ quick_side = NodePath("Layout/SideRight/Box/Quick")
 motion = NodePath("Motion")
 sfx = NodePath("Sfx")
 four_burst = NodePath("FourBurst")
-table_news = NodePath("TableNews")
 reactions_sheet = NodePath("ReactionsSheet")
 menu_dialog = NodePath("MenuDialog")
 menu_history = NodePath("MenuDialog/Center/Panel/Box/Content/History")
@@ -394,12 +386,12 @@ offset_bottom = 34.0
 grow_horizontal = 0
 grow_vertical = 2
 focus_mode = 0
-tooltip_text = "Меню стола"
 theme_type_variation = &"NoirBarButton"
 text = "···"
 
 [node name="Settings" parent="Layout/Main/Column/Safe/Frame/GameBar" instance=ExtResource("60_gear")]
 custom_minimum_size = Vector2(68, 68)
+tooltip_text = ""
 theme_type_variation = &"NoirBarIconButton"
 layout_mode = 1
 anchors_preset = 4
@@ -567,7 +559,6 @@ offset_top = -262.0
 offset_right = 178.0
 offset_bottom = -14.0
 grow_vertical = 0
-tooltip_text = "Колода"
 
 [node name="Stack" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck" instance=ExtResource("90_stack")]
 custom_minimum_size = Vector2(150, 214)
@@ -642,21 +633,37 @@ texture = ExtResource("64_action_light")
 script = ExtResource("felt_light")
 expand_mode = 1
 
-[node name="HandMask" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
+[node name="BarCut" type="Control" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
+editor_description = "Open hand of the club room: cards longer than the bottom bar end behind its middle."
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -60.0
+offset_top = -240.0
+offset_right = 60.0
+offset_bottom = 86.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HandMask" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/BarCut"]
 clip_children = 1
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -12.0
-offset_right = 12.0
-offset_bottom = 6.0
+offset_left = 48.0
+offset_top = 240.0
+offset_right = -48.0
+offset_bottom = -80.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirHandMask"
 
-[node name="Hand" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask" node_paths=PackedStringArray("clear_button") instance=ExtResource("14_hand")]
+[node name="Hand" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/BarCut/HandMask" node_paths=PackedStringArray("clear_button") instance=ExtResource("14_hand")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -668,9 +675,9 @@ offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 show_toolbar = false
-clear_button = NodePath("../../Clear")
+clear_button = NodePath("../../../Clear")
 
-[node name="HandClip" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/HandMask/Hand" index="1"]
+[node name="HandClip" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/BarCut/HandMask/Hand" index="1"]
 clip_contents = false
 
 [node name="HandFrame" type="Panel" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea"]
@@ -699,43 +706,8 @@ offset_right = -20.0
 offset_bottom = 56.0
 grow_horizontal = 0
 focus_mode = 0
-tooltip_text = "Снять выбор со всех карт"
 theme_type_variation = &"NoirRoundButton"
 text = "×"
-
-[node name="Status" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Cloth"]
-visible = false
-z_index = 3
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -260.0
-offset_top = 40.0
-offset_right = 260.0
-offset_bottom = 84.0
-grow_horizontal = 2
-mouse_filter = 2
-theme_type_variation = &"NoirStatus"
-
-[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Cloth/Status"]
-layout_mode = 2
-theme_type_variation = &"NoirStatusLabel"
-text = "Тасуем и раздаём карты"
-horizontal_alignment = 1
-text_overrun_behavior = 3
-
-[node name="Hint" parent="Layout/Main/Column/Safe/Frame/Cloth" instance=ExtResource("90_hint")]
-visible = false
-z_index = 4
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 16.0
-offset_top = 24.0
-offset_right = -16.0
-offset_bottom = 144.0
-grow_horizontal = 2
 
 [node name="Bottom" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame"]
 custom_minimum_size = Vector2(0, 124)
@@ -748,7 +720,6 @@ custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-tooltip_text = "Реакции"
 theme_type_variation = &"NoirBoardButton"
 icon = ExtResource("23_chat")
 icon_alignment = 1
@@ -1019,10 +990,6 @@ script = ExtResource("15_motion")
 token_scene = ExtResource("16_token")
 
 [node name="FourBurst" parent="." instance=ExtResource("98_four")]
-z_index = 60
-layout_mode = 1
-
-[node name="TableNews" parent="." instance=ExtResource("99_news")]
 z_index = 60
 layout_mode = 1
 

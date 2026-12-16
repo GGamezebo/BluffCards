@@ -136,7 +136,6 @@ func test_play_check_collect_and_four() -> void:
 	_expect_heard(cues.card_flipped, "the opened card", 1)
 	_expect_heard(cues.truth, "the truth", 1)
 	_expect_heard(cues.bluff, "no bluff", 0)
-	_expect_heard(cues.stamp, "the stamp", 1)
 	var hand: Array = [34, 38, 43, 48, 9, 10, 20, 30, 31, 40, 50]
 	view["hand"] = hand
 	view["seats"][0]["cards"] = hand.size()
@@ -153,7 +152,7 @@ func test_play_check_collect_and_four() -> void:
 		_expect_heard(cues.avalanche, "a big pile raked in", 1)
 		_expect_heard(cues.avalanche_landed, "a big pile dropping", 1)
 	_expect_heard(cues.four_gathered, "each card of the four", 4)
-	_expect_heard(cues.four_news, "the four's title", 1)
+	_expect_heard(cues.four_news, "the four standing open", 1)
 	_expect_heard(cues.four_folded, "the four folding", 1)
 	_expect_heard(cues.four_left, "the four leaving", 1)
 	_expect_heard(cues.four_stored, "the four stored", 1)
@@ -170,7 +169,6 @@ func test_last_cards_out_bluff_and_small_pile() -> void:
 	var count := int(scene.demo_view.data["seats"][3]["cards"])
 	await _play(scene, view, [{"t": "play", "seat": 3, "count": count, "rank": 11}, {"t": "turn", "seat": 3, "to": 0}])
 	_expect_heard(cues.last_cards, "the last cards", 1)
-	_expect_heard(cues.stamp, "their stamp", 1)
 	_expect_heard(cues.my_turn, "my turn after it", 1)
 	await _play(scene, view, [{"t": "out", "seat": 3}])
 	_expect_heard(cues.player_out, "a player leaving the deal", 1)

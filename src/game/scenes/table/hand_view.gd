@@ -2,8 +2,8 @@ class_name HandView
 extends VBoxContainer
 
 ## The player's hand: one column per rank on an arc (`HandFan`), cards of a rank stacked along their
-## column. Short hands open as a fan; more ranks and deeper stacks stand straighter. Press or swipe
-## over cards chooses them.
+## column. Short hands open as a fan; more ranks and deeper stacks stand straighter and closer, but
+## the cards never change size: it belongs to the screen. Press or swipe over cards chooses them.
 
 signal ev_selection_changed(selected: Array)
 ## A card joined the choice (`lifted`) or went back; `chosen` = cards in the choice after it.
@@ -18,6 +18,8 @@ signal ev_fan_fitted(bounds: Rect2, height: float)
 @export var card_scene: PackedScene
 ## Shape of the fan: arc, how it straightens, card size (hand_fan.tres).
 @export var fan_config: HandFanConfig
+## The same without a frame, over the bottom bar: the club room (hand_fan_open.tres).
+@export var open_fan_config: HandFanConfig
 ## Cards already in hand slide to their new places when cards arrive or leave.
 @export var glide_sec: float = 0.32
 var _hand: Array = []
@@ -31,6 +33,9 @@ var _erase := false
 var _visited: Array[int] = []
 var _glide_tween: Tween
 var _open_config: HandFanConfig
+## The hand's card height and the area and config it was measured for.
+var _card_height: float = 0.0
+var _measured_for: Array = []
 var _available_shadow: StyleBoxFlat
 var _plain_shadow: StyleBoxFlat
 
@@ -50,21 +55,17 @@ func set_action_available(available: bool) -> void:
 			shadow.add_theme_stylebox_override("panel", style)
 
 
-## Use the cloth's card dimensions without changing the shared classic hand resource.
+## The open hand of the club room: cards of the cloth's `dimensions`; zero = the framed hand.
 func set_open_cards(dimensions: Vector2) -> void:
 	if dimensions.y <= 0:
 		_open_config = null
 	elif _open_config != null and is_equal_approx(_open_config.max_height, dimensions.y):
 		return
 	else:
-		_open_config = fan_config.duplicate()
+		_open_config = open_fan_config.duplicate()
 		_open_config.max_height = dimensions.y
 		_open_config.aspect = dimensions.x / dimensions.y
-		_open_config.tilt_step_deg = 6.0
-		_open_config.tilt_max_deg = 36.0
-		_open_config.row_step = 0.31
 	_layout_cards()
-
 
 
 func _ready() -> void:
@@ -207,19 +208,12 @@ func _layout_cards() -> void:
 	if _glide_tween != null:
 		_glide_tween.kill()
 		_glide_tween = null
-	var area := fan.size
-	var cfg := fan_config
+	var cfg := fan_config if _open_config == null else _open_config
+	if _measured_for != [fan.size, cfg]:
+		_measured_for = [fan.size, cfg]
+		_card_height = HandFan.card_height(fan.size, cfg)
+	var shape := HandFan.fit(ranks.size(), deepest, fan.size, cfg, _card_height)
 	if _open_config != null:
-		cfg = _open_config.duplicate()
-		# The bottom bar can cover the card tails, but never the rank indices.
-		var rows_height := cfg.row_step * (deepest - 1)
-		var visible := rows_height + (0.54 if deepest > 1 else 0.85)
-		cfg.max_height = minf(cfg.max_height, area.y / visible)
-		area.y = cfg.max_height * (1.6 + rows_height)
-	var shape := HandFan.fit(ranks.size(), deepest, area, cfg)
-	var shift := Vector2.ZERO
-	if _open_config != null:
-		shift.y = shape.lift + shape.card_size.y * 0.5 - shape.center(ranks.size() >> 1, 0).y
 		clear_button.offset_top = -59.0 if deepest > 1 or ranks.size() > 8 else 3.0
 		clear_button.offset_bottom = clear_button.offset_top + 64.0
 	var bounds := Rect2()
@@ -231,7 +225,7 @@ func _layout_cards() -> void:
 		in_rank[rank] = row + 1
 		# Sorted sibling order is the draw AND hit order: higher ranks cover lower ranks.
 		var column := ranks.find(rank)
-		_place(card, shape.center(column, row) + shift, shape.angle(column), shape.card_size)
+		_place(card, shape.center(column, row), shape.angle(column), shape.card_size)
 		card.lift_px = shape.lift
 		card.set_selected(card.button_pressed)
 		_layout_face(card, shape)

@@ -2,10 +2,10 @@ class_name HandFan
 extends RefCounted
 
 ## Geometry of the hand: ranks side by side on an arc, cards of one rank stacked towards its centre.
-## A short hand is an open fan; more ranks and deeper stacks straighten it until the columns stand
-## almost upright (`HandFanConfig`). Pure math: plain sizes in, poses out.
+## A card has one size per screen (`card_height`), whatever the hand holds: more ranks stand closer
+## and straighter, deeper stacks lie closer (`HandFanConfig`). Pure math: plain sizes in, poses out.
 
-## Layout passes: the arc's overhang depends on the card height it limits.
+## Passes of `card_height`: the arc's overhang depends on the card height it limits.
 const PASSES := 8
 
 var card_size := Vector2.ZERO
@@ -31,25 +31,34 @@ var _radius: float = 0.0
 var _origin := Vector2.ZERO
 
 
-## Fan of `columns` ranks, at most `rows` cards deep, fitted into `area`.
-static func fit(columns: int, rows: int, area: Vector2, cfg: HandFanConfig) -> HandFan:
+## The one card height of every hand in `area`: a single row of any length keeps `front_visible` of
+## its cards inside. It answers to the screen only, never to the cards held.
+static func card_height(area: Vector2, cfg: HandFanConfig) -> float:
+	var height := cfg.max_height
+	if not cfg.edges_inside:
+		return minf(height, area.y / (_by_row(cfg.front_visible, 1) + cfg.lift))
+	for columns in range(1, Cards.RANK_COUNT + 1):
+		var fan := HandFan.new()
+		fan._columns = columns
+		fan.spread = fan._opening(cfg)
+		for i in PASSES:
+			fan._size_to(height, area.x, cfg)
+			var box := fan._bounds(_by_row(cfg.front_visible, 1))
+			if box.size.y <= area.y and box.size.x <= area.x + 0.5:
+				break
+			height *= minf(area.y / box.size.y, area.x / box.size.x)
+	return height
+
+
+## Fan of `columns` ranks, at most `rows` cards deep, laid into `area` with cards `height` tall
+## (`card_height` of the same area).
+static func fit(columns: int, rows: int, area: Vector2, cfg: HandFanConfig, height: float) -> HandFan:
 	var out := HandFan.new()
 	out._columns = maxi(columns, 1)
 	out._rows = maxi(rows, 1)
 	out.spread = out._opening(cfg)
-	var height := cfg.max_height
-	if columns > cfg.bend_from:
-		# A straighter arc leaves room for taller cards, but one more rank must never enlarge them.
-		height = fit(columns - 1, rows, area, cfg).card_size.y
-	var front := _by_row(cfg.front_visible, out._rows)
-	var box := Rect2()
-	for i in PASSES:
-		out._size_to(height, area.x, cfg)
-		box = out._bounds(front)
-		if box.size.y <= area.y and box.size.x <= area.x + 0.5:
-			break
-		height *= minf(area.y / box.size.y, area.x / box.size.x)
-	out._origin = Vector2(area.x * 0.5, (area.y - box.size.y) * 0.5 - box.position.y)
+	out._size_to(height, area.x, cfg)
+	out._stack_rows(area, cfg)
 	out._lay_face(cfg)
 	return out
 
@@ -72,8 +81,6 @@ func _opening(cfg: HandFanConfig) -> float:
 
 func _size_to(height: float, width: float, cfg: HandFanConfig) -> void:
 	card_size = Vector2(height * cfg.aspect, height)
-	step = height * cfg.row_step
-	lift = height * cfg.lift if _rows == 1 else minf(height * cfg.lift, step * cfg.lift_row_max)
 	pitch = 0.0
 	_radius = 0.0
 	if _columns < 2:
@@ -83,6 +90,28 @@ func _size_to(height: float, width: float, cfg: HandFanConfig) -> void:
 	pitch = clampf((width - overhang) / (_columns - 1), 1.0, card_size.x * cfg.max_pitch)
 	var half := pitch * (_columns - 1) * 0.5
 	_radius = half / sin(spread * 0.5) if spread > 0.001 else 0.0
+
+
+## Rows share the height the front card leaves them; the hand then rests `rest_drop` lower, as far as
+## its front row stays in sight.
+func _stack_rows(area: Vector2, cfg: HandFanConfig) -> void:
+	var height := card_size.y
+	var front := _by_row(cfg.front_visible, _rows)
+	# A framed hand counts the outer cards too: they hang lower than the middle one.
+	var one_row := _bounds(front) if cfg.edges_inside else Rect2(0.0, -height * 0.5, 0.0, height * front)
+	var room := area.y - one_row.size.y
+	var head := 0.0 if cfg.edges_inside else cfg.lift_row_max
+	step = 0.0 if _rows == 1 else clampf(room / (_rows - 1 + head), 1.0, height * cfg.row_step)
+	lift = height * cfg.lift if _rows == 1 else minf(height * cfg.lift, step * cfg.lift_row_max)
+	var free := maxf(0.0, room - step * (_rows - 1))
+	var top := 0.0
+	if cfg.edges_inside:
+		# The frame holds the hand in its middle, as long as the whole front row fits.
+		top = maxf(0.0, area.y - _bounds(1.0).size.y) * 0.5
+	else:
+		# An open hand keeps room for a chosen card to rise.
+		top = lift + clampf(free - lift, 0.0, height * cfg.rest_drop)
+	_origin = Vector2(area.x * 0.5, top - one_row.position.y)
 
 
 ## The index keeps to the strip a neighbour leaves open and, in a stack, above the next row. The pip
