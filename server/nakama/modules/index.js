@@ -1290,7 +1290,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
         if (!s.human || s.left || state.kind === 'lesson')
             continue;
         setActiveMatch(nk, s.id, ctx.matchId);
-        saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, 0));
+        saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, {}));
     }
     logger.info('match start match=%s kind=%s mode=%s fee=%d seats=%d humans=%d', ctx.matchId, state.kind, state.mode, state.fee, state.seats.length, humansSeated(state).length);
     return beginDeal(state, logger, ctx);
@@ -1389,16 +1389,19 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
         state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
     return [];
 }
-/** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs. */
-function gameRecord(state, matchId, me, placements, coins) {
+/** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs.
+ *  `prizes` = what each place pays (prizesFor); a forfeit burns it. */
+function gameRecord(state, matchId, me, placements, prizes) {
     var deal = state.deal;
     var players = state.seats.map(function (s, i) {
         var index = placements && state.mode === 'quick' ? dealIndex(state, i) : -1;
         return {
             name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
             minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
+            coins: s.forfeit ? 0 : prizes[i] || 0,
         };
     });
+    var coins = state.seats[me].forfeit ? 0 : prizes[me] || 0;
     players.sort(function (a, b) { return a.place - b.place; });
     return {
         id: state.gameId, match: matchId, kind: state.kind, mode: state.mode, size: state.seats.length, fee: state.fee,
@@ -1407,12 +1410,12 @@ function gameRecord(state, matchId, me, placements, coins) {
     };
 }
 /** The result into everybody's «Игры»; who is not looking at the table also gets a message in the app. */
-function reportResults(state, placements, paid, nk, logger, ctx) {
+function reportResults(state, placements, prizes, nk, logger, ctx) {
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         if (!s.human)
             continue;
-        var record = gameRecord(state, ctx.matchId, i, placements, paid[i] || 0);
+        var record = gameRecord(state, ctx.matchId, i, placements, prizes);
         saveGame(nk, logger, s.id, record);
         if (isAtTable(state, s))
             continue;
@@ -1452,7 +1455,7 @@ function finishTable(state, nk, logger, ctx) {
         }
         clearActiveMatch(nk, s.id, ctx.matchId);
     }
-    reportResults(state, placements, paid, nk, logger, ctx);
+    reportResults(state, placements, prizes, nk, logger, ctx);
     var humans = humansSeated(state);
     for (var h = 0; h < humans.length; h++) {
         var others = humans.filter(function (o) { return o.id !== humans[h].id; })

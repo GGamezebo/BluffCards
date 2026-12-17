@@ -332,7 +332,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
     var s = state.seats[h];
     if (!s.human || s.left || state.kind === 'lesson') continue;
     setActiveMatch(nk, s.id, ctx.matchId as string);
-    saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, 0));
+    saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, {}));
   }
   logger.info('match start match=%s kind=%s mode=%s fee=%d seats=%d humans=%d',
     ctx.matchId, state.kind, state.mode, state.fee, state.seats.length, humansSeated(state).length);
@@ -427,16 +427,19 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   return [];
 }
 
-/** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs. */
-function gameRecord(state: TableState, matchId: string, me: number, placements: number[][] | null, coins: number): GameRecord {
+/** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs.
+ *  `prizes` = what each place pays (prizesFor); a forfeit burns it. */
+function gameRecord(state: TableState, matchId: string, me: number, placements: number[][] | null, prizes: {[seat: number]: number}): GameRecord {
   var deal = state.deal;
   var players: GamePlayer[] = state.seats.map(function (s, i) {
     var index = placements && state.mode === 'quick' ? dealIndex(state, i) : -1;
     return {
       name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
       minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
+      coins: s.forfeit ? 0 : prizes[i] || 0,
     };
   });
+  var coins = state.seats[me].forfeit ? 0 : prizes[me] || 0;
   players.sort(function (a, b) { return a.place - b.place; });
   return {
     id: state.gameId, match: matchId, kind: state.kind, mode: state.mode, size: state.seats.length, fee: state.fee,
@@ -446,11 +449,11 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
 }
 
 /** The result into everybody's «Игры»; who is not looking at the table also gets a message in the app. */
-function reportResults(state: TableState, placements: number[][], paid: {[seat: number]: number}, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+function reportResults(state: TableState, placements: number[][], prizes: {[seat: number]: number}, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human) continue;
-    var record = gameRecord(state, ctx.matchId as string, i, placements, paid[i] || 0);
+    var record = gameRecord(state, ctx.matchId as string, i, placements, prizes);
     saveGame(nk, logger, s.id, record);
     if (isAtTable(state, s)) continue;
     try {
@@ -487,7 +490,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     }
     clearActiveMatch(nk, s.id, ctx.matchId as string);
   }
-  reportResults(state, placements, paid, nk, logger, ctx);
+  reportResults(state, placements, prizes, nk, logger, ctx);
   var humans = humansSeated(state);
   for (var h = 0; h < humans.length; h++) {
     var others: RecentPlayer[] = humans.filter(function (o) { return o.id !== humans[h].id; })

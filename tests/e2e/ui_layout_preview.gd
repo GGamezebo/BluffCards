@@ -1,4 +1,4 @@
-extends SceneTree
+﻿extends SceneTree
 
 ## Offline visual review: godot --path . --script res://tests/e2e/ui_layout_preview.gd
 ## Every screen (lobby and its windows, search, room, table, result) on its demo view at phone,
@@ -142,8 +142,10 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 func _shot_games(lobby: Node, dimensions: Vector2i) -> void:
 	var now := int(Time.get_unix_time_from_system() * 1000.0)
 	var players: Array = [
-		{"name": "Марго", "place": 1, "minus": 0}, {"name": "Игрок 417", "place": 2, "minus": 1, "me": true},
-		{"name": "Константин Длинноимённый", "place": 3, "minus": 2}, {"name": "Лиса", "place": 4, "minus": 4, "forfeit": true},
+		{"name": "Марго", "place": 1, "minus": 0, "avatar": 3, "coins": 30},
+		{"name": "Игрок 417", "place": 2, "minus": 1, "me": true, "avatar": 0, "coins": 15},
+		{"name": "Константин Длинноимённый", "place": 3, "minus": 2, "avatar": 7, "coins": 5},
+		{"name": "Лиса", "place": 4, "minus": 4, "forfeit": true, "avatar": 12, "coins": 0},
 	]
 	var base := {"match": "m", "kind": "public", "mode": "quick", "size": 4, "fee": 0, "started": now, "place": 2, "coins": 15, "players": players}
 	var games: Array = [
@@ -155,9 +157,15 @@ func _shot_games(lobby: Node, dimensions: Vector2i) -> void:
 	lobby.games_window.setup(games)
 	await create_timer(0.3).timeout
 	await _shot("lobby-games-list", dimensions)
-	lobby.game_dialog.open_game(GameRecord.new(games[2]))
+	lobby.game_dialog.open_game(GameRecord.new(games[3]))
 	await create_timer(0.3).timeout
 	await _shot("lobby-games-result", dimensions)
+	var six: Array = players.duplicate(true)
+	six.append({"name": "Дмитрий", "place": 5, "minus": 5, "avatar": 20, "coins": 0})
+	six.append({"name": "Ира", "place": 6, "minus": 11, "avatar": 25, "coins": 0})
+	lobby.game_dialog.open_game(GameRecord.new(base.merged({"state": "done", "size": 6, "players": six}, true)))
+	await create_timer(0.3).timeout
+	await _shot("lobby-games-result-6", dimensions)
 	lobby.game_dialog.hide()
 
 

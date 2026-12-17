@@ -43,6 +43,7 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/series_card.tscn" id="50_series"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/ko_4.webp" id="51_ko4"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/ko_6.webp" id="52_ko6"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/game_player_line.tscn" id="55_player"]
 
 [sub_resource type="Gradient" id="noir_fade"]
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
@@ -1391,16 +1392,22 @@ button = NodePath("../../Column/Frame/Windows/Leaders/Margin/Box/Header/Back")
 script = ExtResource("23_back")
 button = NodePath("../../Column/Frame/Windows/Account/Scroll/Margin/Box/Header/Back")
 
-[node name="GameDialog" parent="." node_paths=PackedStringArray("list") instance=ExtResource("24_modal")]
+[node name="GameDialog" parent="." node_paths=PackedStringArray("scroll", "list") instance=ExtResource("24_modal")]
 visible = false
 layout_mode = 1
 script = ExtResource("54_game")
-list = NodePath("Center/Panel/Box/Content/List")
-line_scene = ExtResource("19_line")
+scroll = NodePath("Center/Panel/Box/Content/Scroll")
+list = NodePath("Center/Panel/Box/Content/Scroll/List")
+line_scene = ExtResource("55_player")
 
-[node name="List" type="VBoxContainer" parent="GameDialog/Center/Panel/Box/Content"]
+[node name="Scroll" type="ScrollContainer" parent="GameDialog/Center/Panel/Box/Content"]
 layout_mode = 2
-theme_override_constants/separation = 0
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="GameDialog/Center/Panel/Box/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
 
 [node name="FeeDialog" parent="." instance=ExtResource("24_modal")]
 visible = false

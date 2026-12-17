@@ -12,6 +12,9 @@ interface GamePlayer {
   me: boolean;
   /** Left with cards in hand / surrendered: no prize. */
   forfeit: boolean;
+  /** Chips the place brought (0 while running, after a forfeit, at free tables); a bot shows the
+   *  prize of its place too, so bots still look like players. Missing in records before 2026-12-17. */
+  coins: number;
 }
 
 interface GameRecord {

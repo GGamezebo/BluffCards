@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/game_player_line.gd" id="1_line"]
+[ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="2_avatar"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="3_crown"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4_chip"]
+
+[node name="GamePlayerLine" type="PanelContainer" node_paths=PackedStringArray("place_label", "crown", "face", "name_label", "note_label", "minus_badge", "minus_label", "coins_box", "coins_label")]
+custom_minimum_size = Vector2(0, 96)
+offset_right = 640.0
+offset_bottom = 96.0
+mouse_filter = 1
+theme_type_variation = &"NoirRow"
+script = ExtResource("1_line")
+place_label = NodePath("Box/Place/Number")
+crown = NodePath("Box/Place/Crown")
+face = NodePath("Box/Face")
+name_label = NodePath("Box/Info/Name")
+note_label = NodePath("Box/Info/Note")
+minus_badge = NodePath("Box/Minus")
+minus_label = NodePath("Box/Minus/Label")
+coins_box = NodePath("Box/Coins")
+coins_label = NodePath("Box/Coins/Value")
+
+[node name="Box" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Place" type="Control" parent="Box"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Number" type="Label" parent="Box/Place"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirBadge"
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Crown" type="TextureRect" parent="Box/Place"]
+visible = false
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_crown")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Face" parent="Box" instance=ExtResource("2_avatar")]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Info" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Name" type="Label" parent="Box/Info"]
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "Константин"
+text_overrun_behavior = 3
+
+[node name="Note" type="Label" parent="Box/Info"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "2 минуса"
+text_overrun_behavior = 3
+
+[node name="Minus" type="PanelContainer" parent="Box"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"NoirMinusBadge"
+
+[node name="Label" type="Label" parent="Box/Minus"]
+layout_mode = 2
+theme_type_variation = &"NoirMinusLabel"
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Coins" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="Icon" type="TextureRect" parent="Box/Coins"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Box/Coins"]
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "+15"
+horizontal_alignment = 2
