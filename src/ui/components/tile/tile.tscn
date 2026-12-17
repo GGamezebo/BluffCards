@@ -7,6 +7,7 @@ custom_minimum_size = Vector2(0, 104)
 offset_right = 640.0
 offset_bottom = 104.0
 focus_mode = 0
+mouse_filter = 1
 theme_type_variation = &"NoirRowButton"
 script = ExtResource("1_s")
 title_label = NodePath("Margin/Row/Text/Title")
