@@ -67,12 +67,17 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	seat = int(info.get("seat", -1))
 	_dense = dense
 	portrait.portrait_id = int(info.get("avatar", 0))
-	var gone := bool(info.get("out", false)) or not bool(info.get("alive", true))
+	var alive := bool(info.get("alive", true))
+	# Surrendered mid-deal: out of the tournament, but a bot still plays the cards out.
+	var surrendered := not alive and int(info.get("cards", 0)) > 0
+	var gone := bool(info.get("out", false)) or (not alive and not surrendered)
 	box.modulate = gone_tint if gone else Color.WHITE
 	name_label.text = title
 	var minus: Array = info.get("minus", [])
 	_gone_text = ""
-	if not bool(info.get("alive", true)):
+	if surrendered:
+		_gone_text = "сдался"
+	elif not alive:
 		_gone_text = "выбыл"
 	elif bool(info.get("out", false)):
 		_gone_text = "вышел"

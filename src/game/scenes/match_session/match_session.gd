@@ -4,7 +4,10 @@ extends IScene
 ## Mounted on `ev.join_match` ({"match_id", optional "mode"/"fee" of a public search}), unmounted on
 ## `ev.open_menu` / `ev.close_match`, so leaving a table is never another scene's job.
 ## Puts every server view into `TableView`, re-emits it on `MatchEvents` and opens the screen the
-## table needs (Search / Room / Table / Result). Screens send intents back through `MatchEvents`.
+## table needs (Search / Room / Table / Watch / Result). Screens send intents back through `MatchEvents`.
+
+## Both show the table scene: from the own seat, or watching a game the player has left.
+const TABLE_SCREENS: Array[String] = ["ev.open_table", "ev.open_watch"]
 
 @export var match_events: MatchEvents
 @export var online_events: OnlineEvents
@@ -95,9 +98,9 @@ func _on_match_state(state: NakamaRTAPI.MatchData) -> void:
 		MatchOps.VIEW:
 			var view: Dictionary = parsed.get("view", {})
 			var events: Array = parsed.get("events", [])
-			if _screen_for(view) != "ev.open_table":
+			if not _screen_for(view) in TABLE_SCREENS:
 				table_view.entrance_events.clear()
-			if _screen != "ev.open_table" and events.any(func(e: Dictionary) -> bool: return str(e.get("t", "")) == "deal"):
+			if not _screen in TABLE_SCREENS and events.any(func(e: Dictionary) -> bool: return str(e.get("t", "")) == "deal"):
 				table_view.entrance_events = events.duplicate(true)
 			table_view.set_view(view)
 			match_events.ev_view.emit(view, events)
@@ -133,15 +136,17 @@ func _screen_for(view: Dictionary) -> String:
 	var kind := str(view.get("kind", "public"))
 	var phase := str(view.get("phase", "waiting"))
 	var seated := int(view.get("me", -1)) >= 0
+	var playing := "ev.open_table" if seated else "ev.open_watch"
 	if kind == "lesson":
 		return "ev.open_table"
 	if kind == "public":
 		if phase == "waiting":
 			return "ev.open_search"
-		return "ev.open_result" if phase == "finished" else "ev.open_table"
-	if phase == "waiting" or not seated:
+		return "ev.open_result" if phase == "finished" else playing
+	# Guests of a friends room who had no seat in this game wait in the room.
+	if phase == "waiting" or int(view.get("own", view.get("me", -1))) < 0:
 		return "ev.open_room"
-	return "ev.open_result" if phase == "finished" else "ev.open_table"
+	return "ev.open_result" if phase == "finished" else playing
 
 
 func _send(op: int, payload: Dictionary) -> void:
@@ -159,5 +164,7 @@ func _leave(window: String) -> void:
 	var phase := table_view.phase()
 	if _joined and phase != "finished":
 		_send(MatchOps.LEAVE, {})
-	_log.info("leave", {"match": _match_id, "phase": phase})
+	_log.info("leave", {"match": _match_id, "phase": phase, "cost": table_view.leave_cost(), "watching": table_view.is_watching()})
+	if phase in ["playing", "interlude"] and table_view.me() >= 0 and table_view.kind() != "lesson":
+		online_events.ev_toast.emit("Вы сдались. Итог турнира появится в «Играх»" if table_view.leave_cost() == "surrender" else "Партия идёт без вас. Результат появится в «Играх»")
 	add_event("ev.open_menu", {"window": window})

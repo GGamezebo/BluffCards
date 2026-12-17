@@ -128,6 +128,27 @@ function readRecent(nk: nkruntime.Nakama, userId: string): RecentPlayer[] {
   return obj ? obj.value.players || [] : [];
 }
 
+function readGames(nk: nkruntime.Nakama, userId: string): GameRecord[] {
+  var obj = readObject(nk, userId, 'games');
+  return obj ? obj.value.games || [] : [];
+}
+
+/** Add or update a game in the player's last games. Optimistic locking: a player who left one
+ *  table and sits at another gets writes from both. */
+function saveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, record: GameRecord): void {
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var obj = readObject(nk, userId, 'games');
+    var list: GameRecord[] = obj ? obj.value.games || [] : [];
+    try {
+      writeObject(nk, userId, 'games', {games: putGame(list, record, CONFIG.gamesKept)}, obj ? obj.version : '*');
+      return;
+    } catch (e) {
+      // Version conflict: retry with the fresh object.
+    }
+  }
+  logger.error('games save_failed user=%s game=%s', userId, record.id);
+}
+
 interface Company {
   id: string;
   name: string;

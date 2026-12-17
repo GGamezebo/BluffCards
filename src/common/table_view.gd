@@ -43,6 +43,28 @@ func me() -> int:
 	return int(data.get("me", -1))
 
 
+## My seat, or the one I left when I only watch (-1 = none): the table is drawn from there and the
+## result is about it.
+func own_seat() -> int:
+	return int(data.get("own", me()))
+
+
+## Back at a table I have left: a bot plays my seat, I only look.
+func is_watching() -> bool:
+	return me() < 0 and own_seat() >= 0
+
+
+## I still play this table: seated and, in a tournament, not eliminated.
+func is_in_game() -> bool:
+	return me() >= 0 and bool(seat(me()).get("alive", true))
+
+
+## What leaving costs now, the server's word: "free" | "forfeit" (the prize burns) | "surrender"
+## (out of the tournament at once).
+func leave_cost() -> String:
+	return str(data.get("leave", "free"))
+
+
 func seats() -> Array:
 	return data.get("seats", [])
 
@@ -102,8 +124,12 @@ func dead_ranks() -> Dictionary:
 
 
 func title() -> String:
-	if kind() == "lesson":
+	return title_of(kind(), mode(), fee())
+
+
+static func title_of(p_kind: String, p_mode: String, p_fee: int) -> String:
+	if p_kind == "lesson":
 		return "Учебная раздача"
-	if fee() > 0:
+	if p_fee > 0:
 		return "Клуб профессионалов"
-	return "Быстрая игра" if mode() == "quick" else "На вылет"
+	return "Быстрая игра" if p_mode == "quick" else "На вылет"

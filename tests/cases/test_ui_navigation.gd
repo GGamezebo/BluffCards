@@ -62,6 +62,8 @@ func test_navigation_and_foreground_escape() -> void:
 	dock.get_child(1).pressed.emit()
 	expect(scene.friends_window.visible, "friends is reachable from persistent dock")
 	dock.get_child(2).pressed.emit()
+	expect(scene.games_window.visible, "last games are reachable from persistent dock")
+	dock.get_child(3).pressed.emit()
 	expect(scene.leaders_window.visible, "leaders replaces previous destination")
 	expect_eq(scene.window_stack.window_stack.size(), 2, "top-level navigation does not accumulate a back chain")
 	scene.fee_dialog.open_dialog("Проверка", "", "Готово")

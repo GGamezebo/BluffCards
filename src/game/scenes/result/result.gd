@@ -85,7 +85,7 @@ func _render() -> void:
 			var s := view.seat(int(seat))
 			avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
 			avatar.custom_minimum_size = Vector2(100, 100)
-			names.append(view.seat_name(int(seat)))
+			names.append(_name_of(int(seat)))
 	winner_names.text = " и ".join(names) if not names.is_empty() else "Стол завершён"
 	var place := int(res.get("place", 0))
 	winner_sub.text = "Вы победили!" if place == 1 else ("Ваше место · %d" % place if place > 0 else "Победитель стола")
@@ -98,9 +98,9 @@ func _render() -> void:
 		places_box.add_child(line)
 		var who: PackedStringArray = []
 		for seat in group:
-			who.append(view.seat_name(int(seat)))
+			who.append(_name_of(int(seat)))
 		line.setup("%d место" % start, ", ".join(who))
-		if group.has(view.me()) or group.has(float(view.me())):
+		if group.has(view.own_seat()) or group.has(float(view.own_seat())):
 			line.caption_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
 			line.value_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
 		start += (group as Array).size()
@@ -109,7 +109,7 @@ func _render() -> void:
 		respect_box.remove_child(child)
 		child.queue_free()
 	for i in view.seats().size():
-		if i == view.me():
+		if i == view.own_seat():
 			continue
 		var button := respect_scene.instantiate() as Button
 		respect_box.add_child(button)
@@ -117,6 +117,11 @@ func _render() -> void:
 		button.disabled = _respected.has(i)
 		button.pressed.connect(_on_respect.bind(i, button))
 	again_button.text = "В комнату" if view.kind() == "friends" else "Ещё раз"
+
+
+## The result is about my seat even when a bot has finished the game for me.
+func _name_of(seat: int) -> String:
+	return "Вы" if seat == table_view.own_seat() else table_view.seat_name(seat)
 
 
 func _on_respect(seat: int, button: Button) -> void:

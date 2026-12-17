@@ -359,8 +359,11 @@ class Series {
     var standings = deal.standings();
     var out: number[] = [];
     if (this.mode === 'series') {
-      var worst = standings[standings.length - 1].minus;
-      for (var i = 0; i < standings.length; i++) if (standings[i].minus === worst) out.push(standings[i].seat);
+      // A seat surrendered during the deal is already out: a bot only played its cards.
+      var alive = this.alive;
+      var rated = standings.filter(function (s) { return alive.indexOf(s.seat) >= 0; });
+      var worst = rated[rated.length - 1].minus;
+      for (var i = 0; i < rated.length; i++) if (rated[i].minus === worst) out.push(rated[i].seat);
       // A full tie cannot happen with 13 minuses and < 13 players; never empty the table anyway.
       if (out.length === this.alive.length) out = [];
       if (out.length > 0) {
@@ -372,6 +375,14 @@ class Series {
     }
     this.lastResult = {standings: standings, out: out};
     return this.lastResult;
+  }
+
+  /** «Сдаться»: the seat leaves the series at once, below everyone still in it. False = nothing to surrender. */
+  surrender(seat: number): boolean {
+    if (this.mode !== 'series' || this.alive.length <= 1 || this.alive.indexOf(seat) < 0) return false;
+    this.alive = this.alive.filter(function (s) { return s !== seat; });
+    this.eliminated.push([seat]);
+    return true;
   }
 
   isOver(): boolean {

@@ -13,6 +13,10 @@ extends IScene
 ## The addon's Nakama.gd node (no autoload).
 @export var nakama_node: Node
 
+## Socket notification codes (server/ts/src/rpc.ts).
+const NOTE_ROOM_INVITE := 100
+const NOTE_GAME_RESULT := 101
+
 var _listener := EventListener.new()
 var _log: LogChannel
 var _client := OnlineClient.new()
@@ -39,6 +43,8 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_mark_visited, _on_mark_visited)
 	_listener.add(online_events.ev_load_leaders, _on_load_leaders)
 	_listener.add(online_events.ev_load_social, _on_load_social)
+	_listener.add(online_events.ev_load_games, _on_load_games)
+	_listener.add(online_events.ev_open_game, _on_open_game)
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
 	_listener.add(online_events.ev_create_company, _on_create_company)
 	_listener.add(online_events.ev_invite, _on_invite)
@@ -127,11 +133,22 @@ func _refresh_profile() -> void:
 
 
 func _on_notification(note: NakamaAPI.ApiNotification) -> void:
-	if note.code != 100:
-		return
 	var content: Variant = JSON.parse_string(note.content)
-	if content is Dictionary:
-		online_events.ev_invite_received.emit(str(content.get("code", "")), str(content.get("from", "Друг")))
+	if not content is Dictionary:
+		return
+	match note.code:
+		NOTE_ROOM_INVITE:
+			online_events.ev_invite_received.emit(str(content.get("code", "")), str(content.get("from", "Друг")))
+		NOTE_GAME_RESULT:
+			_on_game_result(GameRecord.new(content))
+
+
+## A game the player had left is over: its place and chips.
+func _on_game_result(record: GameRecord) -> void:
+	_log.info("game_result", {"place": record.place(), "coins": record.data.get("coins", 0)})
+	online_events.ev_toast.emit("%s: %s" % [record.title(), record.outcome()])
+	online_events.ev_game_finished.emit()
+	_refresh_profile()
 
 
 ## Close the current table (if any) and open App/Online/Match for this one.
@@ -186,6 +203,13 @@ func _on_open_company(company_id: String) -> void:
 	_open_match({"match_id": str(data["match_id"])})
 
 
+func _on_open_game(match_id: String) -> void:
+	if not _online_or_toast():
+		return
+	_log.info("open_game", {"match": match_id})
+	_open_match({"match_id": match_id})
+
+
 func _on_start_lesson() -> void:
 	if not _online_or_toast():
 		return
@@ -213,6 +237,15 @@ func _on_load_leaders(scope: String) -> void:
 func _on_load_social() -> void:
 	var data := await _client.rpc_async("bc_social")
 	online_events.ev_social.emit(data)
+
+
+func _on_load_games() -> void:
+	var data := await _client.rpc_async("bc_games")
+	if data.has("error"):
+		_log.warn("games_failed", {"error": data["error"]})
+		return
+	var games: Variant = data.get("games", [])
+	online_events.ev_games.emit(games if games is Array else [])
 
 
 func _on_add_friend(user_id: String) -> void:

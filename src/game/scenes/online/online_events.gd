@@ -25,6 +25,12 @@ signal ev_mark_visited
 signal ev_load_leaders(scope: String)
 @warning_ignore("unused_signal")
 signal ev_load_social
+## The player's last games («Игры»).
+@warning_ignore("unused_signal")
+signal ev_load_games
+## Back to a running game from the list: to the own seat or to watch, the server decides.
+@warning_ignore("unused_signal")
+signal ev_open_game(match_id: String)
 @warning_ignore("unused_signal")
 signal ev_add_friend(user_id: String)
 @warning_ignore("unused_signal")
@@ -57,6 +63,12 @@ signal ev_toast(text: String)
 signal ev_leaders(data: Dictionary)
 @warning_ignore("unused_signal")
 signal ev_social(data: Dictionary)
+## Rows of RPC bc_games (GameRecord reads them).
+@warning_ignore("unused_signal")
+signal ev_games(games: Array)
+## A game the player had left is over (its message is already shown).
+@warning_ignore("unused_signal")
+signal ev_game_finished
 @warning_ignore("unused_signal")
 signal ev_company_created(company: Dictionary)
 ## A friend calls you to a room (socket notification).

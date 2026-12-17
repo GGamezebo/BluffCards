@@ -1,9 +1,9 @@
 extends IScene
 
 ## Lobby context (concept/design «Главная» and its windows): club hall, tournaments (free and the
-## club of professionals), friends & companies, room code, leaderboard, account. Windows go through
+## club of professionals), friends & companies, last games, room code, leaderboard, account. Windows go through
 ## one WindowStackManager; every request leaves through OnlineEvents (tables, rooms and data live in App/Online).
-## Payload: {"window": "tournaments" | "friends" | ""} opens that window (e.g. after a cancelled search).
+## Payload: {"window": "tournaments" | "friends" | "games" | ""} opens that window (e.g. after a cancelled search).
 
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
@@ -13,9 +13,12 @@ extends IScene
 @export var home_window: HomeWindow
 @export var tournaments_window: TournamentsWindow
 @export var friends_window: FriendsWindow
+@export var games_window: GamesWindow
 @export var join_window: JoinWindow
 @export var leaders_window: LeadersWindow
 @export var account_window: AccountWindow
+## Result of one of the last games.
+@export var game_dialog: GameDialog
 @export var fee_dialog: ModalDialog
 @export var company_dialog: ModalDialog
 @export var company_name_edit: LineEdit
@@ -40,7 +43,7 @@ var _pending_members: Array = []
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("lobby", log_settings)
-	var destinations: Array[Control] = [home_window, friends_window, leaders_window]
+	var destinations: Array[Control] = [home_window, friends_window, games_window, leaders_window]
 	var dock := get_node("Column/Frame/Dock")
 	for i in destinations.size():
 		var destination := destinations[i]
@@ -71,6 +74,11 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(friends_window.ev_new_company, _on_new_company)
 	_listener.add(company_dialog.ev_primary, _on_company_confirmed)
 	_listener.add(company_dialog.ev_secondary, company_dialog.close)
+	_listener.add(games_window.ev_refresh, func() -> void: online_events.ev_load_games.emit())
+	_listener.add(games_window.ev_open, func(id: String) -> void: online_events.ev_open_game.emit(id))
+	_listener.add(games_window.ev_result, game_dialog.open_game)
+	_listener.add(online_events.ev_games, games_window.setup)
+	_listener.add(online_events.ev_game_finished, _on_game_finished)
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
 	_listener.add(leaders_window.ev_scope, func(scope: String) -> void: online_events.ev_load_leaders.emit(scope))
 	_listener.add(account_window.ev_rename, func() -> void: _open_name_dialog(false))
@@ -98,6 +106,8 @@ func initialize(data: Dictionary) -> void:
 		window_stack.open_stacked_window(tournaments_window)
 	elif window == "friends":
 		window_stack.open_stacked_window(friends_window)
+	elif window == "games":
+		window_stack.open_stacked_window(games_window)
 	_log.info("open", {"window": window, "balance": profile.balance})
 
 
@@ -207,6 +217,12 @@ func _start_lesson() -> void:
 	online_events.ev_mark_visited.emit()
 	_log.info("lesson")
 	online_events.ev_start_lesson.emit()
+
+
+## The row of that game turns from «Смотреть» into its result.
+func _on_game_finished() -> void:
+	if games_window.visible:
+		online_events.ev_load_games.emit()
 
 
 func _on_delete_confirmed() -> void:

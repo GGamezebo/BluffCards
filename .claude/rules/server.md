@@ -13,9 +13,10 @@ paths:
 - Shuffle with a crypto RNG on the server; store the seed + move log per match for disputes.
 - Chips, rating (Glicko-2), leagues, leaderboards change only in server code (wallet ledger), never via client RPC payload values.
 - Bots run inside the match, see only what a human in their seat would see; same strength on paid and free tables.
+- Leaving a running game: `leaveCost` decides (`free` | `forfeit` | `surrender`), the view carries it as `leave`, the client only words it. A lost connection keeps the seat; who left on purpose may only watch. Every human gets a `GameRecord` at the start and at the end (storage `games`, RPC `bc_games`); who is not at the table also gets notification 101.
 - Turn timer and disconnect handling on the server; reconnect = full snapshot of the player's view.
 - Rules in TS keep scenario tests (seed → moves → expected state) for every edge case in `concept/rules.md`.
 - Balance numbers (hand size, timer, payouts, rake) in server config, not literals in handler code. Live ones (`TUNING` + bounds in `tuning.ts`) are read once per table into `state.cfg` (`loadTuning`: defaults → `local.yml` env → `server_config/tuning` storage); never mutate module globals at runtime (each Nakama JS VM has its own, frozen after init). Admin writes only via server-to-server RPC (`bc_admin_tuning`, http_key).
 - Nakama returns the match state as Go-wrapped data on every call (arrays are not JS arrays): each handler starts with `state = rehydrate(state)` (JSON copy + class prototypes). Keep the state plain data; no closures.
-- Sources in `server/ts/src` (ES5 script files sharing one global scope, no imports); `npm run build` writes `server/nakama/modules/index.js`, `npm test` runs rule scenarios + bot-vs-bot deals.
+- Sources in `server/ts/src` (ES5 script files sharing one global scope, no imports); `npm run build` writes `server/nakama/modules/index.js`, `npm test` runs rule scenarios + bot-vs-bot deals + match scenarios on a fake Nakama (`test/match.test.ts`).
 - Game design source of truth: `concept/rules.md`, `concept/economy.md`, `concept/tech.md`.

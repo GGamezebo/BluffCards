@@ -30,7 +30,10 @@ interface Seat {
   /** Seat played by the server: a bot, or a player who left the table. */
   bot: boolean;
   human: boolean;
+  /** Went away on purpose: may come back only to watch. */
   left: boolean;
+  /** Left while still in the game (or surrendered): the place counts, the prize burns. */
+  forfeit: boolean;
   style: number;
   presence: nkruntime.Presence | null;
   away: boolean;
@@ -74,6 +77,9 @@ interface TableState {
   deal: Deal | null;
   rng: SeedRng;
   seed: number;
+  /** The game being played (a friends room plays many) and when it started, unix ms. */
+  gameId: string;
+  startedAt: number;
   actDue: number;
   turnDeadline: number;
   turnStarted: number;
@@ -121,6 +127,27 @@ function seatOfUser(state: TableState, userId: string): number {
   return -1;
 }
 
+/** Someone sees the table (a player or a watcher), so it keeps a human pace. */
+function anyoneAtTable(state: TableState): boolean {
+  return connectedHumans(state).length + state.watchers.length > 0;
+}
+
+/** This user is looking at the table now, from their seat or as a watcher. */
+function isAtTable(state: TableState, seat: Seat): boolean {
+  return seat.presence !== null || state.watchers.some(function (w) { return w.id === seat.id; });
+}
+
+/** What leaving costs this seat now. The rule lives here; the client only finds words for it.
+ *  free: nothing to lose (cards gone, eliminated, watching) · forfeit: a bot plays the hand out, the
+ *  prize burns · surrender: out of the tournament at once, no prize. */
+function leaveCost(state: TableState, seat: number): string {
+  if (seat < 0 || state.seats[seat].left || state.kind === 'lesson') return 'free';
+  if (state.phase !== 'playing' && state.phase !== 'interlude') return 'free';
+  if (state.mode === 'series') return (state.series as Series).alive.indexOf(seat) >= 0 ? 'surrender' : 'free';
+  var deal = state.deal as Deal;
+  return deal.phase !== 'done' && deal.players[deal.indexOfSeat(seat)].exit === 0 ? 'forfeit' : 'free';
+}
+
 function updateLabel(state: TableState, dispatcher: nkruntime.MatchDispatcher): void {
   var label = JSON.stringify({
     k: state.kind, m: state.mode, s: state.size, f: state.fee,
@@ -143,7 +170,7 @@ function newBot(state: TableState, nk: nkruntime.Nakama, fixedName?: string, fix
     avatar = (avatar + 1) % AVATAR_COUNT;
   }
   return {
-    id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false,
+    id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
     style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
     respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [],
   };
@@ -153,7 +180,7 @@ function humanSeat(nk: nkruntime.Nakama, presence: nkruntime.Presence): Seat {
   var profile = readProfile(nk, presence.userId);
   return {
     id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
-    human: true, left: false, style: 0, presence: presence, away: false, skips: 0,
+    human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
     respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [],
   };
 }
@@ -175,7 +202,9 @@ function publicEvent(e: DealEvent, mySeat: number): any {
   return copy;
 }
 
-function viewFor(state: TableState, me: number): any {
+/** `me` = the seat that plays (-1 for a watcher), `own` = the seat whose result this is (a watcher's
+ *  former seat, -1 for a friend who only waits). */
+function viewFor(state: TableState, me: number, own: number): any {
   var deal = state.deal;
   var alive = state.series ? state.series.alive : [];
   var seats = state.seats.map(function (s, i) {
@@ -224,13 +253,14 @@ function viewFor(state: TableState, me: number): any {
     res = {
       standings: state.result.standings, out: state.result.out, placements: state.result.placements,
       prizes: state.result.prizes, final: state.result.final,
-      coins: me >= 0 ? state.result.prizes[me] || 0 : 0,
-      place: me >= 0 ? placeOf(state.result.placements, me) : 0,
+      coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
+      place: own >= 0 ? placeOf(state.result.placements, own) : 0,
     };
   }
   return {
     kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
-    phase: state.phase, code: state.code, company: state.company, me: me,
+    phase: state.phase, code: state.code, company: state.company, me: me, own: own,
+    leave: leaveCost(state, me),
     search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
       ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,
     search_total: state.cfg.searchSec,
@@ -246,12 +276,13 @@ function sendViews(state: TableState, dispatcher: nkruntime.MatchDispatcher, eve
     var s = state.seats[i];
     if (!s.human || s.presence === null) continue;
     var mine = events.map(function (e) { return publicEvent(e, i); });
-    dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({view: viewFor(state, i), events: mine}), [s.presence]);
+    dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({view: viewFor(state, i, i), events: mine}), [s.presence]);
   }
-  var watchers = state.watchers.map(function (w) { return w.presence; });
-  if (watchers.length > 0) {
-    var pub = events.map(function (e) { return publicEvent(e, -1); });
-    dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({view: viewFor(state, -1), events: pub}), watchers);
+  if (state.watchers.length === 0) return;
+  var pub = events.map(function (e) { return publicEvent(e, -1); });
+  for (var k = 0; k < state.watchers.length; k++) {
+    var w = state.watchers[k];
+    dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({view: viewFor(state, -1, seatOfUser(state, w.id)), events: pub}), [w.presence]);
   }
 }
 
@@ -289,9 +320,13 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   state.series = new Series(state.mode, order);
   state.result = null;
   state.history = [];
+  state.gameId = nk.uuidv4();
+  state.startedAt = Date.now();
   for (var h = 0; h < state.seats.length; h++) {
     var s = state.seats[h];
-    if (s.human && !s.left && state.kind !== 'lesson') setActiveMatch(nk, s.id, ctx.matchId as string);
+    if (!s.human || s.left || state.kind === 'lesson') continue;
+    setActiveMatch(nk, s.id, ctx.matchId as string);
+    saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, 0));
   }
   logger.info('match start match=%s kind=%s mode=%s fee=%d seats=%d humans=%d',
     ctx.matchId, state.kind, state.mode, state.fee, state.seats.length, humansSeated(state).length);
@@ -333,7 +368,7 @@ function scheduleTurn(state: TableState): void {
   }
   if (deal.phase !== 'open' && deal.phase !== 'reply') return;
   var seat = state.seats[deal.players[deal.actor].seat];
-  var nobody = connectedHumans(state).length === 0;
+  var nobody = !anyoneAtTable(state);
   if (seat.bot || nobody) {
     state.actDue = state.tick + (nobody ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
   } else if (seat.away) {
@@ -386,7 +421,44 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   return [];
 }
 
-/** Placements, prizes (public tables only; bots and players who left get nothing), recent players. */
+/** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs. */
+function gameRecord(state: TableState, matchId: string, me: number, placements: number[][] | null, coins: number): GameRecord {
+  var deal = state.deal;
+  var players: GamePlayer[] = state.seats.map(function (s, i) {
+    var index = placements && state.mode === 'quick' ? dealIndex(state, i) : -1;
+    return {
+      name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
+      minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
+    };
+  });
+  players.sort(function (a, b) { return a.place - b.place; });
+  return {
+    id: state.gameId, match: matchId, kind: state.kind, mode: state.mode, size: state.seats.length, fee: state.fee,
+    started: state.startedAt, ended: placements ? Date.now() : 0,
+    place: placements ? placeOf(placements, me) : 0, coins: coins, forfeit: state.seats[me].forfeit, players: players,
+  };
+}
+
+/** The result into everybody's «Игры»; who is not looking at the table also gets a message in the app. */
+function reportResults(state: TableState, placements: number[][], paid: {[seat: number]: number}, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+  for (var i = 0; i < state.seats.length; i++) {
+    var s = state.seats[i];
+    if (!s.human) continue;
+    var record = gameRecord(state, ctx.matchId as string, i, placements, paid[i] || 0);
+    saveGame(nk, logger, s.id, record);
+    if (isAtTable(state, s)) continue;
+    try {
+      nk.notificationSend(s.id, 'game_result', {
+        kind: record.kind, mode: record.mode, fee: record.fee, place: record.place, coins: record.coins, forfeit: record.forfeit,
+      }, NOTIFY_GAME_RESULT, null, false);
+    } catch (e) {
+      logger.error('match notify_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+    }
+  }
+}
+
+/** Placements, prizes (public tables only; bots and players who left a running game get nothing),
+ *  records for «Игры», recent players. */
 function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): DealEvent[] {
   var series = state.series as Series;
   var placements = series.placements();
@@ -395,7 +467,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     var coins = prizes[i] || 0;
-    if (!s.human || s.left) {
+    if (!s.human || s.forfeit) {
       if (coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
       continue;
     }
@@ -409,6 +481,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     }
     clearActiveMatch(nk, s.id, ctx.matchId as string);
   }
+  reportResults(state, placements, paid, nk, logger, ctx);
   var humans = humansSeated(state);
   for (var h = 0; h < humans.length; h++) {
     var others: RecentPlayer[] = humans.filter(function (o) { return o.id !== humans[h].id; })
@@ -488,7 +561,9 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
     sendError(dispatcher, m.sender, 'bad_payload');
     return;
   }
-  var seat = seatOfUser(state, m.sender.userId);
+  var own = seatOfUser(state, m.sender.userId);
+  // Who left the table and came back only watches: a bot plays that seat.
+  var seat = own >= 0 && state.seats[own].left ? -1 : own;
   var isHost = state.kind === 'friends' && m.sender.userId === state.host;
   logger.debug('match intent match=%s user=%s seat=%d op=%d', ctx.matchId, m.sender.userId, seat, m.opCode);
   switch (m.opCode) {
@@ -538,11 +613,11 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
       sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
       return;
     case OP_RESPECT:
-      giveRespect(state, seat, Number(data.seat), nk, logger, ctx);
+      giveRespect(state, own, Number(data.seat), nk, logger, ctx);
       return;
     case OP_AGAIN:
       if (state.kind === 'friends' && state.phase === 'finished') {
-        resetRoom(state);
+        resetRoom(state, nk);
         logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
         sendViews(state, dispatcher, []);
       }
@@ -613,7 +688,7 @@ function giveRespect(state: TableState, seat: number, target: number, nk: nkrunt
 }
 
 /** Friends room «Ещё раз»: same company back to the room, queued friends take free seats. */
-function resetRoom(state: TableState): void {
+function resetRoom(state: TableState, nk: nkruntime.Nakama): void {
   state.seats = state.seats.filter(function (s) { return !s.human || (!s.left && s.presence !== null); });
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
@@ -624,11 +699,11 @@ function resetRoom(state: TableState): void {
   }
   while (state.watchers.length > 0 && state.seats.length < state.size) {
     var w = state.watchers.shift() as Watcher;
-    state.seats.push({
-      id: w.id, name: w.name, avatar: 0, bot: false, human: true, left: false, style: 0, presence: w.presence,
-      away: false, skips: 0, respect: 0, paid: 0, ready: false, reacts: [], respected: [],
-    });
+    state.seats.push(humanSeat(nk, w.presence));
   }
+  // The host may have left during the game: somebody has to be able to start the next one.
+  var humans = humansSeated(state);
+  if (humans.length > 0 && !humans.some(function (s) { return s.id === state.host; })) state.host = humans[0].id;
   state.phase = 'waiting';
   state.deal = null;
   state.series = null;
@@ -636,12 +711,39 @@ function resetRoom(state: TableState): void {
   state.history = [];
 }
 
-/** Voluntary leave: in the lobby the seat frees (paid fee back); in a game a bot plays it out. */
+/** «Выйти» / «Покинуть стол» / «Сдаться» in a running game. A bot plays the cards still in the hand;
+ *  the result reaches the player later («Игры»). See leaveCost for what is lost. */
+function quitGame(state: TableState, seat: number, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): DealEvent[] {
+  var s = state.seats[seat];
+  var cost = leaveCost(state, seat);
+  s.left = true;
+  s.bot = true;
+  s.forfeit = cost !== 'free';
+  s.presence = null;
+  clearActiveMatch(nk, s.id, ctx.matchId as string);
+  logger.info('match left match=%s seat=%d cost=%s fee=%d', ctx.matchId, seat, cost, s.paid);
+  if (cost !== 'surrender') {
+    scheduleTurnIfActor(state, seat);
+    return [];
+  }
+  var series = state.series as Series;
+  series.surrender(seat);
+  s.ready = true;
+  state.history.push({t: 'surrender', seat: seat});
+  if (series.isOver()) return finishTable(state, nk, logger, ctx);
+  if (state.result) state.result.placements = series.placements();
+  scheduleTurnIfActor(state, seat);
+  return [];
+}
+
+/** Leave: in the lobby the seat frees (paid fee back); a voluntary one in a game ends it for the
+ *  player (quitGame); a lost connection keeps the seat. */
 function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context, voluntary: boolean): void {
   state.watchers = state.watchers.filter(function (w) { return w.presence.sessionId !== presence.sessionId; });
   var seat = seatOfUser(state, presence.userId);
-  if (seat < 0) return;
+  if (seat < 0 || state.seats[seat].left) return;
   var s = state.seats[seat];
+  var events: DealEvent[] = [];
   if (s.presence && s.presence.sessionId !== presence.sessionId) return;
   if (state.phase === 'waiting') {
     if (s.paid > 0) {
@@ -658,12 +760,7 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
     }
     logger.info('match seat_free match=%s user=%s', ctx.matchId, s.id);
   } else if (voluntary && state.phase !== 'finished') {
-    s.left = true;
-    s.bot = true;
-    s.presence = null;
-    clearActiveMatch(nk, s.id, ctx.matchId as string);
-    logger.info('match left match=%s seat=%d fee_burned=%d', ctx.matchId, seat, s.paid);
-    scheduleTurnIfActor(state, seat);
+    events = quitGame(state, seat, nk, logger, ctx);
   } else {
     s.presence = null;
     if (voluntary) clearActiveMatch(nk, s.id, ctx.matchId as string);
@@ -671,7 +768,7 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
     scheduleTurnIfActor(state, seat);
   }
   updateLabel(state, dispatcher);
-  sendViews(state, dispatcher, []);
+  sendViews(state, dispatcher, events);
 }
 
 function scheduleTurnIfActor(state: TableState, seat: number): void {
@@ -696,7 +793,7 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
     timer: kind === 'public' ? tuning.values.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
     phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
     company: String(params.company || ''), owner: String(params.owner || ''),
-    searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0,
+    searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
     history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
   };
@@ -779,7 +876,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   state.tick = tick;
   for (var i = 0; i < messages.length; i++) handleMessage(state, messages[i], nk, logger, dispatcher, ctx);
 
-  var anyone = connectedHumans(state).length + state.watchers.length > 0;
+  var anyone = anyoneAtTable(state);
   if (!anyone) {
     if (state.emptySince === 0) state.emptySince = tick;
   } else {
@@ -861,7 +958,8 @@ var matchTerminate: nkruntime.MatchTerminateFunction<TableState> = function (ctx
   return {state: state};
 };
 
-/** Signals: `seated:<userId>` → "yes" while that player still has a seat (rejoin after restart). */
+/** Signals: `seated:<userId>` → "yes" while that player still has a seat (rejoin after restart);
+ *  `game:<gameId>:<userId>` → what the player can do in that running game: "seated" | "watch" | "gone". */
 var matchSignal: nkruntime.MatchSignalFunction<TableState> = function (ctx, logger, nk, dispatcher, tick, state, data) {
   state = rehydrate(state);
   var parts = String(data).split(':');
@@ -869,6 +967,11 @@ var matchSignal: nkruntime.MatchSignalFunction<TableState> = function (ctx, logg
     var seat = seatOfUser(state, parts[1]);
     var ok = seat >= 0 && !state.seats[seat].left && state.phase !== 'finished';
     return {state: state, data: ok ? 'yes' : 'no'};
+  }
+  if (parts[0] === 'game') {
+    var own = seatOfUser(state, parts[2]);
+    var running = state.gameId === parts[1] && (state.phase === 'playing' || state.phase === 'interlude');
+    return {state: state, data: !running || own < 0 ? 'gone' : state.seats[own].left ? 'watch' : 'seated'};
   }
   return {state: state, data: ''};
 };

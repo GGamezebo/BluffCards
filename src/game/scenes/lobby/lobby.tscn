@@ -20,6 +20,9 @@
 [ext_resource type="Script" path="res://src/game/scenes/lobby/leaders_window.gd" id="18_lead"]
 [ext_resource type="PackedScene" path="res://src/ui/components/list_line/list_line.tscn" id="19_line"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="20_acc"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/games_window.gd" id="53_games"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/game_dialog.gd" id="54_game"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/deck.svg" id="55_deck"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/lobby_navigation.gd" id="21_wsm"]
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_stack_transition.gd" id="22_fwd"]
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_back.gd" id="23_back"]
@@ -82,7 +85,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "join_window", "leaders_window", "account_window", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "game_dialog", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -99,9 +102,11 @@ window_stack = NodePath("WindowStack")
 home_window = NodePath("Column/Frame/Windows/Home")
 tournaments_window = NodePath("Column/Frame/Windows/Tournaments")
 friends_window = NodePath("Column/Frame/Windows/Friends")
+games_window = NodePath("Column/Frame/Windows/Games")
 join_window = NodePath("Column/Frame/Windows/Join")
 leaders_window = NodePath("Column/Frame/Windows/Leaders")
 account_window = NodePath("Column/Frame/Windows/Account")
+game_dialog = NodePath("GameDialog")
 fee_dialog = NodePath("FeeDialog")
 company_dialog = NodePath("CompanyDialog")
 company_name_edit = NodePath("CompanyDialog/Center/Panel/Box/Content/Name")
@@ -1080,6 +1085,72 @@ layout_mode = 2
 caption = "Вы"
 value_text = "—"
 
+[node name="Games" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("list", "empty_label")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("53_games")
+list = NodePath("Margin/Box/Scroll/List")
+tile_scene = ExtResource("12_tile")
+empty_label = NodePath("Margin/Box/Scroll/List/Empty")
+
+[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Games"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Games/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Games/Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Back" type="Button" parent="Column/Frame/Windows/Games/Margin/Box/Header"]
+layout_mode = 2
+custom_minimum_size = Vector2(80, 80)
+focus_mode = 0
+theme_type_variation = &"NoirRoundButton"
+text = "‹"
+
+[node name="Title" type="Label" parent="Column/Frame/Windows/Games/Margin/Box/Header"]
+layout_mode = 2
+text = "Последние игры"
+size_flags_horizontal = 3
+theme_type_variation = &"NoirWindowTitle"
+text_overrun_behavior = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Games/Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Column/Frame/Windows/Games/Margin/Box/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Empty" type="Label" parent="Column/Frame/Windows/Games/Margin/Box/Scroll/List"]
+custom_minimum_size = Vector2(0, 240)
+vertical_alignment = 1
+layout_mode = 2
+text = "Здесь появятся ваши последние партии."
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_type_variation = &"NoirNote"
+
 [node name="Account" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("name_line", "rename_button", "provider_line", "respect_line", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button")]
 visible = false
 layout_mode = 1
@@ -1255,6 +1326,17 @@ text = "Друзья"
 icon = ExtResource("10_fr")
 expand_icon = true
 
+[node name="Games" type="Button" parent="Column/Frame/Dock"]
+focus_mode = 0
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 88)
+theme_type_variation = &"NoirTab"
+toggle_mode = true
+text = "Игры"
+icon = ExtResource("55_deck")
+expand_icon = true
+
 [node name="Leaders" type="Button" parent="Column/Frame/Dock"]
 focus_mode = 0
 layout_mode = 2
@@ -1293,6 +1375,10 @@ button = NodePath("../../Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Head
 script = ExtResource("23_back")
 button = NodePath("../../Column/Frame/Windows/Friends/Margin/Box/Header/Back")
 
+[node name="BackGames" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
+script = ExtResource("23_back")
+button = NodePath("../../Column/Frame/Windows/Games/Margin/Box/Header/Back")
+
 [node name="BackJoin" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
 script = ExtResource("23_back")
 button = NodePath("../../Column/Frame/Windows/Join/Margin/Box/Header/Back")
@@ -1304,6 +1390,17 @@ button = NodePath("../../Column/Frame/Windows/Leaders/Margin/Box/Header/Back")
 [node name="BackAccount" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
 script = ExtResource("23_back")
 button = NodePath("../../Column/Frame/Windows/Account/Scroll/Margin/Box/Header/Back")
+
+[node name="GameDialog" parent="." node_paths=PackedStringArray("list") instance=ExtResource("24_modal")]
+visible = false
+layout_mode = 1
+script = ExtResource("54_game")
+list = NodePath("Center/Panel/Box/Content/List")
+line_scene = ExtResource("19_line")
+
+[node name="List" type="VBoxContainer" parent="GameDialog/Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 0
 
 [node name="FeeDialog" parent="." instance=ExtResource("24_modal")]
 visible = false

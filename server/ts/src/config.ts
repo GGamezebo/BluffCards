@@ -20,6 +20,8 @@ interface ServerConfig {
   /** Safety net: a deal longer than this many rounds is closed (never seen in 3000 bot deals: max ~110). */
   maxDealRounds: number;
   recentSize: number;
+  /** Last games kept for the «Игры» window. */
+  gamesKept: number;
 }
 
 var CONFIG: ServerConfig = {
@@ -34,6 +36,7 @@ var CONFIG: ServerConfig = {
   historySize: 40,
   maxDealRounds: 1500,
   recentSize: 20,
+  gamesKept: 10,
 };
 
 /** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,

@@ -14,6 +14,7 @@ var CONFIG = {
     historySize: 40,
     maxDealRounds: 1500,
     recentSize: 20,
+    gamesKept: 10,
 };
 var TUNING = {
     searchSec: 20,
@@ -598,10 +599,13 @@ var Series = /** @class */ (function () {
         var standings = deal.standings();
         var out = [];
         if (this.mode === 'series') {
-            var worst = standings[standings.length - 1].minus;
-            for (var i = 0; i < standings.length; i++)
-                if (standings[i].minus === worst)
-                    out.push(standings[i].seat);
+            // A seat surrendered during the deal is already out: a bot only played its cards.
+            var alive = this.alive;
+            var rated = standings.filter(function (s) { return alive.indexOf(s.seat) >= 0; });
+            var worst = rated[rated.length - 1].minus;
+            for (var i = 0; i < rated.length; i++)
+                if (rated[i].minus === worst)
+                    out.push(rated[i].seat);
             // A full tie cannot happen with 13 minuses and < 13 players; never empty the table anyway.
             if (out.length === this.alive.length)
                 out = [];
@@ -615,6 +619,14 @@ var Series = /** @class */ (function () {
         }
         this.lastResult = { standings: standings, out: out };
         return this.lastResult;
+    };
+    /** «Сдаться»: the seat leaves the series at once, below everyone still in it. False = nothing to surrender. */
+    Series.prototype.surrender = function (seat) {
+        if (this.mode !== 'series' || this.alive.length <= 1 || this.alive.indexOf(seat) < 0)
+            return false;
+        this.alive = this.alive.filter(function (s) { return s !== seat; });
+        this.eliminated.push([seat]);
+        return true;
     };
     Series.prototype.isOver = function () {
         return this.mode === 'quick' ? this.dealNo > 0 && this.lastResult !== null : this.alive.length <= 1;
@@ -702,6 +714,15 @@ function placeOf(placements, seat) {
         start += placements[g].length;
     }
     return 0;
+}
+// «Игры»: the record of a game every player keeps (the last CONFIG.gamesKept ones). Pure data, no
+// Nakama calls: npm test runs this file in node. Written by match.ts at the start and at the end of
+// a game, read by RPC bc_games. Bots are not marked here either (concept/formats.md).
+/** The list with this game added or replaced (same id), newest first, at most `keep` long. */
+function putGame(list, record, keep) {
+    return [record].concat(list.filter(function (g) { return g.id !== record.id; }))
+        .sort(function (a, b) { return b.started - a.started; })
+        .slice(0, keep);
 }
 // Server bots (concept/tech.md «Боты»): they see only what a human in their seat would see —
 // their own hand, packet / pile sizes, the claim, open minuses and the cards revealed so far.
@@ -907,6 +928,26 @@ function readRecent(nk, userId) {
     var obj = readObject(nk, userId, 'recent');
     return obj ? obj.value.players || [] : [];
 }
+function readGames(nk, userId) {
+    var obj = readObject(nk, userId, 'games');
+    return obj ? obj.value.games || [] : [];
+}
+/** Add or update a game in the player's last games. Optimistic locking: a player who left one
+ *  table and sits at another gets writes from both. */
+function saveGame(nk, logger, userId, record) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+        var obj = readObject(nk, userId, 'games');
+        var list = obj ? obj.value.games || [] : [];
+        try {
+            writeObject(nk, userId, 'games', { games: putGame(list, record, CONFIG.gamesKept) }, obj ? obj.version : '*');
+            return;
+        }
+        catch (e) {
+            // Version conflict: retry with the fresh object.
+        }
+    }
+    logger.error('games save_failed user=%s game=%s', userId, record.id);
+}
 function readCompanies(nk, userId) {
     var obj = readObject(nk, userId, 'companies');
     return obj ? obj.value.companies || [] : [];
@@ -1043,6 +1084,27 @@ function seatOfUser(state, userId) {
             return i;
     return -1;
 }
+/** Someone sees the table (a player or a watcher), so it keeps a human pace. */
+function anyoneAtTable(state) {
+    return connectedHumans(state).length + state.watchers.length > 0;
+}
+/** This user is looking at the table now, from their seat or as a watcher. */
+function isAtTable(state, seat) {
+    return seat.presence !== null || state.watchers.some(function (w) { return w.id === seat.id; });
+}
+/** What leaving costs this seat now. The rule lives here; the client only finds words for it.
+ *  free: nothing to lose (cards gone, eliminated, watching) · forfeit: a bot plays the hand out, the
+ *  prize burns · surrender: out of the tournament at once, no prize. */
+function leaveCost(state, seat) {
+    if (seat < 0 || state.seats[seat].left || state.kind === 'lesson')
+        return 'free';
+    if (state.phase !== 'playing' && state.phase !== 'interlude')
+        return 'free';
+    if (state.mode === 'series')
+        return state.series.alive.indexOf(seat) >= 0 ? 'surrender' : 'free';
+    var deal = state.deal;
+    return deal.phase !== 'done' && deal.players[deal.indexOfSeat(seat)].exit === 0 ? 'forfeit' : 'free';
+}
 function updateLabel(state, dispatcher) {
     var label = JSON.stringify({
         k: state.kind, m: state.mode, s: state.size, f: state.fee,
@@ -1064,7 +1126,7 @@ function newBot(state, nk, fixedName, fixedAvatar) {
         avatar = (avatar + 1) % AVATAR_COUNT;
     }
     return {
-        id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false,
+        id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
         style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
         respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [],
     };
@@ -1073,7 +1135,7 @@ function humanSeat(nk, presence) {
     var profile = readProfile(nk, presence.userId);
     return {
         id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
-        human: true, left: false, style: 0, presence: presence, away: false, skips: 0,
+        human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
         respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [],
     };
 }
@@ -1092,7 +1154,9 @@ function publicEvent(e, mySeat) {
         delete copy.cards;
     return copy;
 }
-function viewFor(state, me) {
+/** `me` = the seat that plays (-1 for a watcher), `own` = the seat whose result this is (a watcher's
+ *  former seat, -1 for a friend who only waits). */
+function viewFor(state, me, own) {
     var deal = state.deal;
     var alive = state.series ? state.series.alive : [];
     var seats = state.seats.map(function (s, i) {
@@ -1143,13 +1207,14 @@ function viewFor(state, me) {
         res = {
             standings: state.result.standings, out: state.result.out, placements: state.result.placements,
             prizes: state.result.prizes, final: state.result.final,
-            coins: me >= 0 ? state.result.prizes[me] || 0 : 0,
-            place: me >= 0 ? placeOf(state.result.placements, me) : 0,
+            coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
+            place: own >= 0 ? placeOf(state.result.placements, own) : 0,
         };
     }
     return {
         kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
-        phase: state.phase, code: state.code, company: state.company, me: me,
+        phase: state.phase, code: state.code, company: state.company, me: me, own: own,
+        leave: leaveCost(state, me),
         search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
             ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,
         search_total: state.cfg.searchSec,
@@ -1165,12 +1230,14 @@ function sendViews(state, dispatcher, events) {
         if (!s.human || s.presence === null)
             continue;
         var mine = events.map(function (e) { return publicEvent(e, i); });
-        dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({ view: viewFor(state, i), events: mine }), [s.presence]);
+        dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({ view: viewFor(state, i, i), events: mine }), [s.presence]);
     }
-    var watchers = state.watchers.map(function (w) { return w.presence; });
-    if (watchers.length > 0) {
-        var pub = events.map(function (e) { return publicEvent(e, -1); });
-        dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({ view: viewFor(state, -1), events: pub }), watchers);
+    if (state.watchers.length === 0)
+        return;
+    var pub = events.map(function (e) { return publicEvent(e, -1); });
+    for (var k = 0; k < state.watchers.length; k++) {
+        var w = state.watchers[k];
+        dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({ view: viewFor(state, -1, seatOfUser(state, w.id)), events: pub }), [w.presence]);
     }
 }
 function sendError(dispatcher, presence, code) {
@@ -1211,10 +1278,14 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     state.series = new Series(state.mode, order);
     state.result = null;
     state.history = [];
+    state.gameId = nk.uuidv4();
+    state.startedAt = Date.now();
     for (var h = 0; h < state.seats.length; h++) {
         var s = state.seats[h];
-        if (s.human && !s.left && state.kind !== 'lesson')
-            setActiveMatch(nk, s.id, ctx.matchId);
+        if (!s.human || s.left || state.kind === 'lesson')
+            continue;
+        setActiveMatch(nk, s.id, ctx.matchId);
+        saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, 0));
     }
     logger.info('match start match=%s kind=%s mode=%s fee=%d seats=%d humans=%d', ctx.matchId, state.kind, state.mode, state.fee, state.seats.length, humansSeated(state).length);
     return beginDeal(state, logger, ctx);
@@ -1256,7 +1327,7 @@ function scheduleTurn(state) {
     if (deal.phase !== 'open' && deal.phase !== 'reply')
         return;
     var seat = state.seats[deal.players[deal.actor].seat];
-    var nobody = connectedHumans(state).length === 0;
+    var nobody = !anyoneAtTable(state);
     if (seat.bot || nobody) {
         state.actDue = state.tick + (nobody ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
     }
@@ -1313,7 +1384,45 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
         state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
     return [];
 }
-/** Placements, prizes (public tables only; bots and players who left get nothing), recent players. */
+/** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs. */
+function gameRecord(state, matchId, me, placements, coins) {
+    var deal = state.deal;
+    var players = state.seats.map(function (s, i) {
+        var index = placements && state.mode === 'quick' ? dealIndex(state, i) : -1;
+        return {
+            name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
+            minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
+        };
+    });
+    players.sort(function (a, b) { return a.place - b.place; });
+    return {
+        id: state.gameId, match: matchId, kind: state.kind, mode: state.mode, size: state.seats.length, fee: state.fee,
+        started: state.startedAt, ended: placements ? Date.now() : 0,
+        place: placements ? placeOf(placements, me) : 0, coins: coins, forfeit: state.seats[me].forfeit, players: players,
+    };
+}
+/** The result into everybody's «Игры»; who is not looking at the table also gets a message in the app. */
+function reportResults(state, placements, paid, nk, logger, ctx) {
+    for (var i = 0; i < state.seats.length; i++) {
+        var s = state.seats[i];
+        if (!s.human)
+            continue;
+        var record = gameRecord(state, ctx.matchId, i, placements, paid[i] || 0);
+        saveGame(nk, logger, s.id, record);
+        if (isAtTable(state, s))
+            continue;
+        try {
+            nk.notificationSend(s.id, 'game_result', {
+                kind: record.kind, mode: record.mode, fee: record.fee, place: record.place, coins: record.coins, forfeit: record.forfeit,
+            }, NOTIFY_GAME_RESULT, null, false);
+        }
+        catch (e) {
+            logger.error('match notify_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+        }
+    }
+}
+/** Placements, prizes (public tables only; bots and players who left a running game get nothing),
+ *  records for «Игры», recent players. */
 function finishTable(state, nk, logger, ctx) {
     var series = state.series;
     var placements = series.placements();
@@ -1322,7 +1431,7 @@ function finishTable(state, nk, logger, ctx) {
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         var coins = prizes[i] || 0;
-        if (!s.human || s.left) {
+        if (!s.human || s.forfeit) {
             if (coins > 0)
                 logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
             continue;
@@ -1338,6 +1447,7 @@ function finishTable(state, nk, logger, ctx) {
         }
         clearActiveMatch(nk, s.id, ctx.matchId);
     }
+    reportResults(state, placements, paid, nk, logger, ctx);
     var humans = humansSeated(state);
     for (var h = 0; h < humans.length; h++) {
         var others = humans.filter(function (o) { return o.id !== humans[h].id; })
@@ -1417,7 +1527,9 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
         sendError(dispatcher, m.sender, 'bad_payload');
         return;
     }
-    var seat = seatOfUser(state, m.sender.userId);
+    var own = seatOfUser(state, m.sender.userId);
+    // Who left the table and came back only watches: a bot plays that seat.
+    var seat = own >= 0 && state.seats[own].left ? -1 : own;
     var isHost = state.kind === 'friends' && m.sender.userId === state.host;
     logger.debug('match intent match=%s user=%s seat=%d op=%d', ctx.matchId, m.sender.userId, seat, m.opCode);
     switch (m.opCode) {
@@ -1476,11 +1588,11 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
             sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
             return;
         case OP_RESPECT:
-            giveRespect(state, seat, Number(data.seat), nk, logger, ctx);
+            giveRespect(state, own, Number(data.seat), nk, logger, ctx);
             return;
         case OP_AGAIN:
             if (state.kind === 'friends' && state.phase === 'finished') {
-                resetRoom(state);
+                resetRoom(state, nk);
                 logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
                 sendViews(state, dispatcher, []);
             }
@@ -1559,7 +1671,7 @@ function giveRespect(state, seat, target, nk, logger, ctx) {
     logger.info('match respect match=%s from=%d to=%d', ctx.matchId, seat, target);
 }
 /** Friends room «Ещё раз»: same company back to the room, queued friends take free seats. */
-function resetRoom(state) {
+function resetRoom(state, nk) {
     state.seats = state.seats.filter(function (s) { return !s.human || (!s.left && s.presence !== null); });
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
@@ -1570,24 +1682,53 @@ function resetRoom(state) {
     }
     while (state.watchers.length > 0 && state.seats.length < state.size) {
         var w = state.watchers.shift();
-        state.seats.push({
-            id: w.id, name: w.name, avatar: 0, bot: false, human: true, left: false, style: 0, presence: w.presence,
-            away: false, skips: 0, respect: 0, paid: 0, ready: false, reacts: [], respected: [],
-        });
+        state.seats.push(humanSeat(nk, w.presence));
     }
+    // The host may have left during the game: somebody has to be able to start the next one.
+    var humans = humansSeated(state);
+    if (humans.length > 0 && !humans.some(function (s) { return s.id === state.host; }))
+        state.host = humans[0].id;
     state.phase = 'waiting';
     state.deal = null;
     state.series = null;
     state.result = null;
     state.history = [];
 }
-/** Voluntary leave: in the lobby the seat frees (paid fee back); in a game a bot plays it out. */
+/** «Выйти» / «Покинуть стол» / «Сдаться» in a running game. A bot plays the cards still in the hand;
+ *  the result reaches the player later («Игры»). See leaveCost for what is lost. */
+function quitGame(state, seat, nk, logger, ctx) {
+    var s = state.seats[seat];
+    var cost = leaveCost(state, seat);
+    s.left = true;
+    s.bot = true;
+    s.forfeit = cost !== 'free';
+    s.presence = null;
+    clearActiveMatch(nk, s.id, ctx.matchId);
+    logger.info('match left match=%s seat=%d cost=%s fee=%d', ctx.matchId, seat, cost, s.paid);
+    if (cost !== 'surrender') {
+        scheduleTurnIfActor(state, seat);
+        return [];
+    }
+    var series = state.series;
+    series.surrender(seat);
+    s.ready = true;
+    state.history.push({ t: 'surrender', seat: seat });
+    if (series.isOver())
+        return finishTable(state, nk, logger, ctx);
+    if (state.result)
+        state.result.placements = series.placements();
+    scheduleTurnIfActor(state, seat);
+    return [];
+}
+/** Leave: in the lobby the seat frees (paid fee back); a voluntary one in a game ends it for the
+ *  player (quitGame); a lost connection keeps the seat. */
 function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
     state.watchers = state.watchers.filter(function (w) { return w.presence.sessionId !== presence.sessionId; });
     var seat = seatOfUser(state, presence.userId);
-    if (seat < 0)
+    if (seat < 0 || state.seats[seat].left)
         return;
     var s = state.seats[seat];
+    var events = [];
     if (s.presence && s.presence.sessionId !== presence.sessionId)
         return;
     if (state.phase === 'waiting') {
@@ -1607,12 +1748,7 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
         logger.info('match seat_free match=%s user=%s', ctx.matchId, s.id);
     }
     else if (voluntary && state.phase !== 'finished') {
-        s.left = true;
-        s.bot = true;
-        s.presence = null;
-        clearActiveMatch(nk, s.id, ctx.matchId);
-        logger.info('match left match=%s seat=%d fee_burned=%d', ctx.matchId, seat, s.paid);
-        scheduleTurnIfActor(state, seat);
+        events = quitGame(state, seat, nk, logger, ctx);
     }
     else {
         s.presence = null;
@@ -1622,7 +1758,7 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
         scheduleTurnIfActor(state, seat);
     }
     updateLabel(state, dispatcher);
-    sendViews(state, dispatcher, []);
+    sendViews(state, dispatcher, events);
 }
 function scheduleTurnIfActor(state, seat) {
     var deal = state.deal;
@@ -1645,7 +1781,7 @@ var matchInit = function (ctx, logger, nk, params) {
         timer: kind === 'public' ? tuning.values.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
         phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
         company: String(params.company || ''), owner: String(params.owner || ''),
-        searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0,
+        searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
         history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
     };
@@ -1733,7 +1869,7 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     state.tick = tick;
     for (var i = 0; i < messages.length; i++)
         handleMessage(state, messages[i], nk, logger, dispatcher, ctx);
-    var anyone = connectedHumans(state).length + state.watchers.length > 0;
+    var anyone = anyoneAtTable(state);
     if (!anyone) {
         if (state.emptySince === 0)
             state.emptySince = tick;
@@ -1821,7 +1957,8 @@ var matchTerminate = function (ctx, logger, nk, dispatcher, tick, state) {
     logger.info('match terminate match=%s phase=%s', ctx.matchId, state.phase);
     return { state: state };
 };
-/** Signals: `seated:<userId>` → "yes" while that player still has a seat (rejoin after restart). */
+/** Signals: `seated:<userId>` → "yes" while that player still has a seat (rejoin after restart);
+ *  `game:<gameId>:<userId>` → what the player can do in that running game: "seated" | "watch" | "gone". */
 var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     state = rehydrate(state);
     var parts = String(data).split(':');
@@ -1830,11 +1967,18 @@ var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
         var ok = seat >= 0 && !state.seats[seat].left && state.phase !== 'finished';
         return { state: state, data: ok ? 'yes' : 'no' };
     }
+    if (parts[0] === 'game') {
+        var own = seatOfUser(state, parts[2]);
+        var running = state.gameId === parts[1] && (state.phase === 'playing' || state.phase === 'interlude');
+        return { state: state, data: !running || own < 0 ? 'gone' : state.seats[own].left ? 'watch' : 'seated' };
+    }
     return { state: state, data: '' };
 };
 // RPCs of the lobby (concept/design catalog): profile, tables, friends rooms and companies,
 // leaderboard, friends, report / block, account. Payloads are JSON; errors come back as {error}.
 var NOTIFY_ROOM_INVITE = 100;
+/** A game the player left has finished: its place and chips. */
+var NOTIFY_GAME_RESULT = 101;
 function ok(value) {
     return JSON.stringify(value);
 }
@@ -1901,6 +2045,31 @@ var rpcProfile = function (ctx, logger, nk) {
         free_tables: catalog.free_tables,
         paid_tables: catalog.paid_tables,
     });
+};
+/** What a game without a result offers now: "seated" (go back and play), "watch", or "aborted"
+ *  (its table is gone: the server restarted). */
+function runningState(nk, game, userId) {
+    try {
+        if (nk.matchGet(game.match) === null)
+            return 'aborted';
+        var answer = nk.matchSignal(game.match, 'game:' + game.id + ':' + userId);
+        return answer === 'seated' || answer === 'watch' ? answer : 'aborted';
+    }
+    catch (e) {
+        return 'aborted';
+    }
+}
+/** «Игры»: the player's last games with their results; `state` = done | watch | seated | aborted. */
+var rpcGames = function (ctx, logger, nk) {
+    var userId = ctx.userId;
+    var games = readGames(nk, userId).map(function (g) {
+        var row = {};
+        for (var key in g)
+            row[key] = g[key];
+        row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
+        return row;
+    });
+    return ok({ games: games });
 };
 var rpcMarkVisited = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.visited = true; });
@@ -2225,6 +2394,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
         matchSignal: matchSignal,
     });
     initializer.registerRpc('bc_profile', rpcProfile);
+    initializer.registerRpc('bc_games', rpcGames);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);

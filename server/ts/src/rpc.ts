@@ -2,6 +2,8 @@
 // leaderboard, friends, report / block, account. Payloads are JSON; errors come back as {error}.
 
 var NOTIFY_ROOM_INVITE = 100;
+/** A game the player left has finished: its place and chips. */
+var NOTIFY_GAME_RESULT = 101;
 
 function ok(value: {[key: string]: any}): string {
   return JSON.stringify(value);
@@ -67,6 +69,30 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     free_tables: catalog.free_tables,
     paid_tables: catalog.paid_tables,
   });
+};
+
+/** What a game without a result offers now: "seated" (go back and play), "watch", or "aborted"
+ *  (its table is gone: the server restarted). */
+function runningState(nk: nkruntime.Nakama, game: GameRecord, userId: string): string {
+  try {
+    if (nk.matchGet(game.match) === null) return 'aborted';
+    var answer = nk.matchSignal(game.match, 'game:' + game.id + ':' + userId);
+    return answer === 'seated' || answer === 'watch' ? answer : 'aborted';
+  } catch (e) {
+    return 'aborted';
+  }
+}
+
+/** «Игры»: the player's last games with their results; `state` = done | watch | seated | aborted. */
+var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
+  var userId = ctx.userId as string;
+  var games = readGames(nk, userId).map(function (g) {
+    var row: any = {};
+    for (var key in g) row[key] = (g as any)[key];
+    row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
+    return row;
+  });
+  return ok({games: games});
 };
 
 var rpcMarkVisited: nkruntime.RpcFunction = function (ctx, logger, nk) {

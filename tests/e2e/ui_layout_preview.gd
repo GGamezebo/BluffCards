@@ -9,7 +9,7 @@ extends SceneTree
 const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
 ## Lobby windows shot after home (home itself is the `lobby` shot).
-const LOBBY_WINDOWS: Array[String] = ["tournaments", "friends", "join", "leaders", "account"]
+const LOBBY_WINDOWS: Array[String] = ["tournaments", "friends", "games", "join", "leaders", "account"]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -31,6 +31,8 @@ func _run() -> void:
 					scene.window_stack.open_stacked_window(scene.get(window + "_window"))
 					await create_timer(0.3).timeout
 					await _shot("lobby-" + window, dimensions)
+					if window == "games":
+						await _shot_games(scene, dimensions)
 			elif kind == "table":
 				var view: Dictionary = scene.demo_view.data.duplicate(true)
 				view["hand"] = range(39)
@@ -44,6 +46,7 @@ func _run() -> void:
 			scene.queue_free()
 			await process_frame
 			if kind == "table":
+				await _shot_watcher(demo, dimensions)
 				await _shot_big_tables(demo, dimensions)
 	quit()
 
@@ -56,6 +59,21 @@ static func table_with_seats(demo: Dictionary, count: int) -> Dictionary:
 		seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
 		view["seats"].append(seat)
 	return view
+
+
+## The table as its former player sees it: a bot sits on seat 0 and has just claimed three kings,
+## the second player has surrendered and their bot plays the cards out.
+func _shot_watcher(demo: Dictionary, dimensions: Vector2i) -> void:
+	var view: Dictionary = demo.duplicate(true)
+	view.merge({"me": -1, "own": 0, "leave": "free", "hand": [], "mode": "series"}, true)
+	view["deal"].merge({"last": 0, "actor": 2}, true)
+	view["seats"][0].merge({"left": true, "bot": true}, true)
+	view["seats"][1].merge({"left": true, "alive": false}, true)
+	var table := await _open_table(view)
+	await _shot("table-watch", dimensions)
+	table.deinit()
+	table.queue_free()
+	await process_frame
 
 
 ## Tables of 6 and 10 players. The interior follows the table size of the first view, so each size
@@ -96,9 +114,16 @@ func _shot(label: String, dimensions: Vector2i) -> void:
 func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 	var seat := int((table.table_view.seats()[1] as Dictionary).get("seat", 1))
 	var steps: Array = [
-		["menu", func() -> void: table.menu_dialog.open_dialog("Меню стола")],
+		["menu", func() -> void: table._open_menu()],
 		["player", func() -> void: table._open_player(seat)],
 		["leave", func() -> void: table._open_leave()],
+		["surrender", func() -> void:
+			table.table_view.data["leave"] = "surrender"
+			table._open_leave()],
+		["eliminated", func() -> void:
+			table.table_view.data.merge({"leave": "free", "mode": "series"}, true)
+			table._open_leave()],
+		["out", func() -> void: table.watch_dialog.open_dialog("Вы вышли из раздачи", "Колода и рука пусты. Ваши минусы: −1. Дождитесь конца раздачи.", "Наблюдать за столом", table.LEAVE_FREE)],
 		["away", func() -> void: table.away_dialog.open_dialog("Вы отошли", "Два хода подряд пропущены. За вас играет бот, пока вы не вернётесь.", "Я тут")],
 		["offline", func() -> void: table.offline_dialog.open_dialog("Связь потеряна", "Возвращаемся к столу. Пока вас нет, за вас ходит бот.")],
 		["round", func() -> void: table._open_round()],
@@ -108,9 +133,31 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		(step[1] as Callable).call()
 		await create_timer(0.35).timeout
 		await _shot("table-%s" % step[0], dimensions)
-		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog]:
+		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog, table.watch_dialog]:
 			dialog.close()
 		table.reactions_sheet.hide()
+
+
+## «Игры» with a row of every state, then the result dialog of the finished one.
+func _shot_games(lobby: Node, dimensions: Vector2i) -> void:
+	var now := int(Time.get_unix_time_from_system() * 1000.0)
+	var players: Array = [
+		{"name": "Марго", "place": 1, "minus": 0}, {"name": "Игрок 417", "place": 2, "minus": 1, "me": true},
+		{"name": "Константин Длинноимённый", "place": 3, "minus": 2}, {"name": "Лиса", "place": 4, "minus": 4, "forfeit": true},
+	]
+	var base := {"match": "m", "kind": "public", "mode": "quick", "size": 4, "fee": 0, "started": now, "place": 2, "coins": 15, "players": players}
+	var games: Array = [
+		base.merged({"state": "watch", "coins": 0}, true), base.merged({"state": "seated", "coins": 0, "kind": "friends", "size": 6}, true),
+		base.merged({"state": "done"}, true), base.merged({"state": "done", "mode": "series", "fee": 100, "started": now - 90000000}, true),
+		base.merged({"state": "aborted", "coins": 0, "mode": "series", "started": now - 900000000}, true),
+	]
+	lobby.games_window.setup(games)
+	await create_timer(0.3).timeout
+	await _shot("lobby-games-list", dimensions)
+	lobby.game_dialog.open_game(GameRecord.new(games[2]))
+	await create_timer(0.3).timeout
+	await _shot("lobby-games-result", dimensions)
+	lobby.game_dialog.hide()
 
 
 ## The settings dialog as the right screen of the concept: music muted at 40%, sounds at 80%.

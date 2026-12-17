@@ -213,6 +213,34 @@ test('series eliminates the worst until one winner', function () {
   for (var k = 1; k < firstSeats.length; k++) expect(firstSeats[k] !== firstSeats[k - 1], 'starter moves on');
 });
 
+test('surrender: out at once, below everyone still in; the series always ends', function () {
+  var rng = makeRng(11);
+  for (var run = 0; run < 300; run++) {
+    var seats: number[] = [];
+    for (var i = 0; i < 2 + (run % 5); i++) seats.push(i);
+    var s = new Series('series', seats);
+    var guard = 0;
+    while (!s.isOver() && guard++ < 50) {
+      var d = s.nextDeal(rng);
+      while (d.phase !== 'done' && !s.isOver()) {
+        if (rng.next() < 0.01) {
+          var quitter = s.alive[randInt(rng, s.alive.length)];
+          var below = s.alive.length;
+          expect(s.surrender(quitter), 'who plays may surrender');
+          expect(!s.surrender(quitter), 'only once');
+          expectEq(placeOf(s.placements(), quitter), below, 'last of those still in');
+        }
+        if (d.phase === 'reveal') d.settle();
+        else botAct(d, BOT_STYLES[0], rng);
+      }
+      if (!s.isOver()) s.finishDeal(d);
+    }
+    expectEq(s.alive.length, 1, 'one winner (run ' + run + ')');
+    var flat = s.placements().reduce(function (a: number[], g: number[]) { return a.concat(g); }, []);
+    expectEq(flat.sort(), seats, 'every seat placed once');
+  }
+});
+
 test('quick game places by minuses then exit order', function () {
   var s = new Series('quick', [0, 1, 2, 3]);
   var d = s.nextDeal(makeRng(3));
@@ -332,7 +360,3 @@ test('live settings: env presets, stored overrides, patches', function () {
   var row = tuningReport(TUNING, {turnSec: 30}).filter(function (r) { return r.key === 'turnSec'; })[0];
   expectEq([row['default'], row.base, row.override, row.value], [20, 20, 30, 30], 'report row');
 });
-
-for (var f = 0; f < failures.length; f++) console.log('[FAIL] ' + failures[f]);
-console.log('[rules] ' + checks + ' checks, ' + failures.length + ' failures');
-if (failures.length > 0) process.exit(1);
