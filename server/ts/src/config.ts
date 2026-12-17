@@ -11,7 +11,9 @@ interface ServerConfig {
   publicSizes: number[];
   /** Seats of a public table when the client sends no size (older clients). */
   defaultSeats: {[mode: string]: number};
-  maxSeats: number;
+  /** Seats a friends room may have (the club table is drawn for 4 and 6); empty ones go to bots at the start. */
+  roomSizes: number[];
+  /** Fewest seats (players and bots the host added) a friends room starts with. */
   minSeats: number;
   /** Player name length limits (after trimming). */
   nameMinLen: number;
@@ -29,7 +31,7 @@ var CONFIG: ServerConfig = {
   roomTimers: [20, 60, 0],
   publicSizes: [4, 6],
   defaultSeats: {quick: 4, series: 6},
-  maxSeats: 10,
+  roomSizes: [4, 6],
   minSeats: 2,
   nameMinLen: 2,
   nameMaxLen: 16,

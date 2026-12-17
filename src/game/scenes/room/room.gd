@@ -22,9 +22,8 @@ extends IScene
 @export var host_box: Control
 @export var guest_label: Label
 @export var mode_tabs: Segmented
-@export var size_label: Label
-@export var size_minus: Button
-@export var size_plus: Button
+## «4 места · 6 мест»: the club table is drawn for these sizes only (server CONFIG.roomSizes).
+@export var size_tabs: Segmented
 @export var timer_tabs: Segmented
 @export var invite_button: Button
 @export var add_bot_button: Button
@@ -42,6 +41,7 @@ extends IScene
 
 const TIMERS: Array[int] = [20, 60, 0]
 const MODES: Array[String] = ["quick", "series"]
+const SIZES: Array[int] = [4, 6]
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -61,8 +61,7 @@ func initialize(data: Dictionary) -> void:
 	app_bar.account_button.hide()
 	_listener.add(mode_tabs.ev_selected, func(i: int) -> void: _config({"mode": MODES[i]}))
 	_listener.add(timer_tabs.ev_selected, func(i: int) -> void: _config({"timer": TIMERS[i]}))
-	_listener.add(size_minus.pressed, func() -> void: _config({"size": _size() - 1}))
-	_listener.add(size_plus.pressed, func() -> void: _config({"size": _size() + 1}))
+	_listener.add(size_tabs.ev_selected, func(i: int) -> void: _config({"size": SIZES[i]}))
 	_listener.add(add_bot_button.pressed, func() -> void: match_events.ev_intent.emit(MatchOps.ADD_BOT, {}))
 	_listener.add(start_button.pressed, _on_start)
 	_listener.add(invite_button.pressed, _open_invite)
@@ -131,9 +130,7 @@ func _render() -> void:
 		"быстрая игра" if view.mode() == "quick" else "на вылет", size, "%d с" % timer if timer > 0 else "выкл."]
 	mode_tabs.select(MODES.find(view.mode()))
 	timer_tabs.select(maxi(0, TIMERS.find(timer)))
-	size_label.text = str(size)
-	size_minus.disabled = size <= maxi(2, seats.size())
-	size_plus.disabled = size >= 10
+	size_tabs.select(maxi(0, SIZES.find(size)))
 	add_bot_button.visible = host and waiting
 	add_bot_button.disabled = seats.size() >= size
 	start_button.visible = host and waiting

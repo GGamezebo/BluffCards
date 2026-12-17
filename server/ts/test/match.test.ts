@@ -165,3 +165,26 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   expectEq([t.server.chips['third'], t.server.chips['second'], t.server.chips['first']], [990, 900, 900], 'only the eliminated player is paid');
   expectEq(t.game('second').place, 2, 'the place stays in the list');
 });
+
+test('friends room: only 4 or 6 seats, bots take the empty ones at the start', function () {
+  var server = new FakeServer();
+  var ctx: any = {matchId: 'r1', env: {}};
+  var tick = 1;
+  var p = function (id: string): any { return {userId: id, sessionId: 's-' + id, username: id, node: 'n'}; };
+  var state = matchInit(ctx, server.logger, server.nk, {kind: 'friends', host: 'host', size: 7}).state;
+  expectEq(state.size, 4, 'a size the club has no table for falls back to 4');
+  ['host', 'pal'].forEach(function (id) {
+    server.chips[id] = 1000;
+    state = (matchJoin(ctx, server.logger, server.nk, server.dispatcher, tick, state, [p(id)]) as any).state;
+  });
+  var send = function (op: number, payload: any): void {
+    var next = matchLoop(ctx, server.logger, server.nk, server.dispatcher, ++tick, state, [{sender: p('host'), opCode: op, data: JSON.stringify(payload)} as any]);
+    if (next) state = next.state;
+  };
+  send(OP_CONFIG, {size: 5});
+  expectEq(state.size, 4, 'five seats are refused');
+  send(OP_CONFIG, {size: 6});
+  expectEq(state.size, 6, 'six seats are taken');
+  send(OP_START, {});
+  expectEq([state.phase, state.seats.length, state.seats.filter(function (s) { return s.human; }).length], ['playing', 6, 2], 'bots fill the room');
+});

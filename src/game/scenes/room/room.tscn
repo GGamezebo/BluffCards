@@ -51,7 +51,7 @@ volume_db = -2.0
 pitch = 0.9
 pitch_jitter = 0.03
 
-[node name="Room" type="Control" node_paths=PackedStringArray("sfx", "app_bar", "back_button", "seats_box", "company_label", "info_label", "queue_notice", "host_box", "guest_label", "mode_tabs", "size_label", "size_minus", "size_plus", "timer_tabs", "invite_button", "add_bot_button", "start_button", "invite_dialog", "copy_button", "friends_list", "send_button")]
+[node name="Room" type="Control" node_paths=PackedStringArray("sfx", "app_bar", "back_button", "seats_box", "company_label", "info_label", "queue_notice", "host_box", "guest_label", "mode_tabs", "size_tabs", "timer_tabs", "invite_button", "add_bot_button", "start_button", "invite_dialog", "copy_button", "friends_list", "send_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -77,9 +77,7 @@ queue_notice = NodePath("Column/Frame/Paper/Scroll/Box/Queue")
 host_box = NodePath("Column/Frame/Paper/Scroll/Box/Host")
 guest_label = NodePath("Column/Frame/Paper/Scroll/Box/Guest")
 mode_tabs = NodePath("Column/Frame/Paper/Scroll/Box/Host/Mode")
-size_label = NodePath("Column/Frame/Paper/Scroll/Box/Host/SizeRow/Value")
-size_minus = NodePath("Column/Frame/Paper/Scroll/Box/Host/SizeRow/Minus")
-size_plus = NodePath("Column/Frame/Paper/Scroll/Box/Host/SizeRow/Plus")
+size_tabs = NodePath("Column/Frame/Paper/Scroll/Box/Host/Size")
 timer_tabs = NodePath("Column/Frame/Paper/Scroll/Box/Host/Timer")
 invite_button = NodePath("Column/Frame/ActionDock/Actions/Secondary/Invite")
 add_bot_button = NodePath("Column/Frame/ActionDock/Actions/Secondary/AddBot")
@@ -212,36 +210,14 @@ theme_type_variation = &"NoirClubLabel"
 layout_mode = 2
 options = PackedStringArray("Быстрая", "На вылет")
 
-[node name="SizeRow" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Host"]
+[node name="SizeCaption" type="Label" parent="Column/Frame/Paper/Scroll/Box/Host"]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Caption" type="Label" parent="Column/Frame/Paper/Scroll/Box/Host/SizeRow"]
-layout_mode = 2
-size_flags_horizontal = 3
 text = "Мест за столом"
-theme_type_variation = &"NoirSubtitle"
+theme_type_variation = &"NoirClubLabel"
 
-[node name="Minus" type="Button" parent="Column/Frame/Paper/Scroll/Box/Host/SizeRow"]
+[node name="Size" parent="Column/Frame/Paper/Scroll/Box/Host" instance=ExtResource("13_seg")]
 layout_mode = 2
-text = "−"
-theme_type_variation = &"NoirRoundButton"
-custom_minimum_size = Vector2(80, 80)
-focus_mode = 0
-
-[node name="Value" type="Label" parent="Column/Frame/Paper/Scroll/Box/Host/SizeRow"]
-custom_minimum_size = Vector2(56, 0)
-layout_mode = 2
-text = "4"
-horizontal_alignment = 1
-theme_type_variation = &"NoirCount"
-
-[node name="Plus" type="Button" parent="Column/Frame/Paper/Scroll/Box/Host/SizeRow"]
-layout_mode = 2
-text = "+"
-theme_type_variation = &"NoirRoundButton"
-custom_minimum_size = Vector2(80, 80)
-focus_mode = 0
+options = PackedStringArray("4 места", "6 мест")
 
 [node name="TimerCaption" type="Label" parent="Column/Frame/Paper/Scroll/Box/Host"]
 layout_mode = 2

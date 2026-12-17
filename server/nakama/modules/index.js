@@ -7,7 +7,7 @@ var CONFIG = {
     roomTimers: [20, 60, 0],
     publicSizes: [4, 6],
     defaultSeats: { quick: 4, series: 6 },
-    maxSeats: 10,
+    roomSizes: [4, 6],
     minSeats: 2,
     nameMinLen: 2,
     nameMaxLen: 16,
@@ -1273,7 +1273,7 @@ function recordHistory(state, events) {
 }
 // ---------------------------------------------------------------- flow
 function startTable(state, nk, logger, dispatcher, ctx) {
-    if (state.kind === 'public') {
+    if (state.kind !== 'lesson') {
         while (state.seats.length < state.size)
             state.seats.push(newBot(state, nk));
     }
@@ -1565,9 +1565,8 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
                 return sendError(dispatcher, m.sender, 'not_host');
             if (data.mode === 'quick' || data.mode === 'series')
                 state.mode = data.mode;
-            if (typeof data.size === 'number' && data.size >= CONFIG.minSeats && data.size <= CONFIG.maxSeats) {
-                state.size = Math.max(Math.floor(data.size), state.seats.length);
-            }
+            if (CONFIG.roomSizes.indexOf(data.size) >= 0 && data.size >= state.seats.length)
+                state.size = data.size;
             if (CONFIG.roomTimers.indexOf(data.timer) >= 0)
                 state.timer = data.timer;
             sendViews(state, dispatcher, []);
@@ -1781,7 +1780,7 @@ var matchInit = function (ctx, logger, nk, params) {
     var fee = Number(params.fee || 0);
     if (kind === 'public' && fee > 0)
         mode = 'series';
-    var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : Number(params.size || 4);
+    var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
     var tuning = loadTuning(ctx, nk, logger);
     var state = {
         kind: kind, mode: mode, fee: fee,
