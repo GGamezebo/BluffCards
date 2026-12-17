@@ -147,7 +147,8 @@ func _shot_games(lobby: Node, dimensions: Vector2i) -> void:
 	]
 	var base := {"match": "m", "kind": "public", "mode": "quick", "size": 4, "fee": 0, "started": now, "place": 2, "coins": 15, "players": players}
 	var games: Array = [
-		base.merged({"state": "watch", "coins": 0}, true), base.merged({"state": "seated", "coins": 0, "kind": "friends", "size": 6}, true),
+		base.merged({"state": "watch", "coins": 0}, true), base.merged({"state": "playing", "coins": 0, "mode": "series", "fee": 100}, true),
+		base.merged({"state": "seated", "coins": 0, "kind": "friends", "size": 6}, true),
 		base.merged({"state": "done"}, true), base.merged({"state": "done", "mode": "series", "fee": 100, "started": now - 90000000}, true),
 		base.merged({"state": "aborted", "coins": 0, "mode": "series", "started": now - 900000000}, true),
 	]

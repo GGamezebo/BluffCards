@@ -18,7 +18,8 @@ func match_id() -> String:
 	return str(data.get("match", ""))
 
 
-## "done" | "watch" (left, still running) | "seated" (the seat waits for the player) | "aborted".
+## "done" | "watch" (left with nothing to do there, still running) | "seated" (the seat waits for
+## the player) | "playing" (left early or surrendered: no way back, the result comes later) | "aborted".
 func state() -> String:
 	return str(data.get("state", "done"))
 
@@ -26,6 +27,11 @@ func state() -> String:
 ## The table still plays and lets the player in.
 func is_running() -> bool:
 	return state() in ["watch", "seated"]
+
+
+## The row opens nothing: the table is gone, or the player left it early and waits for the result.
+func is_locked() -> bool:
+	return state() in ["playing", "aborted"]
 
 
 func place() -> int:
@@ -55,6 +61,8 @@ func badge() -> String:
 			return "Смотреть"
 		"seated":
 			return "Вернуться"
+		"playing":
+			return "Идёт"
 		"aborted":
 			return "Прервана"
 	return "%d место" % place()

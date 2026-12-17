@@ -30,7 +30,7 @@ interface Seat {
   /** Seat played by the server: a bot, or a player who left the table. */
   bot: boolean;
   human: boolean;
-  /** Went away on purpose: may come back only to watch. */
+  /** Went away on purpose: may come back only to watch, and only without forfeit (mayWatch). */
   left: boolean;
   /** Left while still in the game (or surrendered): the place counts, the prize burns. */
   forfeit: boolean;
@@ -130,6 +130,12 @@ function seatOfUser(state: TableState, userId: string): number {
 /** Someone sees the table (a player or a watcher), so it keeps a human pace. */
 function anyoneAtTable(state: TableState): boolean {
   return connectedHumans(state).length + state.watchers.length > 0;
+}
+
+/** A player who left may watch the game only if nothing was left for them there: cards gone or
+ *  eliminated fairly. Who quit early or surrendered never comes back to that table. */
+function mayWatch(seat: Seat): boolean {
+  return seat.left && !seat.forfeit;
 }
 
 /** This user is looking at the table now, from their seat or as a watcher. */
@@ -804,7 +810,11 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
 
 var matchJoinAttempt: nkruntime.MatchJoinAttemptFunction<TableState> = function (ctx, logger, nk, dispatcher, tick, state, presence) {
   state = rehydrate(state);
-  if (seatOfUser(state, presence.userId) >= 0) return {state: state, accept: true};
+  var own = seatOfUser(state, presence.userId);
+  if (own >= 0) {
+    var left = state.seats[own].left && !mayWatch(state.seats[own]);
+    return {state: state, accept: !left, rejectMessage: left ? 'left_early' : ''};
+  }
   if (state.kind === 'lesson') return {state: state, accept: presence.userId === state.owner, rejectMessage: 'lesson'};
   if (state.kind === 'public') {
     if (state.phase !== 'waiting' || state.seats.length >= state.size) return {state: state, accept: false, rejectMessage: 'table_full'};
@@ -822,7 +832,11 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
     if (seat >= 0) {
       var s = state.seats[seat];
       if (s.left) {
-        // Left the table on purpose: the bot keeps the seat, the player only watches.
+        // Left the table on purpose: the bot keeps the seat, the player only watches (if allowed).
+        if (!mayWatch(s)) {
+          dispatcher.matchKick([p]);
+          continue;
+        }
         state.watchers.push({id: p.userId, name: s.name, presence: p});
         continue;
       }
@@ -959,7 +973,8 @@ var matchTerminate: nkruntime.MatchTerminateFunction<TableState> = function (ctx
 };
 
 /** Signals: `seated:<userId>` → "yes" while that player still has a seat (rejoin after restart);
- *  `game:<gameId>:<userId>` → what the player can do in that running game: "seated" | "watch" | "gone". */
+ *  `game:<gameId>:<userId>` → what the player can do in that running game: "seated" | "watch" |
+ *  "playing" (left early: no way back, the result comes later) | "gone". */
 var matchSignal: nkruntime.MatchSignalFunction<TableState> = function (ctx, logger, nk, dispatcher, tick, state, data) {
   state = rehydrate(state);
   var parts = String(data).split(':');
@@ -971,7 +986,9 @@ var matchSignal: nkruntime.MatchSignalFunction<TableState> = function (ctx, logg
   if (parts[0] === 'game') {
     var own = seatOfUser(state, parts[2]);
     var running = state.gameId === parts[1] && (state.phase === 'playing' || state.phase === 'interlude');
-    return {state: state, data: !running || own < 0 ? 'gone' : state.seats[own].left ? 'watch' : 'seated'};
+    if (!running || own < 0) return {state: state, data: 'gone'};
+    var s = state.seats[own];
+    return {state: state, data: !s.left ? 'seated' : mayWatch(s) ? 'watch' : 'playing'};
   }
   return {state: state, data: ''};
 };

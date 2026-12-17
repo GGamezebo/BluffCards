@@ -71,19 +71,19 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   });
 };
 
-/** What a game without a result offers now: "seated" (go back and play), "watch", or "aborted"
- *  (its table is gone: the server restarted). */
+/** What a game without a result offers now: "seated" (go back and play), "watch", "playing" (left
+ *  early: still running, nothing to open) or "aborted" (its table is gone: the server restarted). */
 function runningState(nk: nkruntime.Nakama, game: GameRecord, userId: string): string {
   try {
     if (nk.matchGet(game.match) === null) return 'aborted';
     var answer = nk.matchSignal(game.match, 'game:' + game.id + ':' + userId);
-    return answer === 'seated' || answer === 'watch' ? answer : 'aborted';
+    return answer === 'seated' || answer === 'watch' || answer === 'playing' ? answer : 'aborted';
   } catch (e) {
     return 'aborted';
   }
 }
 
-/** «Игры»: the player's last games with their results; `state` = done | watch | seated | aborted. */
+/** «Игры»: the player's last games with their results; `state` = done | watch | seated | playing | aborted. */
 var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   var games = readGames(nk, userId).map(function (g) {

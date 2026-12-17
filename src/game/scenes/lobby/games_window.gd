@@ -2,7 +2,8 @@ class_name GamesWindow
 extends Control
 
 ## «Игры»: the player's last games from the server, newest first. A finished one opens its result,
-## a running one lets the player back in: to watch after leaving, or to the seat that still waits.
+## a running one lets the player back in: to the seat that still waits, or to watch once nothing was
+## left to do there. A game left early (or surrendered) stays locked until its result.
 
 signal ev_refresh
 ## A running game: join its table.
@@ -31,7 +32,7 @@ func setup(games: Array) -> void:
 		var tile := tile_scene.instantiate() as Tile
 		list.add_child(tile)
 		tile.setup(record.match_id(), record.title(), record.subtitle(), record.badge(), record.is_running())
-		tile.disabled = record.state() == "aborted"
+		tile.disabled = record.is_locked()
 		tile.pressed.connect(_on_pressed.bind(record))
 	empty_label.visible = games.is_empty()
 

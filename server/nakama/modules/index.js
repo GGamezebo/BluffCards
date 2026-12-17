@@ -1088,6 +1088,11 @@ function seatOfUser(state, userId) {
 function anyoneAtTable(state) {
     return connectedHumans(state).length + state.watchers.length > 0;
 }
+/** A player who left may watch the game only if nothing was left for them there: cards gone or
+ *  eliminated fairly. Who quit early or surrendered never comes back to that table. */
+function mayWatch(seat) {
+    return seat.left && !seat.forfeit;
+}
 /** This user is looking at the table now, from their seat or as a watcher. */
 function isAtTable(state, seat) {
     return seat.presence !== null || state.watchers.some(function (w) { return w.id === seat.id; });
@@ -1791,8 +1796,11 @@ var matchInit = function (ctx, logger, nk, params) {
 };
 var matchJoinAttempt = function (ctx, logger, nk, dispatcher, tick, state, presence) {
     state = rehydrate(state);
-    if (seatOfUser(state, presence.userId) >= 0)
-        return { state: state, accept: true };
+    var own = seatOfUser(state, presence.userId);
+    if (own >= 0) {
+        var left = state.seats[own].left && !mayWatch(state.seats[own]);
+        return { state: state, accept: !left, rejectMessage: left ? 'left_early' : '' };
+    }
     if (state.kind === 'lesson')
         return { state: state, accept: presence.userId === state.owner, rejectMessage: 'lesson' };
     if (state.kind === 'public') {
@@ -1812,7 +1820,11 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
         if (seat >= 0) {
             var s = state.seats[seat];
             if (s.left) {
-                // Left the table on purpose: the bot keeps the seat, the player only watches.
+                // Left the table on purpose: the bot keeps the seat, the player only watches (if allowed).
+                if (!mayWatch(s)) {
+                    dispatcher.matchKick([p]);
+                    continue;
+                }
                 state.watchers.push({ id: p.userId, name: s.name, presence: p });
                 continue;
             }
@@ -1958,7 +1970,8 @@ var matchTerminate = function (ctx, logger, nk, dispatcher, tick, state) {
     return { state: state };
 };
 /** Signals: `seated:<userId>` → "yes" while that player still has a seat (rejoin after restart);
- *  `game:<gameId>:<userId>` → what the player can do in that running game: "seated" | "watch" | "gone". */
+ *  `game:<gameId>:<userId>` → what the player can do in that running game: "seated" | "watch" |
+ *  "playing" (left early: no way back, the result comes later) | "gone". */
 var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     state = rehydrate(state);
     var parts = String(data).split(':');
@@ -1970,7 +1983,10 @@ var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     if (parts[0] === 'game') {
         var own = seatOfUser(state, parts[2]);
         var running = state.gameId === parts[1] && (state.phase === 'playing' || state.phase === 'interlude');
-        return { state: state, data: !running || own < 0 ? 'gone' : state.seats[own].left ? 'watch' : 'seated' };
+        if (!running || own < 0)
+            return { state: state, data: 'gone' };
+        var s = state.seats[own];
+        return { state: state, data: !s.left ? 'seated' : mayWatch(s) ? 'watch' : 'playing' };
     }
     return { state: state, data: '' };
 };
@@ -2046,20 +2062,20 @@ var rpcProfile = function (ctx, logger, nk) {
         paid_tables: catalog.paid_tables,
     });
 };
-/** What a game without a result offers now: "seated" (go back and play), "watch", or "aborted"
- *  (its table is gone: the server restarted). */
+/** What a game without a result offers now: "seated" (go back and play), "watch", "playing" (left
+ *  early: still running, nothing to open) or "aborted" (its table is gone: the server restarted). */
 function runningState(nk, game, userId) {
     try {
         if (nk.matchGet(game.match) === null)
             return 'aborted';
         var answer = nk.matchSignal(game.match, 'game:' + game.id + ':' + userId);
-        return answer === 'seated' || answer === 'watch' ? answer : 'aborted';
+        return answer === 'seated' || answer === 'watch' || answer === 'playing' ? answer : 'aborted';
     }
     catch (e) {
         return 'aborted';
     }
 }
-/** «Игры»: the player's last games with their results; `state` = done | watch | seated | aborted. */
+/** «Игры»: the player's last games with their results; `state` = done | watch | seated | playing | aborted. */
 var rpcGames = function (ctx, logger, nk) {
     var userId = ctx.userId;
     var games = readGames(nk, userId).map(function (g) {

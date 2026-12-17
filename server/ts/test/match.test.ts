@@ -68,6 +68,16 @@ class FakeTable {
     return {userId: id, sessionId: 's-' + id, username: id, node: 'n'};
   }
 
+  /** Whether the table lets this user in now (matchJoinAttempt). */
+  mayJoin(id: string): boolean {
+    return (matchJoinAttempt(this.ctx, this.server.logger, this.server.nk, this.server.dispatcher, this.tick, this.state, this.presence(id), {}) as any).accept;
+  }
+
+  /** What «Игры» offers this user for the running game. */
+  offer(id: string): string {
+    return (matchSignal(this.ctx, this.server.logger, this.server.nk, this.server.dispatcher, this.tick, this.state, 'game:' + this.state.gameId + ':' + id) as any).data;
+  }
+
   join(id: string): void {
     this.state = (matchJoin(this.ctx, this.server.logger, this.server.nk, this.server.dispatcher, this.tick, this.state, [this.presence(id)]) as any).state;
   }
@@ -108,6 +118,8 @@ test('quick game: cards gone → free exit with the prize later; cards in hand �
   expectEq(t.game('out').ended, 0, 'a running game is listed from the start');
   t.leave('out');
   t.leave('early');
+  expectEq([t.offer('out'), t.offer('early')], ['watch', 'playing'], 'only who had nothing left to do may watch');
+  expectEq([t.mayJoin('out'), t.mayJoin('early')], [true, false], 'who quit early never comes back to the table');
   t.runToEnd();
   var placements = (t.state.result as TableResult).placements;
   var prize = FREE_PRIZES['quick'][4][placeOf(placements, 0) - 1];
@@ -117,26 +129,32 @@ test('quick game: cards gone → free exit with the prize later; cards in hand �
   expectEq(t.server.notes['out'].coins, prize, 'the result finds the player in the lobby');
 });
 
-test('tournament: surrender loses the prize, an eliminated player keeps it, a former player only watches', function () {
+test('tournament: surrender loses the prize and the table, an eliminated player keeps both', function () {
   var t = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['first', 'third', 'second']);
   expectEq(t.server.views['first'].leave, 'surrender', 'no plain exit from a tournament');
   t.leave('first');
   var series = t.state.series as Series;
   expect(series.alive.indexOf(0) < 0, 'surrender is elimination at once');
-
+  expectEq([t.offer('first'), t.mayJoin('first')], ['playing', false], 'who surrendered may not watch');
   t.join('first');
-  var view = t.server.views['first'];
-  expectEq([view.me, view.own, view.leave, view.hand], [-1, 0, 'free', []], 'the former player watches without cards');
-  (t.state.deal as Deal).actor = 0;
-  var cards = (t.state.deal as Deal).players[0].hand.slice(0, 1);
-  t.state.actDue = t.tick + 1000;
-  t.send('first', OP_PLAY, {cards: cards, rank: 1});
-  expectEq((t.state.deal as Deal).packets.length, 0, 'a watcher cannot move for the bot');
+  expect(t.state.watchers.length === 0, 'a surrendered player is not let in as a watcher');
 
   // Two bots, then «third» drop out on minuses: 3rd place of six pays 15 % of the bank.
   (t.state.series as Series).eliminated.push([4], [5], [1]);
   (t.state.series as Series).alive = [2, 3];
+  sendViews(t.state, t.server.dispatcher, []);
+  expectEq(t.server.views['third'].leave, 'free', 'eliminated: leaving costs nothing');
   t.leave('third');
+  expectEq([t.offer('third'), t.mayJoin('third')], ['watch', true], 'eliminated fairly: may watch');
+  t.join('third');
+  var view = t.server.views['third'];
+  expectEq([view.me, view.own, view.leave, view.hand], [-1, 1, 'free', []], 'the former player watches without cards');
+  var deal = t.state.deal as Deal;
+  deal.actor = deal.indexOfSeat(1) >= 0 ? deal.indexOfSeat(1) : deal.actor;
+  t.state.actDue = t.tick + 1000;
+  var packets = deal.packets.length;
+  t.send('third', OP_PLAY, {cards: [], rank: 1});
+  expectEq((t.state.deal as Deal).packets.length, packets, 'a watcher cannot move');
   t.leave('second');
   expectEq(t.state.phase, 'finished', 'surrender in a duel ends the tournament');
   expectEq((t.state.result as TableResult).placements, [[3], [2], [1], [5], [4], [0]], 'places');
