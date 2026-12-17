@@ -42,7 +42,6 @@ signal ev_seat_pressed(seat: int)
 @export var gone_tint: Color = Color(0.55, 0.55, 0.58)
 ## Portrait height / seat width.
 @export var head_ratio: float = 1.1
-@export var head_ratio_dense: float = 0.92
 
 var seat: int = -1
 var _bubble_token: int = 0
@@ -50,7 +49,6 @@ var _cards: int = 0
 var _minus: int = 0
 var _gone_text: String = ""
 var _say: String = ""
-var _dense: bool = false
 ## Arch top to plate bottom, set by the club room layout; < 0 = the portrait follows the width.
 var _body: float = -1.0
 
@@ -63,9 +61,8 @@ func _ready() -> void:
 
 
 ## `info` = the seat dictionary of the view; `turn_ratio` < 0 hides the timer.
-func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, turn_ratio: float, dense: bool) -> void:
+func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, turn_ratio: float) -> void:
 	seat = int(info.get("seat", -1))
-	_dense = dense
 	portrait.portrait_id = int(info.get("avatar", 0))
 	var alive := bool(info.get("alive", true))
 	# Surrendered mid-deal: out of the tournament, but a bot still plays the cards out.
@@ -214,7 +211,7 @@ func set_body_height(height: float) -> void:
 func _head_height(width: float) -> float:
 	if _body > 0.0:
 		return maxf(0.0, roundf(_body - float(box.get_theme_constant("separation")) - plate.get_combined_minimum_size().y))
-	return roundf(width * (head_ratio_dense if _dense else head_ratio))
+	return roundf(width * head_ratio)
 
 
 ## Head height follows the width (or the club room's seat height).

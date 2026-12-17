@@ -24,7 +24,7 @@ func test_match_slots_phone_and_desktop() -> void:
 		var scene := await _open("res://src/game/scenes/table/table.tscn", viewport_size)
 		var view: Dictionary = scene.demo_view.data.duplicate(true)
 		view["hand"] = range(39)
-		for count in [4, 6, 10]:
+		for count in [4, 6]:
 			while view["seats"].size() < count:
 				var seat: Dictionary = view["seats"][1].duplicate(true)
 				seat["seat"] = view["seats"].size()
@@ -42,10 +42,7 @@ func test_match_slots_phone_and_desktop() -> void:
 			var clip := scene.hand.fan.get_parent() as Control
 			var mask := scene.hand.get_parent() as CanvasItem
 			expect(not clip is ScrollContainer, "the hand never scrolls")
-			if scene._club:
-				expect(not scene.hand_frame.visible and mask.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED, "club hand has no frame or mask")
-			else:
-				expect(scene.hand_frame.visible and mask.clip_children != CanvasItem.CLIP_CHILDREN_DISABLED, "classic hand keeps its frame")
+			expect(not scene.hand_frame.visible and mask.clip_children == CanvasItem.CLIP_CHILDREN_DISABLED, "the hand has no frame or mask")
 			view["deal"]["phase"] = "open"
 			scene.match_events.ev_view.emit(view.duplicate(true), [])
 			await _layout()

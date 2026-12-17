@@ -28,7 +28,7 @@ func test_table_demo() -> void:
 	var masha: TableSeat = (node.get("_seat_nodes") as Dictionary)[3]
 	expect(masha.bubble.visible and masha.bubble_label.text == "Короли!", "the claimant shouts the rank over the portrait")
 	expect(not masha.turn_glow.visible and masha.highlight.visible, "the claimant wears the red arch, not the timer")
-	masha.setup({"seat": 3, "cards": 2}, "Маша", true, false, 0.25, false)
+	masha.setup({"seat": 3, "cards": 2}, "Маша", true, false, 0.25)
 	expect(masha.turn_glow.visible and not masha.highlight.visible, "the acting player's arch is the timer glow")
 	expect(absf(masha.turn_glow.ratio - 0.25) < 0.01, "the arch shows the time left")
 	expect(masha.find_children("*", "ProgressBar").is_empty(), "no horizontal timer bar on the seats")

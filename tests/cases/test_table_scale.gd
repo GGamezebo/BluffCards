@@ -12,7 +12,7 @@ const HANDS: Array = [[1], [1, 1, 1, 1, 1, 1, 1], [4, 3], [2, 1, 2, 2, 1, 2, 2, 
 
 func test_cards_and_table_keep_their_size() -> void:
 	for screen in SCREENS:
-		for players: int in [2, 4, 6]:
+		for players: int in [4, 6]:
 			var what := "%s, %d players" % [screen, players]
 			var base := _table_of(players)
 			var scene := await _open(screen, base)

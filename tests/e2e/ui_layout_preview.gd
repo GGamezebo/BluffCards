@@ -1,11 +1,10 @@
-﻿extends SceneTree
+extends SceneTree
 
 ## Offline visual review: godot --path . --script res://tests/e2e/ui_layout_preview.gd
 ## Every screen (lobby and its windows, search, room, table, result) on its demo view at phone,
 ## tablet and PC sizes, plus the sound settings over the lobby and the table (music off at 40%,
 ## sounds on at 80%; the player's saved settings are not touched) → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
-## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`) in the
-## club room, 10 players (`table-full`) on the city band layout.
+## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`).
 const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
 ## Lobby windows shot after home (home itself is the `lobby` shot).
@@ -76,22 +75,20 @@ func _shot_watcher(demo: Dictionary, dimensions: Vector2i) -> void:
 	await process_frame
 
 
-## Tables of 6 and 10 players. The interior follows the table size of the first view, so each size
-## gets a table of its own (opened after the 4-player one is gone: they share `MatchEvents`).
+## A table of 6 players with 39 cards in hand, its own table (opened after the 4-player one is gone:
+## they share `MatchEvents`).
 func _shot_big_tables(demo: Dictionary, dimensions: Vector2i) -> void:
-	for count in [6, 10]:
-		var big: Dictionary = table_with_seats(demo, count)
-		big["hand"] = range(39)
-		var table := await _open_table(big)
-		await _shot("table-6" if count == 6 else "table-full", dimensions)
-		if count == 6:
-			big["deal"]["phase"] = "open"
-			table.match_events.ev_view.emit(big.duplicate(true), [])
-			await create_timer(0.3).timeout
-			await _shot("table-6-open", dimensions)
-		table.deinit()
-		table.queue_free()
-		await process_frame
+	var big: Dictionary = table_with_seats(demo, 6)
+	big["hand"] = range(39)
+	var table := await _open_table(big)
+	await _shot("table-6", dimensions)
+	big["deal"]["phase"] = "open"
+	table.match_events.ev_view.emit(big.duplicate(true), [])
+	await create_timer(0.3).timeout
+	await _shot("table-6-open", dimensions)
+	table.deinit()
+	table.queue_free()
+	await process_frame
 
 
 ## A table scene opened on `view` as its first view (the way a match of that size opens).

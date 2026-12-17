@@ -459,9 +459,6 @@ def cards() -> dict:
     add("crash", crash, LOUD_CARD + 2, 60.0)
     # The four flies off.
     add("whoosh", lambda: arc(cut("cards-pack-take-out-2", 0.05, 0.60, 0.80, 300.0, 4200.0, 1.0, -3.0), 0.20, 0.06, 0.34), LOUD_CARD, 60.0, False)
-    # A stamp slams onto the felt.
-    for i, (name, at) in enumerate((("card-place-3", 0.448), ("card-slide-7", 0.325))):
-        add(f"stamp_{i + 1}", lambda n=name, a=at: mix((0, level(thump()), 0), (0, level(cut(n, a, a + 0.2, 0.72, 90.0, 4800.0, 3.0, -2.0)), -3)), LOUD_CARD + 2, 60.0)
     # A window slides in / out: one soft sheet.
     add("sheet_in", lambda: mix((0, level(arc(cut("cards-pack-take-out-2", 0.06, 0.60, 0.82, 200.0, 4600.0, 1.5, -3.0), 0.07, 0.10, 0.22)), 0),
         (0.20, level(cut("card-place-1", 0.140, 0.40, 0.85, 70.0, 3000.0, 2.0)), -7)), LOUD_CARD, 40.0)

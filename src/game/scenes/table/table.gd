@@ -35,26 +35,17 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var rank_strip: RankRow
 @export var burn_strip: Control
 @export var seats_layer: Control
-## Minimal club table behind tables of 4 and 6 (dark backdrop, one brown rail, teal felt).
+## The club table behind every game (dark backdrop, one brown rail, teal felt); tables have 4 or 6 seats.
 @export var club_room: ClubRoom
 ## Area between the side panels: the club room centres its window and table on it.
 @export var room_area: Control
-## Decor of the other tables (city band, cloth frame and fill), hidden in the club room.
-@export var classic_layers: Array[CanvasItem] = []
-## Frame over the hand: the gold frame of the concept in the club room (`NoirClubHandFrame`).
+## Hidden box over the hand: the phone layout measures the deck and the fan from its top.
 @export var hand_frame: Control
-@export var hand_frame_type: StringName = &"NoirHandFrame"
-@export var club_hand_frame_type: StringName = &"NoirClubHandFrame"
-## Opacity of the hand frame in the club room (the concept's frame is bright gold); other tables
-## keep the frame's own `modulate`.
-@export_range(0.0, 1.0) var club_hand_frame_alpha: float = 1.0
-## Petrol cloth with the deck, the packet and the hand (`hand_area` takes its lower part).
+## Board with the deck, the packet and the hand (`hand_area` takes its lower part).
 @export var cloth: Control
 @export var hand_area: Control
 ## Soft light behind the hand, visible only while playing cards is available.
 @export var hand_turn_light: FeltLight
-## Clip of the hand cards inside the hand frame.
-@export var hand_mask: Panel
 ## Deck count: a round token (`NoirCountToken`) on the middle of the deck's bottom edge.
 @export var deck_label: Label
 @export var deck_stack: CardStack
@@ -129,36 +120,20 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var settings_dialog: SettingsDialog
 
 @export_group("Templates")
+## An opponent: round portrait, nameplate, cards and minuses (`round_seat.tscn`).
 @export var seat_scene: PackedScene
-## Round portraits for the four- and six-player club layouts.
-@export var club_seat_scene: PackedScene
 @export var line_scene: PackedScene
 @export var note_scene: PackedScene
 
 @export_group("Tuning")
-## Opponents per row; more of them sit in a second row.
-@export var seats_per_row: int = 6
-@export var seat_max_width: float = 160.0
-@export var seat_gap: float = 10.0
 ## Room over a portrait for the claim bubble.
 @export var seat_top_room: float = 52.0
-## Height of a seat's plate (name, cards, timer) under the portrait.
-@export var seat_plate_height: float = 100.0
-## The seats stand on an arc: the end seats sit this much lower than the middle one.
-@export var arc_depth: float = 46.0
-@export var arc_depth_rows: float = 18.0
-## Hand height: this share of the cloth, clamped.
-@export_range(0.2, 0.6) var hand_share: float = 0.37
+## Hand height on a phone: the mock's, clamped so the rows of a deep hand stay readable.
 @export var hand_min: float = 300.0
 @export var hand_max: float = 470.0
-## Landscape screens (PC, web) are short: smaller seats and a lower hand leave the packet room.
-@export var seat_max_width_wide: float = 150.0
+## Landscape screens (PC, web) are short: the hand takes this share of the board, clamped.
 @export_range(0.2, 0.6) var hand_share_wide: float = 0.34
 @export var hand_min_wide: float = 230.0
-## Portrait: opponents shrink so the board keeps at least this height (the full 5×3 rank picker).
-@export var board_min_portrait: float = 316.0
-## …but a seat never gets narrower than this; past it the picker shrinks instead.
-@export var seat_min_width: float = 126.0
 ## Room the opening rank picker keeps from the board edges.
 @export var picker_margin: float = 12.0
 ## Where the picker sits down the board: 0 top … 0.5 middle (the deck lies low left).
@@ -172,8 +147,6 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var verdict_hold_sec: float = 1.0
 
 @export_group("Club room")
-## Table sizes (players at the start of the match) that play in the club room; others keep the city band.
-@export var club_seat_counts: PackedInt32Array = PackedInt32Array([4, 6])
 ## Phone portrait: every seat, the board, the hand and the bar where the mocks have them (mock px).
 @export var club_layout: ClubLayout
 ## Landscape: the widest seat (px; the seats keep the phone proportions of `club_layout`).
@@ -181,8 +154,6 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var club_seat_width_wide_5: float = 150.0
 ## Landscape: gap between the lowest plates (or the rail's lower edge) and the top of the cloth.
 @export var club_rail_gap: float = 6.0
-## Clip of the hand in the club room: the shape inside `NoirClubHandFrame`.
-@export var club_hand_mask_type: StringName = &"NoirClubHandMask"
 ## Phone portrait: empty room above the top bar and below the bottom bar of a screen taller than the
 ## mock (first and last rows of the safe frame); the bottom bar's height comes off that room.
 @export var club_pad_top: Control
@@ -224,29 +195,19 @@ var _shown_deck: int = 0
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
 var _deck_back: Texture2D
-## Club room or city band: fixed by the table size of the first view, so a player leaving never
-## switches the interior.
-var _club_seats: int = -1
-var _club: bool = false
+## The first view laid the room out (opponents' seats, «×» of the hand).
+var _room_open: bool = false
 var _room_queued: bool = false
 ## Club seats: top middle of the rail in seats layer coordinates (`apex`), plate scale (`k`).
 var _rail: Dictionary = {}
-## The hand frame's own opacity, read before the club room first changes it.
-var _hand_frame_alpha: float = -1.0
 ## The deck's own layout from the scene (offsets of the deck and its stack; stack scale), put back
 ## when the club phone layout gives way.
 var _deck_home: Dictionary = {}
 ## Club phone layout: the rank picker's box on the board (trick space); empty = the whole board.
 var _picker_box := Rect2()
-## What the club phone layout changes, as the scene has it (restored on other screens and tables):
-## offsets of the hand frame, clip and cards, the deck and its pill; the clip look; the bar height.
-var _hand_mask_type: StringName = &""
-
-
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("table", log_settings)
-	_club_seats = -1
-	_club = false
+	_room_open = false
 	_deck_back = deck_backs.pick() if deck_backs != null else null
 	_apply_deck_back()
 	if data.get("demo", false):
@@ -274,10 +235,7 @@ func initialize(data: Dictionary) -> void:
 		_render_controls()
 	)
 	_listener.add(trick.ev_pick, _on_pick)
-	_listener.add(trick.ev_card_size_changed, func(dimensions: Vector2) -> void:
-		if _club:
-			hand.set_open_cards(dimensions)
-	)
+	_listener.add(trick.ev_card_size_changed, hand.set_open_cards)
 	_connect_sounds()
 	_listener.add(check_button.pressed, _on_check_pressed)
 	_listener.add(transfer_button.pressed, _submit_play)
@@ -478,8 +436,8 @@ func _has_motion(events: Array) -> bool:
 func _apply(view: Dictionary, _events: Array) -> void:
 	_move_pending = false
 	_view.set_view(view)
-	if _club_seats < 0 and not _view.is_empty():
-		_set_interior(_view.seats().size())
+	if not _room_open and not _view.is_empty():
+		_open_room()
 	var d := _view.deal()
 	var selection_round := "%d:%d" % [int(view.get("deal_no", 0)), int(d.get("round", 0))]
 	if selection_round != _selection_round:
@@ -532,7 +490,6 @@ func _render_seats() -> void:
 	var d := v.deal()
 	var dphase := v.deal_phase()
 	var order := _opponents()
-	var dense := order.size() > seats_per_row
 	# The author of the last packet says its rank aloud over the portrait, also while the opened card
 	# lies on the cloth: the two side by side tell a bluff from the truth.
 	var claimed := dphase in ["reply", "reveal"]
@@ -548,7 +505,7 @@ func _render_seats() -> void:
 		var seat := int(s["seat"])
 		var node: TableSeat = _seat_nodes.get(seat)
 		if node == null:
-			node = (club_seat_scene if _club else seat_scene).instantiate() as TableSeat
+			node = seat_scene.instantiate() as TableSeat
 			seats_layer.add_child(node)
 			if _deck_back != null:
 				node.hand_stack.back_texture = _deck_back
@@ -557,71 +514,16 @@ func _render_seats() -> void:
 		var acting := (dphase == "open" or dphase == "reply") and int(d.get("actor", -1)) == seat
 		var target := claimed and int(d.get("last", -1)) == seat
 		var ratio := _turn_left / _turn_total if acting and _turn_total > 0.0 else -1.0
-		node.setup(s, str(s.get("name", "")), acting, target, ratio, dense)
+		node.setup(s, str(s.get("name", "")), acting, target, ratio)
 		node.set_say(say if target else "")
 	_place_seats()
 
 
-## Opponents in one row (two from seven on) on an arc: the middle seats higher, the ends lower.
+## Opponents along the far rail as on the mocks (`club_layout`: 3 or 5 of them), the rail under them.
 func _place_seats() -> void:
 	var order := _opponents()
-	var n := order.size()
-	var area := seats_layer.size
-	if n == 0 or area.x <= 0.0:
+	if order.is_empty() or seats_layer.size.x <= 0.0:
 		return
-	if _club and (n == 3 or n == 5):
-		_place_seats_club(order)
-		return
-	var rows := ceili(float(n) / seats_per_row)
-	var per_row := ceili(float(n) / rows)
-	var width := minf(seat_max_width_wide if _landscape() else seat_max_width, (area.x - (per_row - 1) * seat_gap) / per_row)
-	var dense := rows > 1
-	var head_k := 0.92 if dense else 1.1
-	var depth := arc_depth_rows if dense else arc_depth
-	if not _landscape():
-		width = minf(width, maxf(seat_min_width, _seat_width_for_board(rows, head_k, depth)))
-	var head := width * head_k
-	var height := seat_top_room + head + seat_plate_height
-	var row_step := height - seat_top_room * 0.5 + depth
-	seats_layer.custom_minimum_size.y = (rows - 1) * row_step + height + depth + 8.0
-	for i in n:
-		var node: TableSeat = _seat_nodes.get(int(order[i]["seat"]))
-		if node == null:
-			continue
-		var row := floori(float(i) / per_row)
-		var in_row := mini(per_row, n - row * per_row)
-		var j := i - row * per_row
-		var middle := (in_row - 1) * 0.5
-		var arc := 0.0 if middle == 0.0 else pow((j - middle) / middle, 2.0)
-		var row_width := in_row * width + (in_row - 1) * seat_gap
-		node.size = Vector2(width, height)
-		node.position = Vector2((area.x - row_width) * 0.5 + j * (width + seat_gap), row * row_step + arc * depth)
-
-
-## Widest seat whose rows still leave the board `board_min_portrait`. Seats and cloth share the
-## frame's height left by its other rows; read from the frame, which holds still while they re-lay out.
-func _seat_width_for_board(rows: int, head_k: float, depth: float) -> float:
-	var height := (_seats_budget() - (rows - 1) * (depth - seat_top_room * 0.5) - depth - 8.0) / rows
-	return (height - seat_top_room - seat_plate_height) / head_k
-
-
-## Height the seats may take while the cloth keeps the board `board_min_portrait` and the hand.
-func _seats_budget() -> float:
-	var frame := seats_layer.get_parent() as Control
-	var split := hand_area.get_parent() as Control
-	var shared := frame.size.y
-	for child in frame.get_children():
-		var row := child as Control
-		if row != null and row.visible and row != seats_layer and row != cloth:
-			shared -= row.size.y
-	var board := board_min_portrait + split.offset_top - split.offset_bottom
-	var cloth_need := board / (1.0 - hand_share)
-	cloth_need = clampf(cloth_need, board + hand_min, board + hand_max)
-	return shared - cloth_need
-
-
-## Club room: the opponents along the far rail as on the mocks (`club_layout`), the rail under them.
-func _place_seats_club(order: Array) -> void:
 	var seats: Array[TableSeat] = []
 	for s in order:
 		var seat_node: TableSeat = _seat_nodes.get(int(s["seat"]))
@@ -629,12 +531,13 @@ func _place_seats_club(order: Array) -> void:
 			seats.append(seat_node)
 	if seats.size() != order.size():
 		return
+	var three := order.size() <= 3
 	if _landscape():
 		_set_club_pad(0.0)
-		_place_seats_club_wide(seats, order.size() == 3)
+		_place_seats_club_wide(seats, three)
 	else:
 		_set_club_pad(_club_pad(_club_scale()))
-		_place_seats_club_phone(seats, order.size() == 3)
+		_place_seats_club_phone(seats, three)
 	_queue_room()
 
 
@@ -738,40 +641,16 @@ func _set_club_pad(pad: float) -> void:
 			node.custom_minimum_size.y = float(pair[1])
 
 
-## Fixes the interior by the table size of the first view.
-func _set_interior(players: int) -> void:
-	_club_seats = players
-	_club = club_seat_counts.has(players)
-	club_room.visible = _club
-	for layer in classic_layers:
-		layer.visible = not _club
-	trick.show_flourish = not _club
-	if _hand_mask_type.is_empty():
-		_hand_mask_type = hand_mask.theme_type_variation
-	hand_frame.visible = not _club
-	hand_mask.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED if _club else CanvasItem.CLIP_CHILDREN_ONLY
-	hand_mask.self_modulate.a = 0.0 if _club else 1.0
-	hand.offset_left = 0.0 if _club else 34.0
-	hand.offset_right = -hand.offset_left
-	hand.offset_top = 0.0 if _club else 34.0
-	hand.clear_button.position = Vector2(hand_area.size.x - 84, -8)
-	if _club:
-		hand.clear_button.offset_left = -72.0
-		hand.clear_button.offset_right = -8.0
-	else:
-		hand.set_open_cards(Vector2.ZERO)
-	hand_frame.theme_type_variation = club_hand_frame_type if _club else hand_frame_type
-	hand_mask.theme_type_variation = club_hand_mask_type if _club else _hand_mask_type
-	if _hand_frame_alpha < 0.0:
-		_hand_frame_alpha = hand_frame.modulate.a
-	hand_frame.modulate.a = club_hand_frame_alpha if _club else _hand_frame_alpha
-	_log.info("interior", {"club": _club, "players": players})
+## The first view: the room lays out its seats.
+func _open_room() -> void:
+	_room_open = true
+	_log.info("room", {"players": _view.seats().size()})
 	_place_seats.call_deferred()
 	_fit_cloth.call_deferred()
 
 
 func _queue_room() -> void:
-	if _club and not _room_queued:
+	if not _room_queued:
 		_room_queued = true
 		_place_room.call_deferred()
 
@@ -780,7 +659,7 @@ func _queue_room() -> void:
 ## portrait screen the claim fan stands where the phone mock has it.
 func _place_room() -> void:
 	_room_queued = false
-	if not _club or _rail.is_empty() or not is_inside_tree():
+	if _rail.is_empty() or not is_inside_tree():
 		return
 	var origin := seats_layer.global_position
 	var main: Rect2 = _rail.get("main", room_area.get_global_rect())
@@ -860,16 +739,13 @@ static func _set_offsets(node: Control, offsets: Array[float]) -> void:
 	node.offset_bottom = offsets[3]
 
 
-## The hand takes the lower part of the cloth.
+## The hand takes the lower part of the board: on a phone the mock's frame height, never below
+## `hand_min` (the rows of a deep hand share it, `HandFan`, and must stay readable).
 func _fit_cloth() -> void:
-	var wide := _landscape()
-	if _club and not wide:
-		# The mock's frame height, but never below `hand_min`: the rows of a deep hand share it
-		# (`HandFan`) and must stay readable.
+	if _landscape():
+		hand_area.custom_minimum_size.y = clampf(cloth.size.y * hand_share_wide, hand_min_wide, hand_max)
+	else:
 		hand_area.custom_minimum_size.y = clampf((club_layout.hand_bottom - club_layout.hand_top) * _club_scale(), hand_min, hand_max)
-		_queue_room()
-		return
-	hand_area.custom_minimum_size.y = clampf(cloth.size.y * (hand_share_wide if wide else hand_share), hand_min_wide if wide else hand_min, hand_max)
 	_queue_room()
 
 

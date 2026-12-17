@@ -1,9 +1,8 @@
 class_name TrickView
 extends Control
 
-## Middle of the noir cloth: the last packet as a fan of claim cards (pickable for the check), the
-## earlier packets of the round lying crosswise under it, gold sparks and rays, the opened card, the
-## pile count. No texts: the claimant says the claim over the portrait.
+## Middle of the club felt: the last packet as a fan of claim cards (pickable for the check), the
+## earlier packets of the round lying crosswise under it, the opened card, the pile count. No texts: the claimant says the claim over the portrait.
 ## Cards of the cloth have one size per screen; a bigger packet only lies closer and in more rows
 ## (`PacketFan`), so every card of even a 39-card packet shows its rank corner to tap.
 
@@ -28,20 +27,9 @@ const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 @export var reveal_card: CardFace
 @export var pile_label: Label
 @export var pile_view: PileView
-@export var rays: Control
-@export var spark_top: Control
-@export var spark_bottom: Control
 @export var back_scene: PackedScene
 ## Back of the deck in play (set by the table): a closed card of the packet shows it.
 var back_texture: Texture2D
-## Rays behind the packet and sparks over and under it (set by the table): off in the club room,
-## whose concept has a warm light on the felt instead.
-var show_flourish: bool = true:
-	set(value):
-		show_flourish = value
-		for node in [rays, spark_top, spark_bottom]:
-			if node != null:
-				(node as Control).visible = value and (node as Control).visible
 @export var flip_sec: float = 0.7
 @export_group("Fan")
 ## One claim card at full size: the cards of the cloth are never bigger.
@@ -55,7 +43,7 @@ var show_flourish: bool = true:
 ## Free space kept at each side of the widest fan, and over and under the tallest one.
 @export var side_room: float = 26.0
 @export var edge_room: float = 8.0
-## Height kept free over and under a short packet (sparks, pile count): this share of the cloth,
+## Height kept free over and under a short packet (pile count): this share of the cloth,
 ## capped. The rest is the height of a card.
 @export_range(0.0, 0.5) var vertical_room_share: float = 0.3
 @export var vertical_room_max: float = 178.0
@@ -63,8 +51,6 @@ var show_flourish: bool = true:
 ## bottom card peeks out under the fan (share of its height).
 @export var pile_scale: float = 0.86
 @export_range(0.0, 1.0) var pile_peek: float = 0.45
-## Sparks over and under packets up to this size.
-@export var spark_max_packet: int = 9
 ## Least gap between the pile's count token and the fan's light cards (and the hand below the board).
 @export var count_gap: float = 4.0
 @export_group("Last cards")
@@ -270,8 +256,8 @@ func _card_height(area: Vector2) -> float:
 	return maxf(40.0, minf(back_size.y, free / PacketFan.natural_height(fan_config.column_cards, fan_config)))
 
 
-## Lays the packet out as a fan of one to three rows, then the earlier packets, sparks, rays and the
-## pile count around it.
+## Lays the packet out as a fan of one to three rows, then the earlier packets and the pile count
+## around it.
 func _layout_backs() -> void:
 	if backs == null or fan_config == null:
 		return
@@ -312,23 +298,9 @@ func _layout_backs() -> void:
 	if n > 0:
 		check_light.fit_cards(bounds, _fh)
 	# The earlier packets lie crosswise under the fan, their bottom card peeking out below it.
-	var bottom := _center.y + _box.y * 0.5
-	var fan_bottom := bottom
-	pile_view.place(Vector2(_center.x, minf(bottom + pile_card.x * (pile_peek - 0.5), foot - pile_card.x * 0.5)), pile_card)
-	if pile_view.card_count > 0 and not reveal_slot.visible:
-		bottom += pile_card.x * pile_peek
-	# Sparks over and under a short packet, then the pile count.
-	var sparked := show_flourish and n > 0 and n <= spark_max_packet and not reveal_slot.visible
-	for spark in [spark_top, spark_bottom]:
-		(spark as Control).visible = sparked
-	spark_top.position = Vector2(_center.x - spark_top.size.x * 0.5, _center.y - _box.y * 0.5 - spark_top.size.y - 6.0)
-	spark_bottom.position = Vector2(_center.x - spark_bottom.size.x * 0.5, bottom + 6.0)
+	var fan_bottom := _center.y + _box.y * 0.5
+	pile_view.place(Vector2(_center.x, minf(fan_bottom + pile_card.x * (pile_peek - 0.5), foot - pile_card.x * 0.5)), pile_card)
 	_place_count(area, fan_bottom)
-	rays.visible = show_flourish and (n > 0 or reveal_slot.visible)
-	var glow := clampf(maxf(_fh * 3.0, _box.x * 1.3), back_size.y * 2.0, area.x * 1.2)
-	rays.size = Vector2(glow, glow)
-	rays.pivot_offset = rays.size * 0.5
-	rays.position = _center - rays.size * 0.5
 	# The opened card lies in the middle of the fan, as big as it was in it.
 	var face := back_size * k
 	reveal_card.size = face

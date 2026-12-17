@@ -19,7 +19,6 @@ extends SceneTree
 
 const OUT := "res://build/card-backs-review"
 const DECK := preload("res://src/game/scenes/table/deck_backs.tres")
-const OLD_BACK := preload("res://assets/art/noir/card_back.svg")
 ## Backs reviewed besides the deck's (none now; a back taken out of the deck can stay reviewed here).
 const EXTRA: Array[Texture2D] = []
 const TABLE_SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(1280, 800)]
@@ -119,12 +118,12 @@ func _all_backs() -> Array[Texture2D]:
 	return all
 
 
-## Every visible TextureRect that shows a card back (any back of the set, the old navy one).
+## Every visible TextureRect that shows a card back of the set.
 func _visible_backs(node: Node) -> Array:
 	var found: Array = []
 	for child in node.find_children("*", "TextureRect", true, false):
 		var rect := child as TextureRect
-		if rect.is_visible_in_tree() and rect.modulate.a > 0.0 and (rect.texture == OLD_BACK or _all_backs().has(rect.texture)):
+		if rect.is_visible_in_tree() and rect.modulate.a > 0.0 and _all_backs().has(rect.texture):
 			found.append(rect)
 	return found
 

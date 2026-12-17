@@ -3,8 +3,7 @@ extends SceneTree
 ## Club room review (plan .claude/plans/club-table): godot --path . --script res://tests/e2e/club_table_review.gd
 ## Tables of 4 and 6 players on the demo view at phone, tablet and PC sizes, each in the states the
 ## plan asks to check → build/club-table-review/after/<state>-<players>p-<w>x<h>.png (~1 min, opens a
-## window; no server). Optional `-- --out=<dir>` writes elsewhere; `-- --classic` keeps every table on
-## the old city band layout (the «before» look of the same states); `-- --sizes=390x844,1920x1080`
+## window; no server). Optional `-- --out=<dir>` writes elsewhere; `-- --sizes=390x844,1920x1080`
 ## replaces the window sizes; `-- --states=base,count9` shoots only those states.
 ##   base     demo deal: my turn with the timer, the claimant's bubble («Короли!»)
 ##   mandatory check only: the packet is available, the hand has no action light
@@ -28,7 +27,6 @@ const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2
 const PLAYERS: Array[int] = [4, 6]
 
 var _out := "res://build/club-table-review/after"
-var _classic := false
 var _sizes: Array[Vector2i] = SIZES.duplicate()
 var _only: PackedStringArray = []
 
@@ -37,8 +35,6 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out = arg.trim_prefix("--out=")
-		elif arg == "--classic":
-			_classic = true
 		elif arg.begins_with("--states="):
 			_only = arg.trim_prefix("--states=").split(",")
 		elif arg.begins_with("--sizes="):
@@ -127,8 +123,6 @@ func _open(view: Dictionary) -> Node:
 	var scene: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
 	scene.demo_view = TableView.new()
 	scene.demo_view.data = view.duplicate(true)
-	if _classic:
-		scene.club_seat_counts = PackedInt32Array()
 	root.add_child(scene)
 	scene.initialize(scene._default_data())
 	await create_timer(0.6).timeout
