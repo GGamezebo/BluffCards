@@ -715,15 +715,62 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="Chat" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom"]
-custom_minimum_size = Vector2(108, 108)
+[node name="Me" type="Control" parent="Layout/Main/Column/Safe/Frame/Bottom"]
+custom_minimum_size = Vector2(128, 108)
 layout_mode = 2
 size_flags_vertical = 4
-focus_mode = 0
-theme_type_variation = &"NoirBoardButton"
-icon = ExtResource("23_chat")
-icon_alignment = 1
-expand_icon = true
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirBoard"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row"]
+self_modulate = Color(0.929, 0.863, 0.714, 1)
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("29_cards")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirCount"
+text = "7"
+
+[node name="Minus" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -42.0
+offset_top = -14.0
+offset_right = 4.0
+offset_bottom = 30.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_type_variation = &"NoirMinusBadge"
+
+[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Minus"]
+layout_mode = 2
+theme_type_variation = &"NoirMinusLabel"
+text = "−1"
+horizontal_alignment = 1
 
 [node name="TurnSlot" type="Control" parent="Layout/Main/Column/Safe/Frame/Bottom"]
 custom_minimum_size = Vector2(0, 108)
@@ -873,62 +920,15 @@ offset_right = 8.0
 offset_bottom = 8.0
 text = "Назад"
 
-[node name="Me" type="Control" parent="Layout/Main/Column/Safe/Frame/Bottom"]
-custom_minimum_size = Vector2(128, 108)
+[node name="Chat" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom"]
+custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="Panel" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"NoirBoard"
-
-[node name="Row" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="Icon" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row"]
-self_modulate = Color(0.929, 0.863, 0.714, 1)
-custom_minimum_size = Vector2(44, 44)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("29_cards")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Count" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row"]
-layout_mode = 2
-theme_type_variation = &"NoirCount"
-text = "7"
-
-[node name="Minus" type="PanelContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/Me"]
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -42.0
-offset_top = -14.0
-offset_right = 4.0
-offset_bottom = 30.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_type_variation = &"NoirMinusBadge"
-
-[node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/Me/Minus"]
-layout_mode = 2
-theme_type_variation = &"NoirMinusLabel"
-text = "−1"
-horizontal_alignment = 1
+focus_mode = 0
+theme_type_variation = &"NoirBoardButton"
+icon = ExtResource("23_chat")
+icon_alignment = 1
+expand_icon = true
 
 [node name="BottomPad" type="Control" parent="Layout/Main/Column/Safe/Frame"]
 layout_mode = 2
