@@ -160,8 +160,16 @@ func test_opponent_four_shows_full_screen_and_counts_minus() -> void:
 		await tree.create_timer(0.05).timeout
 		waited += 0.05
 	expect(scene.four_burst.visible, "opponent's four is shown to everybody")
+	var burst := scene.four_burst as FourBurst
+	await tree.create_timer(burst.dim_sec + 0.1).timeout
+	var hole: Vector3 = (burst.dim.material as ShaderMaterial).get_shader_parameter("hole_a")
+	var face := masha.portrait.get_global_rect()
+	expect(Vector2(hole.x, hole.y).distance_to(burst.get_global_transform().affine_inverse() * face.get_center()) < 4.0 and hole.z > face.size.x * 0.5,
+		"the spotlight finds the player who collected the four")
+	expect(not masha.minus_badge.visible, "the minus waits for the «−1» to fly in")
 	expect(scene.burn_strip.visible, "the rank strip slides out for the four to fly into")
 	await _wait_idle(scene)
+	expect(not burst.visible, "the screen clears after the penalty")
 	expect(not scene.burn_strip.visible, "the rank strip hides again")
 	expect_eq(masha.hand_stack.count, 9, "stack ends at the server count")
 	expect(masha.minus_badge.visible and masha.minus_label.text == "−1", "the minus badge updates after the four lands")

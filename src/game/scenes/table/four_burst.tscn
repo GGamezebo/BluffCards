@@ -2,18 +2,22 @@
 
 [ext_resource type="Script" path="res://src/game/scenes/table/four_burst.gd" id="1_s"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/flying_card.tscn" id="2_card"]
+[ext_resource type="Shader" path="res://core/shaders/spotlight_dim.gdshader" id="3_dim"]
+[ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="4_light"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="5_noir"]
 
-[sub_resource type="StyleBoxFlat" id="glow"]
-bg_color = Color(1, 0.78, 0.36, 0.13)
-corner_radius_top_left = 300
-corner_radius_top_right = 300
-corner_radius_bottom_right = 300
-corner_radius_bottom_left = 300
-shadow_color = Color(1, 0.72, 0.3, 0.3)
-shadow_size = 110
-anti_aliasing = true
+[sub_resource type="ShaderMaterial" id="dim"]
+resource_local_to_scene = true
+shader = ExtResource("3_dim")
+shader_parameter/rect_size = Vector2(720, 1560)
+shader_parameter/hole_a = Vector3(360, 300, 110)
+shader_parameter/hole_b = Vector3(0, 0, 0)
+shader_parameter/light_a = Color(1, 0.98, 0.94, 0.62)
+shader_parameter/light_b = Color(1, 0.98, 0.94, 0)
+shader_parameter/softness = 0.45
+shader_parameter/halo_span = 1.9
 
-[node name="FourBurst" type="Control" node_paths=PackedStringArray("dim", "glow", "fan")]
+[node name="FourBurst" type="Control" node_paths=PackedStringArray("dim", "beam", "glow", "fan", "minus", "ring")]
 visible = false
 layout_mode = 3
 anchors_preset = 15
@@ -21,12 +25,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("5_noir")
 script = ExtResource("1_s")
 dim = NodePath("Dim")
+beam = NodePath("Beam")
 glow = NodePath("Glow")
 fan = NodePath("Fan")
+minus = NodePath("Minus")
+ring = NodePath("Ring")
 
 [node name="Dim" type="ColorRect" parent="."]
+material = SubResource("dim")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,23 +44,40 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.02, 0.04, 0.1, 0.78)
+color = Color(0.012, 0.024, 0.03, 0.8)
 
-[node name="Glow" type="Panel" parent="."]
+[node name="Beam" type="Polygon2D" parent="."]
+editor_description = "Light shaft above the player: script aims its four points (top left, top right, bottom right, bottom left)."
+polygon = PackedVector2Array(334, -80, 386, -80, 440, 234, 280, 234)
+vertex_colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0, 1, 0.98, 0.94, 0.2, 1, 0.98, 0.94, 0.2)
+
+[node name="Ring" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 242.0
+offset_top = 182.0
+offset_right = 478.0
+offset_bottom = 418.0
+mouse_filter = 2
+theme_type_variation = &"NoirPenaltyRing"
+
+[node name="Glow" type="TextureRect" parent="."]
+self_modulate = Color(1, 0.98, 0.94, 0.6)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -250.0
-offset_right = 300.0
-offset_bottom = 270.0
+offset_left = -380.0
+offset_top = -244.0
+offset_right = 380.0
+offset_bottom = 256.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("glow")
+texture = ExtResource("4_light")
+expand_mode = 1
 
 [node name="Fan" type="Control" parent="."]
 layout_mode = 1
@@ -80,3 +107,20 @@ layout_mode = 0
 [node name="C3" parent="Fan" instance=ExtResource("2_card")]
 visible = false
 layout_mode = 0
+
+[node name="Minus" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 400.0
+offset_top = 160.0
+offset_right = 444.0
+offset_bottom = 204.0
+mouse_filter = 2
+theme_type_variation = &"NoirMinusBadge"
+
+[node name="Label" type="Label" parent="Minus"]
+layout_mode = 2
+theme_type_variation = &"NoirMinusLabel"
+text = "−1"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -55,18 +55,19 @@ func test_opened_card_stays_beside_the_claim() -> void:
 	expect(trick.reveal_card.scale.is_equal_approx(Vector2.ONE), "it has turned over")
 	expect(trick.reveal_card.size.is_equal_approx(closed), "it is as big as the closed ones")
 	expect_eq(trick.backs.get_child_count(), 0, "the packet has left the slot")
-	expect(masha.bubble.visible and masha.bubble_label.text == Cards.shout(11, 3), "the claim stays over the claimant: the two tell a bluff")
+	expect(masha.bubble.visible and masha.bubble.label.text == Cards.shout(11, 3), "the claim stays over the claimant: the two tell a bluff")
 	await _close(scene)
 
 
-## The table explains nothing in words: no tooltips anywhere, no captions over a four.
+## The table explains nothing in words: no tooltips anywhere; a four shows only marks (its cards and
+## the «−1»).
 func test_no_text_hints_on_the_table() -> void:
 	var scene := await _open()
 	for node: Node in scene.find_children("*", "Control", true, false):
 		if scene.get_node("Layout").is_ancestor_of(node):
 			expect_eq((node as Control).tooltip_text, "", "no tooltip on " + str(scene.get_path_to(node)))
 	expect(scene.four_burst.find_children("*", "Label", true, false).all(func(label: Node) -> bool:
-		return scene.four_burst.fan.is_ancestor_of(label)), "a four speaks with its cards only")
+		return scene.four_burst.fan.is_ancestor_of(label) or (label as Label).text.length() <= 2), "a four shows marks, no words")
 	await _close(scene)
 
 
