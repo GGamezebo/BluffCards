@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="ReactionChip" type="Button"]
+custom_minimum_size = Vector2(88, 88)
+offset_right = 88.0
+offset_bottom = 88.0
+focus_mode = 0
+theme_type_variation = &"NoirReactionChip"
+icon_alignment = 1
+expand_icon = true

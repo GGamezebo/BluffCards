@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_fx/emoji_pop.gd" id="1_pop"]
+[ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="2_glow"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_0.svg" id="3_emoji"]
+
+[node name="EmojiPop" type="Control" node_paths=PackedStringArray("medal", "icon", "ring", "glow")]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 128.0
+offset_bottom = 128.0
+mouse_filter = 2
+script = ExtResource("1_pop")
+medal = NodePath("Medal")
+icon = NodePath("Medal/Icon")
+ring = NodePath("Ring")
+glow = NodePath("Glow")
+
+[node name="Glow" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = -76.8
+offset_top = -76.8
+offset_right = 204.8
+offset_bottom = 204.8
+mouse_filter = 2
+texture = ExtResource("2_glow")
+expand_mode = 1
+
+[node name="Ring" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirReactionRing"
+
+[node name="Medal" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Disc" type="Panel" parent="Medal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirReactionMedal"
+
+[node name="Icon" type="TextureRect" parent="Medal"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.1
+anchor_right = 0.9
+anchor_bottom = 0.9
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_emoji")
+expand_mode = 1
+stretch_mode = 5

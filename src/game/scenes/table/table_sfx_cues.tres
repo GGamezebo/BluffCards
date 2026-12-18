@@ -67,6 +67,13 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_1.wav" id="67_bubble1"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_2.wav" id="68_bubble2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/bubble_3.wav" id="69_bubble3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/whoosh_1.wav" id="70_whoosh1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/whoosh_2.wav" id="71_whoosh2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_tomato.wav" id="72_hit_tomato"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_rose.wav" id="73_hit_rose"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_egg.wav" id="74_hit_egg"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_beer.wav" id="75_hit_beer"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_kiss.wav" id="76_hit_kiss"]
 
 [sub_resource type="Resource" id="chosen"]
 script = ExtResource("2_sfxcue")
@@ -84,6 +91,13 @@ volume_jitter_db = 0.5
 pitch = 0.96
 pitch_jitter = 0.02
 step_semitones = 0.4
+
+[sub_resource type="Resource" id="four_penalty"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("42_lay1"), ExtResource("43_lay2"), ExtResource("44_lay3")])
+volume_db = 1.5
+pitch = 0.8
+pitch_jitter = 0.02
 
 [sub_resource type="Resource" id="closed"]
 script = ExtResource("2_sfxcue")
@@ -322,6 +336,42 @@ takes = Array[AudioStream]([ExtResource("67_bubble1"), ExtResource("68_bubble2")
 volume_db = -5.0
 pitch_jitter = 0.06
 
+[sub_resource type="Resource" id="throw_launch"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("70_whoosh1"), ExtResource("71_whoosh2")])
+volume_db = -6.0
+pitch_jitter = 0.08
+
+[sub_resource type="Resource" id="hit_tomato"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("72_hit_tomato")])
+volume_db = -4.0
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="hit_rose"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("73_hit_rose")])
+volume_db = -6.0
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="hit_egg"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("74_hit_egg")])
+volume_db = -4.0
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="hit_beer"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("75_hit_beer")])
+volume_db = -5.0
+pitch_jitter = 0.05
+
+[sub_resource type="Resource" id="hit_kiss"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("76_hit_kiss")])
+volume_db = -5.0
+pitch_jitter = 0.05
+
 [resource]
 script = ExtResource("1_tablesfxcues")
 card_chosen = SubResource("chosen")
@@ -364,6 +414,9 @@ four_news = SubResource("four_news")
 four_folded = SubResource("four_folded")
 four_left = SubResource("four_left")
 four_stored = SubResource("four_stored")
+four_penalty = SubResource("four_penalty")
 my_turn = SubResource("my_turn")
 countdown = SubResource("countdown")
 reaction = SubResource("reaction")
+throw_launch = SubResource("throw_launch")
+throw_hits = Array[ExtResource("2_sfxcue")]([SubResource("hit_tomato"), SubResource("hit_rose"), SubResource("hit_egg"), SubResource("hit_beer"), SubResource("hit_kiss")])

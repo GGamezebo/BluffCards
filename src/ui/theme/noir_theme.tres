@@ -303,24 +303,6 @@ corner_radius_bottom_left = 9
 shadow_color = Color(0.945, 0.847, 0.592, 0.8)
 shadow_size = 14
 
-[sub_resource type="StyleBoxFlat" id="t_burn_strip"]
-content_margin_left = 10.0
-content_margin_top = 10.0
-content_margin_right = 10.0
-content_margin_bottom = 10.0
-bg_color = Color(0.02, 0.031, 0.039, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.851, 0.702, 0.4, 0.34)
-corner_radius_top_left = 18
-corner_radius_top_right = 18
-corner_radius_bottom_right = 18
-corner_radius_bottom_left = 18
-shadow_size = 18
-shadow_offset = Vector2(0, 8)
-
 [sub_resource type="FontVariation" id="sans_spaced"]
 base_font = ExtResource("1_sans")
 spacing_glyph = 8
@@ -1176,6 +1158,115 @@ corner_radius_bottom_right = 48
 corner_radius_bottom_left = 48
 anti_aliasing_size = 1.2
 
+[sub_resource type="StyleBoxFlat" id="t_penalty_ring"]
+draw_center = false
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.86, 0.2, 0.2, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="t_react_medal"]
+bg_color = Color(0.043, 0.11, 0.114, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 10
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="t_react_ring"]
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="t_react_chip"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.043, 0.11, 0.114, 0.85)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="t_react_chip_hover"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.11, 0.294, 0.294, 0.9)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="t_aim_ring"]
+draw_center = false
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0.851, 0.702, 0.4, 0.45)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="t_burn_strip"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.02, 0.031, 0.039, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.34)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+shadow_size = 18
+shadow_offset = Vector2(0, 8)
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -1256,6 +1347,24 @@ NoirBubbleLabel/fonts/font = SubResource("serif")
 NoirSeatReaction/base_type = &"NoirBubbleLabel"
 NoirSeatReaction/font_sizes/font_size = 25
 NoirSeatReaction/fonts/font = ExtResource("1_sans")
+NoirReactionMedal/base_type = &"Panel"
+NoirReactionMedal/styles/panel = SubResource("t_react_medal")
+NoirReactionRing/base_type = &"Panel"
+NoirReactionRing/styles/panel = SubResource("t_react_ring")
+NoirReactionChip/base_type = &"Button"
+NoirReactionChip/colors/icon_normal_color = Color(1, 1, 1, 1)
+NoirReactionChip/colors/icon_hover_color = Color(1, 1, 1, 1)
+NoirReactionChip/colors/icon_pressed_color = Color(1, 1, 1, 1)
+NoirReactionChip/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+NoirReactionChip/colors/icon_focus_color = Color(1, 1, 1, 1)
+NoirReactionChip/styles/disabled = SubResource("t_react_chip")
+NoirReactionChip/styles/focus = SubResource("empty")
+NoirReactionChip/styles/hover = SubResource("t_react_chip_hover")
+NoirReactionChip/styles/hover_pressed = SubResource("t_react_chip_hover")
+NoirReactionChip/styles/normal = SubResource("t_react_chip")
+NoirReactionChip/styles/pressed = SubResource("t_react_chip_hover")
+NoirAimRing/base_type = &"Panel"
+NoirAimRing/styles/panel = SubResource("t_aim_ring")
 NoirBurnChip/base_type = &"Button"
 NoirBurnChip/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirBurnChip/colors/font_disabled_color = Color(0.973, 0.933, 0.839, 1)
@@ -1271,8 +1380,6 @@ NoirBurnChip/styles/hover = SubResource("t_burn")
 NoirBurnChip/styles/hover_pressed = SubResource("t_burn_on")
 NoirBurnChip/styles/normal = SubResource("t_burn")
 NoirBurnChip/styles/pressed = SubResource("t_burn_on")
-NoirBurnStrip/base_type = &"PanelContainer"
-NoirBurnStrip/styles/panel = SubResource("t_burn_strip")
 NoirCaption/base_type = &"Label"
 NoirCaption/colors/font_color = Color(0.733, 0.663, 0.541, 1)
 NoirCaption/font_sizes/font_size = 22
@@ -1720,3 +1827,7 @@ NoirBarIconButton/styles/normal = SubResource("t_bar_round")
 NoirBarIconButton/styles/hover = SubResource("t_bar_round_hover")
 NoirBarIconButton/styles/hover_pressed = SubResource("t_bar_round_hover")
 NoirBarIconButton/styles/pressed = SubResource("t_bar_round_hover")
+NoirPenaltyRing/base_type = &"Panel"
+NoirPenaltyRing/styles/panel = SubResource("t_penalty_ring")
+NoirBurnStrip/base_type = &"PanelContainer"
+NoirBurnStrip/styles/panel = SubResource("t_burn_strip")

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_fx/reaction_fx.gd" id="1_fx"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/reaction_fx/reaction_fx_config.tres" id="2_cfg"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_fx/emoji_pop.tscn" id="3_pop"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/speech_bubble.tscn" id="4_bubble"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_fx/fx_sprite.tscn" id="5_sprite"]
+
+[node name="ReactionFx" type="Control" node_paths=PackedStringArray("bubble")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_fx")
+config = ExtResource("2_cfg")
+emoji_scene = ExtResource("3_pop")
+bubble = NodePath("Bubble")
+sprite_scene = ExtResource("5_sprite")
+
+[node name="Bubble" parent="." instance=ExtResource("4_bubble")]
+visible = false
+layout_mode = 0

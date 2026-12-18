@@ -54,8 +54,10 @@ extends Resource
 @export var four_folded: SfxCue
 ## The stack flies off towards its rank.
 @export var four_left: SfxCue
-## The rank takes the four.
+## The slot of the rank takes the four.
 @export var four_stored: SfxCue
+## The four's «−1» lands on its player's minus badge: a clay chip laid low.
+@export var four_penalty: SfxCue
 
 @export_group("Turn")
 ## The move comes to the local player.
@@ -66,5 +68,9 @@ extends Resource
 @export_range(0, 30) var countdown_from: int = 5
 
 @export_group("Talk")
-## A player's reaction or throw shows over a portrait.
+## A player's emotion or phrase shows over a portrait or the own plate.
 @export var reaction: SfxCue
+## A thrown thing leaves its player.
+@export var throw_launch: SfxCue
+## A thrown thing lands, by throw id (tomato, rose, egg, beer, kiss); a missing id plays `reaction`.
+@export var throw_hits: Array[SfxCue] = []

@@ -4,9 +4,10 @@
 [ext_resource type="Resource" path="res://src/game/scenes/table/reaction_set.tres" id="2_set"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="3_seg"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_option.tscn" id="4_opt"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_target.tscn" id="5_tgt"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_chip.tscn" id="5_chip"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/quick_reactions.tscn" id="6_quick"]
 
-[node name="ReactionsSheet" type="Control" unique_id=1398224602 node_paths=PackedStringArray("tabs", "grid", "targets_box", "targets", "close_button")]
+[node name="ReactionsSheet" type="Control" node_paths=PackedStringArray("panel", "quick", "more_button", "full_box", "tabs", "grid")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -15,15 +16,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_s")
 reaction_set = ExtResource("2_set")
-tabs = NodePath("Sheet/Box/Tabs")
-grid = NodePath("Sheet/Box/Grid")
-targets_box = NodePath("Sheet/Box/Targets")
-targets = NodePath("Sheet/Box/Targets/List")
-close_button = NodePath("Sheet/Box/Head/Close")
+panel = NodePath("Sheet")
+quick = NodePath("Sheet/Box/Quick")
+more_button = NodePath("Sheet/Box/More")
+full_box = NodePath("Sheet/Box/Full")
+tabs = NodePath("Sheet/Box/Full/Tabs")
+grid = NodePath("Sheet/Box/Full/Grid")
 option_scene = ExtResource("4_opt")
-target_scene = ExtResource("5_tgt")
+chip_scene = ExtResource("5_chip")
 
-[node name="Dim" type="ColorRect" parent="." unique_id=1432246201]
+[node name="Dim" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,69 +33,48 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.0196, 0.0745, 0.1059, 0.45)
+color = Color(0.0196, 0.0314, 0.0392, 0.35)
 
-[node name="Sheet" type="PanelContainer" parent="." unique_id=589195359]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -340.0
-offset_top = -700.0
-offset_right = 340.0
-offset_bottom = -24.0
-grow_horizontal = 2
-grow_vertical = 0
+[node name="Sheet" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 900.0
+offset_right = 680.0
+offset_bottom = 1300.0
 theme_type_variation = &"NoirPanel"
 
-[node name="Box" type="VBoxContainer" parent="Sheet" unique_id=592835155]
+[node name="Box" type="VBoxContainer" parent="Sheet"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Head" type="HBoxContainer" parent="Sheet/Box" unique_id=1133704108]
+[node name="Full" type="VBoxContainer" parent="Sheet/Box"]
+visible = false
 layout_mode = 2
+theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="Sheet/Box/Head" unique_id=713461604]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 30
-text = "Реакции"
-
-[node name="Close" type="Button" parent="Sheet/Box/Head" unique_id=701417315]
-custom_minimum_size = Vector2(80, 80)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"NoirRoundButton"
-text = "×"
-
-[node name="Tabs" parent="Sheet/Box" unique_id=850003825 instance=ExtResource("3_seg")]
+[node name="Tabs" parent="Sheet/Box/Full" instance=ExtResource("3_seg")]
 layout_mode = 2
 options = PackedStringArray("Фразы", "Эмоции", "Броски")
 
-[node name="Targets" type="VBoxContainer" parent="Sheet/Box" unique_id=351489765]
-visible = false
-layout_mode = 2
-
-[node name="Caption" type="Label" parent="Sheet/Box/Targets" unique_id=1724136705]
-layout_mode = 2
-theme_type_variation = &"NoirCaption"
-text = "Кому"
-
-[node name="List" type="HFlowContainer" parent="Sheet/Box/Targets" unique_id=1402798620]
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-
-[node name="Grid" type="GridContainer" parent="Sheet/Box" unique_id=120956485]
+[node name="Grid" type="GridContainer" parent="Sheet/Box/Full"]
 layout_mode = 2
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="Note" type="Label" parent="Sheet/Box" unique_id=1153192015]
+[node name="Line" type="ColorRect" parent="Sheet/Box/Full"]
+custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
-theme_type_variation = &"NoirCaption"
-text = "Пауза между реакциями — 3 секунды, не больше трёх за 10 секунд."
-autowrap_mode = 3
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 0.45)
+
+[node name="Quick" parent="Sheet/Box" instance=ExtResource("6_quick")]
+layout_mode = 2
+
+[node name="More" type="Button" parent="Sheet/Box"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_type_variation = &"NoirGhostButton"
+text = "Ещё ▾"

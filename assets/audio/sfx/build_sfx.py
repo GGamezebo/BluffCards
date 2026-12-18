@@ -6,6 +6,7 @@ Needs numpy, scipy and ffmpeg (imageio-ffmpeg brings one). Then let Godot import
 - cards/, chips/, ui/: recordings of the Kenney «Casino Audio» pack (CC0, `source/kenney_casino/`),
   trimmed to the attack, warmed (less hiss and click, more body), set in one small room.
 - accents/: own synthesis, no samples: vibraphone, double bass, brushes, a felt table.
+- throws/: own synthesis: a thrown thing leaving the hand and landing on a player (one hit per throw).
 Everything is baked in because the web build plays samples without bus effects. Files of one family
 have one loudness; how loud and how high each use plays lives in the cues
 (`src/features/sfx/ui_sfx_cues.tres`, `src/game/scenes/table/table_sfx_cues.tres`).
@@ -508,9 +509,85 @@ def chips() -> dict:
     return out
 
 
+# ------------------------------------------------------------------ throws (table reactions)
+
+LOUD_THROW = -17.0
+
+
+def throws() -> dict:
+    """A thrown thing: air past it on the way, then the hit of each throw (ids: tomato, rose, egg,
+    beer, kiss). Soft and short: a joke between players, never louder than the cards."""
+    soft = dict(sec=0.18, wet=0.14, dark=3000.0, seed=9)
+
+    def env(t: np.ndarray, attack: float, tau: float) -> np.ndarray:
+        return np.minimum(1, t / attack) * np.exp(-t / tau)
+
+    def whoosh(i: int) -> np.ndarray:
+        n = int(0.34 * SR)
+        t = np.arange(n) / SR
+        air = rng(700 + i).standard_normal(n)
+        lo, hi = (700.0, 2600.0) if i == 0 else (600.0, 2300.0)
+        air = filt(air, "bandpass", (lo, hi), 2)
+        swell = np.sin(np.pi * np.clip(t / 0.30, 0, 1)) ** 1.6
+        return room(stereo(air * swell), **soft)
+
+    def splat(seed: int, low: float, high: float, tau: float, thump_hz: float) -> np.ndarray:
+        n = int(0.32 * SR)
+        t = np.arange(n) / SR
+        wet = filt(rng(seed).standard_normal(n), "bandpass", (low, high), 2) * env(t, 0.002, tau)
+        drops = np.zeros(n)
+        r = rng(seed + 1)
+        for _ in range(7):
+            at = int(r.uniform(0.02, 0.16) * SR)
+            k = int(0.025 * SR)
+            tt = np.arange(k) / SR
+            f = r.uniform(900, 1800)
+            drops[at:at + k] += 0.25 * np.sin(2 * np.pi * f * (1 + 0.8 * tt / 0.025) * tt)[: n - at] * np.exp(-tt / 0.006)[: n - at]
+        body = np.sin(2 * np.pi * (thump_hz + 50 * np.exp(-t / 0.01)) * t) * env(t, 0.001, 0.03)
+        return wet + drops + 0.7 * body
+
+    def tomato() -> np.ndarray:
+        return room(stereo(splat(710, 250.0, 2400.0, 0.045, 110.0)), **soft)
+
+    def rose() -> np.ndarray:
+        n = int(0.4 * SR)
+        t = np.arange(n) / SR
+        rustle = filt(rng(720).standard_normal(n), "bandpass", (1800.0, 6000.0), 1) * env(t, 0.01, 0.09) * 0.5
+        return mix((0.0, room(stereo(rustle), **soft), 0.0), (0.0, vibe("A5", 0.6, 0.2, 3), -6.0))
+
+    def egg() -> np.ndarray:
+        n = int(0.32 * SR)
+        t = np.arange(n) / SR
+        crack = filt(rng(730).standard_normal(n), "bandpass", (2500.0, 7000.0), 2) * env(t, 0.0005, 0.006)
+        crack2 = np.roll(crack, int(0.012 * SR)) * 0.6
+        return room(stereo(crack + crack2 + 0.7 * np.roll(splat(731, 300.0, 2000.0, 0.035, 120.0), int(0.02 * SR))), **soft)
+
+    def beer() -> np.ndarray:
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        slosh = filt(rng(740).standard_normal(n), "bandpass", (400.0, 3200.0), 2) * env(t, 0.004, 0.11)
+        fizz = filt(rng(741).standard_normal(n), "highpass", 5000.0, 2) * env(t, 0.03, 0.18) * 0.25
+        return room(stereo(slosh + fizz), **soft)
+
+    def kiss() -> np.ndarray:
+        n = int(0.2 * SR)
+        t = np.arange(n) / SR
+        f = 700 * (1 + 1.2 * np.clip(t / 0.03, 0, 1))
+        pop = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(t, 0.003, 0.025)
+        lips = filt(rng(750).standard_normal(n), "bandpass", (1200.0, 4000.0), 1) * env(t, 0.001, 0.008) * 0.5
+        return room(stereo(pop + lips), **soft)
+
+    out = {}
+    for i in range(2):
+        out[f"throws/whoosh_{i + 1}"] = lambda i=i: finish(whoosh(i), LOUD_THROW - 3, 60.0)
+    for name, make in [("tomato", tomato), ("rose", rose), ("egg", egg), ("beer", beer), ("kiss", kiss)]:
+        out[f"throws/hit_{name}"] = lambda m=make: finish(m(), LOUD_THROW, 60.0)
+    return out
+
+
 if __name__ == "__main__":
     parts = sys.argv[1:]
-    jobs = cards() | chips() | accents() | percussion()
+    jobs = cards() | chips() | accents() | percussion() | throws()
     for name, make in jobs.items():
         if not parts or any(name.startswith(p) for p in parts):
             write(name, make())

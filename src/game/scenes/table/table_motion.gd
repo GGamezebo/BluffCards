@@ -357,9 +357,17 @@ func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
 	token.queue_free()
 
 
+## Shakes `node` around its rest place; a shake over a running one restarts it from the same rest
+## place, so overlapping shakes never leave the node off its spot.
 func shake(node: Control, strength: float = 10.0) -> void:
+	var running: Tween = node.get_meta(&"shake_tween") if node.has_meta(&"shake_tween") else null
+	if running != null and running.is_valid():
+		running.kill()
+		node.position = node.get_meta(&"shake_rest")
 	var origin := node.position
+	node.set_meta(&"shake_rest", origin)
 	var tween := create_tween()
+	node.set_meta(&"shake_tween", tween)
 	for i in 6:
 		tween.tween_property(node, "position", origin + Vector2(randf_range(-strength, strength), randf_range(-strength * 0.4, strength * 0.4)), 0.04)
 	tween.tween_property(node, "position", origin, 0.05)

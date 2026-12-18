@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ThrowLook" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_fx/throw_look.gd" id="1_look"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/throw_1.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_petal.svg" id="4_bit"]
+
+[resource]
+script = ExtResource("1_look")
+icon = ExtResource("2_icon")
+title = "Роза"
+spin_turns = 0.5
+particle = ExtResource("4_bit")
+particle_count = 9
+particle_spread = 90.0
+particle_gravity = 260.0

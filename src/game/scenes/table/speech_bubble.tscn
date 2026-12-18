@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/speech_bubble.gd" id="1_bubble"]
+
+[node name="SpeechBubble" type="PanelContainer" node_paths=PackedStringArray("label", "icon", "tail")]
+offset_right = 160.0
+offset_bottom = 50.0
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+script = ExtResource("1_bubble")
+label = NodePath("Row/Text")
+icon = NodePath("Row/Icon")
+tail = NodePath("Tail")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Row"]
+visible = false
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Row"]
+layout_mode = 2
+theme_type_variation = &"NoirBubbleLabel"
+text = "Короли!"
+
+[node name="Tail" type="Node2D" parent="."]
+
+[node name="Fill" type="Polygon2D" parent="Tail"]
+color = Color(0.051, 0.122, 0.125, 0.98)
+polygon = PackedVector2Array(-10, -3, 10, -3, -6, 17)
+
+[node name="Edge" type="Line2D" parent="Tail"]
+points = PackedVector2Array(-10, -1, -6, 17, 10, -1)
+width = 3.0
+default_color = Color(0.851, 0.702, 0.4, 1)
+antialiased = true

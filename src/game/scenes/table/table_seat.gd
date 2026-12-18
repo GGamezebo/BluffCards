@@ -21,11 +21,8 @@ signal ev_seat_pressed(seat: int)
 @export var status_label: Label
 ## Turn timer of the acting player: the glowing arch melts clockwise from its top.
 @export var turn_glow: TurnGlow
-@export var bubble: Control
-@export var bubble_label: Label
-@export var bubble_icon: TextureRect
-## Tail of the bubble pointing down at the portrait (drawn at the bubble's bottom edge).
-@export var bubble_tail: Node2D
+## Claim and reaction bubble over the portrait; its tail points down at the portrait.
+@export var bubble: SpeechBubble
 ## Portrait + plate; the space above it holds the bubble.
 @export var box: Control
 @export var bubble_sec: float = 2.0
@@ -117,23 +114,33 @@ func set_say(line: String) -> void:
 		_show_bubble(_say, null)
 
 
+## A reaction phrase pops out of the portrait for `bubble_sec`, standing in for the claim; then the
+## claim comes back, or the bubble fades away.
 func show_reaction(line: String, picture: Texture2D) -> void:
 	_bubble_token += 1
-	bubble_label.theme_type_variation = &"NoirSeatReaction"
-	_show_bubble(line, picture)
+	if not _show_bubble(line, picture, &"NoirSeatReaction"):
+		return
 	bubble.z_index = reaction_z
+	bubble.pop_in()
 	var token := _bubble_token
 	get_tree().create_timer(bubble_sec).timeout.connect(func() -> void:
 		if token == _bubble_token and is_instance_valid(bubble):
 			_bubble_token = 0
 			bubble.z_index = bubble_z
-			bubble_label.theme_type_variation = &"NoirBubbleLabel"
-			_show_bubble(_say, null)
+			if _say.is_empty():
+				bubble.fade_out()
+			else:
+				_show_bubble(_say, null)
 	)
 
 
 func center_global() -> Vector2:
 	return portrait.global_position + portrait.size * 0.5
+
+
+## The portrait on screen: reactions pop over it, throws hit it.
+func portrait_rect_global() -> Rect2:
+	return portrait.get_global_rect()
 
 
 func show_counts(cards: int, minus: int) -> void:
@@ -182,16 +189,12 @@ func landing_rect() -> Rect2:
 	return hand_stack.next_rect_global()
 
 
-func _show_bubble(line: String, picture: Texture2D) -> void:
-	bubble_label.text = line
-	bubble_label.visible = not line.is_empty()
-	bubble_icon.texture = picture
-	bubble_icon.visible = picture != null
-	bubble.visible = not line.is_empty() or picture != null
-	if bubble.visible:
-		bubble.reset_size()
-		bubble.position = Vector2(_bubble_x(), 0.0)
-		_place_tail()
+func _show_bubble(line: String, picture: Texture2D, look: StringName = &"NoirBubbleLabel") -> bool:
+	if not bubble.show_line(line, picture, look):
+		return false
+	bubble.position = Vector2(_bubble_x(), 0.0)
+	_place_tail()
+	return true
 
 
 ## Portrait + plate height (no bubble room) of this seat at `width`.
@@ -227,11 +230,9 @@ func _fit() -> void:
 
 ## The tail hangs from the bubble's bottom edge, under its text.
 func _place_tail() -> void:
-	if bubble_tail != null:
-		var x := bubble.size.x * bubble_tail_x
-		var inset := minf(0.25 * size.x, 28.0)
-		x = clampf(x, inset - bubble.position.x, size.x - inset - bubble.position.x)
-		bubble_tail.position = Vector2(clampf(x, 20.0, bubble.size.x - 20.0), bubble.size.y)
+	var x := bubble.size.x * bubble_tail_x
+	var inset := minf(0.25 * size.x, 28.0)
+	bubble.set_tail_x(clampf(x, inset - bubble.position.x, size.x - inset - bubble.position.x))
 
 
 ## Claims lean right as in the mock. Reactions lean outwards to leave room for the central claim.

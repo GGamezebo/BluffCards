@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_aim.gd" id="1_aim"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/aim_ring.tscn" id="2_ring"]
+
+[node name="ReactionAim" type="Control" node_paths=PackedStringArray("rings_layer", "held")]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_aim")
+rings_layer = NodePath("Rings")
+held = NodePath("Held")
+ring_scene = ExtResource("2_ring")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0196, 0.0314, 0.0392, 0.3)
+
+[node name="Rings" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Held" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 84.0
+offset_bottom = 84.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

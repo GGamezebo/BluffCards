@@ -64,6 +64,7 @@ press_by_look = Dictionary[StringName, ExtResource("2_sfxcue")]({
 &"NoirDangerButton": SubResource("cue_danger"),
 &"NoirGoldButton": SubResource("cue_chip"),
 &"NoirPickChip": SubResource("cue_tick"),
+&"NoirReactionChip": SubResource("cue_tick"),
 &"NoirSegment": SubResource("cue_tick"),
 &"NoirTab": SubResource("cue_tick")
 })

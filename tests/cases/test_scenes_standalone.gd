@@ -26,7 +26,7 @@ func test_table_demo() -> void:
 	expect_eq(hand.fan.get_child_count(), 7, "seven cards in the fan")
 	var trick := node.get("trick") as TrickView
 	var masha: TableSeat = (node.get("_seat_nodes") as Dictionary)[3]
-	expect(masha.bubble.visible and masha.bubble_label.text == "Короли!", "the claimant shouts the rank over the portrait")
+	expect(masha.bubble.visible and masha.bubble.label.text == "Короли!", "the claimant shouts the rank over the portrait")
 	expect(not masha.turn_glow.visible and masha.highlight.visible, "the claimant wears the red arch, not the timer")
 	masha.setup({"seat": 3, "cards": 2}, "Маша", true, false, 0.25)
 	expect(masha.turn_glow.visible and not masha.highlight.visible, "the acting player's arch is the timer glow")

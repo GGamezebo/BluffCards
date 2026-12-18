@@ -12,7 +12,6 @@
 [ext_resource type="Resource" path="res://src/game/scenes/table/demo_view.tres" id="8_demo"]
 [ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="9_col"]
 [ext_resource type="Texture2D" path="res://assets/art/suits/spade.svg" id="10_spade"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_row.tscn" id="11_rank"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="12_noir"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/trick_view.tscn" id="13_trick"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/hand_view.tscn" id="14_hand"]
@@ -40,6 +39,11 @@
 
 [ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="64_action_light"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table_sfx.tscn" id="65_sfx"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_fx/reaction_fx.tscn" id="99_rfx"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/quick_reactions.tscn" id="100_quick"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_aim.tscn" id="101_aim"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/reaction_usage.tres" id="102_usage"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_row.tscn" id="11_rank"]
 
 [sub_resource type="Gradient" id="night_g"]
 offsets = PackedFloat32Array(0, 0.3, 1)
@@ -52,7 +56,7 @@ height = 256
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "deck_label", "deck_stack", "trick", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "motion", "four_burst", "reactions_sheet", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "deck_label", "deck_stack", "trick", "own_plate", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "all_reactions_button", "motion", "four_burst", "reaction_fx", "reactions_sheet", "reaction_aim", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,6 +69,7 @@ table_view = ExtResource("3_view")
 match_events = ExtResource("4_mev")
 online_events = ExtResource("5_oev")
 reaction_set = ExtResource("6_react")
+reaction_usage = ExtResource("102_usage")
 deck_backs = ExtResource("93_backs")
 log_settings = ExtResource("7_log")
 demo_view = ExtResource("8_demo")
@@ -88,6 +93,7 @@ hand_turn_light = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/T
 deck_label = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Count")
 deck_stack = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Stack")
 trick = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick")
+own_plate = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me")
 hand_head_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row/Count")
 own_minus_badge = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Minus")
 own_minus_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Minus/Label")
@@ -110,9 +116,12 @@ side_left = NodePath("Layout/SideLeft")
 side_right = NodePath("Layout/SideRight")
 history_side = NodePath("Layout/SideLeft/Box/Scroll/List")
 quick_side = NodePath("Layout/SideRight/Box/Quick")
+all_reactions_button = NodePath("Layout/SideRight/Box/AllReactions")
+reaction_aim = NodePath("ReactionAim")
 motion = NodePath("Motion")
 sfx = NodePath("Sfx")
 four_burst = NodePath("FourBurst")
+reaction_fx = NodePath("ReactionFx")
 reactions_sheet = NodePath("ReactionsSheet")
 menu_dialog = NodePath("MenuDialog")
 menu_history = NodePath("MenuDialog/Center/Panel/Box/Content/History")
@@ -753,30 +762,16 @@ layout_mode = 2
 theme_type_variation = &"NoirClubLabel"
 text = "Реакции"
 
-[node name="Quick" type="VBoxContainer" parent="Layout/SideRight/Box"]
+[node name="Quick" parent="Layout/SideRight/Box" instance=ExtResource("100_quick")]
 layout_mode = 2
-theme_override_constants/separation = 10
+phrase_columns = 1
 
-[node name="Phrase1" type="Button" parent="Layout/SideRight/Box/Quick"]
+[node name="AllReactions" type="Button" parent="Layout/SideRight/Box"]
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"NoirSideButton"
-text = "Ну-ну"
-
-[node name="Phrase2" type="Button" parent="Layout/SideRight/Box/Quick"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"NoirSideButton"
-text = "Проверяй, не бойся"
-
-[node name="Phrase3" type="Button" parent="Layout/SideRight/Box/Quick"]
-custom_minimum_size = Vector2(0, 64)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"NoirSideButton"
-text = "Хорошая игра"
+text = "Все реакции"
 
 [node name="Sfx" parent="." instance=ExtResource("65_sfx")]
 
@@ -792,6 +787,14 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("15_motion")
 token_scene = ExtResource("16_token")
+
+[node name="ReactionFx" parent="." instance=ExtResource("99_rfx")]
+z_index = 55
+layout_mode = 1
+
+[node name="ReactionAim" parent="." instance=ExtResource("101_aim")]
+z_index = 65
+layout_mode = 1
 
 [node name="FourBurst" parent="." instance=ExtResource("98_four")]
 z_index = 60

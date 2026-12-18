@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="ReactionUsage" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_usage.gd" id="1_usage"]
+
+[resource]
+script = ExtResource("1_usage")

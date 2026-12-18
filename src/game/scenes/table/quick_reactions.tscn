@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/quick_reactions.gd" id="1_quick"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_chip.tscn" id="2_chip"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_option.tscn" id="3_phrase"]
+
+[node name="QuickReactions" type="VBoxContainer" node_paths=PackedStringArray("icons_box", "phrases_grid")]
+offset_right = 600.0
+offset_bottom = 220.0
+theme_override_constants/separation = 12
+script = ExtResource("1_quick")
+icons_box = NodePath("Icons")
+phrases_grid = NodePath("Phrases")
+chip_scene = ExtResource("2_chip")
+phrase_scene = ExtResource("3_phrase")
+
+[node name="Icons" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 10
+alignment = 1
+
+[node name="Phrases" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2

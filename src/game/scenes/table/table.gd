@@ -14,6 +14,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var match_events: MatchEvents
 @export var online_events: OnlineEvents
 @export var reaction_set: ReactionSet
+## How often the player uses each reaction (on the device): «Частые» of the sheet and the side panel.
+@export var reaction_usage: ReactionUsage
 ## Decks with a lady on the back: the table deals with one of them, picked when it opens.
 @export var deck_backs: DeckBacks
 @export var log_settings: LogSettings
@@ -52,7 +54,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Both count tokens (deck, pile) are this share of the deck card's width across.
 @export_range(0.2, 0.8) var count_token_share: float = 0.4
 @export var trick: TrickView
-## Own cards and minuses at the right of the bottom bar.
+## Own cards and minuses in the bottom bar (`own_plate` holds both: a four's spotlight finds it).
+@export var own_plate: Control
 @export var hand_head_label: Label
 @export var own_minus_badge: Control
 @export var own_minus_label: Label
@@ -82,10 +85,16 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var side_left: Control
 @export var side_right: Control
 @export var history_side: VBoxContainer
-@export var quick_side: VBoxContainer
+## «Частые» in the side panel of wide screens, and its «Все реакции».
+@export var quick_side: QuickReactions
+@export var all_reactions_button: Button
 @export var motion: TableMotion
 @export var four_burst: FourBurst
+## Reactions on the table for every seat: emotions, the own phrase bubble, throws.
+@export var reaction_fx: ReactionFx
 @export var reactions_sheet: ReactionsSheet
+## Aiming a throw at a portrait.
+@export var reaction_aim: ReactionAim
 ## Sounds of the table: its parts report their moments, the table leads them here.
 @export var sfx: TableSfx
 
@@ -145,6 +154,9 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var big_pile: int = 10
 ## The opened card lies in sight this long before the pile moves: time to compare it with the claim.
 @export var verdict_hold_sec: float = 1.0
+## The local player's «face» for emotions: a square this big over the own plate, this far above it.
+@export var reaction_face_px: float = 120.0
+@export var reaction_face_gap: float = 10.0
 
 @export_group("Club room")
 ## Phone portrait: every seat, the board, the hand and the bar where the mocks have them (mock px).
@@ -181,6 +193,8 @@ var _turn_total: float = 0.0
 var _seat_nodes: Dictionary = {}
 var _muted: Array[String] = []
 var _sent: Array[float] = []
+## The throw being aimed.
+var _aim_id: int = -1
 var _player_seat: int = -1
 var _watch_seen_deal: int = -1
 var _round_ready_sent: int = -1
@@ -192,6 +206,10 @@ var _shown_hand: Array[int] = []
 var _shown_cards: int = 0
 var _shown_minus: int = 0
 var _shown_deck: int = 0
+## Seat of the four in the air: its minus counts once the «−1» lands (`FourBurst.ev_penalty`).
+var _four_seat: int = -1
+var _four_rank: int = -1
+## Ranks closed by fours as the table shows them (the strip closes a rank when its four lands).
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
 var _deck_back: Texture2D
@@ -244,7 +262,14 @@ func initialize(data: Dictionary) -> void:
 		_checking = false
 		_render()
 	)
-	_listener.add(reactions_sheet.ev_react, _send_reaction)
+	_listener.add(reactions_sheet.ev_react, _send_reaction.bind(-1))
+	_listener.add(reactions_sheet.ev_aim, _start_aim)
+	_listener.add(reaction_aim.ev_aimed, func(seat: int) -> void: _send_reaction("throw", _aim_id, seat))
+	_listener.add(reaction_aim.ev_cancelled, func() -> void: _log.info("aim_cancel", {"id": _aim_id}))
+	_listener.add(quick_side.ev_pick, _on_quick_pick)
+	_listener.add(all_reactions_button.pressed, _open_reactions)
+	_listener.add(reaction_fx.ev_throw_hit, _on_throw_hit)
+	_fill_quick_side()
 	_listener.add(mute_button.pressed, _toggle_mute)
 	_listener.add(friend_button.pressed, _add_friend)
 	_listener.add(report_button.pressed, func() -> void:
@@ -261,10 +286,6 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(round_dialog.ev_primary, _on_round_primary)
 	_listener.add(round_dialog.ev_secondary, _leave_table)
 	_listener.add(lesson_dialog.ev_primary, func() -> void: match_events.ev_leave.emit(""))
-	for child in quick_side.get_children():
-		var quick := child as Button
-		if quick != null:
-			_listener.add(quick.pressed, _send_reaction.bind("phrase", reaction_set.phrases.find(quick.text), -1))
 	for child in report_reasons.get_children():
 		var reason := child as Button
 		if reason != null:
@@ -309,6 +330,13 @@ func _connect_sounds() -> void:
 	_listener.add(four_burst.ev_opened, sfx.play.bind(cues.four_news))
 	_listener.add(four_burst.ev_folded, sfx.play.bind(cues.four_folded))
 	_listener.add(four_burst.ev_left, sfx.play.bind(cues.four_left))
+	_listener.add(four_burst.ev_stored, _close_four_rank)
+	_listener.add(four_burst.ev_penalty, _count_four_minus)
+	_listener.add(reaction_fx.ev_throw_left, func(_id: int) -> void: sfx.play(cues.throw_launch))
+	_listener.add(reaction_fx.ev_throw_hit, func(id: int, _target: int) -> void:
+		sfx.play(cues.throw_hits[id] if id >= 0 and id < cues.throw_hits.size() else cues.reaction))
+	_listener.add(reaction_fx.ev_emoji_popped, sfx.play.bind(cues.reaction))
+	_listener.add(reaction_fx.ev_said, sfx.play.bind(cues.reaction))
 
 
 func _deal_entrance(events: Array) -> void:
@@ -473,6 +501,7 @@ func _render() -> void:
 	rank_strip.set_state(v.dead_ranks(), -1)
 	_show_deck(int(d.get("deck", 0)))
 	_render_seats()
+	_refresh_aim()
 	trick.render(v, _can_check())
 	var own := v.seat(v.own_seat())
 	var own_minus: int = (own.get("minus", []) as Array).size()
@@ -539,6 +568,7 @@ func _place_seats() -> void:
 		_set_club_pad(_club_pad(_club_scale()))
 		_place_seats_club_phone(seats, three)
 	_queue_room()
+	_refresh_aim.call_deferred()
 
 
 ## Portrait: each seat where the phone mock has it, y counted from the top of the safe frame; the
@@ -1223,7 +1253,8 @@ func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
 	await get_tree().create_timer(flights.size() * gap).timeout
 
 
-## «Четвёрка»: everybody sees it full screen; the cards fold and leave towards their rank.
+## «Четвёрка»: everybody sees it full screen under a spotlight on the player who collected it; the
+## cards fly into their rank on the strip under the title while a «−1» flies to that player (`FourBurst`).
 func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	var rank := int(e.get("rank", 0))
 	# The rank strip slides out under the title; the four leaves the game towards its rank there.
@@ -1236,6 +1267,8 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	var mine := seat == _view.me() and seat >= 0
 	var node: TableSeat = _seat_nodes.get(seat)
 	var sources: Array = []
+	var target := Rect2(_place_of(seat) - Vector2(48, 48), Vector2(96, 96))
+	var badge := Rect2(target.end - Vector2(44, 96), Vector2(44, 44))
 	if mine:
 		for source in hand.take_flight_sources(cards):
 			sources.append(source["rect"])
@@ -1245,30 +1278,49 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 		_show_own_counts(_shown_cards, _shown_minus)
 		# The rest of the hand closes up behind the dimmed screen.
 		hand.show_incoming(_shown_hand, [])
+		target = own_plate.get_global_rect()
+		badge = own_minus_badge.get_global_rect()
 	elif node != null:
 		var top := node.stack_rect()
 		for i in 4:
 			sources.append(top)
 		node.add_cards(-4)
+		target = node.portrait.get_global_rect()
+		badge = node.minus_badge.get_global_rect()
 	if sources.is_empty():
-		sources.append(Rect2(_place_of(seat) - Vector2(36, 52), Vector2(72, 104)))
-	await four_burst.play(cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank))
-	if not is_inside_tree():
+		sources.append(target)
+	_four_seat = seat
+	_four_rank = rank
+	await four_burst.play(cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank), target, badge)
+	_four_seat = -1
+	_four_rank = -1
+	if not is_inside_tree() or more:
 		return
-	_shown_dead[rank] = seat
-	rank_strip.set_state(_shown_dead, -1)
-	rank_strip.pulse(rank)
-	sfx.play(sfx.cues.four_stored)
-	if not more:
-		await get_tree().create_timer(burn_hold_sec).timeout
-		if not is_inside_tree():
-			return
+	await get_tree().create_timer(burn_hold_sec).timeout
+	if is_inside_tree():
 		await _show_burn(false)
-	if mine:
+
+
+## The four has gone into its rank on the strip: the rank closes.
+func _close_four_rank() -> void:
+	sfx.play(sfx.cues.four_stored)
+	if _four_rank < 0:
+		return
+	_shown_dead[_four_rank] = _four_seat
+	rank_strip.set_state(_shown_dead, -1)
+	rank_strip.pulse(_four_rank)
+
+
+## The «−1» of a four has landed on its player's badge.
+func _count_four_minus() -> void:
+	sfx.play(sfx.cues.four_penalty)
+	if _four_seat < 0:
+		return
+	if _four_seat == _view.me():
 		_shown_minus += 1
 		_show_own_counts(_shown_cards, _shown_minus)
-	elif node != null:
-		node.add_minus(1)
+	elif _seat_nodes.has(_four_seat):
+		(_seat_nodes[_four_seat] as TableSeat).add_minus(1)
 
 
 ## After a play: the player's hand on screen is empty, so the next move can only be a check.
@@ -1384,12 +1436,52 @@ func _place_of(seat: int) -> Vector2:
 
 # ------------------------------------------------------------------ reactions
 
+## The compact sheet over the chat button: «Частые» as of now, categories behind «Ещё».
 func _open_reactions() -> void:
 	menu_dialog.close()
-	var opponents: Array = []
-	for s in _opponents():
-		opponents.append({"seat": int(s["seat"]), "name": str(s.get("name", ""))})
-	reactions_sheet.open_sheet(opponents)
+	reaction_aim.cancel()
+	reaction_usage.ensure_loaded()
+	reactions_sheet.open_sheet(reaction_usage.top_icons(reaction_set.has_key), reaction_usage.top_phrases(reaction_set.has_key), func() -> Rect2:
+		return reactions_button.get_global_rect() if reactions_button.is_visible_in_tree() else Rect2())
+
+
+func _fill_quick_side() -> void:
+	reaction_usage.ensure_loaded()
+	quick_side.setup(reaction_usage.top_icons(reaction_set.has_key), reaction_usage.top_phrases(reaction_set.has_key), reaction_set)
+
+
+## A chip of the side panel: an emotion or a phrase goes out, a throw is aimed first.
+func _on_quick_pick(kind: String, id: int) -> void:
+	if kind == "throw":
+		_start_aim(id)
+	else:
+		_send_reaction(kind, id, -1)
+
+
+## Throw `id` was picked: rings over the opponents' portraits until one is tapped.
+func _start_aim(id: int) -> void:
+	var look := reaction_set.throw_look(id)
+	var targets := _aim_targets()
+	if look == null or targets.is_empty():
+		return
+	_aim_id = id
+	reaction_aim.start(look.icon, targets, own_plate.get_global_rect())
+	_log.info("aim_start", {"id": id, "targets": targets.size()})
+
+
+## Opponents a throw may hit: {seat: portrait rect}.
+func _aim_targets() -> Dictionary:
+	var out := {}
+	for seat in _seat_nodes:
+		var node: TableSeat = _seat_nodes[seat]
+		if node.is_visible_in_tree():
+			out[seat] = node.portrait_rect_global()
+	return out
+
+
+func _refresh_aim() -> void:
+	if reaction_aim.aiming():
+		reaction_aim.retarget(_aim_targets())
 
 
 func _send_reaction(kind: String, id: int, target: int) -> void:
@@ -1399,31 +1491,83 @@ func _send_reaction(kind: String, id: int, target: int) -> void:
 		online_events.ev_toast.emit(MatchOps.error_text("reaction_rate"))
 		return
 	_sent.append(now)
+	reaction_usage.record(kind, id)
+	_fill_quick_side()
+	_log.info("reaction_send", {"kind": kind, "id": id, "target": target})
 	match_events.ev_intent.emit(MatchOps.REACT, {"kind": kind, "id": id, "target": target})
 
 
+## The server's echo of a reaction (also of the local player's own): shown at the author's place.
 func _on_reaction(data: Dictionary) -> void:
 	var seat := int(data.get("seat", -1))
 	var kind := str(data.get("kind", ""))
 	var id := int(data.get("id", 0))
 	var target := int(data.get("target", -1))
 	var author := _view.seat(seat)
-	if _muted.has(str(author.get("id", ""))):
+	if author.is_empty() or _muted.has(str(author.get("id", ""))):
 		return
-	var text := reaction_set.text(kind, id)
-	var icon := reaction_set.icon(kind, id)
-	if kind == "throw":
-		_show_bubble(target, "", icon)
-		_show_bubble(seat, "→ %s" % _view.seat_name(target), null)
-	else:
-		_show_bubble(seat, text, icon)
+	_log.info("reaction_show", {"seat": seat, "kind": kind, "id": id, "target": target})
+	match kind:
+		"emoji":
+			_pop_emoji(seat, reaction_set.icon(kind, id))
+		"phrase":
+			_show_bubble(seat, reaction_set.text(kind, id), null)
+		"throw":
+			_throw(seat, target, id)
 
 
+## A throw across the table; the target flinches when it lands (`_on_throw_hit`).
+func _throw(seat: int, target: int, id: int) -> void:
+	reaction_fx.throw_at(_reaction_body(seat), _reaction_body(target), reaction_set.throw_look(id), id, target)
+
+
+func _on_throw_hit(_id: int, target: int) -> void:
+	var node: TableSeat = _seat_nodes.get(target)
+	var body: Control = node.portrait if node != null else (own_plate if _is_own_place(target) else null)
+	if body != null:
+		motion.shake(body, reaction_fx.feel().hit_shake_px)
+
+
+## Emotions sound by `ReactionFx.ev_emoji_popped` (`_connect_sounds`).
+func _pop_emoji(seat: int, icon: Texture2D) -> void:
+	reaction_fx.pop_emoji(_reaction_face(seat), icon)
+
+
+## A phrase over the seat: an opponent's own bubble, or the bubble over the own plate (that one
+## sounds by `ReactionFx.ev_said`).
 func _show_bubble(seat: int, text: String, icon: Texture2D) -> void:
 	var node: TableSeat = _seat_nodes.get(seat)
 	if node != null:
 		node.show_reaction(text, icon)
 		sfx.play(sfx.cues.reaction)
+	elif _is_own_place(seat):
+		reaction_fx.say(own_plate.get_global_rect(), text)
+
+
+## The local player's place at the bottom (also of a watcher: the seat they left).
+func _is_own_place(seat: int) -> bool:
+	return seat >= 0 and seat == _view.own_seat() and not _seat_nodes.has(seat)
+
+
+## Where an emotion pops: an opponent's portrait, or the room over the own plate.
+func _reaction_face(seat: int) -> Rect2:
+	var node: TableSeat = _seat_nodes.get(seat)
+	if node != null:
+		return node.portrait_rect_global()
+	if not _is_own_place(seat):
+		return Rect2()
+	var plate := own_plate.get_global_rect()
+	var side := reaction_face_px
+	var x := maxf(0.0, plate.get_center().x - side * 0.5)
+	return Rect2(Vector2(x, plate.position.y - reaction_face_gap - side), Vector2(side, side))
+
+
+## What a throw leaves from and lands on: an opponent's portrait, or the own plate.
+func _reaction_body(seat: int) -> Rect2:
+	var node: TableSeat = _seat_nodes.get(seat)
+	if node != null:
+		return node.portrait_rect_global()
+	return own_plate.get_global_rect() if _is_own_place(seat) else Rect2()
 
 
 # ------------------------------------------------------------------ dialogs

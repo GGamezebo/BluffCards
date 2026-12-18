@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ThrowLook" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_fx/throw_look.gd" id="1_look"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/throw_3.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/stamp_beer.svg" id="3_stamp"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_drop.svg" id="4_bit"]
+
+[resource]
+script = ExtResource("1_look")
+icon = ExtResource("2_icon")
+title = "Пиво"
+spin_turns = 1.0
+stamp = ExtResource("3_stamp")
+stamp_scale = 1.0
+particle = ExtResource("4_bit")
+particle_tint = Color(0.957, 0.647, 0.137, 1)
+particle_count = 8
+particle_spread = 85.0

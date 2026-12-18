@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ThrowLook" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_fx/throw_look.gd" id="1_look"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/throw_2.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/stamp_egg.svg" id="3_stamp"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_shell.svg" id="4_bit"]
+
+[resource]
+script = ExtResource("1_look")
+icon = ExtResource("2_icon")
+title = "Яйцо"
+spin_turns = 2.0
+stamp = ExtResource("3_stamp")
+stamp_scale = 0.9
+particle = ExtResource("4_bit")
+particle_count = 6
+particle_spread = 75.0

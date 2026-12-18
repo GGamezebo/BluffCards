@@ -125,6 +125,12 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		["offline", func() -> void: table.offline_dialog.open_dialog("Связь потеряна", "Возвращаемся к столу. Пока вас нет, за вас ходит бот.")],
 		["round", func() -> void: table._open_round()],
 		["reactions", func() -> void: table._open_reactions()],
+		["reactions-more", func() -> void:
+			table._open_reactions()
+			table.reactions_sheet.more_button.pressed.emit()
+			table.reactions_sheet.tabs.select(1)
+			table.reactions_sheet.tabs.ev_selected.emit(1)],
+		["aim", func() -> void: table._start_aim(0)],
 	]
 	for step in steps:
 		(step[1] as Callable).call()
@@ -133,6 +139,8 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog, table.watch_dialog]:
 			dialog.close()
 		table.reactions_sheet.hide()
+		table.reactions_sheet._set_expanded(false, false)
+		table.reaction_aim.cancel()
 
 
 ## «Игры» with a row of every state, then the result dialog of the finished one.

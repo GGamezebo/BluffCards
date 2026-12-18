@@ -57,7 +57,7 @@ func test_every_cue_has_recordings() -> void:
 		if not (int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var value: Variant = cues.get(property["name"])
-		var all: Array = value.values() if value is Dictionary else [value]
+		var all: Array = value.values() if value is Dictionary else (value if value is Array else [value])
 		if value is int or value is float:
 			continue
 		for cue: SfxCue in all:
@@ -65,6 +65,23 @@ func test_every_cue_has_recordings() -> void:
 	for kind: StringName in [TableMotion.PLAY, TableMotion.DRAW, TableMotion.DRAW_OWN, TableMotion.COLLECT, TableMotion.COLLECT_OWN]:
 		expect(cues.card_left.has(kind) and cues.card_landed.has(kind), "flights of %s sound at both ends" % kind)
 	expect(cues.card_landed.has(TableMotion.STACK), "the old packet sounds on the pile")
+	expect_eq(cues.throw_hits.size(), MatchOps.THROW_COUNT, "every throw has its hit")
+
+
+func test_throw_sounds_on_leaving_and_landing() -> void:
+	var scene: Node = await _open()
+	var cues: TableSfxCues = scene.sfx.cues
+	var seat: int = scene._seat_nodes.keys()[0]
+	_forget()
+	scene._on_reaction({"seat": seat, "kind": "throw", "id": 2, "target": scene.table_view.own_seat()})
+	_expect_heard(cues.throw_launch, "the throw leaving", 1)
+	expect(not _heard.has(cues.throw_hits[2]), "no hit before it lands")
+	await tree.create_timer(scene.reaction_fx.feel().throw_sec + 0.3).timeout
+	_expect_heard(cues.throw_hits[2], "the egg landing", 1)
+	_forget()
+	scene._on_reaction({"seat": seat, "kind": "emoji", "id": 0, "target": -1})
+	_expect_heard(cues.reaction, "an emotion", 1)
+	await _close(scene)
 
 
 func test_deal_shuffles_and_runs_up() -> void:
@@ -156,6 +173,7 @@ func test_play_check_collect_and_four() -> void:
 	_expect_heard(cues.four_folded, "the four folding", 1)
 	_expect_heard(cues.four_left, "the four leaving", 1)
 	_expect_heard(cues.four_stored, "the four stored", 1)
+	_expect_heard(cues.four_penalty, "the four's minus landing", 1)
 	await _close(scene)
 
 
