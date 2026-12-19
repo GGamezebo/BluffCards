@@ -35,7 +35,9 @@ extends Resource
 @export_group("Check")
 ## The opened card turns over.
 @export var card_flipped: SfxCue
-## The verdict falls on the card: the claim was true / a bluff.
+## First contact of a transferred packet with the pile.
+@export var transfer: SfxCue
+## Checker's miss and catch sounds, also used for our own loss and success as claimant.
 @export var truth: SfxCue
 @export var bluff: SfxCue
 

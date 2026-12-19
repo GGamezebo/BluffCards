@@ -289,16 +289,24 @@ def accents() -> dict:
     out = {}
     # Two soft notes up: «your move». Heard most often, so it is the shortest and the mildest.
     out["accents/my_turn"] = lambda: finish(club(mix(*roll("A4 D5", 0.12, 0.8, hard=0.2))), LOUD_ACCENT - 2)
-    # The claim was true: an open major chord rolled up over a bass.
-    out["accents/truth"] = lambda: finish(club(mix((0, bass("D2"), -3), *roll("D4 F#4 A4 C#5 E5", 0.05, 1.5, 0.01, -5))), LOUD_ACCENT)
-    # A bluff: the minor-major «spy» chord struck at once, the bass sinking, a dark ride behind.
-    out["accents/bluff"] = lambda: finish(club(mix((0, bass("D2", 1.1, slide=-2.0), -1), (0, cymbal(1.2, 0.01), -20),
-        *roll("D4 F4 A4 C#5", 0.016, 1.4, 0.0, -5, 0.5))), LOUD_ACCENT)
-    # Four cards, four notes; the news rings them together, higher.
-    for i, name in enumerate(("A4", "D5", "F#5", "A5")):
-        out[f"accents/four_{i + 1}"] = lambda name=name, i=i: finish(club(mix((0, vibe(name, 1.0, 0.3, i), 0))), LOUD_ACCENT - 2)
-    out["accents/four_news"] = lambda: finish(club(mix((0, bass("D2", 1.0), -3), (0, cymbal(1.5, 0.12), -19),
-        *roll("F#4 A4 D5 E5 A5 D6", 0.042, 1.7, 0.0, -6, 0.45))), LOUD_ACCENT + 1)
+    # The checker hears the result. Damp the bars so the next action has room.
+    def soft(*parts):
+        return finish(room(mix(*parts), sec=0.32, wet=0.15, dark=3100.0, seed=7), LOUD_ACCENT, 75.0)
+
+    # Miss: falling minor third, then a low plucked answer.
+    out["accents/truth"] = lambda: soft((0, vibe("F4", 0.28, 0.12), -1),
+        (0.155, vibe("D4", 0.46, 0.11), 0), (0.155, bass("D3", 0.39, slide=-0.55), -6))
+    # Caught: three ascending notes over a softly struck major third.
+    out["accents/bluff"] = lambda: soft(*roll("D4 F#4 A4", 0.094, 0.42, hard=0.19),
+        (0.188, vibe("D5", 0.58, 0.13), -3))
+    # Four short steps down, each timed to a card. A muted minor chord under the minus.
+    for i, name in enumerate(("A4", "F4", "D4", "A3")):
+        out[f"accents/four_{i + 1}"] = lambda name=name, i=i: soft((0, vibe(name, 0.21, 0.12, i), 0))
+    out["accents/four_news"] = lambda: soft((0.04, bass("D3", 0.58, slide=-0.35), -2),
+        (0.05, vibe("D4", 0.56, 0.12), -3), (0.075, vibe("F4", 0.44, 0.09), -6))
+    # A short brushed handoff with two muted taps, not another verdict.
+    out["accents/transfer"] = lambda: soft((0, thump(190, 295, 0.028, 0.13), -3),
+        (0.095, thump(217, 320, 0.032, 0.15), -2), (0, brush(0.21, 10, (0.32, 0.42)), -12))
     # The last cards: a heartbeat on the three beats of the packet's alarm, brushes stirring under it,
     # and a bass note that leaves the question open.
     out["accents/last_cards"] = lambda: finish(club(mix(
@@ -306,9 +314,10 @@ def accents() -> dict:
         *[(0.26 * i + 0.11, thump(50.0, 80.0, 0.05, 0.25), -11 + 1.5 * i) for i in range(3)],
         (0, filt(brush(0.78, 7.7, (0.15, 0.8)), "lowpass", 3800.0), -9),
         (0.78, bass("A1", 0.9), 1), (0.78, vibe("A3", 1.1, 0.3), -8), (0.78, vibe("D#4", 1.1, 0.3), -10))), LOUD_ACCENT)
-    # Out of cards: a quick lick up and away.
-    out["accents/player_out"] = lambda: finish(club(mix((0, bass("D2", 0.35), -4), (0.24, bass("A2", 0.6), -5),
-        *roll("A4 B4 D5 F#5", 0.08, 1.2, 0.0, -3, 0.4))), LOUD_ACCENT)
+    # Out of cards: one sustained cadence, distinct from the checker's quick run.
+    out["accents/player_out"] = lambda: soft((0, bass("A2", 0.4), -5),
+        (0, vibe("A4", 0.42, 0.13), -2), (0.24, vibe("F#4", 0.60, 0.11), -3),
+        (0.24, vibe("D5", 0.71, 0.12), -3), (0.24, bass("D3", 0.54), -6))
     # End of the table.
     out["accents/win"] = lambda: finish(club(mix(
         (0.00, bass("E2", 0.5), -3), *roll("G4 B4 D5 F#5", 0.03, 0.7, 0.0, -7), (0.15, brush(0.16, 12, (0.9, 0.9), 1), -14),

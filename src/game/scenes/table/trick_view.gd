@@ -11,7 +11,7 @@ signal ev_pick(index: int)
 signal ev_face_showing(loser: int)
 signal ev_card_flipped
 ## The opened card lies face up: everybody sees whether the claim was true.
-signal ev_verdict(truth: bool)
+signal ev_verdict(truth: bool, loser: int)
 ## The pointer runs over a card that can be opened.
 signal ev_card_hovered
 ## Size of a card on the cloth: it belongs to the screen, so it changes only with the layout.
@@ -421,7 +421,7 @@ func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
 		if not reveal_slot.visible:
 			return
 		var truth := bool(reveal.get("truth", false))
-		ev_verdict.emit(truth))
+		ev_verdict.emit(truth, int(reveal.get("loser", -1))))
 	return tween
 
 

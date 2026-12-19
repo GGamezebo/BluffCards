@@ -50,6 +50,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/crash.wav" id="48_crash"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_1.wav" id="49_flip1"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/flip_2.wav" id="50_flip2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/transfer.wav" id="transfer"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/truth.wav" id="51_truth"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/bluff.wav" id="52_bluff"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/last_cards.wav" id="55_lastcards"]
@@ -271,15 +272,20 @@ takes = Array[AudioStream]([ExtResource("49_flip1"), ExtResource("50_flip2")])
 volume_db = 1.0
 pitch_jitter = 0.02
 
+[sub_resource type="Resource" id="transfer"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("transfer")])
+volume_db = -10.0
+
 [sub_resource type="Resource" id="truth"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("51_truth")])
-volume_db = -4.0
+volume_db = -6.0
 
 [sub_resource type="Resource" id="bluff"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("52_bluff")])
-volume_db = -3.0
+volume_db = -6.0
 
 [sub_resource type="Resource" id="last_cards"]
 script = ExtResource("2_sfxcue")
@@ -289,18 +295,18 @@ volume_db = -3.0
 [sub_resource type="Resource" id="player_out"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("56_playerout")])
-volume_db = -5.0
+volume_db = -7.0
 
 [sub_resource type="Resource" id="four_gathered"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("57_four1"), ExtResource("58_four2"), ExtResource("59_four3"), ExtResource("60_four4")])
 order = 1
-volume_db = -4.0
+volume_db = -10.0
 
 [sub_resource type="Resource" id="four_news"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("61_fournews")])
-volume_db = -3.5
+volume_db = -7.0
 
 [sub_resource type="Resource" id="four_folded"]
 script = ExtResource("2_sfxcue")
@@ -405,6 +411,7 @@ shuffle = SubResource("shuffle")
 avalanche = SubResource("avalanche")
 avalanche_landed = SubResource("avalanche_land")
 card_flipped = SubResource("flipped")
+transfer = SubResource("transfer")
 truth = SubResource("truth")
 bluff = SubResource("bluff")
 last_cards = SubResource("last_cards")

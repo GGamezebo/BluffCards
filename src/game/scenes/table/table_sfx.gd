@@ -29,6 +29,8 @@ func card_left(kind: StringName, index: int, _count: int) -> void:
 
 func card_landed(kind: StringName, index: int, _count: int) -> void:
 	play(cues.card_landed.get(kind), index)
+	if kind == TableMotion.STACK and index == 0:
+		play(cues.transfer)
 
 
 func token_left(kind: StringName) -> void:
@@ -39,8 +41,8 @@ func token_landed(kind: StringName) -> void:
 	play(cues.token_landed.get(kind))
 
 
-func verdict(truth: bool) -> void:
-	play(cues.truth if truth else cues.bluff)
+func verdict(success: bool) -> void:
+	play(cues.bluff if success else cues.truth)
 
 
 ## The local player's time: `seconds` left, shown on the turn plate.

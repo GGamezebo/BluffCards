@@ -129,6 +129,24 @@ func test_choosing_cards_climbs_and_returns() -> void:
 	await _close(scene)
 
 
+func test_opponent_checks_my_packet() -> void:
+	for truth in [true, false]:
+		var scene := await _open()
+		var cues: TableSfxCues = scene.sfx.cues
+		var view: Dictionary = scene.demo_view.data.duplicate(true)
+		view.deal.last = 0
+		view.deal.actor = 1
+		await _play(scene, view, [])
+		var reveal := {"card": 45 if truth else 2, "truth": truth, "checker": 1,
+			"loser": 1 if truth else 0, "count": 11, "rank": 11}
+		view.deal.phase = "reveal"
+		view.deal.reveal = reveal
+		await _play(scene, view, [reveal.merged({"t": "reveal", "seat": 1})])
+		_expect_heard(cues.bluff, "success when my true claim survives", 1 if truth else 0)
+		_expect_heard(cues.truth, "failure when my bluff is caught", 0 if truth else 1)
+		await _close(scene)
+
+
 func test_play_check_collect_and_four() -> void:
 	var scene := await _open()
 	var cues: TableSfxCues = scene.sfx.cues
@@ -142,6 +160,7 @@ func test_play_check_collect_and_four() -> void:
 	_expect_heard(cues.card_landed[TableMotion.PLAY], "every played card landing", 3)
 	_expect_heard(cues.card_left[TableMotion.PLAY], "played cards leaving")
 	_expect_heard(cues.card_landed[TableMotion.STACK], "the old packet on the pile")
+	_expect_heard(cues.transfer, "one handoff per packet", 1)
 	_expect_heard(cues.hand_closed, "the hand closing up", 1)
 	_expect_heard(cues.token_landed[&"turn"], "the turn chip", 1)
 	_expect_heard(cues.my_turn, "somebody else's turn is no call", 0)
