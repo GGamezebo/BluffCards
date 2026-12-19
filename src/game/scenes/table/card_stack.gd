@@ -95,6 +95,11 @@ func top_rect_global() -> Rect2:
 	return _layer_rect_global(maxi(0, shown_layers() - 1))
 
 
+## The bottom card (it never moves with the count): upright on screen.
+func base_rect_global() -> Rect2:
+	return _layer_rect_global(0)
+
+
 ## Upright bounds of the shown layers on screen (bottom card to top card); the base slot when empty.
 func pack_rect_global() -> Rect2:
 	return _layer_rect_global(0).merge(top_rect_global())

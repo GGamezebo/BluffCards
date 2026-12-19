@@ -90,6 +90,19 @@ func rail_reach() -> float:
 	return rail_thickness
 
 
+## Lower edge of the rail band (not its shadow) at global `x`: global y.
+func rail_bottom_at(x: float) -> float:
+	var xform := rail.get_global_transform()
+	var under := Vector2(0.0, rail.width * 0.5)
+	var prev := Vector2(-INF, -INF)
+	for point in rail.points:
+		var p := xform * (point + under)
+		if p.x >= x:
+			return p.y if prev.x == -INF else lerpf(prev.y, p.y, inverse_lerp(prev.x, p.x, x))
+		prev = p
+	return prev.y
+
+
 ## `main` = the main column (between the side panels), `apex` = top middle of the rail, both global;
 ## `k` = design px → local px, set by the seats; `power` from `fit_rail`.
 func apply(main: Rect2, apex: Vector2, k: float, power: float) -> void:

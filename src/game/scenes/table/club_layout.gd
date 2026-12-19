@@ -5,10 +5,10 @@ extends Resource
 ## mocks `concept/style-studies/noir-club/minimal-table-4p.webp` (640 × 1280) and
 ## `minimal-table-6p.png` (same arc, scaled to 640 wide). Numbers are mock px; on screen they are
 ## × (main column width / `width`), counted from the top of the safe frame, so the seats, the rail
-## and the claim fan stand where the mock has them; the hand frame is as tall as the mock's. The deck
-## is smaller than the mock's and lies in its own room at the left, a fixed distance above the hand
-## frame (its top = `hand_top`); the claim fan stands right of it. The bottom bar keeps the table's own
-## look. Extra height beyond the padding goes to the board.
+## and the claim fan stand where the mock has them; the hand frame is as tall as the mock's. The claim
+## fan, the rank picker and the opened card stand in the middle of the column; the deck, smaller than
+## the mock's, lies at the left edge of the table, partly beyond it, between the rail and the hand. The
+## bottom bar keeps the table's own look. Extra height beyond the padding goes to the board.
 
 ## Width of the mock: the main column on screen.
 @export var width: float = 640.0
@@ -48,13 +48,11 @@ extends Resource
 @export var rail_top: float = 418.0
 
 @export_group("Board")
-## Box of the claim fan (its middle card stands this tall at most): right of the deck's room.
-@export var fan_box: Rect2 = Rect2(157.0, 482.0, 432.0, 210.0)
+## Box of the claim fan (its middle card stands this tall at most), centred on the column.
+@export var fan_box: Rect2 = Rect2(100.0, 482.0, 440.0, 210.0)
 @export var fan_card_height: float = 186.0
-## Room kept free at each side of the widest packet (39 cards): it never reaches the deck.
-@export var fan_side_room: float = 82.0
-## Box of the opening rank picker (three rows of 5 · 5 · 3), clear of the deck; it moves with the fan.
-@export var picker_box: Rect2 = Rect2(170.0, 469.0, 438.0, 300.0)
+## Box of the opening rank picker (three rows of 5 · 5 · 3), centred like the fan; it moves with the fan.
+@export var picker_box: Rect2 = Rect2(101.0, 469.0, 438.0, 300.0)
 ## Hand frame on the mock, top and bottom: its height is the hand's; the deck stands this far
 ## above the real one.
 @export var hand_top: float = 845.0
@@ -62,9 +60,26 @@ extends Resource
 ## Share of the extra board height (real hand top below the mock's) the fan moves down too: 0 keeps
 ## it under the rail, 1 keeps it on the deck.
 @export_range(0.0, 1.0) var fan_follow: float = 0.5
-## Deck: centre of its bottom edge and the height of its top card. It stands still in every state.
-@export var deck_bottom: Vector2 = Vector2(66.0, 757.0)
+
+@export_group("Deck")
+## The deck lies at the left edge of the table (the main column), partly beyond it, as if the cloth
+## went on past the screen; it stands still in every state. Height of its top card.
 @export var deck_card_height: float = 110.0
+## Share of the deck card's width beyond the table's left edge.
+@export_range(0.0, 0.6) var deck_hidden: float = 0.33
+## Most of it that may go beyond when the widest packet needs the room: the fan comes first.
+@export_range(0.0, 0.7) var deck_hidden_max: float = 0.45
+## Where the deck with its token lies between the rail's lower edge at the table's left edge (0) and
+## the top of the hand frame (1).
+@export_range(0.0, 1.0) var deck_between: float = 0.5
+## Middle of the deck's count token from the bottom right corner of the deck's bottom card.
+@export var deck_count_offset: Vector2 = Vector2(-16.0, -2.0)
+## The token keeps at least this far from the table's left edge: it is always seen whole.
+@export var deck_count_margin: float = 12.0
+## Free space between the deck's visible part (with its token) and the widest packet.
+@export var fan_deck_gap: float = 12.0
+## The biggest packet the deck makes room for.
+@export var fan_most_cards: int = 39
 ## Deck card height the count tokens (deck, pile) are sized for: a smaller deck keeps them as big.
 @export var count_card_height: float = 150.0
 

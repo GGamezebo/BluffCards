@@ -721,36 +721,70 @@ func _place_room() -> void:
 		_place_board_club()
 
 
-## Portrait club: the claim fan and the deck as on the phone mock. The deck lies in its own room at
-## the left, a fixed distance above the hand frame, in every state; the fan stands right of it and
-## moves down by `fan_follow` of the extra board height. The hand and the bottom bar stand as on the
-## other tables.
+## Portrait club: the claim fan, the rank picker and the opened card in the middle of the column as
+## on the phone mock (the fan moves down by `fan_follow` of the extra board height); the deck at the
+## table's left edge, partly beyond it, between the rail and the hand (`ClubLayout.deck_between`, its
+## token counted in), in every state. The widest packet
+## keeps clear of the deck's visible part and its token; should it need more room, the deck hides more
+## (up to `ClubLayout.deck_hidden_max`). The hand and the bottom bar stand as on the other tables.
 func _place_board_club() -> void:
 	var lay := club_layout
 	var k := _club_scale()
 	var origin := _club_origin(k)
 	var drop := hand_frame.global_position.y - (origin.y + lay.hand_top * k)
-	var shift := Vector2(0.0, drop)
-	var box := Rect2(origin + lay.fan_box.position * k + Vector2(0.0, maxf(0.0, drop) * lay.fan_follow) - trick.global_position, lay.fan_box.size * k)
-	trick.set_fan_slot(box.intersection(Rect2(Vector2.ZERO, trick.size)), lay.fan_card_height * k, lay.fan_side_room * k)
-	var pick := Rect2(origin + lay.picker_box.position * k + Vector2(0.0, maxf(0.0, drop) * lay.fan_follow) - trick.global_position, lay.picker_box.size * k)
-	_picker_box = pick.intersection(Rect2(Vector2.ZERO, trick.size))
-	_fit_picker()
+	var follow := Vector2(0.0, maxf(0.0, drop) * lay.fan_follow)
+	var board := Rect2(Vector2.ZERO, trick.size)
+	var slot := Rect2(origin + lay.fan_box.position * k + follow - trick.global_position, lay.fan_box.size * k).intersection(board)
+	var card := lay.fan_card_height * k
+	var pick := Rect2(origin + lay.picker_box.position * k + follow - trick.global_position, lay.picker_box.size * k)
+	_picker_box = pick.intersection(board)
 	_count_scale = lay.count_card_height / lay.deck_card_height
-	_place_deck_club(origin + lay.deck_bottom * k + shift, lay.deck_card_height * k)
+	var height := lay.deck_card_height * k
+	var width := height * deck_stack.card_size.x / deck_stack.card_size.y
+	var token := deck_stack.card_size.x / deck_stack.card_size.y * lay.count_card_height * k * count_token_share
+	var below := maxf(0.0, lay.deck_count_offset.y * k + token * 0.5)
+	var middle := lerpf(club_room.rail_bottom_at(_table_edge()), hand_frame.global_position.y, lay.deck_between) - below * 0.5
+	var hidden := lay.deck_hidden
+	_place_deck_club(Vector2(_table_edge() + width * (0.5 - hidden), middle), height)
+	var side := _deck_side(k)
+	var need := trick.fan_width(lay.fan_most_cards, slot, card) - (trick.size.x - 2.0 * side)
+	if need > 0.0 and hidden < lay.deck_hidden_max:
+		# Hiding more frees room only until the token meets its margin.
+		var least := _table_edge() + (lay.deck_count_margin + lay.fan_deck_gap) * k + token - trick.global_position.x
+		var give := minf(need * 0.5, side - least)
+		if give > 0.0:
+			hidden = minf(lay.deck_hidden_max, hidden + give / width)
+			_place_deck_club(Vector2(_table_edge() + width * (0.5 - hidden), middle), height)
+	trick.set_fan_slot(slot, card, _deck_side(k))
+	_fit_picker()
 
 
-## Deck of the phone mock: its stack scaled to `card_height`, its bottom middle on `bottom` (global px).
-func _place_deck_club(bottom: Vector2, card_height: float) -> void:
+## Left edge of the table on screen (the main column): the deck lies partly beyond it.
+func _table_edge() -> float:
+	return maxf(room_area.get_global_rect().position.x, get_viewport().get_visible_rect().position.x)
+
+
+## Room the widest packet leaves free at each side of the board: the deck's visible part and its
+## token, and `ClubLayout.fan_deck_gap`.
+func _deck_side(k: float) -> float:
+	var token := deck_label.get_global_transform() * Rect2(Vector2.ZERO, deck_label.size)
+	var right := maxf(deck_stack.base_rect_global().end.x, token.end.x)
+	return maxf(0.0, right + club_layout.fan_deck_gap * k - trick.global_position.x)
+
+
+## Deck of the phone layout: its stack scaled to `card_height`, the middle of its bottom card on
+## `center` (global px).
+func _place_deck_club(center: Vector2, card_height: float) -> void:
 	var deck := deck_stack.get_parent() as Control
 	if _deck_home.is_empty():
 		_deck_home = {"deck": _offsets(deck), "stack": _offsets(deck_stack), "scale": deck_stack.scale}
 	var s := card_height / deck_stack.card_size.y
 	var size := deck_stack.size * s
-	deck.global_position = bottom - Vector2(size.x * 0.5, size.y)
+	deck.global_position = center - size * 0.5
 	deck.size = size
 	deck_stack.scale = Vector2.ONE * s
 	deck_stack.position = deck_stack.pivot_offset * (s - 1.0)
+	deck.global_position += center - deck_stack.base_rect_global().get_center()
 	_place_deck_count()
 
 
@@ -764,8 +798,9 @@ func _restore_deck() -> void:
 	_place_deck_count.call_deferred()
 
 
-## Deck count token on the middle of the deck's bottom edge (upright, whatever the deck's tilt);
-## both tokens `count_token_share` of the deck card's width across.
+## Deck count token on the middle of the deck's bottom edge (upright, whatever the deck's tilt); on
+## a club phone near the bottom right corner of its bottom card, whole on screen. Both tokens
+## `count_token_share` of the deck card's width across.
 func _place_deck_count() -> void:
 	if not is_inside_tree():
 		return
@@ -775,6 +810,10 @@ func _place_deck_count() -> void:
 	deck_label.scale = Vector2.ONE * d / maxf(1.0, deck_label.size.x)
 	var parent := deck_label.get_parent() as Control
 	var at := deck_stack.bottom_center_global()
+	if not _deck_home.is_empty():
+		var k := _club_scale()
+		at = deck_stack.base_rect_global().end + club_layout.deck_count_offset * k
+		at.x = maxf(at.x, _table_edge() + club_layout.deck_count_margin * k + d * 0.5)
 	deck_label.position = parent.get_global_transform().affine_inverse() * at - deck_label.size * 0.5
 	trick.set_count_diameter(d)
 

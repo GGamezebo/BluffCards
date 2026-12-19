@@ -259,6 +259,16 @@ func _on_back_hovered(back: CardBack) -> void:
 		ev_card_hovered.emit()
 
 
+## Width of a packet of `count` cards in a club phone slot (as `set_fan_slot` takes it) when no side
+## room narrows it (local px).
+func fan_width(count: int, slot: Rect2, card_height: float) -> float:
+	if fan_config == null or backs == null or not slot.has_area():
+		return 0.0
+	var fh := maxf(40.0, minf(card_height, slot.size.y))
+	var top := maxf(slot.position.y, edge_room)
+	return PacketFan.fit(count, slot.size.x / fh, INF, (backs.size.y - edge_room - top) / fh, fan_config).box.x * fh
+
+
 ## Fan box, card height and side room (below 0: `side_room`) of the club room phone layout; an empty
 ## `slot` gives the layout back to the shares.
 func set_fan_slot(slot: Rect2, card_height: float, side: float = -1.0) -> void:
