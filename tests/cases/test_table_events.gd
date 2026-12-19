@@ -56,10 +56,20 @@ func test_outer_card_flips_without_clearing_the_packet() -> void:
 	scene.match_events.ev_view.emit(view, [event])
 	await tree.create_timer(0.18).timeout
 	expect(other.is_visible_in_tree() and initial.is_equal_approx(other.get_global_transform()), "neighbours stay in place during the lift")
+	expect(trick.flip_dim.visible and trick.flip_light.visible, "focus appears during the lift")
+	expect(trick.flip_light.get_rect().get_center().is_equal_approx(trick.reveal_slot.position + trick.reveal_slot.size * 0.5), "light follows the outer card")
 	expect(trick.reveal_back.visible and not trick.reveal_card.visible, "first half shows only the claim")
 	await _wait_idle(scene)
 	expect(not trick.backs.get_child(0).visible and trick.backs.get_child(1).visible, "server index chooses the outer slot")
+	expect(not trick.flip_dim.visible and trick.flip_light.visible, "only the halo stays after the flip")
 	expect(trick.reveal_card.visible and not trick.lift_shadow.visible, "the face settles without a floating shadow")
+	expect(trick.reveal_slot.modulate.r > 1.0, "the revealed face stays slightly brighter")
+	expect(is_equal_approx(trick.flip_light.self_modulate.a, trick.check_light.CARD_POWER), "the revealed card uses the felt brightness")
+	var sources := trick.loose_sources()
+	expect(trick.flip_light.visible, "preparing collection keeps the light")
+	sources[0]["depart"].call()
+	trick._layout_backs()
+	expect(not trick.flip_light.visible, "the halo leaves with the card and stays off")
 	await _close(scene)
 
 

@@ -20,7 +20,7 @@ corner_radius_bottom_right = 14
 shadow_color = Color(0.01, 0.02, 0.025, 0.6)
 shadow_size = 24
 
-[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("backs", "check_light", "stack_layer", "reveal_slot", "lift_shadow", "reveal_back", "reveal_card", "pile_label", "pile_view")]
+[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("backs", "check_light", "stack_layer", "reveal_slot", "flip_dim", "flip_light", "lift_shadow", "reveal_back", "reveal_card", "pile_label", "pile_view")]
 custom_minimum_size = Vector2(380, 420)
 layout_mode = 3
 anchors_preset = 0
@@ -33,6 +33,8 @@ backs = NodePath("Backs/Cards")
 check_light = NodePath("CheckLight")
 stack_layer = NodePath("StackFlights")
 reveal_slot = NodePath("Reveal")
+flip_dim = NodePath("FlipDim")
+flip_light = NodePath("FlipLight")
 lift_shadow = NodePath("LiftShadow")
 reveal_back = NodePath("Reveal/Closed")
 reveal_card = NodePath("Reveal/Card")
@@ -98,7 +100,24 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="FlipDim" type="ColorRect" parent="."]
+visible = false
+z_index = 9
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.01, 0.025, 0.03, 0.16)
+
+[node name="FlipLight" type="TextureRect" parent="."]
+visible = false
+z_index = 9
+layout_mode = 0
+mouse_filter = 2
+script = ExtResource("felt_light")
+texture = ExtResource("9_action_light")
+expand_mode = 1
+
 [node name="LiftShadow" type="Panel" parent="."]
+z_index = 9
 visible = false
 layout_mode = 0
 mouse_filter = 2

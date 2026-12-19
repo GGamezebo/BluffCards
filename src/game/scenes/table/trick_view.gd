@@ -24,6 +24,8 @@ const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 ## Between the pile and the fan: the old packet flies down onto the pile here, under the new fan.
 @export var stack_layer: Control
 @export var reveal_slot: Control
+@export var flip_dim: ColorRect
+@export var flip_light: FeltLight
 @export var lift_shadow: Panel
 @export var reveal_back: CardBack
 @export var reveal_card: CardFace
@@ -97,6 +99,7 @@ func render(view: TableView, checking: bool) -> void:
 	packet_count = packet
 	pile_view.card_count = maxi(0, int(deal.get("pile", 0)) - packet)
 	var reveal: Variant = deal.get("reveal", null)
+	_set_flip_focus(Vector2.ZERO, 0.0)
 	lift_shadow.hide()
 	reveal_slot.visible = false
 	backs.visible = true
@@ -126,6 +129,7 @@ func prepare_landing(count: int, claim: int = -1) -> Array:
 	packet_count = count
 	_reveal_key = ""
 	_backs_key = ""
+	_set_flip_focus(Vector2.ZERO, 0.0)
 	lift_shadow.hide()
 	reveal_slot.hide()
 	backs.show()
@@ -167,6 +171,14 @@ func alarm_packet() -> void:
 		await last.finished
 
 
+## Clear the light at the handoff to the flight, including on later pile relayouts.
+func _depart_reveal() -> void:
+	reveal_card.modulate.a = 0.0
+	reveal_slot.hide()
+	lift_shadow.hide()
+	_set_flip_focus(Vector2.ZERO, 0.0)
+
+
 ## What leaves the cloth first when the pile is taken: the opened card, then the packet cards. Each
 ## `depart` hides its piece; the rest of the pile leaves from `pile_view`.
 func loose_sources() -> Array:
@@ -174,7 +186,7 @@ func loose_sources() -> Array:
 	if reveal_slot.visible:
 		var face := reveal_card
 		sources.append({"rect": TableMotion.card_rect(face), "card": face.card,
-			"depart": func() -> void: face.modulate.a = 0.0})
+			"depart": _depart_reveal})
 	if backs.is_visible_in_tree():
 		for child in backs.get_children():
 			var back := child as CardBack
@@ -317,6 +329,7 @@ func _layout_backs() -> void:
 	reveal_back.size = back_size
 	reveal_back.scale = Vector2.ONE * k
 	if reveal_slot.visible:
+		flip_light.fit_cards(Rect2(reveal_slot.global_position, face), face.y)
 		_pose_flip(_flip_progress)
 
 
@@ -384,6 +397,9 @@ func _pose_flip(t: float) -> void:
 	reveal_slot.position = at - half
 	reveal_slot.rotation = angle * (1.0 - smoothstep(0.0, 0.8, t)) - 0.055 * rise
 	reveal_slot.scale = Vector2(maxf(0.022, absf(cos(PI * turn))), 1.0) * (1.0 + 0.13 * rise)
+	# The table brightens as the card settles. Its halo stays until departure.
+	var focus := smoothstep(0.0, 0.36, t)
+	_set_flip_focus(at, focus, focus * (1.0 - smoothstep(0.64, 1.0, t)))
 	lift_shadow.visible = t > 0.0 and t < 1.0
 	lift_shadow.size = reveal_slot.size
 	lift_shadow.pivot_offset = half
@@ -393,5 +409,20 @@ func _pose_flip(t: float) -> void:
 	lift_shadow.modulate.a = 0.68 * rise
 	reveal_back.visible = t < 0.5
 	reveal_card.visible = not reveal_back.visible
-	var shade := 1.0 - 0.24 * pow(sin(PI * turn), 2)
+	var shade := 1.0 + 0.065 * smoothstep(0.5, 0.85, t) - 0.24 * pow(sin(PI * turn), 2)
 	reveal_slot.modulate = Color(shade, shade, shade)
+
+
+func _set_flip_focus(at: Vector2, strength: float, dim: float = 0.0) -> void:
+	var active := strength > 0.0
+	flip_dim.visible = dim > 0.0
+	flip_light.visible = active
+	reveal_slot.z_index = flip_dim.z_index if active else 0
+	if not active:
+		return
+	var screen := get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()
+	flip_dim.position = screen.position
+	flip_dim.size = screen.size
+	flip_dim.modulate.a = dim
+	flip_light.position = at - flip_light.size * 0.5
+	flip_light.self_modulate.a = strength * FeltLight.CARD_POWER
