@@ -9,6 +9,7 @@ const MARGIN := 0.55
 var target: float = 0.0
 var _fade: Tween
 var _card_material: ShaderMaterial
+var _tint := Color.WHITE
 
 
 func _ready() -> void:
@@ -29,6 +30,18 @@ func illuminate(power: float) -> void:
 		_fade.tween_callback(hide)
 
 
+## Colour of a card light (white by default); applies to the card shader, so it needs `fit_cards`
+## once (before that the colour waits for the shader).
+func set_tint(color: Color) -> void:
+	_tint = Color(color.r, color.g, color.b, 1.0)
+	if _card_material != null:
+		_card_material.set_shader_parameter("light_color", _tint)
+
+
+func tint() -> Color:
+	return _tint
+
+
 ## One light per group avoids stacking brightness where cards overlap.
 func fit_cards(bounds: Rect2, height: float) -> void:
 	if height <= 0.0 or not bounds.has_area():
@@ -37,6 +50,7 @@ func fit_cards(bounds: Rect2, height: float) -> void:
 		_card_material = ShaderMaterial.new()
 		_card_material.shader = CARD_SHADER
 		_card_material.set_shader_parameter("margin", MARGIN)
+		_card_material.set_shader_parameter("light_color", _tint)
 	material = _card_material
 	_card_material.set_shader_parameter("half_extent", bounds.size * 0.5 / height)
 	var lit := bounds.grow(height * MARGIN)

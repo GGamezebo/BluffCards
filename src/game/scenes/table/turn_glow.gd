@@ -35,8 +35,8 @@ extends Control
 		_rebuild()
 ## One breath of the glow (brighter and back), seconds.
 @export var pulse_sec: float = 0.9
-## Peak brightness of a breath.
-@export var pulse_color: Color = Color(1.12, 1.08, 1.0)
+## Peak brightness of a breath (a mild lift of the gold #E6BD69, never a white or red tint).
+@export var pulse_color: Color = Color(1.1, 1.06, 1.0)
 ## Time left, 0…1.
 @export_range(0.0, 1.0) var ratio: float = 1.0:
 	set(value):

@@ -125,9 +125,12 @@ func test_collected_pile_lands_in_my_hand_then_four_burns() -> void:
 	var faces := (scene.hand as HandView).fan.get_children().map(func(card: Node) -> int: return (card as CardFace).card)
 	expect(faces.has(44) and faces.has(50), "the pile's cards get places in the hand")
 	expect_eq(scene.trick.reveal_card.modulate.a, 0.0, "the opened card leaves the felt first")
-	await tree.create_timer(1.5).timeout
 	var burst := scene.four_burst as FourBurst
+	var deadline := Time.get_ticks_msec() + 3500
+	while not burst.visible and Time.get_ticks_msec() < deadline:
+		await tree.process_frame
 	expect(burst.visible, "the four takes the whole screen")
+	expect(not scene.own_penalty_light.visible, "the penalty has faded before the four")
 	var kings := burst.fan.get_children().map(func(node: Node) -> int: return (node.get_node("Card/Face") as CardFace).card)
 	expect_eq(kings, [44, 45, 46, 47], "everybody sees the four kings")
 	await _wait_idle(scene)

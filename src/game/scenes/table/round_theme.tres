@@ -22,20 +22,6 @@ corner_radius_bottom_right = 1024
 corner_radius_bottom_left = 1024
 corner_detail = 20
 
-[sub_resource type="StyleBoxFlat" id="target"]
-bg_color = Color(1, 1, 1, 1)
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.647, 0.165, 0.165, 1)
-corner_radius_top_left = 1024
-corner_radius_top_right = 1024
-corner_radius_bottom_right = 1024
-corner_radius_bottom_left = 1024
-corner_detail = 20
-
 [resource]
 NoirNameDense/base_type = &"NoirSeatCount"
 NoirNameDense/font_sizes/font_size = 23
@@ -43,5 +29,3 @@ NoirRoundFill/base_type = &"Panel"
 NoirRoundFill/styles/panel = SubResource("fill")
 NoirRoundFrame/base_type = &"Panel"
 NoirRoundFrame/styles/panel = SubResource("frame")
-NoirRoundTarget/base_type = &"Panel"
-NoirRoundTarget/styles/panel = SubResource("target")

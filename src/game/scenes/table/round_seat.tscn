@@ -8,10 +8,12 @@
 
 [ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="5_light"]
 [ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="6_gradient"]
+[ext_resource type="Script" path="res://src/game/scenes/table/penalty_light.gd" id="7_penalty"]
 
-[node name="RoundSeat" node_paths=PackedStringArray("cards_icon", "actor_light") instance=ExtResource("1_base")]
+[node name="RoundSeat" node_paths=PackedStringArray("cards_icon", "actor_light", "penalty_light") instance=ExtResource("1_base")]
 theme = ExtResource("3_theme")
 script = ExtResource("2_script")
+penalty_light = NodePath("Box/Head/PenaltyLight")
 actor_light = NodePath("Box/Head/ActorLight")
 cards_icon = NodePath("Box/Plate/Rows/Cards/CardsIcon")
 
@@ -28,10 +30,10 @@ theme_type_variation = &"NoirRoundFill"
 [node name="Frame" parent="Box/Head/Portrait" index="1"]
 theme_type_variation = &"NoirRoundFrame"
 
-[node name="TurnGlow" parent="Box/Head" index="2"]
+[node name="TurnGlow" parent="Box/Head" index="1"]
 corner_steps = 24
 
-[node name="ActorLight" type="TextureRect" parent="Box/Head" index="4"]
+[node name="ActorLight" type="TextureRect" parent="Box/Head" index="0"]
 visible = false
 z_as_relative = false
 layout_mode = 0
@@ -39,6 +41,15 @@ mouse_filter = 2
 texture = ExtResource("6_gradient")
 expand_mode = 1
 script = ExtResource("5_light")
+
+[node name="PenaltyLight" type="TextureRect" parent="Box/Head" index="1"]
+visible = false
+z_as_relative = false
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("6_gradient")
+expand_mode = 1
+script = ExtResource("7_penalty")
 
 [node name="Plate" parent="Box" index="1"]
 size_flags_horizontal = 4

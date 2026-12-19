@@ -27,9 +27,11 @@ func test_table_demo() -> void:
 	var trick := node.get("trick") as TrickView
 	var masha: TableSeat = (node.get("_seat_nodes") as Dictionary)[3]
 	expect(masha.bubble.visible and masha.bubble.label.text == "Короли!", "the claimant shouts the rank over the portrait")
-	expect(not masha.turn_glow.visible and masha.highlight.visible, "the claimant wears the red arch, not the timer")
+	expect(not masha.turn_glow.visible, "the claimant has no timer and no red mark")
+	expect(masha.find_children("*", "Panel", true, false).all(func(node: Node) -> bool: return (node as Control).theme_type_variation != &"NoirArchTarget" and (node as Control).theme_type_variation != &"NoirRoundTarget"), "no red target rim on a seat")
 	masha.setup({"seat": 3, "cards": 2}, "Маша", true, false, 0.25)
-	expect(masha.turn_glow.visible and not masha.highlight.visible, "the acting player's arch is the timer glow")
+	expect(masha.turn_glow.visible, "the acting player's arch is the timer glow")
+	expect(masha.turn_glow.core.default_color.is_equal_approx(Color("#e6bd69")) and masha.turn_glow.core.width <= 2.0, "the timer is a thin line of #E6BD69")
 	expect(absf(masha.turn_glow.ratio - 0.25) < 0.01, "the arch shows the time left")
 	expect(masha.find_children("*", "ProgressBar").is_empty(), "no horizontal timer bar on the seats")
 	expect(not (node.get("check_button") as Button).visible, "check uses packet cards")

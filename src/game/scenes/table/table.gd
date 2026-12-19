@@ -7,6 +7,7 @@ extends IScene
 ## Server events play as flights first; the new view replaces the old one when they land.
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
+const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
 ## Button of a player who has nothing left to lose here: the result waits in «Игры».
 const LEAVE_FREE := "Выйти, результат позже"
 
@@ -63,6 +64,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Own cards and minuses in the bottom bar (`own_plate` holds both: a four's spotlight finds it).
 @export var own_plate: Control
 @export var hand_head_label: Label
+## Light behind the own card counter: lit when the local player takes a pile (`PenaltyLight`).
+@export var own_penalty_light: PenaltyLight
 @export var own_minus_badge: Control
 @export var own_minus_label: Label
 ## Centre of the bottom bar: whose turn and the timer. It gives way
@@ -218,6 +221,8 @@ var _shown_deck: int = 0
 ## Seat of the four in the air: its minus counts once the «−1» lands (`FourBurst.ev_penalty`).
 var _four_seat: int = -1
 var _four_rank: int = -1
+## The penalty light on the receiver of a taken pile, while it burns (`_shine_penalty`).
+var _penalty_light: PenaltyLight
 ## Ranks closed by fours as the table shows them (the strip closes a rank when its four lands).
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
@@ -338,6 +343,7 @@ func _connect_sounds() -> void:
 	_listener.add(motion.ev_token_landed, sfx.token_landed)
 	_listener.add(trick.ev_card_hovered, sfx.play.bind(cues.card_hovered))
 	_listener.add(trick.ev_card_flipped, sfx.play.bind(cues.card_flipped))
+	_listener.add(trick.ev_face_showing, _shine_penalty)
 	_listener.add(trick.ev_verdict, sfx.verdict)
 	_listener.add(four_burst.ev_card_gathered, func(i: int) -> void: sfx.play(cues.four_gathered, i))
 	_listener.add(four_burst.ev_opened, sfx.play.bind(cues.four_news))
@@ -370,6 +376,7 @@ func _deal_entrance(events: Array) -> void:
 
 
 func deinit() -> void:
+	_stop_penalty()
 	_set_wait_indicator(false)
 	_listener.deinit()
 	_queue.clear()
@@ -493,6 +500,9 @@ func _apply(view: Dictionary, _events: Array) -> void:
 		_selected = _selected.filter(func(card: int) -> bool: return _view.hand().has(card))
 	var key := "%d:%d:%s:%d:%d" % [int(view.get("deal_no", 0)), int(d.get("round", 0)), str(d.get("phase", "")), int(d.get("actor", -1)), int(d.get("packet", 0))]
 	if key != _turn_key:
+		# The reveal snapshot may arrive separately from the collection.
+		if d.get("phase") != "reveal":
+			_stop_penalty()
 		_turn_key = key
 		_claim = -1
 		_checking = false
@@ -1104,6 +1114,8 @@ func _submit_play() -> void:
 
 ## Replay starts from what the screen shows now; the deck holds the cards still to be dealt.
 func _begin_replay(events: Array, view: Dictionary) -> void:
+	if events.is_empty() or events[0].get("t") != "collect":
+		_stop_penalty()
 	_hand_replay_busy = false
 	for event in events:
 		var kind := str(event.get("t", ""))
@@ -1193,6 +1205,36 @@ func _land_all() -> void:
 		if tween != null and tween.is_valid() and tween.is_running():
 			await tween.finished
 	_in_air.clear()
+	# A burning penalty light is part of the queue: the next move (a four's spotlight, a turn, the
+	# final view) starts only once it is out. `ev_done` also fires when it is stopped, so no hang.
+	if is_instance_valid(_penalty_light) and _penalty_light.fading:
+		await _penalty_light.ev_done
+		_penalty_light = null
+
+
+## The player who took the pile gets the light: an opponent's portrait, or the own card counter.
+## Keep the same light across separate reveal and collect events.
+func _shine_penalty(seat: int) -> void:
+	var light: PenaltyLight = null
+	if seat >= 0 and seat == _view.own_seat():
+		light = own_penalty_light
+	else:
+		var node: TableSeat = _seat_nodes.get(seat)
+		if node != null:
+			light = node.penalty_light
+	if light == _penalty_light and is_instance_valid(light) and light.is_shining():
+		return
+	_stop_penalty()
+	if light == null:
+		return
+	_penalty_light = light
+	light.shine()
+
+
+func _stop_penalty() -> void:
+	if _penalty_light != null and is_instance_valid(_penalty_light):
+		_penalty_light.stop()
+	_penalty_light = null
 
 
 ## Own cards leave the hand; an opponent's leave the top of their stack.
@@ -1236,6 +1278,7 @@ func _stack_sources(seat: int, count: int, n: int) -> Array:
 ## The pile flies to the loser: the opened card first, then the stack peels off from the top.
 ## Own cards open up on the way and land on their places in the hand.
 func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
+	_shine_penalty(seat)
 	var loose := trick.loose_sources()
 	var node: TableSeat = _seat_nodes.get(seat)
 	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
@@ -1281,6 +1324,8 @@ func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
 	if not is_inside_tree():
 		return
 	trick.pile_view.card_count = 0
+	if is_instance_valid(_penalty_light):
+		_penalty_light.fade()
 	if count >= big_pile:
 		var receiver: Control = hand.fan if node == null else node
 		motion.shake(receiver)

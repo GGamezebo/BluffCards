@@ -1,17 +1,19 @@
 class_name TableSeat
 extends Button
 
+const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
+
 ## An opponent of the noir table: an arched portrait over a plate with the name, a small face-down
 ## stack of the cards in hand with its count. Whoever acts wears a glowing gold arch
-## that melts clockwise as the turn time runs out (`TurnGlow`); the author of the last packet has a red rim and shouts the
-## claimed rank in a bubble («Короли!»). Minuses are a red disc on the portrait. During table
+## that melts clockwise as the turn time runs out (`TurnGlow`); the author of the last packet shouts the
+## claimed rank in a bubble («Короли!»), no rim. Minuses are a red disc on the portrait. During table
 ## animations the counts follow the flying cards (`add_cards`, `add_minus`).
 
 signal ev_seat_pressed(seat: int)
 
 @export var portrait: Portrait
-## Rim over the portrait: gold for whoever acts, red for the author of the last packet.
-@export var highlight: Panel
+## Penalty light behind the portrait: a pile taken by this player (`PenaltyLight`); empty = none.
+@export var penalty_light: PenaltyLight
 @export var plate: PanelContainer
 @export var name_label: Label
 @export var info_label: Label
@@ -87,9 +89,7 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	status_label.text = status
 	status_label.visible = not status.is_empty()
 	show_counts(int(info.get("cards", 0)), minus.size())
-	# The actor's arch is the timer glow; the static red arch marks the claim's author.
-	highlight.visible = is_target and not is_actor
-	highlight.theme_type_variation = &"NoirArchTarget"
+	# The actor's arch is the gold timer glow. The claim's author has no mark: the bubble says it.
 	plate.theme_type_variation = &"NoirSeatPlateOn" if is_actor else &"NoirSeatPlate"
 	var timed := is_actor and turn_ratio >= 0.0
 	turn_glow.visible = is_actor

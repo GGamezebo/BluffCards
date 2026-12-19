@@ -159,23 +159,6 @@ corner_radius_bottom_right = 0
 corner_radius_bottom_left = 0
 corner_detail = 16
 
-[sub_resource type="StyleBoxFlat" id="t_arch_target"]
-bg_color = Color(1, 1, 1, 1)
-draw_center = false
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.647, 0.165, 0.165, 1)
-corner_radius_top_left = 96
-corner_radius_top_right = 96
-corner_radius_bottom_right = 0
-corner_radius_bottom_left = 0
-corner_detail = 16
-expand_margin_left = 2.0
-expand_margin_top = 2.0
-expand_margin_right = 2.0
-
 [sub_resource type="StyleBoxFlat" id="bar"]
 content_margin_left = 20.0
 content_margin_top = 12.0
@@ -1306,8 +1289,6 @@ NoirArchFill/base_type = &"Panel"
 NoirArchFill/styles/panel = SubResource("t_arch_fill")
 NoirArchFrame/base_type = &"Panel"
 NoirArchFrame/styles/panel = SubResource("t_arch_frame")
-NoirArchTarget/base_type = &"Panel"
-NoirArchTarget/styles/panel = SubResource("t_arch_target")
 NoirBadge/base_type = &"Label"
 NoirBadge/colors/font_color = Color(0.851, 0.702, 0.4, 1)
 NoirBadge/font_sizes/font_size = 34
