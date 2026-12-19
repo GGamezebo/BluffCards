@@ -383,7 +383,6 @@ func _on_card_toggled(card: int, on: bool) -> void:
 func _changed(emit_change: bool = true) -> void:
 	for card in fan.get_children():
 		(card as CardFace).set_selected(_selected.has(card.card))
-		(card as CardFace).body.get_node("Face").self_modulate = Color("#ffda87") if _selected.has(card.card) else Color.WHITE
 	clear_button.disabled = not _selectable or _selected.is_empty()
 	clear_button.visible = _selectable and not _selected.is_empty()
 	if emit_change:

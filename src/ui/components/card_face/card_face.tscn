@@ -8,6 +8,11 @@
 [ext_resource type="Texture2D" uid="uid://bjau8l3ycap12" path="res://assets/art/suits/spade.svg" id="6_s"]
 [ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="7_noir"]
 
+[ext_resource type="Shader" path="res://src/ui/components/card_face/selection.gdshader" id="8_ivory"]
+
+[sub_resource type="ShaderMaterial" id="ivory"]
+shader = ExtResource("8_ivory")
+
 [sub_resource type="StyleBoxFlat" id="shadow"]
 bg_color = Color(0.02, 0.031, 0.039, 0.25)
 corner_radius_top_left = 14
@@ -21,23 +26,19 @@ shadow_offset = Vector2(-3, 3)
 [sub_resource type="StyleBoxFlat" id="selected"]
 bg_color = Color(0, 0, 0, 0)
 draw_center = false
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.851, 0.702, 0.4, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-expand_margin_left = 1.0
-expand_margin_top = 1.0
-expand_margin_right = 1.0
-expand_margin_bottom = 1.0
-shadow_color = Color(0.945, 0.847, 0.592, 0.55)
-shadow_size = 16
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.97647, 0.890196, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(1, 0.95, 0.82, 0.55)
+shadow_size = 19
 
-[node name="CardFace" type="Button" unique_id=1626120629 node_paths=PackedStringArray("rank_label", "corner_suit", "center_suit", "body", "selected_frame") groups=["own_sound"]]
+[node name="CardFace" type="Button" unique_id=1626120629 node_paths=PackedStringArray("rank_label", "corner_suit", "center_suit", "body", "paper", "selected_frame") groups=["own_sound"]]
 texture_filter = 4
 custom_minimum_size = Vector2(84, 120)
 offset_right = 84.0
@@ -52,6 +53,8 @@ rank_label = NodePath("Body/Rank")
 corner_suit = NodePath("Body/CornerSuit")
 center_suit = NodePath("Body/CenterSuit")
 body = NodePath("Body")
+paper = NodePath("Body/Face")
+ivory = SubResource("ivory")
 selected_frame = NodePath("Body/SelectedFrame")
 
 [node name="Body" type="Control" parent="." unique_id=2074182259]

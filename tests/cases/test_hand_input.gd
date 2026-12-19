@@ -1,5 +1,22 @@
 extends TestCase
 
+func test_ivory_only_marks_chosen_cards_and_clears() -> void:
+	var scene := await _open()
+	var cards := (scene.hand as HandView).fan.get_children()
+	var first := cards[0] as CardFace
+	var second := cards[1] as CardFace
+	var original := first.center_suit.self_modulate
+	first.set_selected(true)
+	await tree.create_timer(0.22).timeout
+	expect(first.paper.material != null and first.paper.material == first.ivory and first.selected_frame.visible, "selected card has ivory paper")
+	expect(first.corner_suit.self_modulate == original and first.center_suit.self_modulate == original, "selection preserves both suit colours")
+	expect(second.paper.material == null, "neighbour stays plain")
+	first.set_selected(false)
+	await tree.create_timer(0.22).timeout
+	expect(first.paper.material == null and not first.selected_frame.visible, "ivory clears")
+	expect_eq(first.corner_suit.self_modulate, original, "original ink returns")
+	await _close(scene)
+
 func test_pending_move_reports_wait_and_recovers_on_error_or_reply() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)

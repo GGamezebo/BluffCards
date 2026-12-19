@@ -19,6 +19,8 @@ signal ev_card_toggled(card: int, selected: bool)
 @export var corner_suit: TextureRect
 @export var center_suit: TextureRect
 @export var body: Control
+@export var paper: TextureRect
+@export var ivory: ShaderMaterial
 @export var selected_frame: Control
 var _lift_tween: Tween
 
@@ -79,5 +81,7 @@ func _apply_lift() -> void:
 				_lift_tween.kill()
 			_lift_tween = create_tween()
 			_lift_tween.tween_property(body, "position:y", y, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if paper != null:
+		paper.material = ivory if button_pressed else null
 	if selected_frame != null:
 		selected_frame.visible = button_pressed
