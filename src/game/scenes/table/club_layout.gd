@@ -6,8 +6,9 @@ extends Resource
 ## `minimal-table-6p.png` (same arc, scaled to 640 wide). Numbers are mock px; on screen they are
 ## × (main column width / `width`), counted from the top of the safe frame, so the seats, the rail
 ## and the claim fan stand where the mock has them; the hand frame is as tall as the mock's. The deck
-## keeps a fixed distance from the hand frame (its top = `hand_top`), a little lower than the mock's; the
-## bottom bar keeps the table's own look. Extra height beyond the padding goes to the board.
+## is smaller than the mock's and lies in its own room at the left, a fixed distance above the hand
+## frame (its top = `hand_top`); the claim fan stands right of it. The bottom bar keeps the table's own
+## look. Extra height beyond the padding goes to the board.
 
 ## Width of the mock: the main column on screen.
 @export var width: float = 640.0
@@ -47,9 +48,11 @@ extends Resource
 @export var rail_top: float = 418.0
 
 @export_group("Board")
-## Box of the claim fan (its middle card stands this tall at most).
-@export var fan_box: Rect2 = Rect2(100.0, 482.0, 440.0, 210.0)
+## Box of the claim fan (its middle card stands this tall at most): right of the deck's room.
+@export var fan_box: Rect2 = Rect2(157.0, 482.0, 432.0, 210.0)
 @export var fan_card_height: float = 186.0
+## Room kept free at each side of the widest packet (39 cards): it never reaches the deck.
+@export var fan_side_room: float = 82.0
 ## Box of the opening rank picker (three rows of 5 · 5 · 3), clear of the deck; it moves with the fan.
 @export var picker_box: Rect2 = Rect2(170.0, 469.0, 438.0, 300.0)
 ## Hand frame on the mock, top and bottom: its height is the hand's; the deck stands this far
@@ -59,9 +62,11 @@ extends Resource
 ## Share of the extra board height (real hand top below the mock's) the fan moves down too: 0 keeps
 ## it under the rail, 1 keeps it on the deck.
 @export_range(0.0, 1.0) var fan_follow: float = 0.5
-## Deck: centre of its bottom edge and the height of its top card.
-@export var deck_bottom: Vector2 = Vector2(101.0, 878.0)
-@export var deck_card_height: float = 150.0
+## Deck: centre of its bottom edge and the height of its top card. It stands still in every state.
+@export var deck_bottom: Vector2 = Vector2(66.0, 757.0)
+@export var deck_card_height: float = 110.0
+## Deck card height the count tokens (deck, pile) are sized for: a smaller deck keeps them as big.
+@export var count_card_height: float = 150.0
 
 
 func seat_margin(three: bool) -> float:

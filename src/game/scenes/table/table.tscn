@@ -56,7 +56,7 @@ height = 256
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "deck_label", "deck_stack", "trick", "own_plate", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "all_reactions_button", "motion", "four_burst", "reaction_fx", "reactions_sheet", "reaction_aim", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "deck_label", "deck_stack", "deck_light", "trick", "own_plate", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "quick_side", "all_reactions_button", "motion", "four_burst", "reaction_fx", "reactions_sheet", "reaction_aim", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_dialog", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -92,6 +92,7 @@ hand_area = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea")
 hand_turn_light = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/HandArea/TurnLight")
 deck_label = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Count")
 deck_stack = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Stack")
+deck_light = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck/Light")
 trick = NodePath("Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Trick")
 own_plate = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me")
 hand_head_label = NodePath("Layout/Main/Column/Safe/Frame/Bottom/Me/Panel/Row/Count")
@@ -378,6 +379,14 @@ offset_top = -250.0
 offset_right = 178.0
 offset_bottom = -2.0
 grow_vertical = 0
+
+[node name="Light" type="TextureRect" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("64_action_light")
+script = ExtResource("felt_light")
+expand_mode = 1
 
 [node name="Stack" parent="Layout/Main/Column/Safe/Frame/Cloth/Split/Board/Deck" instance=ExtResource("90_stack")]
 custom_minimum_size = Vector2(150, 214)

@@ -51,7 +51,13 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Deck count: a round token (`NoirCountToken`) on the middle of the deck's bottom edge.
 @export var deck_label: Label
 @export var deck_stack: CardStack
-## Both count tokens (deck, pile) are this share of the deck card's width across.
+## Soft white light around the deck while it refills the hands after a check.
+@export var deck_light: FeltLight
+## Brightness of that light and how long it stays after the last refill flight lifts off.
+@export_range(0.0, 1.0) var deck_light_power: float = 0.3
+@export var deck_light_sec: float = 0.45
+## Both count tokens (deck, pile) are this share of the deck card's width across (on a club phone,
+## of a `ClubLayout.count_card_height` deck card's: a smaller deck keeps them as big).
 @export_range(0.2, 0.8) var count_token_share: float = 0.4
 @export var trick: TrickView
 ## Own cards and minuses in the bottom bar (`own_plate` holds both: a four's spotlight finds it).
@@ -224,6 +230,10 @@ var _rail: Dictionary = {}
 ## The deck's own layout from the scene (offsets of the deck and its stack; stack scale), put back
 ## when the club phone layout gives way.
 var _deck_home: Dictionary = {}
+## Count tokens across = the deck card's width × share × this (club phone: count card / deck card).
+var _count_scale: float = 1.0
+## Refill light of the deck: each lift-off re-arms its fade (`_glow_deck`).
+var _deck_glow: int = 0
 ## Club phone layout: the rank picker's box on the board (trick space); empty = the whole board.
 var _picker_box := Rect2()
 func initialize(data: Dictionary) -> void:
@@ -705,14 +715,16 @@ func _place_room() -> void:
 	if _landscape():
 		trick.set_fan_slot(Rect2(), 0.0)
 		_picker_box = Rect2()
+		_count_scale = 1.0
 		_restore_deck()
 	else:
 		_place_board_club()
 
 
-## Portrait club: the claim fan and the deck as on the phone mock. The deck keeps the mock's
-## distance from the hand frame; the fan moves down by `fan_follow` of the
-## extra board height. The hand and the bottom bar stand as on the other tables.
+## Portrait club: the claim fan and the deck as on the phone mock. The deck lies in its own room at
+## the left, a fixed distance above the hand frame, in every state; the fan stands right of it and
+## moves down by `fan_follow` of the extra board height. The hand and the bottom bar stand as on the
+## other tables.
 func _place_board_club() -> void:
 	var lay := club_layout
 	var k := _club_scale()
@@ -720,10 +732,11 @@ func _place_board_club() -> void:
 	var drop := hand_frame.global_position.y - (origin.y + lay.hand_top * k)
 	var shift := Vector2(0.0, drop)
 	var box := Rect2(origin + lay.fan_box.position * k + Vector2(0.0, maxf(0.0, drop) * lay.fan_follow) - trick.global_position, lay.fan_box.size * k)
-	trick.set_fan_slot(box.intersection(Rect2(Vector2.ZERO, trick.size)), lay.fan_card_height * k)
+	trick.set_fan_slot(box.intersection(Rect2(Vector2.ZERO, trick.size)), lay.fan_card_height * k, lay.fan_side_room * k)
 	var pick := Rect2(origin + lay.picker_box.position * k + Vector2(0.0, maxf(0.0, drop) * lay.fan_follow) - trick.global_position, lay.picker_box.size * k)
 	_picker_box = pick.intersection(Rect2(Vector2.ZERO, trick.size))
 	_fit_picker()
+	_count_scale = lay.count_card_height / lay.deck_card_height
 	_place_deck_club(origin + lay.deck_bottom * k + shift, lay.deck_card_height * k)
 
 
@@ -756,7 +769,7 @@ func _restore_deck() -> void:
 func _place_deck_count() -> void:
 	if not is_inside_tree():
 		return
-	var d := deck_stack.card_size.x * deck_stack.get_global_transform().get_scale().x * count_token_share
+	var d := deck_stack.card_size.x * deck_stack.get_global_transform().get_scale().x * count_token_share * _count_scale
 	deck_label.reset_size()
 	deck_label.pivot_offset = deck_label.size * 0.5
 	deck_label.scale = Vector2.ONE * d / maxf(1.0, deck_label.size.x)
@@ -1091,6 +1104,8 @@ func _clear_for_deal() -> void:
 
 ## `entrance`: the deck has just been shuffled on an empty table (`_deal_entrance`).
 func _animate(events: Array, entrance: bool = false) -> void:
+	# Draws after a deal hand it out; any other draw refills the hands and lights the deck.
+	var dealing := entrance
 	for index in events.size():
 		var e: Dictionary = events[index]
 		if not is_inside_tree():
@@ -1106,6 +1121,7 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				return
 		match t:
 			"deal":
+				dealing = true
 				if not entrance:
 					sfx.play(sfx.cues.shuffle)
 			"play":
@@ -1117,6 +1133,8 @@ func _animate(events: Array, entrance: bool = false) -> void:
 			"collect":
 				await _animate_collect(e, seat, count)
 			"draw":
+				if not dealing:
+					_glow_deck()
 				await _animate_draw(e, seat, count)
 			"four":
 				await _animate_four(e, seat, index + 1 < events.size() and str(events[index + 1].get("t", "")) == "four")
@@ -1259,12 +1277,12 @@ func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
 		_shown_hand.append_array(cards)
 		var targets := hand.show_incoming(_shown_hand, cards)
 		for i in cards.size():
-			flights.append({"from": deck_stack.top_rect_global, "target": targets[i], "card": cards[i], "face_to": true,
-				"match": true, "delay": i * gap, "depart": _deal_one, "land": _own_card_landed})
+			flights.append({"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "target": targets[i], "card": cards[i],
+				"face_to": true, "match": true, "delay": i * gap, "depart": _deal_one, "land": _own_card_landed})
 	else:
 		var node: TableSeat = _seat_nodes.get(seat)
 		for i in count:
-			var flight := {"from": deck_stack.top_rect_global, "delay": i * gap, "depart": _deal_one}
+			var flight := {"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "delay": i * gap, "depart": _deal_one}
 			if node != null:
 				flight["to"] = node.landing_rect
 				flight["land"] = node.add_cards.bind(1)
@@ -1387,6 +1405,21 @@ func _animate_out(seat: int) -> void:
 
 func _deal_one() -> void:
 	_show_deck(_shown_deck - 1)
+
+
+## A short soft white light around the deck while a refill leaves it; each call keeps it on for
+## `deck_light_sec` more, then it fades.
+func _glow_deck() -> void:
+	if deck_light == null or deck_stack.count <= 0:
+		return
+	var height := deck_stack.card_size.y * deck_stack.get_global_transform().get_scale().y
+	deck_light.fit_cards(deck_stack.pack_rect_global(), height)
+	deck_light.illuminate(deck_light_power)
+	_deck_glow += 1
+	var mine := _deck_glow
+	await get_tree().create_timer(deck_light_sec + deck_light.fade_sec).timeout
+	if mine == _deck_glow and is_inside_tree():
+		deck_light.illuminate(0.0)
 
 
 func _own_card_landed() -> void:

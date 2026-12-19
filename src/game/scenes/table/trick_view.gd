@@ -44,7 +44,8 @@ var back_texture: Texture2D
 @export_range(0.3, 0.6) var fan_y: float = 0.44
 ## Width the fan keeps to while its cards have room in it, as a share of the board's.
 @export_range(0.3, 1.0) var column_share: float = 0.68
-## Free space kept at each side of the widest fan, and over and under the tallest one.
+## Free space kept at each side of the widest fan, and over and under the tallest one (a club phone
+## slot brings its own side room, `set_fan_slot`).
 @export var side_room: float = 26.0
 @export var edge_room: float = 8.0
 ## Height kept free over and under a short packet (pile count): this share of the cloth,
@@ -66,9 +67,11 @@ var back_texture: Texture2D
 @export var alarm_wiggle: float = 0.08
 
 ## Club room phone layout (set by the table, `set_fan_slot`): the fan stands in this box (local px),
-## its cards `_fan_card` tall. An empty box lays the fan out by the shares above.
+## its cards `_fan_card` tall, `_fan_side` kept free at each side of the widest fan (below 0:
+## `side_room`). An empty box lays the fan out by the shares above.
 var _fan_slot := Rect2()
 var _fan_card: float = 0.0
+var _fan_side: float = -1.0
 ## Count token across (screen px, the table's deck token); 0 keeps the token's own size.
 var _count_diameter: float = 0.0
 var _reveal_key: String = ""
@@ -256,13 +259,14 @@ func _on_back_hovered(back: CardBack) -> void:
 		ev_card_hovered.emit()
 
 
-## Fan box and card height of the club room phone layout; an empty `slot` gives the layout back to
-## the shares.
-func set_fan_slot(slot: Rect2, card_height: float) -> void:
-	if slot.is_equal_approx(_fan_slot) and is_equal_approx(card_height, _fan_card):
+## Fan box, card height and side room (below 0: `side_room`) of the club room phone layout; an empty
+## `slot` gives the layout back to the shares.
+func set_fan_slot(slot: Rect2, card_height: float, side: float = -1.0) -> void:
+	if slot.is_equal_approx(_fan_slot) and is_equal_approx(card_height, _fan_card) and is_equal_approx(side, _fan_side):
 		return
 	_fan_slot = slot
 	_fan_card = card_height
+	_fan_side = side
 	_layout_backs()
 
 
@@ -290,7 +294,8 @@ func _layout_backs() -> void:
 	var top := maxf(_fan_slot.position.y, edge_room)
 	var foot := area.y - edge_room
 	var column := _fan_slot.size.x if _fan_slot.has_area() else area.x * column_share
-	var fan := PacketFan.fit(n, column / _fh, (area.x - 2.0 * side_room) / _fh, (foot - top) / _fh, fan_config)
+	var side := _fan_side if _fan_slot.has_area() and _fan_side >= 0.0 else side_room
+	var fan := PacketFan.fit(n, column / _fh, (area.x - 2.0 * side) / _fh, (foot - top) / _fh, fan_config)
 	_box = fan.box * _fh
 	_center = _fan_slot.get_center() if _fan_slot.has_area() else Vector2(area.x * 0.5, area.y * fan_y)
 	# A tall packet moves up for the pile under it, but never over the rail. Packets up to a short fan,
