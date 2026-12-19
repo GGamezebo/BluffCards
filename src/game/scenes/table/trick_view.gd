@@ -24,6 +24,8 @@ const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 ## Between the pile and the fan: the old packet flies down onto the pile here, under the new fan.
 @export var stack_layer: Control
 @export var reveal_slot: Control
+@export var lift_shadow: Panel
+@export var reveal_back: CardBack
 @export var reveal_card: CardFace
 @export var pile_label: Label
 @export var pile_view: PileView
@@ -68,6 +70,8 @@ var _fan_card: float = 0.0
 ## Count token across (screen px, the table's deck token); 0 keeps the token's own size.
 var _count_diameter: float = 0.0
 var _reveal_key: String = ""
+var _opened := -1
+var _flip_progress := 1.0
 var _backs_key: String = ""
 var packet_count: int = 0
 ## Fan box centre and size in this control's space; card height of the fan.
@@ -93,23 +97,23 @@ func render(view: TableView, checking: bool) -> void:
 	packet_count = packet
 	pile_view.card_count = maxi(0, int(deal.get("pile", 0)) - packet)
 	var reveal: Variant = deal.get("reveal", null)
+	lift_shadow.hide()
 	reveal_slot.visible = false
 	backs.visible = true
 	if phase == "reveal" and reveal is Dictionary:
-		_fill_backs(0, false)
+		_fill_backs(packet, false, claim)
 		_show_reveal(reveal)
 	else:
+		_opened = -1
 		_reveal_key = ""
 		_fill_backs(0 if phase == "open" else packet, checking, claim)
 	_on_pile_count(pile_view.card_count)
 
 
-## Replays a check: the packet leaves the slot and the opened card turns over. Await it for the flip;
-## the reveal view that lands afterwards keeps the card as it is.
-func show_check(reveal: Dictionary) -> void:
-	packet_count = 0
-	_fill_backs(0, false)
-	var flip := _show_reveal(reveal)
+## Keep the original packet in place. Only the checked slot hands off to the flip.
+func show_check(reveal: Dictionary, local_pick: int = -1) -> void:
+	set_check_available(false)
+	var flip := _show_reveal(reveal, local_pick)
 	if flip != null:
 		await flip.finished
 
@@ -122,6 +126,7 @@ func prepare_landing(count: int, claim: int = -1) -> Array:
 	packet_count = count
 	_reveal_key = ""
 	_backs_key = ""
+	lift_shadow.hide()
 	reveal_slot.hide()
 	backs.show()
 	_fill_backs(count, false, claim)
@@ -172,8 +177,10 @@ func loose_sources() -> Array:
 			"depart": func() -> void: face.modulate.a = 0.0})
 	if backs.is_visible_in_tree():
 		for child in backs.get_children():
-			var back := child as Control
-			sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
+			var back := child as CardBack
+			if not back.visible:
+				continue
+			sources.append({"claim_rank": back.claim_rank, "rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
 				"depart": func() -> void: back.modulate.a = 0.0})
 	return sources
 
@@ -301,11 +308,16 @@ func _layout_backs() -> void:
 	var fan_bottom := _center.y + _box.y * 0.5
 	pile_view.place(Vector2(_center.x, minf(fan_bottom + pile_card.x * (pile_peek - 0.5), foot - pile_card.x * 0.5)), pile_card)
 	_place_count(area, fan_bottom)
-	# The opened card lies in the middle of the fan, as big as it was in it.
+	# The front and the public claim share one pivot, even across a resize.
 	var face := back_size * k
 	reveal_card.size = face
 	reveal_slot.position = _center - face * 0.5
 	reveal_slot.size = face
+	reveal_slot.pivot_offset = face * 0.5
+	reveal_back.size = back_size
+	reveal_back.scale = Vector2.ONE * k
+	if reveal_slot.visible:
+		_pose_flip(_flip_progress)
 
 
 ## The pile count token: always centred on the middle of the pile's bottom edge (upright), never
@@ -323,22 +335,63 @@ func _place_count(area: Vector2, fan_bottom: float) -> void:
 	pile_label.position = at - pile_label.size * 0.5
 
 
-## Shows the opened card; returns the flip tween the first time this reveal is shown, else null.
-func _show_reveal(reveal: Dictionary) -> Tween:
-	reveal_slot.visible = true
-	reveal_card.modulate.a = 1.0
-	reveal_card.card = int(reveal.get("card", 0))
-	_layout_backs()
+## The server supplies the index to every seat. Older servers only tell us the face.
+func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
+	var count := backs.get_child_count()
 	var key := "%d:%d" % [int(reveal.get("card", 0)), int(reveal.get("count", 0))]
-	if key == _reveal_key:
+	var fresh := key != _reveal_key
+	if fresh:
+		_reveal_key = key
+		var fallback := local_pick if local_pick >= 0 else count >> 1
+		_opened = int(reveal.get("pick", fallback))
+		_flip_progress = 0.0
+	_opened = clampi(_opened, 0, count - 1) if count else -1
+	for i in count:
+		backs.get_child(i).visible = i != _opened
+	reveal_back.claim_rank = int(reveal.get("rank", -1))
+	if _opened >= 0:
+		reveal_back.claim_rank = (backs.get_child(_opened) as CardBack).claim_rank
+	reveal_card.card = int(reveal.get("card", 0))
+	reveal_card.modulate.a = 1.0
+	reveal_slot.show()
+	_layout_backs()
+	if not fresh:
 		return null
-	_reveal_key = key
-	# Slow flip: everybody watches the card turn over.
-	reveal_card.pivot_offset = reveal_card.size * 0.5
-	reveal_card.scale = Vector2(0.05, 1.0)
-	ev_card_flipped.emit()
-	var truth := bool(reveal.get("truth", false))
 	var tween := create_tween()
-	tween.tween_property(reveal_card, "scale", Vector2.ONE, flip_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_callback(func() -> void: ev_verdict.emit(truth))
+	tween.tween_method(_pose_flip, 0.0, 0.5, flip_sec * 0.5)
+	tween.tween_callback(func() -> void: ev_card_flipped.emit())
+	tween.tween_method(_pose_flip, 0.5, 1.0, flip_sec * 0.5)
+	tween.tween_callback(func() -> void: ev_verdict.emit(bool(reveal.get("truth", false))))
 	return tween
+
+
+## Lift along a shallow arc, change faces edge-on, then settle into the original gap.
+func _pose_flip(t: float) -> void:
+	_flip_progress = t
+	var start := _center
+	var angle := 0.0
+	if _opened >= 0 and _opened < backs.get_child_count():
+		var back := backs.get_child(_opened) as CardBack
+		start = back.get_transform() * (back.size * 0.5)
+		angle = back.rotation
+	var rise := sin(PI * t)
+	var turn := smoothstep(0.15, 0.85, t)
+	var half := reveal_slot.size * 0.5
+	var end := start.lerp(_center, 0.18)
+	end.y = maxf(half.y, end.y - half.y * 0.12)
+	var at := start.lerp(end, smoothstep(0.0, 1.0, t))
+	at.y -= minf(half.y * 0.38, maxf(0.0, start.y - half.y)) * rise
+	reveal_slot.position = at - half
+	reveal_slot.rotation = angle * (1.0 - smoothstep(0.0, 0.8, t)) - 0.055 * rise
+	reveal_slot.scale = Vector2(maxf(0.022, absf(cos(PI * turn))), 1.0) * (1.0 + 0.13 * rise)
+	lift_shadow.visible = t > 0.0 and t < 1.0
+	lift_shadow.size = reveal_slot.size
+	lift_shadow.pivot_offset = half
+	lift_shadow.rotation = reveal_slot.rotation
+	lift_shadow.position = at - half + Vector2(-0.09, 0.36) * half.y * rise
+	lift_shadow.scale = Vector2(0.45 + 0.5 * absf(cos(PI * turn)), 0.93)
+	lift_shadow.modulate.a = 0.68 * rise
+	reveal_back.visible = t < 0.5
+	reveal_card.visible = not reveal_back.visible
+	var shade := 1.0 - 0.24 * pow(sin(PI * turn), 2)
+	reveal_slot.modulate = Color(shade, shade, shade)

@@ -49,6 +49,12 @@ func set_state(dead: Dictionary, claim: int, enabled: bool = true) -> void:
 		if picker:
 			button.disabled = is_dead or not enabled
 			button.set_pressed_no_signal(rank == claim and not is_dead)
+			if not enabled and button.button_pressed:
+				button.add_theme_stylebox_override("disabled", button.get_theme_stylebox("pressed"))
+				button.add_theme_color_override("font_disabled_color", button.get_theme_color("font_pressed_color"))
+			elif button.has_theme_stylebox_override("disabled"):
+				button.remove_theme_stylebox_override("disabled")
+				button.remove_theme_color_override("font_disabled_color")
 		else:
 			button.set_pressed_no_signal(rank == claim)
 		button.modulate.a = dead_alpha if is_dead else 1.0

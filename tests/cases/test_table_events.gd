@@ -42,6 +42,27 @@ func _check(scene: Node, view: Dictionary, card: int, truth: bool, checker: int,
 
 
 ## The opened card lies face up beside the claim until the pile moves.
+func test_outer_card_flips_without_clearing_the_packet() -> void:
+	var scene := await _open()
+	var trick := scene.trick as TrickView
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	var reveal := {"card": 44, "truth": true, "pick": 0, "checker": 0, "count": 11, "rank": 11}
+	view.deal.phase = "reveal"
+	view.deal.reveal = reveal
+	var event := reveal.duplicate()
+	event.merge({"seat": 0, "t": "reveal"})
+	var other := trick.backs.get_child(2) as CardBack
+	var initial := other.get_global_transform()
+	scene.match_events.ev_view.emit(view, [event])
+	await tree.create_timer(0.18).timeout
+	expect(other.is_visible_in_tree() and initial.is_equal_approx(other.get_global_transform()), "neighbours stay in place during the lift")
+	expect(trick.reveal_back.visible and not trick.reveal_card.visible, "first half shows only the claim")
+	await _wait_idle(scene)
+	expect(not trick.backs.get_child(0).visible and trick.backs.get_child(1).visible, "server index chooses the outer slot")
+	expect(trick.reveal_card.visible and not trick.lift_shadow.visible, "the face settles without a floating shadow")
+	await _close(scene)
+
+
 func test_opened_card_stays_beside_the_claim() -> void:
 	var scene := await _open()
 	var trick := scene.trick as TrickView
@@ -54,7 +75,9 @@ func test_opened_card_stays_beside_the_claim() -> void:
 	expect(trick.reveal_slot.visible and trick.reveal_card.card == 21, "the opened card waits for the pile to move")
 	expect(trick.reveal_card.scale.is_equal_approx(Vector2.ONE), "it has turned over")
 	expect(trick.reveal_card.size.is_equal_approx(closed), "it is as big as the closed ones")
-	expect_eq(trick.backs.get_child_count(), 0, "the packet has left the slot")
+	expect_eq(trick.backs.get_child_count(), 3, "the original packet keeps its slots")
+	expect_eq(trick.loose_sources().size(), 3, "the opened card and two neighbours leave exactly once")
+	expect(not trick.backs.get_child(1).visible and trick.backs.get_child(0).visible and trick.backs.get_child(2).visible, "only the opened slot is hidden")
 	expect(masha.bubble.visible and masha.bubble.label.text == Cards.shout(11, 3), "the claim stays over the claimant: the two tell a bluff")
 	await _close(scene)
 

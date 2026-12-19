@@ -182,6 +182,9 @@ var _hand_replay_busy: bool = false
 var _away: bool = false
 var _return_pending: bool = false
 var _move_pending: bool = false
+var _pending_pick := -1
+var _wait_seconds := 0.0
+const SLOW_REPLY_SEC := 3.0
 var _wait_pulse: Tween
 var _selected: Array[int] = []
 var _claim: int = -1
@@ -404,6 +407,10 @@ func _fit_title() -> void:
 
 
 func _process(delta: float) -> void:
+	if _move_pending and not _busy and _wait_seconds < SLOW_REPLY_SEC:
+		_wait_seconds += delta
+		if _wait_seconds >= SLOW_REPLY_SEC:
+			turn_label.text = "Ждём ответа…"
 	if _turn_total > 0.0:
 		_turn_left = maxf(0.0, _turn_left - delta)
 		_update_timer()
@@ -462,6 +469,7 @@ func _has_motion(events: Array) -> bool:
 
 
 func _apply(view: Dictionary, _events: Array) -> void:
+	_pending_pick = -1
 	_move_pending = false
 	_view.set_view(view)
 	if not _room_open and not _view.is_empty():
@@ -870,13 +878,19 @@ func _render_controls() -> void:
 	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0)
 	# Only the player name may be shortened. The clock keeps its own space at every width.
 	var show_actor := not _busy and not v.is_my_turn() and dphase in ["open", "reply"]
+	var must_check := show_actor and dphase == "reply" and mandatory
+	turn_hourglass.visible = not must_check
+	if must_check:
+		turn_label.add_theme_font_size_override("font_size", 26)
+	else:
+		turn_label.remove_theme_font_size_override("font_size")
 	turn_label.theme_type_variation = &"NoirTurnWait" if show_actor else &"NoirTurnLabel"
 	turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if show_actor else TextServer.OVERRUN_NO_TRIMMING
 	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if show_actor else Control.SIZE_FILL
 	if _busy:
 		turn_label.text = "…"
 	elif _move_pending:
-		turn_label.text = "Отправляем…"
+		turn_label.text = "Ждём ответа…" if _wait_seconds >= SLOW_REPLY_SEC else "Отправляем…"
 	elif dphase == "done" or v.phase() == "interlude":
 		turn_label.text = "Раздача окончена"
 	elif dphase == "reveal":
@@ -884,7 +898,10 @@ func _render_controls() -> void:
 	elif v.is_my_turn():
 		turn_label.text = "Ваш ход"
 	else:
-		turn_label.text = "Ходит %s" % v.seat_name(v.actor())
+		var actor_name := v.seat_name(v.actor())
+		turn_label.text = "Ходит %s" % actor_name
+		if must_check:
+			turn_label.text = "%s · проверка" % (actor_name if actor_name.length() <= 6 else actor_name.left(5) + "…")
 		# The seat the watcher left has no portrait to shout its claim from.
 		if v.is_watching() and dphase == "reply" and int(d.get("last", -1)) == v.own_seat():
 			turn_label.text = "%s %s" % [Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))), turn_label.text]
@@ -1007,8 +1024,10 @@ func _on_pick(index: int) -> void:
 	if not _can_check():
 		return
 	_log.info("check", {"pick": index})
+	_pending_pick = index
 	sfx.play(sfx.cues.card_picked)
 	_checking = false
+	_wait_seconds = 0.0
 	_move_pending = true
 	_render_controls()
 	match_events.ev_intent.emit(MatchOps.CHECK, {"index": index})
@@ -1023,9 +1042,8 @@ func _submit_play() -> void:
 	var rank := _claim if opening else int(_view.deal().get("claim", -1))
 	_log.info("play", {"open": opening, "count": _selected.size()})
 	var cards := _selected.duplicate()
+	_wait_seconds = 0.0
 	_move_pending = true
-	_selected.clear()
-	_claim = -1
 	_render_controls()
 	match_events.ev_intent.emit(MatchOps.PLAY, {"cards": cards, "rank": rank})
 
@@ -1095,7 +1113,6 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				if _hand_emptied(seat):
 					await _animate_last_cards(seat)
 			"reveal":
-				await motion.fly(_place_of(seat), trick.center_global(), "?", t)
 				await _animate_verdict(e)
 			"collect":
 				await _animate_collect(e, seat, count)
@@ -1181,8 +1198,14 @@ func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
 			_take_from_table(flight, loose, i, 1)
 			flights.append(flight)
 	else:
-		var n := mini(count, motion.max_flying)
-		var shares := _shares(count, n)
+		var n := mini(count, maxi(motion.max_flying, loose.size() + 1))
+		# Each visible card leaves once. Only the stacked remainder may travel in groups.
+		var singles := mini(loose.size(), n)
+		var shares: Array[int] = []
+		shares.resize(singles)
+		shares.fill(1)
+		if n > singles:
+			shares.append_array(_shares(count - singles, n - singles))
 		var gap := motion.spacing(n, motion.deal_stagger_sec, motion.collect_span_sec)
 		for i in n:
 			var flight := {"delay": i * gap}
@@ -1212,6 +1235,8 @@ func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> v
 	if i < loose.size():
 		var piece: Dictionary = loose[i]
 		flight["from"] = piece["rect"]
+		flight["turn"] = piece.get("turn", 0.0)
+		flight["claim_rank"] = piece.get("claim_rank", -1)
 		flight["depart"] = piece["depart"]
 		if piece.has("card") and int(flight.get("card", piece["card"])) == int(piece["card"]):
 			flight["card"] = int(piece["card"])
@@ -1337,8 +1362,10 @@ func _hand_emptied(seat: int) -> bool:
 func _animate_verdict(e: Dictionary) -> void:
 	var truth := bool(e.get("truth", false))
 	_log.info("verdict", {"truth": truth, "checker": int(e.get("seat", -1)), "loser": int(e.get("loser", -1)), "count": int(e.get("count", 0))})
-	await trick.show_check(e)
+	sfx.token_left(&"reveal")
+	await trick.show_check(e, _pending_pick if int(e.get("seat", -1)) == _view.me() else -1)
 	if is_inside_tree():
+		sfx.token_landed(&"reveal")
 		await get_tree().create_timer(verdict_hold_sec).timeout
 
 
@@ -1739,6 +1766,7 @@ func _on_round_primary() -> void:
 # ------------------------------------------------------------------ misc
 
 func _on_error(code: String) -> void:
+	_pending_pick = -1
 	_move_pending = false
 	_return_pending = false
 	_render()

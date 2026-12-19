@@ -11,7 +11,16 @@
 [ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="9_action_light"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/packet_fan.tres" id="10_fan"]
 
-[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("backs", "check_light", "stack_layer", "reveal_slot", "reveal_card", "pile_label", "pile_view")]
+[sub_resource type="StyleBoxFlat" id="lift_shadow"]
+bg_color = Color(0.01, 0.02, 0.025, 0.6)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+shadow_color = Color(0.01, 0.02, 0.025, 0.6)
+shadow_size = 24
+
+[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("backs", "check_light", "stack_layer", "reveal_slot", "lift_shadow", "reveal_back", "reveal_card", "pile_label", "pile_view")]
 custom_minimum_size = Vector2(380, 420)
 layout_mode = 3
 anchors_preset = 0
@@ -24,6 +33,8 @@ backs = NodePath("Backs/Cards")
 check_light = NodePath("CheckLight")
 stack_layer = NodePath("StackFlights")
 reveal_slot = NodePath("Reveal")
+lift_shadow = NodePath("LiftShadow")
+reveal_back = NodePath("Reveal/Closed")
 reveal_card = NodePath("Reveal/Card")
 pile_label = NodePath("Pile")
 pile_view = NodePath("PileStack")
@@ -87,12 +98,23 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="LiftShadow" type="Panel" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("lift_shadow")
+
 [node name="Reveal" type="Control" parent="." unique_id=1281047638]
 visible = false
 anchors_preset = 0
 offset_right = 190.0
 offset_bottom = 270.0
 mouse_filter = 2
+
+[node name="Closed" parent="Reveal" instance=ExtResource("3_back")]
+layout_mode = 0
+mouse_filter = 2
+disabled = true
 
 [node name="Card" parent="Reveal" unique_id=2068304319 instance=ExtResource("4_face")]
 layout_mode = 0

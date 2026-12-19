@@ -10,6 +10,8 @@ func test_pending_move_reports_wait_and_recovers_on_error_or_reply() -> void:
 	await tree.create_timer(0.8).timeout
 	expect_eq(scene.turn_label.text, "Отправляем…", "delayed reply keeps waiting visible")
 	expect(scene.turn_hourglass.modulate.a < 1.0, "waiting indicator animates")
+	scene._process(3.0)
+	expect_eq(scene.turn_label.text, "Ждём ответа…", "a slow response is distinct from disconnection")
 	scene.match_events.ev_error.emit("invalid_move")
 	expect_eq(scene.turn_label.text, "Ваш ход", "rejected check returns control")
 	expect(scene.trick.check_light.visible and scene.turn_seconds.visible, "error restores available actions and time")
@@ -26,7 +28,10 @@ func test_pending_move_reports_wait_and_recovers_on_error_or_reply() -> void:
 	scene.match_events.ev_view.emit(view.duplicate(true), [])
 	scene._selected.assign([view["hand"][0]])
 	scene._claim = 5
+	scene._render()
 	scene._submit_play()
+	expect(scene.picker._buttons[5].button_pressed, "submitted rank remains marked")
+	expect(not scene.hand.selected().is_empty(), "submitted cards remain marked")
 	expect(scene.turn_plate.visible and not scene.declare_button.visible, "opening move also displays the waiting plate")
 	for button in scene.picker._buttons:
 		expect(button.disabled, "pending opening cannot change its claim")
