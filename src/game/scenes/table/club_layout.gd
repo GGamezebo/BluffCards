@@ -60,7 +60,7 @@ extends Resource
 ## it under the rail, 1 keeps it on the deck.
 @export_range(0.0, 1.0) var fan_follow: float = 0.5
 ## Deck: centre of its bottom edge and the height of its top card.
-@export var deck_bottom: Vector2 = Vector2(101.0, 838.0)
+@export var deck_bottom: Vector2 = Vector2(101.0, 878.0)
 @export var deck_card_height: float = 150.0
 
 
