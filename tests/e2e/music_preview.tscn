@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/e2e/music_preview.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/table_sfx.tscn" id="2"]
+
+[node name="MusicPreview" type="CenterContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Music" type="AudioStreamPlayer" parent="."]
+bus = &"Music"
+volume_db = -12.0
+
+[node name="TableSfx" parent="." instance=ExtResource("2")]
+
+[node name="Reveal" type="Timer" parent="."]
+wait_time = 4.0
+one_shot = true
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+custom_minimum_size = Vector2(570, 0)
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Panel/Rows"]
+layout_mode = 2
+text = "Night Table   /   0.1"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 36
+
+[node name="Status" type="Label" parent="Panel/Rows"]
+layout_mode = 2
+text = "Прослушивание"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 23
+
+[node name="Table" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Обычный стол"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Low" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Осталось мало карт"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Watch" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Закончил раздачу / наблюдаю"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Reveal" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Вскрытие"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Signals" type="Label" parent="Panel/Rows"]
+layout_mode = 2
+text = "Звуки стола"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 23
+
+[node name="Click" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Выбор карты"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Shuffle" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Шорох колоды"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Turn" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Мой ход"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Four" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Четыре карты"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[node name="Error" type="Button" parent="Panel/Rows"]
+layout_mode = 2
+text = "Ошибка · замена звуком блефа"
+theme_type_variation = &"NoirGhostButton"
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 25
+
+[connection signal="timeout" from="Reveal" to="." method="_transition"]
+[connection signal="pressed" from="Panel/Rows/Reveal" to="." method="_reveal"]
+[connection signal="pressed" from="Panel/Rows/Click" to="." method="_cue" binds=["card_chosen"]]
+[connection signal="pressed" from="Panel/Rows/Shuffle" to="." method="_cue" binds=["shuffle"]]
+[connection signal="pressed" from="Panel/Rows/Turn" to="." method="_cue" binds=["my_turn"]]
+[connection signal="pressed" from="Panel/Rows/Four" to="." method="_cue" binds=["four_news"]]
+[connection signal="pressed" from="Panel/Rows/Error" to="." method="_cue" binds=["bluff"]]
