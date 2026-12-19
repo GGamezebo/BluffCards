@@ -74,6 +74,7 @@ interface DealEvent {
   count?: number;
   rank?: number;
   card?: number;
+  pick?: number;
   truth?: boolean;
   loser?: number;
   to?: number;
@@ -91,6 +92,7 @@ interface DealPlayer {
 }
 
 interface RevealInfo {
+  pick: number;
   card: number;
   truth: boolean;
   /** Player index that takes the pile. */
@@ -209,10 +211,10 @@ class Deal {
     var card = this.packet[pick];
     var truth = rankOf(card) === this.rank;
     var loser = truth ? index : this.last;
-    this.reveal = {card: card, truth: truth, loser: loser, checker: index, rank: this.rank, count: this.pile.length};
+    this.reveal = {pick: pick, card: card, truth: truth, loser: loser, checker: index, rank: this.rank, count: this.pile.length};
     this.phase = 'reveal';
     this.events.push({
-      t: 'reveal', seat: this.players[index].seat, card: card, truth: truth,
+      t: 'reveal', pick: pick, seat: this.players[index].seat, card: card, truth: truth,
       loser: this.players[loser].seat, count: this.pile.length, rank: this.rank,
     });
     return '';

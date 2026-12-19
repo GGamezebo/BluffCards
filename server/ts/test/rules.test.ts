@@ -98,6 +98,8 @@ test('caught lie: liar takes the pile, checker opens', function () {
   var d = scripted([[c(0, 0), c(0, 1), c(5, 0)], [c(2, 0), c(6, 0)], [c(3, 0), c(7, 0)]], []);
   d.play(0, [c(0, 0), c(5, 0)], 0); // one true «2», one lie
   d.check(1, 1);
+  expect(d.reveal !== null && d.reveal.pick === 1, 'reveal preserves the checked index');
+  expectEq(d.events[d.events.length - 1].pick, 1, 'reveal event identifies the same slot');
   expect(d.reveal !== null && !d.reveal.truth, 'lie revealed');
   d.settle();
   expectEq(d.players[0].hand.length, 3, 'liar got the pile back');

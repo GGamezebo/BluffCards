@@ -458,10 +458,10 @@ var Deal = /** @class */ (function () {
         var card = this.packet[pick];
         var truth = rankOf(card) === this.rank;
         var loser = truth ? index : this.last;
-        this.reveal = { card: card, truth: truth, loser: loser, checker: index, rank: this.rank, count: this.pile.length };
+        this.reveal = { pick: pick, card: card, truth: truth, loser: loser, checker: index, rank: this.rank, count: this.pile.length };
         this.phase = 'reveal';
         this.events.push({
-            t: 'reveal', seat: this.players[index].seat, card: card, truth: truth,
+            t: 'reveal', pick: pick, seat: this.players[index].seat, card: card, truth: truth,
             loser: this.players[loser].seat, count: this.pile.length, rank: this.rank,
         });
         return '';
@@ -1197,7 +1197,7 @@ function viewFor(state, me, own) {
             packet: deal.packet.length, claim: deal.rank, actor: seatOfIndex(state, deal.actor),
             last: seatOfIndex(state, deal.last), opener: seatOfIndex(state, deal.opener),
             mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
-            reveal: r ? { card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count } : null,
+            reveal: r ? { pick: r.pick, card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count } : null,
             turn_total: automatic ? (state.actDue - state.turnStarted) / CONFIG.tickRate : timed ? state.timer : 0,
             turn_left: automatic ? Math.max(0, state.actDue - state.tick) / CONFIG.tickRate
                 : timed ? Math.max(0, (state.turnDeadline - state.tick) / CONFIG.tickRate - state.cfg.turnGraceSec) : 0,
