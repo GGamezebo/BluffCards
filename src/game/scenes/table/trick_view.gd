@@ -10,8 +10,8 @@ signal ev_pick(index: int)
 ## The opened card starts to turn over.
 signal ev_face_showing(loser: int)
 signal ev_card_flipped
-## The opened card lies face up: everybody sees whether the claim was true.
-signal ev_verdict(truth: bool, loser: int)
+## The sound follows the same local outcome as the halo.
+signal ev_verdict(success: bool)
 ## The pointer runs over a card that can be opened.
 signal ev_card_hovered
 ## Size of a card on the cloth: it belongs to the screen, so it changes only with the layout.
@@ -61,13 +61,13 @@ var back_texture: Texture2D
 @export var count_gap: float = 4.0
 @export_group("Verdict light")
 ## The halo behind the opened card is neutral white until the face shows; then it melts into the
-## server's verdict over this time (250–350 ms), for every observer alike.
+## local outcome over this time (250–350 ms).
 @export_range(0.25, 0.35) var verdict_sec: float = 0.3
-## `truth` = the claim was true (the checker was wrong): a soft reddish light.
-@export var truth_color: Color = Color("#ff3832")
-## `not truth` = the bluff is caught: white, a little brighter than the neutral light.
-@export var bluff_color: Color = Color("#ffffff")
-@export_range(1.0, 2.0) var bluff_boost: float = 1.3
+## Losing the check, as checker or claimant.
+@export var loss_color: Color = Color("#ff3832")
+## Winning the check: brighter white.
+@export var success_color: Color = Color("#ffffff")
+@export_range(1.0, 2.0) var success_boost: float = 1.3
 @export_group("Last cards")
 ## The packet flares with this tint when a player's hand empties into it.
 @export var alarm_tint: Color = Color(1.5, 0.92, 0.78)
@@ -90,7 +90,9 @@ var _flip_progress := 1.0
 ## Verdict light: how far the halo has turned from neutral white (0…1), what the server said, the
 ## strength of the focus it follows, and the tween that moves it.
 var _verdict_mix := 0.0
-var _verdict_truth := false
+var _verdict_success := false
+var _local_seat := -1
+var _claimant := -1
 var _flip_strength := 0.0
 var _verdict_tween: Tween
 var _backs_key: String = ""
@@ -112,6 +114,8 @@ func _ready() -> void:
 func render(view: TableView, checking: bool) -> void:
 	set_check_available(checking, bool(view.deal().get("mandatory", false)))
 	var deal := view.deal()
+	_local_seat = view.me()
+	_claimant = int(deal.get("last", -1))
 	var phase := str(deal.get("phase", ""))
 	var claim := int(deal.get("claim", -1))
 	var packet := int(deal.get("packet", 0))
@@ -409,19 +413,23 @@ func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
 	if not fresh:
 		return null
 	var tween := create_tween()
+	# Observers follow the checker. Our own claim succeeds if the checker takes the pile.
+	var loser := int(reveal.get("loser", -1))
+	var success := not bool(reveal.get("truth", false))
+	if _local_seat >= 0 and loser >= 0 and (loser == _local_seat or _claimant == _local_seat):
+		success = loser != _local_seat
 	tween.tween_method(_pose_flip, 0.0, 0.5, flip_sec * 0.5)
 	tween.tween_callback(func() -> void:
 		if not reveal_slot.visible:
 			return
 		ev_card_flipped.emit()
-		_start_verdict(bool(reveal.get("truth", false)))
-		ev_face_showing.emit(int(reveal.get("loser", -1))))
+		_start_verdict(success)
+		ev_face_showing.emit(loser))
 	tween.tween_method(_pose_flip, 0.5, 1.0, flip_sec * 0.5)
 	tween.tween_callback(func() -> void:
 		if not reveal_slot.visible:
 			return
-		var truth := bool(reveal.get("truth", false))
-		ev_verdict.emit(truth, int(reveal.get("loser", -1))))
+		ev_verdict.emit(success))
 	return tween
 
 
@@ -463,9 +471,9 @@ func _pose_flip(t: float) -> void:
 	reveal_slot.modulate = Color(shade, shade, shade)
 
 
-## The face has shown: the halo turns from neutral white to the verdict (truth = the claim was true).
-func _start_verdict(truth: bool) -> void:
-	_verdict_truth = truth
+## The face has shown: the halo turns from neutral white to the verdict.
+func _start_verdict(success: bool) -> void:
+	_verdict_success = success
 	if _verdict_tween != null:
 		_verdict_tween.kill()
 	_verdict_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -485,11 +493,11 @@ func _set_verdict_mix(mix: float) -> void:
 	_apply_verdict_light()
 
 
-## Colour and brightness of the halo for the current mix; only the caught bluff is brighter.
+## Colour and brightness of the halo for the current mix; only success is brighter.
 func _apply_verdict_light() -> void:
-	var target := truth_color if _verdict_truth else bluff_color
+	var target := success_color if _verdict_success else loss_color
 	flip_light.set_tint(Color.WHITE.lerp(target, _verdict_mix))
-	var boost := 1.0 if _verdict_truth else lerpf(1.0, bluff_boost, _verdict_mix)
+	var boost := lerpf(1.0, success_boost, _verdict_mix) if _verdict_success else 1.0
 	flip_light.self_modulate.a = _flip_strength * FeltLight.CARD_POWER * boost
 
 

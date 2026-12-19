@@ -142,6 +142,12 @@ func test_opponent_checks_my_packet() -> void:
 		view.deal.phase = "reveal"
 		view.deal.reveal = reveal
 		await _play(scene, view, [reveal.merged({"t": "reveal", "seat": 1})])
+		var halo := (scene.trick as TrickView).flip_light
+		expect(halo.visible, "the verdict stays lit after the flip")
+		if truth:
+			expect(halo.tint().is_equal_approx(Color.WHITE) and halo.self_modulate.a > halo.CARD_POWER, "my true claim shines white")
+		else:
+			expect(halo.tint().is_equal_approx(Color("#ff3832")), "my caught bluff glows red")
 		_expect_heard(cues.bluff, "success when my true claim survives", 1 if truth else 0)
 		_expect_heard(cues.truth, "failure when my bluff is caught", 0 if truth else 1)
 		await _close(scene)

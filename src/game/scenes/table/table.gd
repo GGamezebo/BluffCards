@@ -344,7 +344,7 @@ func _connect_sounds() -> void:
 	_listener.add(trick.ev_card_hovered, sfx.play.bind(cues.card_hovered))
 	_listener.add(trick.ev_card_flipped, sfx.play.bind(cues.card_flipped))
 	_listener.add(trick.ev_face_showing, _shine_penalty)
-	_listener.add(trick.ev_verdict, _sound_verdict)
+	_listener.add(trick.ev_verdict, sfx.verdict)
 	_listener.add(four_burst.ev_card_gathered, func(i: int) -> void: sfx.play(cues.four_gathered, i))
 	_listener.add(four_burst.ev_opened, sfx.play.bind(cues.four_news))
 	_listener.add(four_burst.ev_folded, sfx.play.bind(cues.four_folded))
@@ -1458,15 +1458,6 @@ func _hand_emptied(seat: int) -> bool:
 		return _shown_hand.is_empty()
 	var node: TableSeat = _seat_nodes.get(seat)
 	return node != null and node.cards_shown() == 0
-
-
-## A spectator hears the checker's result. For our own packet, being caught is a loss.
-func _sound_verdict(truth: bool, loser: int) -> void:
-	var me := _view.me()
-	var success := not truth
-	if me >= 0 and loser >= 0 and (loser == me or int(_view.deal().get("last", -1)) == me):
-		success = loser != me
-	sfx.verdict(success)
 
 
 ## A check: the opened card turns over and lies in sight; the claimant's bubble still says the claim.
