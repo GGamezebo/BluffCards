@@ -357,6 +357,8 @@ func _layout_backs() -> void:
 	_place_count(area, fan_bottom)
 	# The front and the public claim share one pivot, even across a resize.
 	var face := back_size * k
+	# The face scene's own minimum would swell a small card past its neighbours (as `back` above).
+	reveal_card.custom_minimum_size = Vector2.ZERO
 	reveal_card.size = face
 	reveal_slot.position = _center - face * 0.5
 	reveal_slot.size = face
@@ -443,7 +445,8 @@ func _pose_flip(t: float) -> void:
 	at.y -= minf(half.y * 0.38, maxf(0.0, start.y - half.y)) * rise
 	reveal_slot.position = at - half
 	reveal_slot.rotation = angle * (1.0 - smoothstep(0.0, 0.8, t)) - 0.055 * rise
-	reveal_slot.scale = Vector2(maxf(0.022, absf(cos(PI * turn))), 1.0) * (1.0 + 0.13 * rise)
+	# Only the turn squeezes the width: the card keeps the size of the packet's other cards.
+	reveal_slot.scale = Vector2(maxf(0.022, absf(cos(PI * turn))), 1.0)
 	# The table brightens as the card settles. Its halo stays until departure.
 	var focus := smoothstep(0.0, 0.36, t)
 	_set_flip_focus(at, focus, focus * (1.0 - smoothstep(0.64, 1.0, t)))
