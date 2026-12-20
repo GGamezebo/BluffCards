@@ -92,6 +92,96 @@ func test_opened_card_stays_beside_the_claim() -> void:
 	await _close(scene)
 
 
+func _lane_item(body: Rect2, tip_x: float, span: Vector2, grade: bool) -> Dictionary:
+	return {"body": body, "tip": Vector2(tip_x, body.end.y + 17.0), "inset": 20.0, "span": span, "grade": grade}
+
+
+## A reaction that would cover a claim rises above it (tail stretched, kept on its own portrait);
+## no room above or no way for the tail → it hides; what touches nothing stays.
+func test_bubble_lanes_keep_the_claim_clear() -> void:
+	var claim := _lane_item(Rect2(100, 50, 100, 40), 150.0, Vector2(110, 190), true)
+	var near := _lane_item(Rect2(160, 60, 100, 40), 200.0, Vector2(170, 230), false)
+	var lane: Dictionary = BubbleLanes.resolve([claim, near], [], 0.0, 6.0)[1]
+	expect(not lane["hidden"] and is_equal_approx(lane["dy"], -56.0), "the reaction rises just clear of the claim")
+	expect(lane["tail_x"] >= 170.0 and lane["tail_x"] <= 230.0, "its tail still points at its own portrait")
+	var tail_zone := Rect2(lane["tail_x"] - BubbleLanes.TAIL_HALF, 44.0, BubbleLanes.TAIL_HALF * 2.0, 73.0)
+	expect(not tail_zone.grow(6.0).intersects(Rect2(100, 50, 100, 57)), "the stretched tail does not cross the claim")
+	expect(BubbleLanes.resolve([claim, near], [], 30.0, 6.0)[1]["hidden"], "no room above: the reaction hides, the claim stays")
+	near["span"] = Vector2(170, 190)
+	expect(BubbleLanes.resolve([claim, near], [], 0.0, 6.0)[1]["hidden"], "a tail that cannot reach its portrait past the claim hides the reaction")
+	var far := _lane_item(Rect2(400, 60, 100, 40), 450.0, Vector2(410, 490), false)
+	var kept: Dictionary = BubbleLanes.resolve([claim, far], [], 0.0, 6.0)[1]
+	expect(not kept["hidden"] and kept["dy"] == 0.0 and kept["tail_x"] == 450.0, "a bubble that touches nothing stays where it was")
+	expect(BubbleLanes.resolve([claim], [], 0.0, 6.0)[0]["dy"] == 0.0, "a claim never moves")
+
+
+## Phone, six players: the right end seat's reaction used to cover the neighbour's claim.
+func test_reaction_does_not_cover_the_neighbours_claim() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(320, 568)
+	# Mirror the project's expand stretch instead of drawing 720-wide UI in 320 logical units.
+	viewport.size_2d_override = Vector2i(721, 1280)
+	viewport.size_2d_override_stretch = true
+	tree.root.add_child(viewport)
+	var view: Dictionary = (load("res://src/game/scenes/table/demo_view.tres") as TableView).data.duplicate(true)
+	while view["seats"].size() < 6:
+		var seat: Dictionary = view["seats"][1].duplicate(true)
+		seat["seat"] = view["seats"].size()
+		seat["avatar"] = view["seats"].size() + 1
+		view["seats"].append(seat)
+	view["deal"]["actor"] = 5
+	view["deal"]["last"] = 4
+	var scene: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	scene.demo_view = TableView.new()
+	scene.demo_view.data = view
+	viewport.add_child(scene)
+	scene.initialize(scene._default_data())
+	await tree.create_timer(0.6).timeout
+	var seats := scene.get("_seat_nodes") as Dictionary
+	var claimant: TableSeat = seats[4]
+	var talker: TableSeat = seats[5]
+	expect(claimant.bubble.visible, "the neighbour claims")
+	var claim_rect := claimant.lane_info()["body"] as Rect2
+	scene._show_bubble(5, "Проверяй, не бойся", null)
+	var own_body := talker.lane_info()["body"] as Rect2
+	var own_foot := Rect2(own_body.position, own_body.size + Vector2(0.0, talker.bubble.tail_length))
+	expect(own_foot.intersects(claim_rect), "the scene reproduces the overlap")
+	await tree.create_timer(0.3).timeout
+	expect(claimant.bubble.visible and talker.bubble.visible, "both neighbours remain readable")
+	var claim_rect_now := Rect2(claimant.bubble.global_position, claimant.bubble.size)
+	if talker.bubble.visible:
+		var now := Rect2(talker.bubble.global_position, talker.bubble.size)
+		expect(not now.intersects(claim_rect_now), "the reaction does not cover the claim")
+		var tip := talker.bubble.tail.global_position
+		expect(tip.x >= talker.portrait.get_global_rect().position.x and tip.x <= talker.portrait.get_global_rect().end.x, "its tail points at its own player")
+		expect(now.position.y >= scene.seats_layer.global_position.y, "reaction clears the header")
+		expect(claim_rect_now.end.y + claimant.bubble.tail_length <= claimant.portrait.get_global_rect().position.y, "claim clears the portrait")
+	# The claim goes away: the reaction is back at its own place.
+	claimant.set_say("")
+	await tree.create_timer(0.1).timeout
+	expect(talker.bubble.visible and talker.bubble.position.y == 0.0 and is_equal_approx(talker.bubble.tail.scale.y, 1.0), "without a claim the reaction stays put")
+	# The claim is back, then the reaction runs out: the claim is untouched, the reaction is gone.
+	claimant.set_say(Cards.shout(11, 3))
+	await tree.create_timer(2.6).timeout
+	expect(claimant.bubble.visible and claimant.bubble.position.y == 0.0, "the claim stays after the reaction ends")
+	expect(not talker.bubble.visible, "the reaction is gone")
+	viewport.size = Vector2i(390, 844)
+	viewport.size_2d_override = Vector2i(720, 1558)
+	await tree.create_timer(0.3).timeout
+	expect(claimant.bubble.visible and claimant.bubble.position.y == 0.0, "a resize keeps the claim")
+	claimant.set_say("")
+	var left: TableSeat = seats[1]
+	var neighbour: TableSeat = seats[2]
+	neighbour.set_say(Cards.shout(11, 3))
+	scene._show_bubble(1, "Проверяй, не бойся", null)
+	await tree.create_timer(0.3).timeout
+	expect(left.bubble.visible and neighbour.bubble.visible, "both bubbles survive on the left after resize")
+	expect(not left.bubble.get_global_rect().intersects(neighbour.bubble.get_global_rect()), "left reaction clears the claim")
+	scene.deinit()
+	viewport.queue_free()
+	await tree.process_frame
+
+
 ## The table explains nothing in words: no tooltips anywhere; a four shows only marks (its cards and
 ## the «−1»).
 func test_no_text_hints_on_the_table() -> void:

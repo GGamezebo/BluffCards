@@ -169,6 +169,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## The local player's «face» for emotions: a square this big over the own plate, this far above it.
 @export var reaction_face_px: float = 120.0
 @export var reaction_face_gap: float = 10.0
+## A reaction bubble that would cover a neighbour's claim rises above it, this far clear of it.
+@export var bubble_lane_gap: float = 6.0
 
 @export_group("Club room")
 ## Phone portrait: every seat, the board, the hand and the bar where the mocks have them (mock px).
@@ -208,6 +210,7 @@ var _selection_round: String = ""
 var _turn_left: float = 0.0
 var _turn_total: float = 0.0
 var _seat_nodes: Dictionary = {}
+var _lanes_queued: bool = false
 var _muted: Array[String] = []
 var _sent: Array[float] = []
 ## The throw being aimed.
@@ -601,6 +604,7 @@ func _render_seats() -> void:
 			if _deck_back != null:
 				node.hand_stack.back_texture = _deck_back
 			node.ev_seat_pressed.connect(_open_player)
+			node.ev_bubble_changed.connect(_queue_bubble_lanes)
 			_seat_nodes[seat] = node
 		var acting := (dphase == "open" or dphase == "reply") and int(d.get("actor", -1)) == seat
 		var target := claimed and int(d.get("last", -1)) == seat
@@ -631,6 +635,39 @@ func _place_seats() -> void:
 		_place_seats_club_phone(seats, three)
 	_queue_room()
 	_refresh_aim.call_deferred()
+	_queue_bubble_lanes()
+
+
+## Bubbles of neighbouring seats may overlap (a reaction over a claim): once per frame at most, the
+## try one row, then two, preserving the claim if there is no room.
+func _queue_bubble_lanes() -> void:
+	if _lanes_queued:
+		return
+	_lanes_queued = true
+	_separate_bubbles.call_deferred()
+
+
+func _separate_bubbles() -> void:
+	_lanes_queued = false
+	if seats_layer == null or not is_inside_tree():
+		return
+	var keys := _seat_nodes.keys()
+	keys.sort()
+	var nodes: Array[TableSeat] = []
+	var items: Array = []
+	var blockers: Array = []
+	for key in keys:
+		var node: TableSeat = _seat_nodes[key]
+		if not is_instance_valid(node):
+			continue
+		blockers.append(node.portrait_rect_global())
+		var info := node.lane_info()
+		if not info.is_empty():
+			nodes.append(node)
+			items.append(info)
+	var lanes := BubbleLanes.resolve(items, blockers, seats_layer.global_position.y, bubble_lane_gap)
+	for i in nodes.size():
+		nodes[i].apply_lane(lanes[i])
 
 
 ## Portrait: each seat where the phone mock has it, y counted from the top of the safe frame; the

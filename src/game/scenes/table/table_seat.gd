@@ -10,6 +10,8 @@ const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
 ## animations the counts follow the flying cards (`add_cards`, `add_minus`).
 
 signal ev_seat_pressed(seat: int)
+## The bubble was shown, replaced, hidden or resized: the table re-checks the lanes of all bubbles.
+signal ev_bubble_changed
 
 @export var portrait: Portrait
 ## Penalty light behind the portrait: a pile taken by this player (`PenaltyLight`); empty = none.
@@ -57,6 +59,12 @@ var _count_tween: Tween
 var _minus: int = 0
 var _gone_text: String = ""
 var _say: String = ""
+## The table hid this bubble so it does not cover a claim (`apply_lane`); it comes back on its own.
+var _lane_hidden: bool = false
+## Reserve the reaction's space through its fade so the claim cannot jump over it.
+var _ending: bool = false
+## The tail's x in the bubble at its own place, before a lane moved it.
+var _tail_base_x: float = 0.0
 ## Arch top to plate bottom, set by the club room layout; < 0 = the portrait follows the width.
 var _body: float = -1.0
 ## The seat shows a confirmed exit (set by `setup` and `show_out`, cleared by `clear_out`).
@@ -68,6 +76,10 @@ var _status_look: StringName = &""
 func _ready() -> void:
 	pressed.connect(func() -> void: ev_seat_pressed.emit(seat))
 	item_rect_changed.connect(_fit)
+	bubble.visibility_changed.connect(func() -> void:
+		if _ending and not bubble.visible:
+			_ending = false
+			ev_bubble_changed.emit())
 	_status_look = status_label.theme_type_variation
 	bubble.hide()
 	_fit()
@@ -132,7 +144,7 @@ func set_turn_ratio(ratio: float) -> void:
 ## The claim of the last packet said aloud over the portrait («Короли!»); empty hides it.
 func set_say(line: String) -> void:
 	_say = line
-	if _bubble_token == 0 or not bubble.visible:
+	if _bubble_token == 0 or (not bubble.visible and not _lane_hidden):
 		_show_bubble(_say, null)
 
 
@@ -150,6 +162,8 @@ func show_reaction(line: String, picture: Texture2D) -> void:
 			_bubble_token = 0
 			bubble.z_index = bubble_z
 			if _say.is_empty():
+				_ending = bubble.visible
+				_lane_hidden = false
 				bubble.fade_out()
 			else:
 				_show_bubble(_say, null)
@@ -273,11 +287,46 @@ func landing_rect() -> Rect2:
 
 
 func _show_bubble(line: String, picture: Texture2D, look: StringName = &"NoirBubbleLabel") -> bool:
-	if not bubble.show_line(line, picture, look):
-		return false
-	bubble.position = Vector2(_bubble_x(), 0.0)
-	_place_tail()
-	return true
+	_lane_hidden = false
+	_ending = false
+	var shown := bubble.show_line(line, picture, look)
+	if shown:
+		bubble.position = Vector2(_bubble_x(), 0.0)
+		_place_tail()
+	ev_bubble_changed.emit()
+	return shown
+
+
+## The bubble as the table's lane resolver (`BubbleLanes`) sees it, at its own place; empty = none up.
+## Always measure from the original position so offsets never accumulate.
+func lane_info() -> Dictionary:
+	if not (bubble.visible or _lane_hidden):
+		return {}
+	var body := Rect2(global_position + Vector2(_bubble_x(), 0.0), bubble.size)
+	var face := portrait.get_global_rect()
+	return {
+		"body": body,
+		"limits": Vector2(bubble_edge, get_viewport_rect().size.x - bubble_edge),
+		"tip": Vector2(body.position.x + _tail_base_x, body.end.y + bubble.tail_length),
+		"inset": bubble.tail_inset,
+		"span": Vector2(face.position.x, face.end.x),
+		"grade": _bubble_token == 0 and not _ending,
+	}
+
+
+## Paired bubbles keep short tails. Only extra reactions need a longer pointer.
+func apply_lane(lane: Dictionary) -> void:
+	var away: bool = lane["hidden"]
+	var was_away := _lane_hidden
+	_lane_hidden = away
+	if away:
+		bubble.hide()
+		return
+	if was_away:
+		bubble.show()
+	bubble.position = Vector2(_bubble_x() + float(lane.get("dx", 0.0)), lane["dy"])
+	bubble.set_tail_x(float(lane["tail_x"]) - global_position.x - bubble.position.x)
+	bubble.tail.scale.y = 1.0 + float(lane.get("extension", 0.0)) / maxf(1.0, bubble.tail_length)
 
 
 ## Portrait + plate height (no bubble room) of this seat at `width`.
@@ -306,9 +355,10 @@ func _fit() -> void:
 		return
 	var head := box.get_node("Head") as Control
 	head.custom_minimum_size.y = _head_height(size.x)
-	if bubble.visible:
+	if bubble.visible or _lane_hidden:
 		bubble.position.x = _bubble_x()
 		_place_tail()
+		ev_bubble_changed.emit()
 
 
 ## The tail hangs from the bubble's bottom edge, under its text.
@@ -316,6 +366,8 @@ func _place_tail() -> void:
 	var x := bubble.size.x * bubble_tail_x
 	var inset := minf(0.25 * size.x, 28.0)
 	bubble.set_tail_x(clampf(x, inset - bubble.position.x, size.x - inset - bubble.position.x))
+	bubble.tail.scale.y = 1.0
+	_tail_base_x = bubble.tail.position.x
 
 
 ## Claims lean right as in the mock. Reactions lean outwards to leave room for the central claim.
@@ -324,7 +376,7 @@ func _bubble_x() -> float:
 	if not is_inside_tree():
 		return x
 	var screen := get_viewport_rect().size.x
-	if _bubble_token > 0 and global_position.x + size.x * 0.5 < screen * 0.5:
+	if (_bubble_token > 0 or _ending) and global_position.x + size.x * 0.5 < screen * 0.5:
 		x -= 2.0 * bubble_shift
 	var left := global_position.x + x
 	var room := maxf(bubble_edge, screen - bubble_edge - bubble.size.x)
