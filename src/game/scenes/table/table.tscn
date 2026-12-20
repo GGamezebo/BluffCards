@@ -705,11 +705,11 @@ offset_right = 10.0
 offset_bottom = 30.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_type_variation = &"NoirMinusBadge"
+theme_type_variation = &"NoirSelectionBadge"
 
 [node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Transfer/Badge"]
 layout_mode = 2
-theme_type_variation = &"NoirMinusLabel"
+theme_type_variation = &"NoirSelectionCount"
 text = "2"
 horizontal_alignment = 1
 
@@ -737,11 +737,11 @@ offset_right = 10.0
 offset_bottom = 30.0
 grow_horizontal = 0
 mouse_filter = 2
-theme_type_variation = &"NoirMinusBadge"
+theme_type_variation = &"NoirSelectionBadge"
 
 [node name="Label" type="Label" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/Declare/Badge"]
 layout_mode = 2
-theme_type_variation = &"NoirMinusLabel"
+theme_type_variation = &"NoirSelectionCount"
 text = "2"
 horizontal_alignment = 1
 
