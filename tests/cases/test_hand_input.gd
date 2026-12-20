@@ -290,6 +290,151 @@ func test_touch_swipe_ignores_second_finger() -> void:
 	expect_eq(hand.selected().size(), 7, "touch release keeps selection")
 	await _close(scene)
 
+func _touch(viewport: Viewport, index: int, point: Vector2, pressed: bool, canceled: bool = false) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = index
+	event.pressed = pressed
+	event.canceled = canceled
+	event.position = point
+	viewport.push_input(event, true)
+
+
+func _drag(viewport: Viewport, index: int, point: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = point
+	viewport.push_input(event, true)
+
+
+## A 39-card hand and a real border between two neighbouring cards on one horizontal line:
+## `from` lies 0.4 px inside card `a`, `to` 0.4 px inside card `b`.
+func _dense_border(scene: Node) -> Dictionary:
+	var hand := scene.hand as HandView
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["hand"] = range(52).filter(func(id: int) -> bool: return Cards.suit_of(id) != 3)
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	var y := _point(hand, 0).y
+	var x := _point(hand, 0).x
+	var last: CardFace = hand._card_at(Vector2(x, y))
+	while x < _point(hand, 0).x + 600.0:
+		x += 0.25
+		var now: CardFace = hand._card_at(Vector2(x, y))
+		if now != null and last != null and now != last:
+			return {"a": last, "b": now, "from": Vector2(x - 0.4, y), "to": Vector2(x + 0.4, y)}
+		last = now
+	return {}
+
+
+func test_touch_tremor_across_a_border_keeps_one_card() -> void:
+	var scene := await _open()
+	var hand := scene.hand as HandView
+	var viewport := scene.get_parent() as Viewport
+	var border := await _dense_border(scene)
+	expect(not border.is_empty() and hand.fan.get_child_count() == 39, "39 cards have a border between neighbours")
+	var slop := hand._swipe_slop()
+	expect(slop >= 3.0 and slop <= 5.0 * viewport.get_visible_rect().size.x / 360.0, "radius is a few pixels, scaled to the viewport")
+	var a := border["a"] as CardFace
+	var b := border["b"] as CardFace
+	_touch(viewport, 1, border["from"], true)
+	expect_eq(hand.selected(), [a.card], "the first touch changes exactly one card at once")
+	var wobble := minf(2.0, slop * 0.4)
+	for i in 6:
+		_drag(viewport, 1, border["to"] + Vector2(0, wobble if i % 2 == 0 else -wobble))
+		_drag(viewport, 1, border["from"])
+	expect_eq(hand.selected(), [a.card], "1-3 px of tremor over the border does not touch the neighbour")
+	_touch(viewport, 1, border["from"], false)
+	expect_eq(hand.selected(), [a.card], "release keeps the tapped card")
+	# The same card, tapped again, goes back; tremor must not erase or add its neighbour.
+	_touch(viewport, 1, border["to"], true)
+	expect_eq(hand.selected(), [a.card, b.card], "a new tap on the neighbour adds it at once")
+	_drag(viewport, 1, border["from"])
+	expect_eq(hand.selected(), [a.card, b.card], "tremor in erase-free mode changes nothing")
+	_touch(viewport, 1, border["to"], false)
+	_touch(viewport, 1, border["to"], true)
+	expect_eq(hand.selected(), [a.card], "press on a chosen card erases only it")
+	_drag(viewport, 1, border["from"])
+	expect_eq(hand.selected(), [a.card], "tremor while erasing does not erase the neighbour")
+	_touch(viewport, 1, border["to"], false)
+	await _close(scene)
+
+
+func test_touch_swipe_after_tremor_covers_whole_segment_like_before() -> void:
+	var scene := await _open()
+	var hand := scene.hand as HandView
+	var viewport := scene.get_parent() as Viewport
+	var border := await _dense_border(scene)
+	var slop := hand._swipe_slop()
+	var far: Vector2 = border["from"] + Vector2(slop * 4.0 + 60.0, 0)
+	# Control: the mouse is unchanged and sweeps the whole segment from the press.
+	_mouse(viewport, border["from"], true)
+	var motion := InputEventMouseMotion.new()
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	motion.position = far
+	viewport.push_input(motion, true)
+	_mouse(viewport, far, false)
+	var expected := hand.selected()
+	expect(expected.size() >= 3 and expected.has((border["b"] as CardFace).card), "the control swipe crosses several cards")
+	hand.clear_button.pressed.emit()
+	# Touch: tremor first, then a real swipe; the segment is counted from the press point.
+	_touch(viewport, 4, border["from"], true)
+	_drag(viewport, 4, border["to"])
+	_drag(viewport, 4, border["from"] + Vector2(slop * 0.9, 0))
+	expect_eq(hand.selected().size(), 1, "movement inside the radius is still a tap")
+	_drag(viewport, 4, far)
+	_touch(viewport, 4, far, false)
+	var got := hand.selected()
+	got.sort()
+	expected.sort()
+	expect_eq(got, expected, "after leaving the radius no card of the segment is skipped")
+	hand.clear_button.pressed.emit()
+	# One fast flick from the press goes past the radius at once.
+	_touch(viewport, 4, border["from"], true)
+	_drag(viewport, 4, far)
+	_touch(viewport, 4, far, false)
+	var fast := hand.selected()
+	fast.sort()
+	expect_eq(fast, expected, "a fast move selects the same cards")
+	await _close(scene)
+
+
+func test_touch_tremor_guard_resets_on_cancel_second_finger_and_new_gesture() -> void:
+	var scene := await _open()
+	var hand := scene.hand as HandView
+	var viewport := scene.get_parent() as Viewport
+	var border := await _dense_border(scene)
+	var slop := hand._swipe_slop()
+	var a := border["a"] as CardFace
+	var far: Vector2 = border["from"] + Vector2(slop * 4.0 + 60.0, 0)
+	_touch(viewport, 1, border["from"], true)
+	_touch(viewport, 2, far, true)
+	_drag(viewport, 2, border["to"])
+	_drag(viewport, 2, far)
+	expect_eq(hand.selected(), [a.card], "a second finger neither starts nor moves the gesture")
+	_touch(viewport, 2, far, false)
+	_touch(viewport, 1, border["from"], false, true)
+	_drag(viewport, 1, far)
+	expect_eq(hand.selected(), [a.card], "a cancelled touch ends the gesture; later moves are ignored")
+	hand.clear_button.pressed.emit()
+	# Focus loss ends the gesture too.
+	_touch(viewport, 1, border["from"], true)
+	hand._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_drag(viewport, 1, far)
+	expect_eq(hand.selected(), [a.card], "focus loss ends the gesture")
+	hand.clear_button.pressed.emit()
+	# A new gesture starts with a fresh radius, from its own press point.
+	_touch(viewport, 1, border["from"], true)
+	_drag(viewport, 1, far)
+	_touch(viewport, 1, far, false)
+	expect(hand.selected().size() >= 3, "after a finished swipe the next gesture swipes again")
+	hand.clear_button.pressed.emit()
+	_touch(viewport, 1, border["from"], true)
+	_drag(viewport, 1, border["to"])
+	_touch(viewport, 1, border["to"], false)
+	expect_eq(hand.selected(), [a.card], "the next gesture starts as a tap again")
+	await _close(scene)
+
+
 func test_preselection_survives_turn_but_cannot_submit_early() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)

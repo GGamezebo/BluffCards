@@ -24,11 +24,23 @@ signal ev_fan_fitted(bounds: Rect2, height: float)
 @export var clear_gap: float = 4.0
 ## Cards already in hand slide to their new places when cards arrive or leave.
 @export var glide_sec: float = 0.32
+## Finger tremor guard (touch only): a swipe starts only once the finger leaves this radius around
+## the press point; until then the gesture is a tap. Pixels of a `swipe_slop_ref_width` screen.
+@export var swipe_slop_px: float = 5.0
+## Width of the logical viewport `swipe_slop_px` is given for; other widths scale it.
+@export var swipe_slop_ref_width: float = 360.0
+## The radius never exceeds this share of the strip a dense card leaves open to the finger.
+@export_range(0.05, 0.5) var swipe_slop_max_share: float = 0.34
 var _hand: Array = []
 var _selected: Array[int] = []
 var _selectable := false
 var _held: CardFace
 var _hold_start := Vector2.ZERO
+## Where the touch went down, and whether it has left the tremor radius yet.
+var _press_point := Vector2.ZERO
+var _swiping := true
+## Open strip of a card in the current layout (column pitch), in the fan's own units.
+var _open_strip: float = 0.0
 var _painting := false
 var _touch_index := -1
 var _erase := false
@@ -215,6 +227,7 @@ func _layout_cards() -> void:
 		_measured_for = [fan.size, cfg]
 		_card_height = HandFan.card_height(fan.size, cfg)
 	var shape := HandFan.fit(ranks.size(), deepest, fan.size, cfg, _card_height)
+	_open_strip = shape.pitch if ranks.size() > 1 else shape.card_size.x
 	var bounds := Rect2()
 	in_rank.clear()
 	for child in fan.get_children():
@@ -279,24 +292,38 @@ func _end_hold() -> void:
 	_held = null
 	_painting = false
 	_touch_index = -1
+	_swiping = true
+
+
+## Radius (logical pixels) a touch may wander from its press point and still be a tap.
+func _swipe_slop() -> float:
+	var scale_x := get_viewport().get_visible_rect().size.x / maxf(1.0, swipe_slop_ref_width)
+	var strip := _open_strip * absf(fan.get_global_transform().get_scale().x)
+	return minf(swipe_slop_px * scale_x, strip * swipe_slop_max_share)
 
 
 func _on_fan_input(event: InputEvent) -> void:
 	if not _selectable or _held != null:
 		return
 	var point: Vector2
+	var touch := false
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		point = fan.get_global_transform() * event.position
-		_touch_index = -1
 	elif event is InputEventScreenTouch and event.pressed:
 		point = fan.get_global_transform() * event.position
-		_touch_index = event.index
+		touch = true
 	else:
 		return
 	var card := _card_at(point)
 	if card != null:
 		_hold_start = point
+		_press_point = point
+		_touch_index = event.index if touch else -1
+		_swiping = not touch
 		_begin_hold(card)
+		if _held == null:
+			_touch_index = -1
+			_swiping = true
 		fan.accept_event()
 
 
@@ -323,6 +350,12 @@ func _input(event: InputEvent) -> void:
 		_end_hold()
 		get_viewport().set_input_as_handled()
 	elif moving:
+		if not _swiping:
+			# Tremor: a touch still near where it went down is a tap, not a swipe.
+			if point.distance_to(_press_point) <= _swipe_slop():
+				get_viewport().set_input_as_handled()
+				return
+			_swiping = true
 		# Sample the whole segment so fast swipes cannot skip narrow exposed corners.
 		var steps := maxi(1, ceili(point.distance_to(_hold_start) / 8.0))
 		for i in range(1, steps + 1):
