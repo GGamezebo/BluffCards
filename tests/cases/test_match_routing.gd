@@ -48,3 +48,74 @@ func test_leave_asks_unless_nothing_is_at_stake() -> void:
 	table.deinit()
 	viewport.queue_free()
 	await tree.process_frame
+
+func test_finish_waits_for_final_exit_then_routes_once() -> void:
+	var session: Node = load("res://src/game/scenes/match_session/match_session.tscn").instantiate()
+	tree.root.add_child(session)
+	session.initialize({})
+	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	tree.root.add_child(table)
+	table.initialize(table._default_data())
+	session._screen = "ev.open_table"
+	var final_view: Dictionary = table.table_view.data.duplicate(true)
+	final_view.phase = "finished"
+	final_view.deal.phase = "done"
+	final_view.hand = []
+	final_view.seats[0].out = true
+	final_view.seats[0].cards = 0
+	final_view.result = {"place": 1, "placements": [[0],[1],[2],[3]], "final": true}
+	session.table_view.set_view(final_view)
+	var requests := []
+	var record_request := func() -> void: requests.append(1)
+	session.match_events.ev_finish_table.connect(record_request)
+	session.match_events.ev_view.emit(final_view, [{"t":"out", "seat":0, "count":1}])
+	session._route(final_view)
+	session.match_events.ev_view.emit(final_view, [])
+	session._route(final_view)
+	expect(table._busy, "the last exit is still playing")
+	expect_eq(session._screen, "ev.open_table", "no early transition")
+	await tree.create_timer(0.65).timeout
+	expect_eq(session._screen, "ev.open_table", "the fade starts after the exit")
+	await tree.create_timer(0.65).timeout
+	expect_eq(session._screen, "ev.open_result", "the result follows the final animation")
+	expect_eq(requests.size(), 1, "duplicate snapshots trigger only one transition")
+	session.match_events.ev_finish_table.disconnect(record_request)
+	table.deinit()
+	table.queue_free()
+	session.deinit()
+	session.queue_free()
+	await tree.process_frame
+
+
+func test_direct_result_and_lesson_skip_table_fade() -> void:
+	var session: Node = load("res://src/game/scenes/match_session/match_session.tscn").instantiate()
+	tree.root.add_child(session)
+	session.initialize({})
+	session._route({"kind":"public", "phase":"finished", "me":0})
+	expect_eq(session._screen, "ev.open_result", "a finished match opens directly")
+	session._route({"kind":"lesson", "phase":"finished", "me":0})
+	expect_eq(session._screen, "ev.open_table", "the lesson keeps its own ending")
+	session.deinit()
+	session.queue_free()
+	await tree.process_frame
+
+
+func test_leave_cancels_pending_result() -> void:
+	var session: Node = load("res://src/game/scenes/match_session/match_session.tscn").instantiate()
+	session.match_events = MatchEvents.new()
+	session.table_view = TableView.new()
+	tree.root.add_child(session)
+	session.initialize({})
+	session._screen = "ev.open_watch"
+	session.match_events.ev_finish_table.connect(func() -> void: pass, CONNECT_ONE_SHOT)
+	var view := {"phase":"finished", "kind":"public", "me":-1, "own":2}
+	session.table_view.set_view(view)
+	session._route(view)
+	expect(session._finish_timeout != null, "watching table gets time to settle")
+	session._leave("")
+	session.match_events.ev_table_finished.emit()
+	expect(session._finish_timeout == null, "leave cancels the fallback")
+	expect_eq(session._screen, "ev.open_watch", "late callback does not replace the lobby with results")
+	session.deinit()
+	session.queue_free()
+	await tree.process_frame

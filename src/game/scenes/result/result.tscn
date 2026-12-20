@@ -32,6 +32,18 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
+[sub_resource type="Gradient" id="gold"]
+colors = PackedColorArray(1, 0.77, 0.37, 0.61, 0.96, 0.51, 0.1, 0)
+interpolation_mode = 2
+
+[sub_resource type="GradientTexture2D" id="halo"]
+gradient = SubResource("gold")
+width = 512
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.42)
+fill_to = Vector2(0.99, 0.42)
+
 [sub_resource type="Resource" id="win_cue"]
 script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_3_win")])
@@ -47,7 +59,7 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_5_pour")])
 volume_db = 3.0
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "respect_box", "again_button", "home_button")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("frame", "crown", "halo", "sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "respect_title", "respect_box", "again_button", "home_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -63,11 +75,15 @@ profile = ExtResource("6_prof")
 log_settings = ExtResource("7_log")
 demo_view = ExtResource("8_demo")
 app_bar = NodePath("Column/Frame/AppBar")
+frame = NodePath("Column/Frame")
+crown = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/CrownSlot/Crown")
+halo = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Halo")
 winner_faces = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Faces")
 winner_names = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Names")
 winner_sub = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Sub")
 places_box = NodePath("Column/Frame/Paper/Scroll/Box/Places")
 coins_line = NodePath("Column/Frame/Paper/Scroll/Box/Coins")
+respect_title = NodePath("Column/Frame/Paper/Scroll/Box/RespectTitle")
 respect_box = NodePath("Column/Frame/Paper/Scroll/Box/Respect")
 again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
 home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
@@ -141,14 +157,29 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_type_variation = &"NoirPanelRed"
 
+[node name="Halo" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("halo")
+expand_mode = 1
+
 [node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners" unique_id=1506558934]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Crown" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=512988905]
-self_modulate = Color(0.851, 0.702, 0.4, 1)
+[node name="CrownSlot" type="Control" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+mouse_filter = 2
+
+[node name="Crown" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/CrownSlot" unique_id=512988905]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 texture = ExtResource("14_crown")
 expand_mode = 1
 stretch_mode = 5
@@ -215,7 +246,6 @@ text = "На главную"
 
 [node name="Presentation" type="Node" parent="." unique_id=2109409675 node_paths=PackedStringArray("safe_column")]
 script = ExtResource("95_motion")
-pages = Array[NodePath]([NodePath("../Column/Frame")])
 safe_column = NodePath("../Column")
 
 [node name="Sfx" type="Node" parent="."]

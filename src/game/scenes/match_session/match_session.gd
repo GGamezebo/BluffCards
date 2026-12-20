@@ -24,6 +24,7 @@ var _screen: String = ""
 var _joined: bool = false
 var _leaving: bool = false
 var _profile_synced: bool = false
+var _finish_timeout: Tween
 
 
 func initialize(data: Dictionary) -> void:
@@ -34,6 +35,7 @@ func initialize(data: Dictionary) -> void:
 	table_view.entrance_events.clear()
 	_listener.add(match_events.ev_intent, _send)
 	_listener.add(match_events.ev_leave, _leave)
+	_listener.add(match_events.ev_table_finished, _finish_table)
 	_listener.add(online_link.ev_socket_changed, _on_socket_changed)
 	_log.info("open", {"match": _match_id})
 	if _match_id.is_empty():
@@ -44,6 +46,7 @@ func initialize(data: Dictionary) -> void:
 
 
 func deinit() -> void:
+	_cancel_finish()
 	_log.info("close", {"match": _match_id, "joined": _joined})
 	_listener.deinit()
 	_socket_listener.deinit()
@@ -125,8 +128,36 @@ func _sync_profile(view: Dictionary) -> void:
 
 func _route(view: Dictionary) -> void:
 	var target := _screen_for(view)
+	if target != "ev.open_result":
+		_cancel_finish()
 	if target == _screen:
 		return
+	if target == "ev.open_result" and _screen in TABLE_SCREENS and match_events.ev_finish_table.has_connections():
+		if _finish_timeout == null and not _leaving:
+			# A lost animation callback must never strand a player at a finished table.
+			_finish_timeout = create_tween()
+			_finish_timeout.tween_interval(10.0)
+			_finish_timeout.tween_callback(_finish_table)
+			match_events.ev_finish_table.emit()
+		return
+	_open_screen(target, view)
+
+
+func _cancel_finish() -> void:
+	if _finish_timeout != null:
+		_finish_timeout.kill()
+		_finish_timeout = null
+
+
+func _finish_table() -> void:
+	if _finish_timeout == null or _leaving:
+		return
+	_cancel_finish()
+	if _screen_for(table_view.data) == "ev.open_result":
+		_open_screen("ev.open_result", table_view.data)
+
+
+func _open_screen(target: String, view: Dictionary) -> void:
 	_screen = target
 	_log.info("screen", {"event": target, "phase": view.get("phase", ""), "kind": view.get("kind", "")})
 	add_event(target)
@@ -161,6 +192,7 @@ func _leave(window: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
+	_cancel_finish()
 	var phase := table_view.phase()
 	if _joined and phase != "finished":
 		_send(MatchOps.LEAVE, {})

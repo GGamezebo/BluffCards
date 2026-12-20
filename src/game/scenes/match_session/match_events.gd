@@ -8,6 +8,11 @@ extends Resource
 ## Every server update: the new view and the public events that led to it (for animations).
 @warning_ignore("unused_signal")
 signal ev_view(view: Dictionary, events: Array)
+## Let a mounted table finish the last trick before the result replaces it.
+@warning_ignore("unused_signal")
+signal ev_finish_table
+@warning_ignore("unused_signal")
+signal ev_table_finished
 ## {"seat", "kind": emoji|phrase|throw, "id", "target"}
 @warning_ignore("unused_signal")
 signal ev_reaction(data: Dictionary)

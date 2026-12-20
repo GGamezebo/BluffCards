@@ -190,6 +190,8 @@ var _log: LogChannel
 var _view := TableView.new()
 var _queue: Array = []
 var _busy: bool = false
+var _finish_requested := false
+var _finish_fade: Tween
 var _hand_replay_busy: bool = false
 var _away: bool = false
 var _return_pending: bool = false
@@ -254,6 +256,7 @@ func initialize(data: Dictionary) -> void:
 	if data.get("demo", false):
 		table_view.set_view(demo_view.data.duplicate(true))
 	_listener.add(match_events.ev_view, _on_view)
+	_listener.add(match_events.ev_finish_table, _finish_when_idle)
 	_listener.add(match_events.ev_reaction, _on_reaction)
 	_listener.add(match_events.ev_error, _on_error)
 	_listener.add(match_events.ev_connection, _on_connection)
@@ -383,6 +386,7 @@ func _deal_entrance(events: Array) -> void:
 
 
 func deinit() -> void:
+	_cancel_finish()
 	_stop_penalty()
 	_set_wait_indicator(false)
 	_listener.deinit()
@@ -447,6 +451,8 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------ server updates
 
 func _on_view(view: Dictionary, events: Array) -> void:
+	if str(view.get("phase", "")) != "finished":
+		_cancel_finish()
 	# Presence confirmations must not wait behind card animations.
 	_sync_presence(view)
 	_queue.append({"view": view, "events": events})
@@ -483,6 +489,27 @@ func _pump() -> void:
 			if not is_inside_tree():
 				return
 		_apply(item["view"], events)
+	if _finish_requested:
+		_finish_when_idle()
+
+
+func _finish_when_idle() -> void:
+	_finish_requested = true
+	if _busy or _finish_fade != null:
+		return
+	_finish_fade = create_tween()
+	# Let the final seat glint settle, then dim the cloth into the result's dark background.
+	_finish_fade.tween_interval(0.32)
+	_finish_fade.tween_property(self, "modulate", Color(0.14, 0.18, 0.18), 0.24).set_trans(Tween.TRANS_SINE)
+	_finish_fade.tween_callback(match_events.ev_table_finished.emit)
+
+
+func _cancel_finish() -> void:
+	_finish_requested = false
+	if _finish_fade != null:
+		_finish_fade.kill()
+		_finish_fade = null
+		set("modulate", Color.WHITE)
 
 
 func _has_motion(events: Array) -> bool:
