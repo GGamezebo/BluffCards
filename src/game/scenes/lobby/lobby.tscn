@@ -1256,7 +1256,7 @@ expand_mode = 1
 
 [node name="LinkNote" type="Label" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
 layout_mode = 2
-text = "Привяжи вход, чтобы не потерять фишки при смене телефона. Без входа работает гостевой профиль."
+text = "Привяжи аккаунт, чтобы сохранить фишки при смене телефона."
 autowrap_mode = 3
 theme_type_variation = &"NoirNote"
 

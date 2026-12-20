@@ -33,6 +33,18 @@ func test_shared_result_and_refresh() -> void:
 		expect(row.get_node("Cells/Name").get_line_count() >= 1, "long names remain visible")
 	expect(scene.places_box.size.x <= 664.0, "no horizontal overflow")
 	expect(not scene.again_button.disabled and not scene.home_button.disabled, "actions available")
+	var scroll := scene.get_node("Column/Frame/Paper/Scroll") as ScrollContainer
+	expect(scroll.get_global_rect().encloses(scene.places_box.get_global_rect()), "all shared places fit")
+	data.result.placements = [[3], [0], [1], [2], [4], [5]]
+	data.result.place = 2
+	scene.table_view.set_view(data)
+	scene.match_events.ev_view.emit(data, [])
+	for height in [1280, 1558, 1280]:
+		viewport.size = Vector2i(720, height)
+		for i in 10:
+			await tree.process_frame
+		expect(scroll.get_global_rect().encloses(scene.places_box.get_global_rect()), "all six rows fit after resizing")
+		expect(scene.winner_faces.get_parent().vertical == (height == 1558), "winner layout follows height")
 	scene.deinit()
 	viewport.queue_free()
 	await tree.process_frame

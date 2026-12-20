@@ -71,6 +71,18 @@ func test_resizing_preserves_selected_cards_and_dialog() -> void:
 			expect(scene.menu_button.is_visible_in_tree(), "compact history remains accessible through menu")
 	await _close(scene)
 
+func test_account_actions_clear_the_dock() -> void:
+	var scene := await _open("lobby")
+	var account := scene.account_window as AccountWindow
+	scene.window_stack.open_stacked_window(account)
+	for height in [1280, 1558, 1280]:
+		scene.get_parent().size = Vector2i(720, height)
+		await _settle()
+		expect(account.get_global_rect().encloses(account.delete_button.get_global_rect()), "last action clears navigation")
+		expect(account.lesson_button.size.y >= 80.0, "lesson retains its touch target")
+	await _close(scene)
+
+
 func test_lobby_navigation_survives_layout_changes() -> void:
 	var scene := await _open("lobby")
 	var dock := scene.get_node("Column/Frame/Dock") as BoxContainer

@@ -79,11 +79,11 @@ frame = NodePath("Column/Frame")
 crown = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/CrownSlot/Crown")
 halo = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Halo")
 winner_faces = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Faces")
-winner_names = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Names")
-winner_sub = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Summary/Sub")
+winner_names = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Names")
+winner_sub = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Sub")
 places_box = NodePath("Column/Frame/Paper/Scroll/Box/Places")
-coins_line = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Summary/Payout")
-award = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Summary/Payout/Value")
+coins_line = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Payout")
+award = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Payout/Value")
 headers = NodePath("Column/Frame/Paper/Scroll/Box/Headers")
 again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
 home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
@@ -163,12 +163,14 @@ mouse_filter = 2
 texture = SubResource("halo")
 expand_mode = 1
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners" unique_id=1506558934]
+[node name="Box" type="BoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners" unique_id=1506558934]
+vertical = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="CrownSlot" type="Control" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(48, 48)
+size_flags_vertical = 4
 layout_mode = 2
 mouse_filter = 2
 
@@ -184,37 +186,44 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Faces" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=1586029120]
+size_flags_vertical = 4
 layout_mode = 2
 alignment = 1
 
-[node name="Names" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box" unique_id=1245068423]
+[node name="Caption" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Names" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Caption" unique_id=1245068423]
 layout_mode = 2
 theme_type_variation = &"NoirTitle"
 text = "Маша"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Summary" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box"]
+[node name="Summary" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Caption"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 20
 
-[node name="Sub" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Summary"]
+[node name="Sub" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary"]
 layout_mode = 2
 theme_type_variation = &"NoirSmall"
 
-[node name="Payout" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Summary"]
+[node name="Payout" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Chip" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Summary/Payout"]
+[node name="Chip" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Payout"]
 custom_minimum_size = Vector2(34, 34)
 layout_mode = 2
 texture = ExtResource("chip")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Value" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Summary/Payout"]
+[node name="Value" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Payout"]
 layout_mode = 2
 theme_type_variation = &"NoirResultGold"
 

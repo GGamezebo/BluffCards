@@ -53,6 +53,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(app_bar.ev_home, func() -> void: match_events.ev_leave.emit(""))
 	# No inactive account affordance after a match: return to the lobby first.
 	app_bar.account_button.hide()
+	_listener.add(frame.resized, _fit_standings)
 	_render()
 	var res := table_view.result()
 	var place := int(res.get("place", 0))
@@ -123,7 +124,6 @@ func _render() -> void:
 			winner_faces.add_child(avatar)
 			var s := view.seat(int(seat))
 			avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
-			avatar.custom_minimum_size = Vector2.ONE * (minf(142.0, 564.0 / placements[0].size()))
 			names.append(_name_of(int(seat)))
 	var place := int(res.get("place", 0))
 	var shared := names.size() > 1
@@ -191,6 +191,26 @@ func _render() -> void:
 			button.pressed.connect(_on_respect.bind(seat, button))
 		start += (group as Array).size()
 	again_button.text = "В комнату" if view.kind() == "friends" else "Ещё раз"
+	_fit_standings()
+
+
+## Keep full-size respect buttons. On short phones spend less height on the winner instead.
+func _fit_standings() -> void:
+	var content := headers.get_parent() as VBoxContainer
+	var hero := winner_faces.get_parent() as BoxContainer
+	var count := winner_faces.get_child_count()
+	var short := frame.size.y < 1320.0
+	var dense := places_box.get_child_count() > 4 and frame.size.y < 1500.0
+	var shared := count > 1
+	content.add_theme_constant_override("separation", 4 if short or dense else 12)
+	content.get_node("Title").visible = not dense or (not shared and winner_names.text.length() <= 12)
+	hero.vertical = not dense or shared
+	crown.get_parent().visible = not (dense and shared)
+	var diameter := minf(142.0, 564.0 / maxi(1, count))
+	if dense:
+		diameter = 72.0 if shared else 120.0
+	for avatar: Control in winner_faces.get_children():
+		avatar.custom_minimum_size = Vector2.ONE * diameter
 
 
 ## The result is about my seat even when a bot has finished the game for me.
