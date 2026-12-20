@@ -343,6 +343,7 @@ func _connect_sounds() -> void:
 	_listener.add(motion.ev_token_left, sfx.token_left)
 	_listener.add(motion.ev_token_landed, sfx.token_landed)
 	_listener.add(trick.ev_card_hovered, sfx.play.bind(cues.card_hovered))
+	_listener.add(trick.ev_card_drawn, sfx.play.bind(cues.card_hovered))
 	_listener.add(trick.ev_card_flipped, sfx.play.bind(cues.card_flipped))
 	_listener.add(trick.ev_face_showing, _shine_penalty)
 	_listener.add(trick.ev_verdict, sfx.verdict)
@@ -1478,8 +1479,11 @@ func _hand_emptied(seat: int) -> bool:
 func _animate_verdict(e: Dictionary) -> void:
 	var truth := bool(e.get("truth", false))
 	_log.info("verdict", {"truth": truth, "checker": int(e.get("seat", -1)), "loser": int(e.get("loser", -1)), "count": int(e.get("count", 0))})
-	sfx.token_left(&"reveal")
-	await trick.show_check(e, _pending_pick if int(e.get("seat", -1)) == _view.me() else -1)
+	var checker := int(e.get("seat", -1))
+	var draw_first := checker >= 0 and checker != _view.me() and trick.backs.get_child_count() > 1
+	if not draw_first:
+		sfx.token_left(&"reveal")
+	await trick.show_check(e, _pending_pick if checker == _view.me() else -1, draw_first)
 	if is_inside_tree():
 		sfx.token_landed(&"reveal")
 		await get_tree().create_timer(verdict_hold_sec).timeout

@@ -7,6 +7,33 @@ extends TestCase
 const BOARDS: Array[Vector2] = [Vector2(300, 300), Vector2(380, 420), Vector2(700, 620)]
 
 
+func test_remote_pick_pauses_closed_in_the_fan() -> void:
+	var trick := load("res://src/game/scenes/table/trick_view.tscn").instantiate() as TrickView
+	tree.root.add_child(trick)
+	trick.size = BOARDS[1]
+	var view := TableView.new()
+	view.data = {"deal": {"phase": "reply", "packet": 5, "pile": 5, "claim": 3}}
+	trick.render(view, false)
+	await tree.process_frame
+	var tween := trick._show_reveal({"pick": 2, "card": 21, "count": 5}, -1, true)
+	tween.pause()
+	var start := trick.reveal_slot.position
+	tween.custom_step(trick.draw_sec + trick.suspense_sec * 0.25)
+	var held := trick.reveal_slot.position
+	expect(held.y < start.y, "the chosen card lifts")
+	tween.custom_step(trick.suspense_sec * 0.5)
+	expect(trick.reveal_slot.position.is_equal_approx(held), "the card pauses before turning")
+	expect(trick.reveal_back.visible and not trick.reveal_card.visible, "the face stays hidden during the pause")
+	expect(trick.reveal_slot.scale.is_equal_approx(Vector2.ONE), "the selected card stays full width")
+	expect(trick.flip_light.tint().is_equal_approx(Color.WHITE), "the pause reveals no outcome")
+	for i in 5:
+		expect_eq(trick.backs.get_child(i).visible, i != 2, "only the checked slot leaves the fan")
+	tween.custom_step(trick.flip_sec)
+	expect(trick.reveal_card.visible and trick.reveal_card.card == 21, "the server card opens")
+	trick.queue_free()
+	await tree.process_frame
+
+
 func test_opened_card_keeps_the_size_of_its_neighbours() -> void:
 	for board in BOARDS:
 		var holder := Control.new()

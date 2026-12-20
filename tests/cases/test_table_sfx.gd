@@ -142,6 +142,9 @@ func test_opponent_checks_my_packet() -> void:
 		view.deal.phase = "reveal"
 		view.deal.reveal = reveal
 		await _play(scene, view, [reveal.merged({"t": "reveal", "seat": 1})])
+		_expect_heard(cues.card_hovered, "a single soft brush as the opponent draws", 1)
+		_expect_heard(cues.token_left[&"reveal"], "no chip toss over the brush", 0)
+		_expect_heard(cues.card_flipped, "one flip after the draw", 1)
 		var halo := (scene.trick as TrickView).flip_light
 		expect(halo.visible, "the verdict stays lit after the flip")
 		if truth:

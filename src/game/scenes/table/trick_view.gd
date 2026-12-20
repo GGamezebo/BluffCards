@@ -7,6 +7,8 @@ extends Control
 ## (`PacketFan`), so every card of even a 39-card packet shows its rank corner to tap.
 
 signal ev_pick(index: int)
+## A remote checker draws one closed card out of the fan.
+signal ev_card_drawn
 ## The opened card starts to turn over.
 signal ev_face_showing(loser: int)
 signal ev_card_flipped
@@ -36,6 +38,8 @@ const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 ## Back of the deck in play (set by the table): a closed card of the packet shows it.
 var back_texture: Texture2D
 @export var flip_sec: float = 0.7
+@export var draw_sec: float = 0.18
+@export var suspense_sec: float = 0.12
 @export_group("Fan")
 ## One claim card at full size: the cards of the cloth are never bigger.
 @export var back_size: Vector2 = Vector2(170, 240)
@@ -87,6 +91,7 @@ var _count_diameter: float = 0.0
 var _reveal_key: String = ""
 var _opened := -1
 var _flip_progress := 1.0
+var _draw_first := false
 ## Verdict light: how far the halo has turned from neutral white (0…1), what the server said, the
 ## strength of the focus it follows, and the tween that moves it.
 var _verdict_mix := 0.0
@@ -139,9 +144,9 @@ func render(view: TableView, checking: bool) -> void:
 
 
 ## Keep the original packet in place. Only the checked slot hands off to the flip.
-func show_check(reveal: Dictionary, local_pick: int = -1) -> void:
+func show_check(reveal: Dictionary, local_pick: int = -1, draw_first: bool = false) -> void:
 	set_check_available(false)
-	var flip := _show_reveal(reveal, local_pick)
+	var flip := _show_reveal(reveal, local_pick, draw_first)
 	if flip != null:
 		await flip.finished
 
@@ -408,7 +413,7 @@ func _place_count(area: Vector2, fan_bottom: float) -> void:
 
 
 ## The server supplies the index to every seat. Older servers only tell us the face.
-func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
+func _show_reveal(reveal: Dictionary, local_pick: int = -1, draw_first: bool = false) -> Tween:
 	var count := backs.get_child_count()
 	var key := "%d:%d" % [int(reveal.get("card", 0)), int(reveal.get("count", 0))]
 	# A new snapshot can have the same face and pile size but a different checked slot.
@@ -416,6 +421,7 @@ func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
 	var fresh := key != _reveal_key or int(reveal.get("pick", _opened)) != _opened
 	if fresh:
 		_reveal_key = key
+		_draw_first = draw_first
 		var fallback := local_pick if local_pick >= 0 else count >> 1
 		_opened = int(reveal.get("pick", fallback))
 		_flip_progress = 0.0
@@ -438,7 +444,13 @@ func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
 	var success := not bool(reveal.get("truth", false))
 	if _local_seat >= 0 and loser >= 0 and (loser == _local_seat or _claimant == _local_seat):
 		success = loser != _local_seat
-	tween.tween_method(_pose_flip, 0.0, 0.5, flip_sec * 0.5)
+	if _draw_first:
+		ev_card_drawn.emit()
+		tween.tween_method(_pose_flip, 0.0, 0.15, draw_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_interval(suspense_sec)
+		tween.tween_method(_pose_flip, 0.15, 0.5, flip_sec * 0.35)
+	else:
+		tween.tween_method(_pose_flip, 0.0, 0.5, flip_sec * 0.5)
 	tween.tween_callback(func() -> void:
 		if not reveal_slot.visible:
 			return
@@ -465,6 +477,9 @@ func _pose_flip(t: float) -> void:
 		start = back.get_transform() * (back.size * 0.5)
 		angle = back.rotation
 	var rise := sin(PI * t)
+	if _draw_first and t < 0.5:
+		# Pull most of the way up while still full-width, then float into the turn.
+		rise = 0.85 * minf(t / 0.15, 1.0) + 0.15 * smoothstep(0.15, 0.5, t)
 	var turn := smoothstep(0.15, 0.85, t)
 	var half := reveal_slot.size * 0.5
 	var end := start.lerp(_center, 0.18)
@@ -477,6 +492,8 @@ func _pose_flip(t: float) -> void:
 	reveal_slot.scale = Vector2(maxf(0.022, absf(cos(PI * turn))), 1.0)
 	# The table brightens as the card settles. Its halo stays until departure.
 	var focus := smoothstep(0.0, 0.36, t)
+	if _draw_first:
+		focus = smoothstep(0.0, 0.2, t)
 	_set_flip_focus(at, focus, focus * (1.0 - smoothstep(0.64, 1.0, t)))
 	lift_shadow.visible = t > 0.0 and t < 1.0
 	lift_shadow.size = reveal_slot.size
