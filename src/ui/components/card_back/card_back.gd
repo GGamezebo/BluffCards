@@ -34,11 +34,23 @@ signal ev_picked(index: int)
 @export var hover_lift: float = 0.08
 @export var hover_sec: float = 0.16
 
+## Share of its size the top rank label keeps (`fit_index`); the table carries it into flights and the reveal.
+var index_fit: float = 1.0
+
 var _lift: Tween
 
 
 func claim_index() -> Label:
 	return $Body/ClaimFace/Rank as Label
+
+
+## Shrinks the top rank label of a claim card to `share` of its size around the card's top edge: the
+## glyph rises with it, so a dense fan can keep the last card of a back row readable. 1 = as designed.
+func fit_index(share: float) -> void:
+	var rank := claim_index()
+	rank.pivot_offset = Vector2(rank.size.x * 0.5, -rank.position.y)
+	rank.scale = Vector2.ONE * share
+	index_fit = share
 
 
 func _ready() -> void:

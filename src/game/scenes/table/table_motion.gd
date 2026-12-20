@@ -102,6 +102,7 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 			flight["shuffle"] = true
 		if targets[i] is CardBack:
 			flight["claim_rank"] = (targets[i] as CardBack).claim_rank
+			flight["index_fit"] = (targets[i] as CardBack).index_fit
 		if source.has("card"):
 			flight["card"] = int(source["card"])
 			flight["source_face"] = source.get("source_face")
@@ -165,6 +166,7 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 		var face := node.get_node("Card/Face") as CardFace
 		var back := node.get_node("Card/Back") as CardBack
 		back.claim_rank = int(f.get("claim_rank", -1))
+		back.fit_index(float(f.get("index_fit", 1.0)))
 		if back_texture != null:
 			back.back_texture = back_texture
 		if int(f.get("card", -1)) >= 0:
@@ -223,6 +225,7 @@ func _stack_packet(tween: Tween, outgoing: Array, pile: Control, stored_count: i
 		# Leaves as it lay (a claim card) and turns over on the way: the pile lies as backs.
 		var claim := int(outgoing[i].get("claim_rank", -1))
 		back.claim_rank = claim
+		back.fit_index(float(outgoing[i].get("index_fit", 1.0)))
 		var start: Rect2 = outgoing[i]["rect"]
 		var start_turn := float(outgoing[i].get("turn", 0.0))
 		var delay := i * gap

@@ -188,7 +188,8 @@ func outgoing_packet() -> Array:
 		return sources
 	for back in backs.get_children():
 		sources.append({"rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
-			"claim_rank": (back as CardBack).claim_rank, "layout": (back as Control).size})
+			"claim_rank": (back as CardBack).claim_rank, "index_fit": (back as CardBack).index_fit,
+			"layout": (back as Control).size})
 	return sources
 
 
@@ -248,7 +249,7 @@ func loose_sources() -> Array:
 			var back := child as CardBack
 			if not back.visible:
 				continue
-			sources.append({"claim_rank": back.claim_rank, "rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
+			sources.append({"claim_rank": back.claim_rank, "index_fit": back.index_fit, "rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
 				"depart": func() -> void:
 					_stop_last_light()
 					back.modulate.a = 0.0})
@@ -381,6 +382,7 @@ func _layout_backs() -> void:
 			back.scale = Vector2(k, k)
 			back.position = pivot + Vector2(0, row * fan.step * _fh) - back.pivot_offset
 			back.rotation = fan.angle(j, fan.counts[row])
+			(back as CardBack).fit_index(fan.index_fit)
 			var rect := back.get_global_transform() * Rect2(Vector2.ZERO, back.size)
 			bounds = bounds.merge(rect) if i > 0 else rect
 			i += 1
@@ -500,10 +502,14 @@ func _pose_flip(t: float) -> void:
 	_flip_progress = t
 	var start := _center
 	var angle := 0.0
+	var fit := 1.0
 	if _opened >= 0 and _opened < backs.get_child_count():
 		var back := backs.get_child(_opened) as CardBack
 		start = back.get_transform() * (back.size * 0.5)
 		angle = back.rotation
+		fit = back.index_fit
+	# The lifted card leaves a dense fan with the rank corner it had there and grows it back as it rises.
+	reveal_back.fit_index(lerpf(fit, 1.0, smoothstep(0.0, 0.5, t)))
 	var rise := sin(PI * t)
 	if _draw_first and t < 0.5:
 		# Pull most of the way up while still full-width, then float into the turn.

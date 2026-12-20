@@ -1374,6 +1374,7 @@ func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> v
 		flight["from"] = piece["rect"]
 		flight["turn"] = piece.get("turn", 0.0)
 		flight["claim_rank"] = piece.get("claim_rank", -1)
+		flight["index_fit"] = piece.get("index_fit", 1.0)
 		flight["depart"] = piece["depart"]
 		if piece.has("card") and int(flight.get("card", piece["card"])) == int(piece["card"]):
 			flight["card"] = int(piece["card"])
