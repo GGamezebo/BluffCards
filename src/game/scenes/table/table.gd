@@ -202,6 +202,12 @@ var _pending_pick := -1
 var _wait_seconds := 0.0
 const SLOW_REPLY_SEC := 3.0
 var _wait_pulse: Tween
+const REVEAL_TEXT := "Вскрытие"
+## Seconds the old plate caption takes to fade when the turn passes.
+@export var turn_label_fade_sec: float = 0.14
+## Plate text while cards fly: kept for an opponent's turn, empty for ours, «Вскрытие» during a check.
+var _busy_text := ""
+var _turn_fade: Tween
 var _selected: Array[int] = []
 var _claim: int = -1
 var _checking: bool = false
@@ -373,6 +379,7 @@ func _connect_sounds() -> void:
 
 func _deal_entrance(events: Array) -> void:
 	_busy = true
+	_busy_text = ""
 	_render_controls()
 	# The dealt view is already on screen: rewind to an empty table, shuffle, deal it out.
 	_begin_replay(events, table_view.data)
@@ -389,6 +396,7 @@ func _deal_entrance(events: Array) -> void:
 
 
 func deinit() -> void:
+	_cancel_turn_fade()
 	_cancel_finish()
 	_stop_penalty()
 	_set_wait_indicator(false)
@@ -485,6 +493,7 @@ func _pump() -> void:
 		var events: Array = item["events"]
 		if not _view.is_empty() and _has_motion(events):
 			_busy = true
+			_busy_text = "" if _move_pending or _view.is_my_turn() else _label_for(_view)
 			_begin_replay(events, item["view"])
 			_render_controls()
 			await _animate(events)
@@ -1010,10 +1019,23 @@ func _render_controls() -> void:
 	hand_turn_light.illuminate(FeltLight.CARD_POWER if invite_hand else 0.0)
 	hand.modulate = Color(0.74, 0.76, 0.77) if _move_pending or (_can_check() and mandatory) else Color.WHITE
 	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0)
-	# Only the player name may be shortened. The clock keeps its own space at every width.
-	var show_actor := not _busy and not v.is_my_turn() and dphase in ["open", "reply"]
-	var must_check := show_actor and dphase == "reply" and mandatory
-	turn_hourglass.visible = not must_check
+	if not _busy:
+		_cancel_turn_fade()
+	_render_plate()
+	_update_timer()
+	_fit_picker()
+
+
+## The turn plate alone (text, look, clock): the replay changes its caption without touching the hand.
+## A replay is local motion: it owns the caption, never shows a network wait, and the clock stays off
+## during it and on a settled check reveal; only a real pending move shows it (pulsing).
+func _render_plate() -> void:
+	var v := _view
+	var dphase := v.deal_phase()
+	var pending := _move_pending and not _busy
+	# Only the player name may be shortened, in the same size while the replay dims it.
+	var show_actor := _busy_text not in ["", REVEAL_TEXT] if _busy else (not v.is_my_turn() and dphase in ["open", "reply"])
+	var must_check := show_actor and dphase == "reply" and bool(v.deal().get("mandatory", false))
 	if must_check:
 		turn_label.add_theme_font_size_override("font_size", 26)
 	else:
@@ -1022,26 +1044,66 @@ func _render_controls() -> void:
 	turn_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if show_actor else TextServer.OVERRUN_NO_TRIMMING
 	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if show_actor else Control.SIZE_FILL
 	if _busy:
-		turn_label.text = "…"
-	elif _move_pending:
+		turn_label.text = _busy_text
+	elif pending:
 		turn_label.text = "Ждём ответа…" if _wait_seconds >= SLOW_REPLY_SEC else "Отправляем…"
-	elif dphase == "done" or v.phase() == "interlude":
-		turn_label.text = "Раздача окончена"
-	elif dphase == "reveal":
-		turn_label.text = "Вскрытие"
-	elif v.is_my_turn():
-		turn_label.text = "Ваш ход"
 	else:
-		var actor_name := v.seat_name(v.actor())
-		turn_label.text = "Ходит %s" % actor_name
-		if must_check:
-			turn_label.text = "%s · проверка" % (actor_name if actor_name.length() <= 6 else actor_name.left(5) + "…")
-		# The seat the watcher left has no portrait to shout its claim from.
-		if v.is_watching() and dphase == "reply" and int(d.get("last", -1)) == v.own_seat():
-			turn_label.text = "%s %s" % [Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))), turn_label.text]
-	_set_wait_indicator(_move_pending and not _busy)
-	_update_timer()
-	_fit_picker()
+		turn_label.text = _label_for(v)
+	# While the old bot name fades, the clock keeps its place (so the name's width does not jump) but is invisible.
+	if _actor_busy():
+		turn_hourglass.self_modulate.a = 0.0
+	else:
+		turn_hourglass.self_modulate.a = 1.0
+		turn_hourglass.visible = pending or (not _busy and not must_check and dphase != "reveal")
+	_set_wait_indicator(pending)
+
+
+## A replay is running over an opponent's name caption (the old name still shows, fading out).
+func _actor_busy() -> bool:
+	return _busy and _busy_text not in ["", REVEAL_TEXT]
+
+
+## The plate text of a settled view (no pending move, no replay).
+func _label_for(v: TableView) -> String:
+	var d := v.deal()
+	var dphase := v.deal_phase()
+	if dphase == "done" or v.phase() == "interlude":
+		return "Раздача окончена"
+	if dphase == "reveal":
+		return REVEAL_TEXT
+	if v.is_my_turn():
+		return "Ваш ход"
+	var actor_name := v.seat_name(v.actor())
+	var text := "Ходит %s" % actor_name
+	if dphase == "reply" and bool(d.get("mandatory", false)):
+		text = "%s · проверка" % (actor_name if actor_name.length() <= 6 else actor_name.left(5) + "…")
+	# The seat the watcher left has no portrait to shout its claim from.
+	if v.is_watching() and dphase == "reply" and int(d.get("last", -1)) == v.own_seat():
+		text = "%s %s" % [Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))), text]
+	return text
+
+
+func _set_busy_label(text: String) -> void:
+	_busy_text = text
+	if _busy:
+		_render_plate()
+		_update_timer()
+
+
+## The old caption dims while the spark leaves; the new one is set by `_apply` when the replay ends.
+func _fade_turn_label() -> void:
+	_cancel_turn_fade()
+	_turn_fade = create_tween()
+	_turn_fade.tween_property(turn_label, "modulate:a", 0.0, turn_label_fade_sec)
+	_turn_fade.tween_callback(_set_busy_label.bind(""))
+
+
+func _cancel_turn_fade() -> void:
+	if _turn_fade != null:
+		_turn_fade.kill()
+		_turn_fade = null
+	if is_instance_valid(turn_label):
+		turn_label.modulate.a = 1.0
 
 
 ## The rank picker stands in the packet's place: one shows, the other hides, always together
@@ -1068,7 +1130,12 @@ func _update_timer() -> void:
 	var timed := _turn_total > 0.0 and not _busy and not _move_pending and _view.deal_phase() in ["open", "reply"]
 	# The bottom glow belongs to our turn; opponents keep the timer on their portrait.
 	turn_glow.visible = _my_turn()
-	turn_seconds.visible = timed
+	# Behind the fading old name the seconds keep their slot and text, only invisible.
+	if _actor_busy():
+		turn_seconds.self_modulate.a = 0.0
+	else:
+		turn_seconds.self_modulate.a = 1.0
+		turn_seconds.visible = timed
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
 	var suffix := "  · %d с" % seconds if timed else ""
 	if transfer_button.visible:
@@ -1253,8 +1320,11 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				if _hand_emptied(seat):
 					await _animate_last_cards(seat)
 			"reveal":
+				_set_busy_label(REVEAL_TEXT)
 				await _animate_verdict(e)
 			"collect":
+				if _busy_text == REVEAL_TEXT:
+					_set_busy_label("")
 				await _animate_collect(e, seat, count)
 			"draw":
 				await _animate_draw(e, seat, count, dealing)
@@ -1265,6 +1335,7 @@ func _animate(events: Array, entrance: bool = false) -> void:
 			"turn":
 				var to := int(e.get("to", -1))
 				var from := trick.center_global() if seat < 0 else _turn_anchor(seat, to)
+				_fade_turn_label()
 				await motion.pass_turn(from, _turn_anchor(to, seat))
 				if to == _view.me() and to >= 0 and is_inside_tree():
 					sfx.play(sfx.cues.my_turn)

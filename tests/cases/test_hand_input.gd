@@ -57,6 +57,156 @@ func test_pending_move_reports_wait_and_recovers_on_error_or_reply() -> void:
 	expect(not scene.picker._buttons[5].disabled, "opening rejection restores rank choice")
 	await _close(scene)
 
+func test_turn_pass_fades_old_caption_and_never_shows_network_wait() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	scene._selected.assign([view["hand"][0]])
+	scene._submit_play()
+	expect_eq(scene.turn_label.text, "Отправляем…", "a real pending move still says so")
+	view["deal"]["actor"] = 1
+	scene.match_events.ev_view.emit(view.duplicate(true), [{"t": "turn", "seat": 0, "to": 1}])
+	var forbidden := ["…", "Ваш ход", "Отправляем…", "Ждём ответа…"]
+	var seen := await _watch_replay(scene, func() -> Array[String]:
+		var found: Array[String] = []
+		var text: String = scene.turn_label.text
+		if forbidden.has(text):
+			found.append("caption '%s'" % text)
+		if scene._wait_pulse != null or scene.turn_seconds.visible or scene.turn_hourglass.visible:
+			found.append("pulse, seconds or clock")
+		if text.is_empty():
+			found.append("blank")
+		return found)
+	expect(not scene._busy, "the replay ends")
+	var blank_seen: bool = seen.has("blank")
+	seen.erase("blank")
+	expect_eq(seen, [], "no ellipsis, stale turn, network wait or clock during the spark")
+	expect(blank_seen, "the old caption is gone before the new one lands")
+	expect(scene.turn_label.text.begins_with("Ходит "), "the new caption shows once the replay lands")
+	expect_eq(scene.turn_label.modulate.a, 1.0, "the caption is fully visible again")
+	await _close(scene)
+
+
+func test_bot_name_keeps_its_look_while_the_replay_runs() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["deal"]["phase"] = "reply"
+	view["deal"]["mandatory"] = true
+	view["deal"]["actor"] = 1
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	expect(scene.turn_label.has_theme_font_size_override("font_size"), "a forced check shrinks the settled name")
+	var settled_text: String = scene.turn_label.text
+	scene._busy = true
+	scene._busy_text = settled_text
+	scene._render_plate()
+	expect(scene.turn_label.has_theme_font_size_override("font_size"), "the name keeps its size while it fades")
+	expect_eq(scene.turn_label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS, "the name keeps its trimming")
+	expect_eq(scene.turn_label.theme_type_variation, &"NoirTurnWait", "the name keeps its look")
+	expect(not scene.turn_hourglass.visible, "no clock while the old name fades")
+	scene._busy = false
+	await _close(scene)
+
+
+func test_long_bot_name_does_not_jump_when_the_replay_hides_the_clock() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["seats"][1]["name"] = "Максимилиан Длинноимённый"
+	view["deal"]["phase"] = "open"
+	view["deal"]["actor"] = 1
+	view["deal"]["turn_total"] = 20
+	view["deal"]["turn_left"] = 15
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	await tree.process_frame
+	expect(scene.turn_hourglass.visible and scene.turn_seconds.visible, "the opponent's clock shows before the replay")
+	var name_rect: Rect2 = scene.turn_label.get_global_rect()
+	var clock_rect: Rect2 = scene.turn_hourglass.get_global_rect()
+	var seconds_rect: Rect2 = scene.turn_seconds.get_global_rect()
+	var seconds_text: String = scene.turn_seconds.text
+	scene._busy = true
+	scene._busy_text = scene.turn_label.text
+	scene._render_plate()
+	scene._update_timer()
+	await tree.process_frame
+	await tree.process_frame
+	expect_eq(scene.turn_label.get_global_rect(), name_rect, "the name keeps its geometry")
+	expect_eq(scene.turn_hourglass.get_global_rect(), clock_rect, "the clock keeps its slot")
+	expect_eq(scene.turn_seconds.get_global_rect(), seconds_rect, "the seconds keep their slot")
+	expect_eq(scene.turn_seconds.text, seconds_text, "the seconds text is untouched")
+	expect(scene.turn_hourglass.visible and scene.turn_hourglass.self_modulate.a == 0.0, "the clock is not visible")
+	expect(scene.turn_seconds.visible and scene.turn_seconds.self_modulate.a == 0.0, "the seconds are not visible")
+	scene._busy = false
+	scene._busy_text = ""
+	scene._render_plate()
+	scene._update_timer()
+	expect(scene.turn_hourglass.self_modulate.a == 1.0 and scene.turn_seconds.self_modulate.a == 1.0, "the clock is opaque again")
+	await _close(scene)
+
+
+func test_reveal_has_no_clock_during_and_after_the_animation() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["deal"]["phase"] = "reveal"
+	view["deal"]["reveal"] = {"card": 21, "truth": false, "checker": 0, "loser": 1, "count": 11, "rank": 11}
+	scene.match_events.ev_view.emit(view.duplicate(true), [{"t": "reveal", "seat": 0, "card": 21, "truth": false, "loser": 1, "count": 11, "rank": 11}])
+	var seen := await _watch_replay(scene, func() -> Array[String]:
+		var found: Array[String] = []
+		if scene.turn_hourglass.visible:
+			found.append("clock")
+		return found)
+	expect(not scene._busy, "the reveal replay ends")
+	expect_eq(seen, [], "no clock while the check animates")
+	expect_eq(scene.turn_label.text, "Вскрытие", "the settled reveal names itself")
+	expect(not scene.turn_hourglass.visible, "no clock right after the replay")
+	await tree.create_timer(2.0).timeout
+	expect(not scene.turn_hourglass.visible and not scene.turn_seconds.visible, "the clock does not come back while the reveal stands")
+	view["deal"]["phase"] = "open"
+	view["deal"]["reveal"] = null
+	view["deal"]["pile"] = 0
+	view["deal"]["packet"] = 0
+	view["deal"]["actor"] = 1
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	expect(scene.turn_hourglass.visible and scene.turn_label.text.begins_with("Ходит "), "the next turn brings the clock back")
+	await _close(scene)
+
+
+## Runs the pending replay to its end and returns the distinct problems `probe` reported on any frame
+## it was still busy. The wait is bounded by time, not by a frame count.
+func _watch_replay(scene: Node, probe: Callable) -> Array[String]:
+	var found: Array[String] = []
+	var start := Time.get_ticks_msec()
+	while scene._busy and Time.get_ticks_msec() - start < 15000:
+		await tree.process_frame
+		if not scene._busy:
+			break
+		for problem in probe.call():
+			if not found.has(problem):
+				found.append(problem)
+	return found
+
+
+func test_reveal_plate_has_no_clock_and_fade_cancels_cleanly() -> void:
+	var scene := await _open()
+	scene._busy = true
+	scene._move_pending = true
+	scene._set_busy_label("Вскрытие")
+	expect_eq(scene.turn_label.text, "Вскрытие", "the check shows its own caption while the card turns")
+	expect(not scene.turn_hourglass.visible and not scene.turn_seconds.visible and scene._wait_pulse == null, "the reveal has no clock or wait pulse")
+	scene._set_busy_label("")
+	expect(scene.turn_label.text.is_empty(), "collecting clears the reveal caption")
+	scene._fade_turn_label()
+	await tree.create_timer(0.05).timeout
+	scene._cancel_turn_fade()
+	expect_eq(scene.turn_label.modulate.a, 1.0, "a cancelled fade restores the caption")
+	scene._busy = false
+	scene._move_pending = false
+	scene._render_controls()
+	expect_eq(scene.turn_label.text, "Ваш ход", "the settled view labels itself again")
+	expect(scene.turn_hourglass.visible, "the clock returns with the settled view")
+	await _close(scene)
+
+
 func test_opening_light_follows_missing_choice() -> void:
 	var scene := await _open()
 	var view: Dictionary = scene.demo_view.data.duplicate(true)
