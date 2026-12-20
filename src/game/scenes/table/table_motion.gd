@@ -3,7 +3,7 @@ extends Control
 
 ## Flight layer over the table (concept/art-direction «При раздаче и доборе»): cards fly from one
 ## place to another along an arc — packets to the pile, the pile to its new owner, the deck to the
-## players; tokens mark the check and pass the turn. Await `fly_packet`/`fly`, or the tween of `fly_cards`.
+## players; a spark passes the turn. Await `fly_packet`/`pass_turn`, or the tween of `fly_cards`.
 ## Every flight reports when it lifts off and touches down (sounds): `kind` names the batch, `index`
 ## of `count` = the card's place in it.
 
@@ -71,17 +71,11 @@ const SET_DOWN := 0.98
 ## A flight touches down for the ear (`ev_card_landed`) at this share of its way: the eased end of the
 ## arc already looks like rest, and the sound needs a moment to come out.
 @export_range(0.5, 1.0) var touch_at: float = 0.8
-@export_group("Other flights")
-@export var card_sec: float = 0.7
-## Give the player time to follow each recipient during the deal and refill.
-@export var draw_sec: float = 0.85
-@export var turn_sec: float = 0.5
+@export_group("Turn light")
+@export var turn_sec: float = 0.35
 @export var arc_px: float = 34.0
-## Colors per token kind.
-@export var colors: Dictionary = {
-	"play": Color("#f58142"), "collect": Color("#f58142"), "draw": Color("#f58142"),
-	"four": Color("#fff3da"), "reveal": Color("#fff3da"), "turn": Color("#ffd675"),
-}
+@export var trail_px: float = 116.0
+@export var afterglow_sec: float = 0.18
 
 
 ## Land on the actual table controls, retaining them until the next server render.
@@ -375,46 +369,39 @@ func _resolve(value: Variant) -> Rect2:
 	return Rect2()
 
 
-func fly(from: Vector2, to: Vector2, text: String, kind: String) -> void:
-	var token := token_scene.instantiate() as Control
+## Sample the same arc behind the spark at any frame rate. The tail contracts as it lands.
+func pass_turn(from: Vector2, to: Vector2) -> void:
+	var token := token_scene.instantiate() as Node2D
 	add_child(token)
-	var label := token.get_node("Label") as Label
-	label.text = text
-	token.self_modulate = colors.get(kind, Color.WHITE)
-	if kind in ["play", "collect", "draw"]:
-		token.custom_minimum_size = Vector2(80, 114)
-		var art := TextureRect.new()
-		art.texture = back_texture if back_texture != null else preload("res://assets/art/noir/backs/classic_green.png")
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		token.add_child(art)
-		token.move_child(art, 0)
-		token.self_modulate = Color.WHITE
-		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		label.add_theme_color_override("font_color", Color.WHITE)
-		label.add_theme_color_override("font_shadow_color", Color("#38291e"))
-		label.add_theme_constant_override("shadow_offset_y", 2)
-	token.reset_size()
-	var half := token.size * 0.5
-	var start := from - global_position - half
-	var finish := to - global_position - half
-	token.position = start
-	token.rotation = -0.2
-	var seconds := turn_sec if kind == "turn" else card_sec
-	if kind == "draw":
-		seconds = draw_sec
-	ev_token_left.emit(StringName(kind))
-	var tween := create_tween()
+	var spark := token.get_node("Spark") as Sprite2D
+	var trail := token.get_node("Trail") as Line2D
+	var start := token.to_local(from)
+	var finish := token.to_local(to)
+	var distance := start.distance_to(finish)
+	var lift := minf(arc_px, distance * 0.18)
+	var span := minf(0.36, trail_px / maxf(distance, 1.0))
+	spark.position = start
+	token.modulate.a = 0.0
+	ev_token_left.emit(&"turn")
+	var tween := token.create_tween()
 	tween.tween_method(func(t: float) -> void:
-		var p := start.lerp(finish, t)
-		p.y -= sin(t * PI) * arc_px
-		token.position = p
-		token.rotation = lerpf(-0.2, 0.0, t)
-	, 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		var points := PackedVector2Array()
+		var length := minf(t, span * (1.0 - smoothstep(0.76, 1.0, t)))
+		for i in 9:
+			var u := t - length * (1.0 - i / 8.0)
+			points.append(start.lerp(finish, u) + Vector2.UP * sin(u * PI) * lift)
+		trail.points = points
+		spark.position = points[-1]
+		token.modulate.a = smoothstep(0.0, 0.09, t)
+	, 0.0, 1.0, turn_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tween.finished
-	ev_token_landed.emit(StringName(kind))
-	token.queue_free()
+	trail.hide()
+	ev_token_landed.emit(&"turn")
+	# Crossfade into the new player's light without blocking their controls.
+	var fade := token.create_tween().set_parallel()
+	fade.tween_property(spark, "scale", Vector2.ONE * 1.45, afterglow_sec).set_trans(Tween.TRANS_SINE)
+	fade.tween_property(token, "modulate:a", 0.0, afterglow_sec)
+	fade.chain().tween_callback(token.queue_free)
 
 
 ## Shakes `node` around its rest place; a shake over a running one restarts it from the same rest

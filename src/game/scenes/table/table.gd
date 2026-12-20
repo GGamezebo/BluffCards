@@ -1264,8 +1264,8 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				await _animate_out(seat)
 			"turn":
 				var to := int(e.get("to", -1))
-				var from := trick.center_global() if seat < 0 else _place_of(seat)
-				await motion.fly(from, _place_of(to), "•", t)
+				var from := trick.center_global() if seat < 0 else _turn_anchor(seat, to)
+				await motion.pass_turn(from, _turn_anchor(to, seat))
 				if to == _view.me() and to >= 0 and is_inside_tree():
 					sfx.play(sfx.cues.my_turn)
 	await _land_all()
@@ -1698,6 +1698,18 @@ static func _ints(values: Array) -> Array[int]:
 	for v in values:
 		out.append(int(v))
 	return out
+
+
+## The spark meets the lower arc of the gold rim, clear of faces and penalty badges.
+func _turn_anchor(seat: int, other: int) -> Vector2:
+	var node: TableSeat = _seat_nodes.get(seat)
+	if node == null:
+		return _place_of(seat)
+	var face := node.portrait_rect_global()
+	var center := face.get_center()
+	var side := signf(_place_of(other).x - center.x)
+	var direction := Vector2(side, 0.85 if _seat_nodes.has(other) else 1.2).normalized()
+	return center + direction * minf(face.size.x, face.size.y) * 0.5
 
 
 func _place_of(seat: int) -> Vector2:

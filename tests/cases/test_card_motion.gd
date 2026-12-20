@@ -11,6 +11,27 @@ func _open() -> Node:
 		await tree.process_frame
 	return scene
 
+func test_turn_spark_reaches_the_rim_before_fading() -> void:
+	var scene := await _open()
+	var motion := scene.motion as TableMotion
+	var events := []
+	motion.ev_token_left.connect(func(kind: StringName) -> void: events.append(["left", kind]))
+	motion.ev_token_landed.connect(func(kind: StringName) -> void: events.append(["landed", kind]))
+	var face: Rect2 = scene._seat_nodes[1].portrait_rect_global()
+	var target: Vector2 = scene._turn_anchor(1, 0)
+	expect(is_equal_approx(target.distance_to(face.get_center()), face.size.x * 0.5), "turn lands on the portrait rim")
+	await motion.pass_turn(scene._turn_anchor(0, 1), target)
+	expect_eq(events, [["left", &"turn"], ["landed", &"turn"]], "one sound event at either end")
+	var token := motion.get_child(0)
+	expect(token.get_node("Spark").global_position.is_equal_approx(target), "spark arrives at its target")
+	expect(not token.get_node("Trail").visible, "trail is gone at handover")
+	await tree.create_timer(motion.afterglow_sec + 0.12).timeout
+	expect_eq(motion.get_child_count(), 0, "afterglow cleans up")
+	scene.deinit()
+	scene.get_parent().queue_free()
+	await tree.process_frame
+
+
 func test_play_cards_land_and_server_queue_resumes() -> void:
 	var scene := await _open()
 	var next: Dictionary = scene.demo_view.data.duplicate(true)
