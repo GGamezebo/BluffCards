@@ -65,6 +65,12 @@ corner_top = 94.5
 corner_bottom = 0.0
 inset = -1.5
 
+[node name="Glow" parent="Box/Head/TurnGlow" index="1"]
+width = 24.0
+
+[node name="Core" parent="Box/Head/TurnGlow" index="2"]
+width = 6.0
+
 [node name="Minus" type="PanelContainer" parent="Box/Head"]
 visible = false
 layout_mode = 1
@@ -140,3 +146,5 @@ offset_left = -80.0
 offset_right = 80.0
 offset_bottom = 50.0
 grow_horizontal = 2
+
+[editable path="Box/Head/TurnGlow"]

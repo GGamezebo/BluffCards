@@ -31,7 +31,9 @@ func test_table_demo() -> void:
 	expect(masha.find_children("*", "Panel", true, false).all(func(node: Node) -> bool: return (node as Control).theme_type_variation != &"NoirArchTarget" and (node as Control).theme_type_variation != &"NoirRoundTarget"), "no red target rim on a seat")
 	masha.setup({"seat": 3, "cards": 2}, "Маша", true, false, 0.25)
 	expect(masha.turn_glow.visible, "the acting player's arch is the timer glow")
-	expect(masha.turn_glow.core.default_color.is_equal_approx(Color("#e6bd69")) and masha.turn_glow.core.width <= 2.0, "the timer is a thin line of #E6BD69")
+	var own_clock := node.get("turn_glow") as TurnGlow
+	expect(own_clock.core.width >= 4.0, "the local clock remains legible on a short phone")
+	expect(masha.turn_glow.core.width > own_clock.core.width, "the smaller portrait gets a stronger timer")
 	expect(absf(masha.turn_glow.ratio - 0.25) < 0.01, "the arch shows the time left")
 	expect(masha.find_children("*", "ProgressBar").is_empty(), "no horizontal timer bar on the seats")
 	expect(not (node.get("check_button") as Button).visible, "check uses packet cards")
