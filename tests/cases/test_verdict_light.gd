@@ -53,7 +53,7 @@ func _reveal_view(scene: Node, card: int, truth: bool, checker: int, loser: int)
 
 
 func _reveal_event(card: int, truth: bool, checker: int, loser: int) -> Dictionary:
-	return {"t": "reveal", "seat": checker, "card": card, "truth": truth, "loser": loser, "count": 11, "rank": 11}
+	return {"t": "reveal", "seat": checker, "card": card, "pick": 0, "truth": truth, "loser": loser, "count": 11, "rank": 11}
 
 
 ## The table after the check, the pile taken: nothing on the cloth.
@@ -97,6 +97,7 @@ func _check_verdict(truth: bool, checker: int, loser: int) -> void:
 		expect(trick.flip_light.self_modulate.a > power * 1.05, "the caught bluff's white is a little brighter")
 	await _wait_idle(scene)
 	expect(trick.flip_light.visible, "the light stays until the card leaves")
+	expect_eq(trick._opened, 0, "the checked slot stays open after the server view lands")
 	expect(trick.backs.get_child_count() == 3, "the neighbours stay on the cloth")
 	expect(receiver.visible and receiver.self_modulate.r > receiver.self_modulate.g, "receiver stays red until collection")
 	# The card leaves: back to neutral, the halo off.

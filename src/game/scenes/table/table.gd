@@ -1461,7 +1461,8 @@ func _animate_collect(e: Dictionary, seat: int, count: int) -> void:
 			flights.append(flight)
 	if count >= big_pile:
 		sfx.play(sfx.cues.avalanche)
-	var tween := motion.fly_cards(flights, motion.collect_sec, motion.collect_lift_px, motion.COLLECT_OWN if mine else motion.COLLECT)
+	var lift := motion.collect_lift_px if mine else motion.opponent_collect_lift_px
+	var tween := motion.fly_cards(flights, motion.collect_sec, lift, motion.COLLECT_OWN if mine else motion.COLLECT)
 	if tween != null:
 		await tween.finished
 	if not is_inside_tree():

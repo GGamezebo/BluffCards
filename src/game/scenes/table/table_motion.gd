@@ -59,8 +59,10 @@ const SET_DOWN := 0.98
 @export var collect_sec: float = 0.66
 ## A big pile leaves within this time, however many cards it has.
 @export var collect_span_sec: float = 0.75
-## Pile → its new owner: arc height.
+## Pile → local hand: arc height.
 @export var collect_lift_px: float = 90.0
+## Stay below neighbouring nameplates when flying towards an opponent's counter.
+@export var opponent_collect_lift_px: float = 12.0
 ## Cards in the air towards an opponent's stack; their counter takes the rest.
 @export var max_flying: int = 10
 ## Cards landing narrower than this keep their departure layout and shrink (a seat's stack).
