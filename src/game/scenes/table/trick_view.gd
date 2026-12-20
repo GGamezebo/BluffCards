@@ -386,10 +386,10 @@ func _layout_reveal_index(k: float) -> void:
 	rank.scale = Vector2.ONE * k
 	rank.position = (claim.position + Vector2(inset, 0.0)) * k
 	var suit := reveal_card.corner_suit
-	# Match the hand's index spacing, leaving room for the central pip.
+	# Keep the corner suit compact beside the larger table rank.
 	var em := rank.get_theme_font_size("font_size") * k
-	suit.size = Vector2.ONE * em * 0.55
-	suit.position = rank.position + Vector2((rank.size.x * k - suit.size.x) * 0.5, em * 1.28)
+	suit.size = Vector2.ONE * em * 0.5
+	suit.position = rank.position + Vector2((rank.size.x * k - suit.size.x) * 0.5, em * 1.29)
 
 
 ## The pile count token: always centred on the middle of the pile's bottom edge (upright), never

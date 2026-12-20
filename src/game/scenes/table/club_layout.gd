@@ -49,7 +49,7 @@ extends Resource
 
 @export_group("Board")
 ## Box of the claim fan (its middle card stands this tall at most), centred on the column.
-@export var fan_box: Rect2 = Rect2(100.0, 482.0, 440.0, 210.0)
+@export var fan_box: Rect2 = Rect2(73.0, 482.0, 494.0, 210.0)
 @export var fan_card_height: float = 186.0
 ## Box of the opening rank picker (three rows of 5 · 5 · 3), centred like the fan; it moves with the fan.
 @export var picker_box: Rect2 = Rect2(101.0, 469.0, 438.0, 300.0)
