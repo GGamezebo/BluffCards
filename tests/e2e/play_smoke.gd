@@ -6,11 +6,14 @@ extends SceneTree
 ## real buttons (check / declare), takes screenshots, then the lesson and a public search.
 ## Server: online_local.tres or BLUFF_NAKAMA_* env vars. Faster bots: BC_BOT_DELAY_SCALE in local.yml.
 
-const MAX_SEC := 600.0
+## Six-seat deals with normal bot delays can run well past ten minutes.
+const MAX_SEC := 1800.0
 
 var _shots_dir := "user://shots"
 ## --series: the friends room plays «На вылет» with two bots (interlude + elimination) and stops there.
 var _series := false
+## --six: choose six seats in the friends room and in public search.
+var _six := false
 ## --skip-friends: only the lesson and the public search (fast check).
 var _skip_friends := false
 var _main: Node
@@ -24,6 +27,8 @@ func _initialize() -> void:
 			_shots_dir = arg.trim_prefix("--shots=")
 		if arg == "--series":
 			_series = true
+		if arg == "--six":
+			_six = true
 		if arg == "--skip-friends":
 			_skip_friends = true
 	DirAccess.make_dir_recursive_absolute(_shots_dir)
@@ -72,14 +77,28 @@ func _run() -> void:
 
 	# Public quick table: search, then bots fill the seats after 20 s.
 	lobby = await _wait_scene("Lobby")
-	(lobby.get("home_window") as HomeWindow).focus_button.pressed.emit()
+	for card in (lobby.get("home_window") as HomeWindow).quick_cards:
+		if card.seats == (6 if _six else 4):
+			card.play_button.pressed.emit()
+			break
 	await _wait_scene("Search")
 	await _frames(60)
 	_shot("search")
 	table = await _wait_scene("Table", 40.0)
-	await _frames(60)
+	await _wait(func() -> bool: return view.kind() == "public" and view.seats().size() == (6 if _six else 4) and not table.get("_busy"), "public deal")
+	await _frames(15)
 	_shot("public_table")
 	print("[e2e] public table seats=", view.seats().size())
+	# Leave the free quick table through its UI so the test guest can sign in again.
+	(table.get("menu_leave") as Button).pressed.emit()
+	var leave := table.get("leave_dialog") as ModalDialog
+	if leave.visible:
+		leave.secondary_button.pressed.emit()
+	await _wait_scene("Lobby")
+	_main.queue_free()
+	await process_frame
+	# Let pending audio and animation callbacks drain before shutting down Godot.
+	await create_timer(1.0).timeout
 	print("[e2e] OK in %.1f s" % ((Time.get_ticks_msec() - _started_ms) / 1000.0))
 	quit(0)
 
@@ -92,7 +111,10 @@ func _friends_game(lobby: Node, view: TableView) -> void:
 	if _series:
 		(room.get("mode_tabs") as Segmented).ev_selected.emit(1)
 		await _wait(func() -> bool: return view.mode() == "series", "series mode")
-	for i in (2 if _series else 3):
+	if _six:
+		(room.get("size_tabs") as Segmented).ev_selected.emit(1)
+		await _wait(func() -> bool: return view.size() == 6, "six seats")
+	for i in (5 if _six else (2 if _series else 3)):
 		(room.get("add_bot_button") as Button).pressed.emit()
 		var want := i + 2
 		await _wait(func() -> bool: return view.seats().size() >= want, "bot %d" % (i + 1))
@@ -104,7 +126,7 @@ func _friends_game(lobby: Node, view: TableView) -> void:
 	_shot("table_start")
 	await _play_until_done(table, view)
 	var result := await _wait_scene("Result", 60.0)
-	await _frames(20)
+	await create_timer(0.9).timeout
 	_shot("result")
 	print("[e2e] friends game finished placements=", view.result().get("placements", []))
 	if _series:
@@ -123,7 +145,16 @@ func _play_until_done(table: Node, view: TableView) -> void:
 		await _frames(6)
 		if not is_instance_valid(table) or not table.is_inside_tree():
 			break
+		if view.deal_phase() == "reveal" and not shot_reveal:
+			shot_reveal = true
+			await create_timer(0.8).timeout
+			_shot("reveal")
+			# A new server view may have started a collect animation during the shot.
+			continue
 		if table.get("_busy"):
+			continue
+		if table.get("_away") and not table.get("_return_pending"):
+			(table.get("away_dialog") as ModalDialog).primary_button.pressed.emit()
 			continue
 		if view.phase() == "interlude":
 			var round_dialog := table.get("round_dialog") as ModalDialog
@@ -132,11 +163,7 @@ func _play_until_done(table: Node, view: TableView) -> void:
 				_shot("interlude")
 				round_dialog.primary_button.pressed.emit()
 			continue
-		if view.deal_phase() == "reveal" and not shot_reveal:
-			shot_reveal = true
-			await _frames(30)
-			_shot("reveal")
-		if not view.is_my_turn():
+		if not table._my_turn() or view.deal_phase() not in ["open", "reply"]:
 			continue
 		moves += 1
 		if view.deal_phase() == "reply":

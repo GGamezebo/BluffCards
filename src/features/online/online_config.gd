@@ -41,8 +41,9 @@ func load_overrides() -> void:
 		port = int(OS.get_environment("BLUFF_NAKAMA_PORT"))
 	if not OS.get_environment("BLUFF_NAKAMA_KEY").is_empty():
 		server_key = OS.get_environment("BLUFF_NAKAMA_KEY")
-	if OS.get_environment("BLUFF_NAKAMA_SSL") == "1":
-		use_ssl = true
+	var ssl := OS.get_environment("BLUFF_NAKAMA_SSL")
+	if ssl in ["0", "1"]:
+		use_ssl = ssl == "1"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--profile="):
 			profile = arg.trim_prefix("--profile=")
