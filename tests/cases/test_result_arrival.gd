@@ -26,10 +26,58 @@ func test_shared_result_and_refresh() -> void:
 	expect_eq(heard.count(scene.payout_cue), 1, "one payout")
 	expect_eq(scene.winner_faces.get_child_count(), 6, "all shared winners")
 	expect_eq(scene.winner_names.text, "Общая победа", "shared title")
-	var line := scene.places_box.get_child(0) as ListLine
-	expect(line.caption_label.size.x > 0 and line.value_label.get_line_count() > 1, "the rank stays next to wrapped names")
+	expect_eq(scene.places_box.get_child_count(), 6, "one row per tied player")
+	for row in scene.places_box.get_children():
+		expect_eq(row.get_node("Cells/Rank").text, "1", "all six winners share first place")
+		expect(row.get_node("Cells/Name").size.x > 0, "the name has room beside the rank")
+		expect(row.get_node("Cells/Name").get_line_count() >= 1, "long names remain visible")
 	expect(scene.places_box.size.x <= 664.0, "no horizontal overflow")
 	expect(not scene.again_button.disabled and not scene.home_button.disabled, "actions available")
 	scene.deinit()
 	viewport.queue_free()
+	await tree.process_frame
+
+
+func test_standings_follow_seats_and_respect_survives_refresh() -> void:
+	var scene: Node = load("res://src/game/scenes/result/result.tscn").instantiate()
+	scene.match_events = MatchEvents.new()
+	scene.table_view = TableView.new()
+	tree.root.add_child(scene)
+	scene.initialize(scene._default_data())
+	var intents := []
+	scene.match_events.ev_intent.connect(func(op: int, payload: Dictionary) -> void:
+		intents.append([op, payload.seat]))
+	var rows := scene.places_box as VBoxContainer
+	var first := rows.get_child(0).get_node("Cells")
+	var mine := rows.get_child(1).get_node("Cells")
+	expect_eq(first.get_node("Minus").text, "−1", "the winner's penalties follow seat 3")
+	expect_eq(first.get_node("Prize").text, "+30", "the server prize follows seat 3")
+	expect_eq(mine.get_node("Prize").text, "+15", "my prize")
+	expect(not mine.get_node("Respect/Button").visible, "no self vote")
+	var button := first.get_node("Respect/Button") as Button
+	button.pressed.emit()
+	button.pressed.emit()
+	expect_eq(intents, [[MatchOps.RESPECT, 3]], "respect goes to the right seat once")
+	var data: Dictionary = scene.table_view.data
+	data.result.placements = [[3, 1], [0], [2]]
+	data.result.prizes["3"] = 165000
+	data.seats[3].name = "ДлинноеИмяБезПробелов"
+	scene.match_events.ev_view.emit(data, [])
+	for i in 4:
+		await tree.process_frame
+	first = rows.get_child(0).get_node("Cells")
+	expect(first.get_node("Respect/Button").disabled, "refresh remembers respect")
+	expect_eq(rows.get_child(2).get_node("Cells/Rank").text, "3", "two winners occupy two places")
+	expect_eq(first.get_node("Prize").text, "+165 000", "high payout fits the prize format")
+	expect(first.get_node("Name").get_line_count() > 1, "unbroken names wrap")
+	data.kind = "friends"
+	data.mode = "series"
+	data.me = -1
+	scene.match_events.ev_view.emit(data, [])
+	first = rows.get_child(0).get_node("Cells")
+	expect(not first.get_node("Prize").visible and not scene.coins_line.visible, "friends play without prizes")
+	expect(not first.get_node("Minus").visible, "no misleading last-deal penalties in a series")
+	expect(not first.get_node("Respect").visible, "no spectator voting")
+	scene.deinit()
+	scene.queue_free()
 	await tree.process_frame

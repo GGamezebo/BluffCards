@@ -1256,6 +1256,36 @@ corner_radius_bottom_left = 18
 shadow_size = 18
 shadow_offset = Vector2(0, 8)
 
+[sub_resource type="StyleBoxFlat" id="result_hero"]
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 20.0
+content_margin_bottom = 20.0
+bg_color = Color(0.046, 0.17, 0.17, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 0.58, 0.29, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+shadow_color = Color(0, 0, 0, 0.36)
+shadow_size = 10
+
+[sub_resource type="StyleBoxFlat" id="result_me"]
+bg_color = Color(0.9, 0.71, 0.35, 0.13)
+border_width_left = 4
+border_color = Color(0.93, 0.73, 0.36, 1)
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="result_row"]
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.82, 0.74, 0.52, 0.22)
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -1590,6 +1620,18 @@ NoirOrnament/font_sizes/font_size = 32
 NoirOrnament/fonts/font = SubResource("serif_spaced")
 NoirOrnate/base_type = &"Panel"
 NoirOrnate/styles/panel = SubResource("ornate")
+NoirRespectSent/base_type = &"NoirIconButton"
+NoirRespectSent/colors/font_disabled_color = Color(0.973, 0.91, 0.69, 1)
+NoirRespectSent/font_sizes/font_size = 34
+NoirRespectSent/fonts/font = ExtResource("1_sans")
+NoirResultHero/base_type = &"PanelContainer"
+NoirResultHero/styles/panel = SubResource("result_hero")
+NoirResultRow/base_type = &"PanelContainer"
+NoirResultRow/styles/panel = SubResource("result_row")
+NoirResultMe/base_type = &"PanelContainer"
+NoirResultMe/styles/panel = SubResource("result_me")
+NoirResultGold/base_type = &"NoirValue"
+NoirResultGold/colors/font_color = Color(0.98, 0.82, 0.48, 1)
 NoirPanel/base_type = &"PanelContainer"
 NoirPanel/styles/panel = SubResource("w_panel")
 NoirPanelRed/base_type = &"PanelContainer"

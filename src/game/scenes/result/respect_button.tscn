@@ -3,12 +3,12 @@
 [ext_resource type="Texture2D" uid="uid://dallevykw7lw5" path="res://assets/art/icons/thumb.svg" id="1_thumb"]
 
 [node name="RespectButton" type="Button" unique_id=567317862]
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(88, 88)
 offset_right = 160.0
 offset_bottom = 56.0
 tooltip_text = "Уважение"
 focus_mode = 0
-theme_type_variation = &"NoirLineButton"
-text = "Ира"
+theme_type_variation = &"NoirIconButton"
+icon_alignment = 1
 icon = ExtResource("1_thumb")
 expand_icon = true

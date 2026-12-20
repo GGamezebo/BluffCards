@@ -14,6 +14,8 @@ data = {
 "coins": 15,
 "final": true,
 "place": 2,
+"prizes": {"0": 15, "1": 5, "2": 5, "3": 30},
+"standings": [{"seat": 3, "minus": 1}, {"seat": 0, "minus": 2}, {"seat": 1, "minus": 4}, {"seat": 2, "minus": 6}],
 "placements": [[3], [0], [1], [2]]
 },
 "seats": [{

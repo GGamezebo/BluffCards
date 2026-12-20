@@ -18,14 +18,13 @@ extends IScene
 @export var winner_names: Label
 @export var winner_sub: Label
 @export var places_box: VBoxContainer
-@export var coins_line: ListLine
-@export var respect_title: Label
-@export var respect_box: Container
+@export var coins_line: Control
+@export var headers: Container
+@export var award: Label
 @export var again_button: Button
 @export var home_button: Button
 @export var avatar_scene: PackedScene
 @export var line_scene: PackedScene
-@export var respect_scene: PackedScene
 @export_group("Sound")
 @export var sfx: SfxPlayer
 ## First place / any other place of the local player (watchers hear nothing).
@@ -68,15 +67,15 @@ func _arrive(place: int) -> void:
 	_arrival = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	frame.modulate.a = 0.18
 	_arrival.tween_property(frame, "modulate:a", 1.0, 0.26)
-	for item: Control in [winner_faces, winner_names, winner_sub, places_box, coins_line, respect_title, respect_box]:
+	for item: Control in [winner_faces, winner_names, winner_sub, places_box, coins_line, headers]:
 		var delay := 0.08
-		if item == places_box:
+		if item == places_box or item == headers:
 			delay = 0.26 if won else 0.14
-		elif item == coins_line or item == respect_title or item == respect_box:
+		elif item == coins_line:
 			delay = 0.34 if won else 0.18
 		elif item != winner_faces:
 			delay = 0.16 if won else 0.1
-		item.modulate.a = 0.28 if item == respect_box else 0.0
+		item.modulate.a = 0.0
 		_arrival.tween_property(item, "modulate:a", 1.0, 0.32 if won else 0.22).set_delay(delay)
 	if won:
 		_arrival.tween_property(halo, "modulate:a", 0.82, 0.32)
@@ -124,7 +123,7 @@ func _render() -> void:
 			winner_faces.add_child(avatar)
 			var s := view.seat(int(seat))
 			avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
-			avatar.custom_minimum_size = Vector2.ONE * (86.0 if placements[0].size() > 5 else 100.0)
+			avatar.custom_minimum_size = Vector2.ONE * (minf(142.0, 564.0 / placements[0].size()))
 			names.append(_name_of(int(seat)))
 	var place := int(res.get("place", 0))
 	var shared := names.size() > 1
@@ -137,34 +136,60 @@ func _render() -> void:
 	for child in places_box.get_children():
 		places_box.remove_child(child)
 		child.queue_free()
+	var mine := view.own_seat()
+	var paid := view.kind() == "public"
+	var coins := int(res.get("coins", 0))
+	coins_line.visible = paid and coins > 0 and place > 0
+	award.text = "+%s" % Cards.chips(coins)
+	var penalties := {}
+	# Tournament standings describe the last deal only. They are not tournament totals.
+	if view.mode() == "quick":
+		for entry in res.get("standings", []):
+			penalties[int(entry["seat"])] = int(entry["minus"])
+	var prizes: Dictionary = res.get("prizes", {})
+	var largest := coins
+	for amount in prizes.values():
+		largest = maxi(largest, int(amount))
+	var prize_width := 144.0 if largest >= 10000 else 112.0
+	(headers.get_node("Prize") as Label).custom_minimum_size.x = prize_width
+	var can_respect := view.me() >= 0
+	headers.get_node("Minus").visible = not penalties.is_empty()
+	headers.get_node("Prize").visible = paid
+	headers.get_node("Respect").visible = can_respect
 	var start := 1
 	for group in placements:
-		var line := line_scene.instantiate() as ListLine
-		places_box.add_child(line)
-		var who: PackedStringArray = []
-		for seat in group:
-			who.append(_name_of(int(seat)))
-		line.setup("%d место" % start, ", ".join(who))
-		line.caption_label.size_flags_horizontal = Control.SIZE_FILL
-		line.caption_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-		line.value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if group.has(view.own_seat()) or group.has(float(view.own_seat())):
-			line.caption_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
-			line.value_label.add_theme_color_override("font_color", Color(0.973, 0.91, 0.69, 1))
+		for id in group:
+			var seat := int(id)
+			var own := seat == mine
+			var row := line_scene.instantiate() as PanelContainer
+			places_box.add_child(row)
+			var cells := row.get_node("Cells")
+			if own:
+				row.theme_type_variation = &"NoirResultMe"
+				cells.get_node("Name").theme_type_variation = &"NoirResultGold"
+			cells.get_node("Rank").text = str(start)
+			var info := view.seat(seat)
+			(cells.get_node("Avatar") as Avatar).setup(int(info.get("avatar", 0)), view.seat_name(seat))
+			cells.get_node("Name").text = _name_of(seat)
+			var minus := cells.get_node("Minus") as Label
+			minus.visible = not penalties.is_empty()
+			var count := int(penalties.get(seat, 0))
+			minus.text = "−%d" % count if count > 0 else ("0" if penalties.has(seat) else "—")
+			var prize := cells.get_node("Prize") as Label
+			prize.custom_minimum_size.x = prize_width
+			prize.visible = paid
+			var amount := coins if own else int(prizes.get(str(seat), prizes.get(seat, 0)))
+			prize.text = "+%s" % Cards.chips(amount) if amount > 0 else "—"
+			if amount > 0:
+				prize.theme_type_variation = &"NoirResultGold"
+			cells.get_node("Respect").visible = can_respect
+			var button := cells.get_node("Respect/Button") as Button
+			button.visible = can_respect and not own
+			button.tooltip_text = "Уважение · " + view.seat_name(seat)
+			if _respected.has(seat):
+				_mark_respected(button)
+			button.pressed.connect(_on_respect.bind(seat, button))
 		start += (group as Array).size()
-	coins_line.setup("Фишки", "+%s" % Cards.chips(int(res.get("coins", 0))) if view.kind() == "public" else "без фишек · стол друзей")
-	for child in respect_box.get_children():
-		respect_box.remove_child(child)
-		child.queue_free()
-	for i in view.seats().size():
-		if i == view.own_seat():
-			continue
-		var button := respect_scene.instantiate() as Button
-		respect_box.add_child(button)
-		button.text = view.seat_name(i)
-		button.disabled = _respected.has(i)
-		button.pressed.connect(_on_respect.bind(i, button))
 	again_button.text = "В комнату" if view.kind() == "friends" else "Ещё раз"
 
 
@@ -174,10 +199,19 @@ func _name_of(seat: int) -> String:
 
 
 func _on_respect(seat: int, button: Button) -> void:
+	if button.disabled or _respected.has(seat) or table_view.me() < 0 or seat == table_view.own_seat():
+		return
 	_respected.append(seat)
-	button.disabled = true
-	button.text = "✓ " + table_view.seat_name(seat)
+	_mark_respected(button)
 	match_events.ev_intent.emit(MatchOps.RESPECT, {"seat": seat})
+
+
+func _mark_respected(button: Button) -> void:
+	button.theme_type_variation = &"NoirRespectSent"
+	button.icon = null
+	button.text = "✓"
+	button.tooltip_text = "Уважение отправлено"
+	button.disabled = true
 
 
 func _on_again() -> void:
