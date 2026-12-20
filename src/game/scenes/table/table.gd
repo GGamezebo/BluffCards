@@ -57,6 +57,9 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Brightness of that light and how long it stays after the last refill flight lifts off.
 @export_range(0.0, 1.0) var deck_light_power: float = 0.3
 @export var deck_light_sec: float = 0.45
+## The own exit from the deal: the own count brightens warmly for this long (the watch dialog follows it).
+@export var own_exit_accent_sec: float = 0.5
+@export var own_exit_accent: Color = Color(1.22, 1.14, 0.92)
 ## Both count tokens (deck, pile) are this share of the deck card's width across (on a club phone,
 ## of a `ClubLayout.count_card_height` deck card's: a smaller deck keeps them as big).
 @export_range(0.2, 0.8) var count_token_share: float = 0.4
@@ -1051,7 +1054,7 @@ func _render_overlays() -> void:
 		away_dialog.hide()
 	if v.phase() == "playing" and bool(me.get("out", false)) and v.deal_phase() != "done" and _watch_seen_deal != deal_no:
 		_watch_seen_deal = deal_no
-		watch_dialog.open_dialog("Вы вышли из раздачи", "Колода и рука пусты. Ваши минусы: −%d. Дождитесь конца раздачи." % (me.get("minus", []) as Array).size(), "Наблюдать за столом",
+		watch_dialog.open_dialog("Вы вышли из раздачи", out_dialog_text((me.get("minus", []) as Array).size()), "Наблюдать за столом",
 			LEAVE_FREE if v.leave_cost() == "free" and v.kind() != "lesson" else "")
 	if v.me() >= 0 and v.mode() == "series" and not bool(me.get("alive", true)) and not _eliminated_shown and v.phase() == "playing":
 		_eliminated_shown = true
@@ -1154,6 +1157,7 @@ func _clear_for_deal() -> void:
 	hand.show_incoming([], [])
 	_show_own_counts(0, 0)
 	for node in _seat_nodes.values():
+		(node as TableSeat).clear_out()
 		(node as TableSeat).show_counts(0, 0)
 	rank_strip.set_state({}, -1)
 
@@ -1193,7 +1197,7 @@ func _animate(events: Array, entrance: bool = false) -> void:
 			"four":
 				await _animate_four(e, seat, index + 1 < events.size() and str(events[index + 1].get("t", "")) == "four")
 			"out":
-				_animate_out(seat)
+				await _animate_out(seat)
 			"turn":
 				var to := int(e.get("to", -1))
 				var from := trick.center_global() if seat < 0 else _place_of(seat)
@@ -1518,13 +1522,30 @@ func _stop_own_count_glow() -> void:
 	hand_head_label.self_modulate = Color.WHITE
 
 
-## A player without cards leaves the deal: their seat greys out.
+## A player without cards leaves the deal. An opponent's seat glints and melts into the muted look
+## at once (nothing waits for it, so a run of exits costs no time). The own exit lights the own count
+## softly before the watch dialog opens.
 func _animate_out(seat: int) -> void:
 	_log.info("out", {"seat": seat})
 	sfx.play(sfx.cues.player_out)
+	if seat >= 0 and seat == _view.me():
+		_stop_own_count_glow()
+		_own_count_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_own_count_tween.tween_property(hand_head_label, "self_modulate", own_exit_accent, own_exit_accent_sec * 0.4)
+		_own_count_tween.tween_property(hand_head_label, "self_modulate", Color.WHITE, own_exit_accent_sec * 0.6)
+		# A timer, not the tween: a killed tween never reports `finished`.
+		await get_tree().create_timer(own_exit_accent_sec).timeout
+		return
 	var node: TableSeat = _seat_nodes.get(seat)
 	if node != null:
-		node.show_gone("вышел")
+		node.show_out()
+
+
+## The watch dialog's text after the own exit: no «−0».
+static func out_dialog_text(minus: int) -> String:
+	if minus > 0:
+		return "Карты закончились. Минусы: −%d. Дождитесь конца раздачи." % minus
+	return "Карты закончились. Дождитесь конца раздачи."
 
 
 func _deal_one(dealing: bool) -> void:

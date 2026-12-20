@@ -239,6 +239,7 @@ func test_player_out_greys_out() -> void:
 	next["seats"][3]["minus"] = [4]
 	scene.match_events.ev_view.emit(next, [{"t": "out", "seat": 3, "count": 1}])
 	await _wait_idle(scene)
-	expect_eq(masha.status_label.text, "вышел", "exit status stays separate from counts")
-	expect(masha.box.modulate != Color.WHITE, "the seat greys out")
+	expect_eq(masha.status_label.text, masha.exit_text(), "exit mark stays separate from counts")
+	await tree.create_timer(masha.exit_glint_sec + masha.exit_fade_sec + 0.05).timeout
+	expect_eq(masha.portrait.modulate, masha.gone_tint, "the portrait greys out")
 	await _close(scene)

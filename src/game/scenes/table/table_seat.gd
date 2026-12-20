@@ -41,6 +41,14 @@ signal ev_seat_pressed(seat: int)
 @export var gone_tint: Color = Color(0.55, 0.55, 0.58)
 ## Portrait height / seat width.
 @export var head_ratio: float = 1.1
+@export_group("Exit from the deal")
+## The warm glint of a confirmed exit: a short soft rise, then the portrait melts into `gone_tint`.
+@export var exit_glint: Color = Color(1.28, 1.16, 0.96)
+@export var exit_glint_sec: float = 0.1
+@export var exit_fade_sec: float = 0.4
+## Plain exit mark; with `exit_glyph` the check sign leads it when the font has that glyph.
+@export var exit_word: String = "вышел"
+@export var exit_glyph: String = "✓"
 
 var seat: int = -1
 var _bubble_token: int = 0
@@ -51,11 +59,16 @@ var _gone_text: String = ""
 var _say: String = ""
 ## Arch top to plate bottom, set by the club room layout; < 0 = the portrait follows the width.
 var _body: float = -1.0
+## The seat shows a confirmed exit (set by `setup` and `show_out`, cleared by `clear_out`).
+var _exited: bool = false
+var _exit_tween: Tween
+var _status_look: StringName = &""
 
 
 func _ready() -> void:
 	pressed.connect(func() -> void: ev_seat_pressed.emit(seat))
 	item_rect_changed.connect(_fit)
+	_status_look = status_label.theme_type_variation
 	bubble.hide()
 	_fit()
 
@@ -68,7 +81,14 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	# Surrendered mid-deal: out of the tournament, but a bot still plays the cards out.
 	var surrendered := not alive and int(info.get("cards", 0)) > 0
 	var gone := bool(info.get("out", false)) or (not alive and not surrendered)
-	box.modulate = gone_tint if gone else Color.WHITE
+	# Only a confirmed exit of a living player wears the exit mark; surrender and elimination keep their words.
+	var exited := bool(info.get("out", false)) and alive
+	# The confirmed view may arrive in the very frame show_out starts the glint.
+	# Keep that tween alive on repeat renders, but reset it when the deal changes.
+	if not (exited and _exited and _exit_tween != null and _exit_tween.is_running()):
+		_stop_exit_tween()
+		portrait.modulate = gone_tint if exited else Color.WHITE
+	box.modulate = gone_tint if gone and not exited else Color.WHITE
 	name_label.text = title
 	var minus: Array = info.get("minus", [])
 	_gone_text = ""
@@ -90,6 +110,7 @@ func setup(info: Dictionary, title: String, is_actor: bool, is_target: bool, tur
 	status_label.text = status
 	status_label.visible = not status.is_empty()
 	show_counts(int(info.get("cards", 0)), minus.size())
+	_set_exited(exited and not surrendered)
 	# The actor's arch is the gold timer glow. The claim's author has no mark: the bubble says it.
 	plate.theme_type_variation = &"NoirSeatPlateOn" if is_actor else &"NoirSeatPlate"
 	var timed := is_actor and turn_ratio >= 0.0
@@ -188,13 +209,58 @@ func minus_shown() -> int:
 	return _minus
 
 
-## The player has just left the deal: the seat greys out before the next view says so.
-func show_gone(line: String) -> void:
-	_gone_text = line
-	box.modulate = gone_tint
-	status_label.text = line
-	status_label.visible = true
-	show_counts(_cards, _minus)
+## The player has just left the deal (confirmed by an `out` event): a short warm glint, the portrait
+## melts into the muted tint over `exit_fade_sec`, the plate swaps the dim zero for the exit mark.
+## Once per exit: a seat that already shows it stays as it is.
+func show_out() -> void:
+	if _exited:
+		return
+	_stop_exit_tween()
+	_gone_text = exit_word
+	_set_exited(true)
+	_exit_tween = create_tween()
+	_exit_tween.tween_property(portrait, "modulate", exit_glint, exit_glint_sec).from(Color.WHITE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_exit_tween.tween_property(portrait, "modulate", gone_tint, exit_fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Back to a live seat for a new deal: no tint, no exit mark, the count is back.
+func clear_out() -> void:
+	_stop_exit_tween()
+	_gone_text = ""
+	portrait.modulate = Color.WHITE
+	box.modulate = Color.WHITE
+	status_label.visible = false
+	_set_exited(false)
+
+
+func exit_shown() -> bool:
+	return _exited
+
+
+## The exit mark of this font: «✓ вышел» when the font has the check sign, else just «вышел».
+func exit_text() -> String:
+	var font := status_label.get_theme_font(&"font")
+	if not exit_glyph.is_empty() and font != null and font.has_char(exit_glyph.unicode_at(0)):
+		return "%s %s" % [exit_glyph, exit_word]
+	return exit_word
+
+
+func _set_exited(on: bool) -> void:
+	_exited = on
+	# The count row (stack, icon, number) steps aside: the mark replaces the dim zero.
+	info_label.get_parent().visible = not on
+	if on:
+		status_label.theme_type_variation = &"NoirSeatExit"
+		status_label.text = exit_text()
+		status_label.visible = true
+	else:
+		status_label.theme_type_variation = _status_look
+
+
+func _stop_exit_tween() -> void:
+	if _exit_tween != null:
+		_exit_tween.kill()
+		_exit_tween = null
 
 
 ## Departures leave from the top card.
