@@ -411,7 +411,9 @@ func _place_count(area: Vector2, fan_bottom: float) -> void:
 func _show_reveal(reveal: Dictionary, local_pick: int = -1) -> Tween:
 	var count := backs.get_child_count()
 	var key := "%d:%d" % [int(reveal.get("card", 0)), int(reveal.get("count", 0))]
-	var fresh := key != _reveal_key
+	# A new snapshot can have the same face and pile size but a different checked slot.
+	# Preserve the local pick on repeat renders from older servers without an index.
+	var fresh := key != _reveal_key or int(reveal.get("pick", _opened)) != _opened
 	if fresh:
 		_reveal_key = key
 		var fallback := local_pick if local_pick >= 0 else count >> 1

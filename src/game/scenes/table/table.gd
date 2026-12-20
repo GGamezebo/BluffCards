@@ -1104,7 +1104,9 @@ func _submit_play() -> void:
 		return
 	var rank := _claim if opening else int(_view.deal().get("claim", -1))
 	_log.info("play", {"open": opening, "count": _selected.size()})
-	var cards := _selected.duplicate()
+	# One shuffle of a copy: the order sent is the order of the packet's slots (a check opens one of
+	# them), so it is hidden from the pick order. The hand and the selection stay as they are.
+	var cards := PlayOrder.shuffled(_selected)
 	_wait_seconds = 0.0
 	_move_pending = true
 	_render_controls()
@@ -1242,7 +1244,8 @@ func _animate_play(e: Dictionary, seat: int, count: int) -> void:
 	var sources: Array = []
 	if mine:
 		var played := _ints(e.get("cards", []))
-		sources = hand.take_flight_sources(played)
+		var fallback := Rect2(hand.global_center() - Vector2(36, 52), Vector2(72, 104))
+		sources = PlayOrder.align(hand.take_flight_sources(played), played, fallback)
 		for c in played:
 			_shown_hand.erase(c)
 	_show_picker(false)

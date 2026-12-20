@@ -41,6 +41,13 @@ var back_texture: Texture2D
 @export var stack_span_sec: float = 0.5
 ## The outgoing packet's claim cards turn over to backs from this share of their way to the pile.
 @export_range(0.0, 0.9) var stack_flip_from: float = 0.15
+@export_group("Own packet shuffle")
+## Leave enough time to read the final order before covering the cards.
+@export var shuffle_sec: float = 1.20
+@export var shuffle_span_sec: float = 0.09
+const FAN_READY := 0.54
+const TURN_START := 0.73
+const SET_DOWN := 0.98
 @export_group("Hand flights")
 ## Deck → a player: flight time of one card.
 @export var deal_sec: float = 0.56
@@ -86,10 +93,13 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 	if pile != null and not outgoing.is_empty():
 		_stack_packet(tween, outgoing, pile, stored_count, stack_layer if stack_layer != null else self)
 	var flights: Array = []
-	var gap := spacing(targets.size(), stagger_sec, packet_span_sec)
+	var shuffle := _own_fan(sources, targets.size())
+	var gap := spacing(targets.size(), 0.024, shuffle_span_sec) if shuffle else spacing(targets.size(), stagger_sec, packet_span_sec)
 	for i in targets.size():
 		var source: Dictionary = sources[mini(i, sources.size() - 1)]
 		var flight := {"from": source["rect"], "target": targets[i], "delay": i * gap, "turn": float(source.get("turn", 0.0))}
+		if shuffle:
+			flight["shuffle"] = true
 		if targets[i] is CardBack:
 			flight["claim_rank"] = (targets[i] as CardBack).claim_rank
 		if source.has("card"):
@@ -99,8 +109,14 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 		if source.has("depart") and i < sources.size():
 			flight["depart"] = source["depart"]
 		flights.append(flight)
-	_add_flights(tween, flights, play_sec, lift_px, "packet_flight", PLAY)
+	# Extend the readable part only, keeping the crossing and turn at the same speed.
+	var read_sec := 0.24 * smoothstep(5.0, 20.0, float(targets.size())) if shuffle else 0.0
+	_add_flights(tween, flights, shuffle_sec + read_sec if shuffle else play_sec, lift_px, "packet_flight", PLAY)
 	await tween.finished
+
+
+func _own_fan(sources: Array, count: int) -> bool:
+	return count > 1 and sources.size() == count and sources.all(func(source: Dictionary) -> bool: return source.has("card"))
 
 
 ## Cards travel rect → rect on one timeline; returns its tween (null for no flights), so the caller
@@ -162,6 +178,7 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 			face.paper.material = original.paper.material
 			face.selected_frame.visible = original.selected_frame.visible
 		var delay := float(f.get("delay", 0.0))
+		var extra := sec - shuffle_sec if f.has("shuffle") else 0.0
 		tween.tween_method(func(t: float) -> void:
 			if not node.visible:
 				node.visible = true
@@ -169,8 +186,12 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 				if f.has("depart"):
 					(f["depart"] as Callable).call()
 				ev_card_left.emit(kind, i, flights.size())
+			if extra > 0.0:
+				var elapsed := t * sec
+				var stretch := smoothstep(FAN_READY * shuffle_sec, TURN_START * shuffle_sec + extra, elapsed)
+				t = (elapsed - extra * stretch) / shuffle_sec
 			_pose(node, f, i, t, lift)
-			if t >= touch_at and not f.has("touched"):
+			if t >= (0.95 if f.has("shuffle") else touch_at) and not f.has("touched"):
 				f["touched"] = true
 				ev_card_landed.emit(kind, i, flights.size())
 		, 0.0, 1.0, sec).set_delay(delay)
@@ -264,7 +285,23 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	var inverse := get_global_transform().affine_inverse()
 	var departure := inverse * start.get_center()
 	var arrival := inverse * end.get_center()
-	var center := departure.lerp(arrival, travel) - Vector2(0, height * lift)
+	var shuffle := f.has("shuffle")
+	var direction := -1.0 if index % 2 == 0 else 1.0
+	var center := departure.lerp(arrival, travel)
+	var tilt := direction * 0.14 * height
+	if shuffle:
+		# One continuous lateral move. Only cards whose order changed cross each other.
+		# Different heights separate their faces at the crossing without a sideways return.
+		travel = smoothstep(0.08, FAN_READY, t)
+		var rise := smoothstep(0.0, FAN_READY, t)
+		var arc := sin(PI * rise)
+		var hover := rise * (1.0 - smoothstep(FAN_READY, SET_DOWN, t))
+		center.x = lerpf(departure.x, arrival.x, travel)
+		center.y = lerpf(departure.y, arrival.y, rise) - end.size.y * (arc * (0.36 + direction * 0.18) + hover * 0.13)
+		height = arc + hover * 0.22
+		tilt = clampf((arrival.x - departure.x) / maxf(end.size.x, 1.0), -1.0, 1.0) * arc * 0.16
+	else:
+		center.y -= height * lift
 	# The card is laid out once and scaled: at the resting control's own size when it lands on one (a
 	# fan card is drawn at its design size and scaled, so its claim corners and «?» match the flight's
 	# and nothing jumps at the handover), else at its landing size (its departure size for a tiny one).
@@ -273,7 +310,7 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 		end_size = (target as Control).size
 	# A played card changes layout at the edge-on frame, when its face is hidden.
 	var original := f.get("source_face") as CardFace
-	if is_instance_valid(original) and not bool(f.get("face_to", false)) and t < 0.26:
+	if is_instance_valid(original) and not bool(f.get("face_to", false)) and t < ((TURN_START + SET_DOWN) * 0.5 if shuffle else 0.26):
 		end_size = original.size
 	var card_size := start.size.lerp(end.size, travel)
 	card_size *= 1.0 + (lift_scale - 1.0) * height
@@ -292,6 +329,8 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	var turn_width := 1.0
 	if face_from != face_to:
 		var flip := clampf(t / 0.52, 0.0, 1.0) if face_from else clampf((t - 0.3) / 0.5, 0.0, 1.0)
+		if shuffle:
+			flip = clampf((t - TURN_START) / (SET_DOWN - TURN_START), 0.0, 1.0)
 		showing = face_from if flip < 0.5 else face_to
 		turn_width = maxf(0.035, absf(cos(flip * PI)))
 	face.visible = showing
@@ -299,8 +338,7 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	if showing and is_instance_valid(original) and target is CardFace:
 		face.blend_to_hand(original, target, travel)
 	card.scale = card_size / end_size * Vector2(turn_width, 1.0 - height * 0.09)
-	var direction := -1.0 if index % 2 == 0 else 1.0
-	card.rotation = lerpf(float(f.get("turn", 0.0)), end_turn, travel) + direction * 0.14 * height
+	card.rotation = lerpf(float(f.get("turn", 0.0)), end_turn, travel) + tilt
 	# Shadow separates from the airborne card and tightens at contact.
 	shadow.size = end_size
 	shadow.pivot_offset = end_size * 0.5
@@ -309,6 +347,9 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	shadow.rotation = card.rotation
 	var handover := match_handover if bool(f.get("match", false)) else 0.86
 	# The flight's shadow is gone by the handover: left over the landed card it would veil it grey.
+	if shuffle:
+		handover = SET_DOWN
+		shadow.scale.x *= turn_width
 	var shadow_off := smoothstep(handover - shadow_fade, handover, t) if has_target else smoothstep(0.86, 1.0, t)
 	shadow.modulate.a = (1.0 - height * 0.5) * (1.0 - shadow_off)
 	if has_target:
