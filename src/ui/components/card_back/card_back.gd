@@ -37,6 +37,10 @@ signal ev_picked(index: int)
 var _lift: Tween
 
 
+func claim_index() -> Label:
+	return $Body/ClaimFace/Rank as Label
+
+
 func _ready() -> void:
 	pressed.connect(func() -> void: ev_picked.emit(index))
 	mouse_entered.connect(_hover.bind(true))
@@ -89,5 +93,5 @@ func _refresh_claim() -> void:
 		number_label.visible = number_visible and not show_claim
 	if show_claim:
 		var rank := Cards.label(claim_rank)
-		($Body/ClaimFace/Rank as Label).text = rank
+		claim_index().text = rank
 		($Body/ClaimFace/RankLow as Label).text = rank

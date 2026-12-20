@@ -38,6 +38,12 @@ content_margin_right = 4.0
 content_margin_bottom = 0.0
 bg_color = Color(0, 0, 0, 0)
 
+[sub_resource type="SystemFont" id="card_serif"]
+fallbacks = Array[Font]([ExtResource("1_sans")])
+font_names = PackedStringArray("Times New Roman", "Liberation Serif", "Noto Serif", "Droid Serif", "serif")
+font_weight = 700
+subpixel_positioning = 0
+
 [sub_resource type="SystemFont" id="serif"]
 fallbacks = Array[Font]([ExtResource("1_sans")])
 font_names = PackedStringArray("Playfair Display", "Georgia", "Noto Serif", "Droid Serif", "serif")
@@ -1368,11 +1374,11 @@ NoirCaption/fonts/font = ExtResource("1_sans")
 NoirCardRank/base_type = &"Label"
 NoirCardRank/colors/font_color = Color(0.129, 0.137, 0.149, 1)
 NoirCardRank/font_sizes/font_size = 34
-NoirCardRank/fonts/font = SubResource("serif")
+NoirCardRank/fonts/font = SubResource("card_serif")
 NoirClaimRank/base_type = &"Label"
 NoirClaimRank/colors/font_color = Color(0.506, 0.192, 0.09, 1)
 NoirClaimRank/font_sizes/font_size = 56
-NoirClaimRank/fonts/font = SubResource("serif")
+NoirClaimRank/fonts/font = SubResource("card_serif")
 NoirClear/base_type = &"PanelContainer"
 NoirClear/styles/panel = SubResource("empty")
 NoirClubLabel/base_type = &"Label"

@@ -33,5 +33,19 @@ func test_opened_card_keeps_the_size_of_its_neighbours() -> void:
 			expect(card.size.x <= want.x + 0.5, "%s, t=%.1f: card is not wider than neighbours (%.1f > %.1f)" % [what, t, card.size.x, want.x])
 			expect(trick.reveal_slot.scale.x <= 1.0 + 0.001, what + ": the turn only squeezes the width")
 		expect(absf(trick.reveal_card.size.x - want.x) < 0.5, "%s: face width %.1f, neighbours %.1f" % [what, trick.reveal_card.size.x, want.x])
+		var paper := trick.reveal_card.paper
+		var closed := neighbour.get_node("Body/ClaimFace") as TextureRect
+		var opened_size := paper.size * paper.get_global_transform().get_scale()
+		var closed_size := closed.size * closed.get_global_transform().get_scale()
+		expect(paper.texture == closed.texture and opened_size.distance_to(closed_size) < 0.1, what + ": identical paper at rest")
+		var rank := trick.reveal_card.rank_label
+		var claim := (neighbour as CardBack).claim_index()
+		var font := rank.get_theme_font_size("font_size") * rank.get_global_transform().get_scale().y
+		var claimed := claim.get_theme_font_size("font_size") * claim.get_global_transform().get_scale().y
+		expect(absf(font - claimed) < 0.1, what + ": same printed rank size on both sides")
+		var suit := trick.reveal_card.corner_suit
+		var line := Rect2(rank.position, rank.size * rank.scale)
+		expect(suit.position.y >= line.position.y + font * 1.25, what + ": suit clears the rank")
+		expect(absf(suit.get_rect().get_center().x - line.get_center().x) < 0.1, what + ": suit centred under rank")
 		holder.queue_free()
 		await tree.process_frame

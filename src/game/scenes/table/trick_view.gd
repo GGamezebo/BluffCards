@@ -370,8 +370,26 @@ func _layout_backs() -> void:
 	reveal_back.size = back_size
 	reveal_back.scale = Vector2.ONE * k
 	if reveal_slot.visible:
+		_layout_reveal_index(k)
 		flip_light.fit_cards(Rect2(reveal_slot.global_position, face), face.y)
 		_pose_flip(_flip_progress)
+
+
+## Use the claim's design coordinates so both sides render the same glyphs even at fractional scales.
+func _layout_reveal_index(k: float) -> void:
+	var claim := reveal_back.claim_index()
+	var rank := reveal_card.rank_label
+	var inset := 5.0 if rank.text == "10" else 0.0
+	rank.add_theme_font_size_override("font_size", claim.get_theme_font_size("font_size"))
+	rank.horizontal_alignment = claim.horizontal_alignment
+	rank.size = claim.size
+	rank.scale = Vector2.ONE * k
+	rank.position = (claim.position + Vector2(inset, 0.0)) * k
+	var suit := reveal_card.corner_suit
+	# Match the hand's index spacing, leaving room for the central pip.
+	var em := rank.get_theme_font_size("font_size") * k
+	suit.size = Vector2.ONE * em * 0.55
+	suit.position = rank.position + Vector2((rank.size.x * k - suit.size.x) * 0.5, em * 1.28)
 
 
 ## The pile count token: always centred on the middle of the pile's bottom edge (upright), never
