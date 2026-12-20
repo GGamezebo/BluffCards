@@ -177,6 +177,58 @@ func test_last_cards_force_a_check() -> void:
 	await _close(scene)
 
 
+func test_last_cards_light_is_soft_white_and_leaves() -> void:
+	var scene := await _open()
+	var trick := scene.trick as TrickView
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["deal"]["packet"] = 2
+	view["deal"]["pile"] = 6
+	view["deal"]["last"] = 1
+	scene.match_events.ev_view.emit(view, [])
+	await tree.process_frame
+	var backs := trick.backs.get_children()
+	var rotations: Array = backs.map(func(b: Node) -> float: return (b as Control).rotation)
+	var sizes: Array = backs.map(func(b: Node) -> Vector2: return (b as Control).scale)
+	trick.alarm_packet()
+	await tree.create_timer(trick.last_rise_sec).timeout
+	expect(trick.last_light.visible and trick.last_light.self_modulate.a > 0.1, "the light stands behind the fan")
+	expect_eq(trick.last_light.tint(), Color.WHITE, "neutral white, not the loss red")
+	for i in backs.size():
+		var back := backs[i] as Control
+		expect_eq(back.modulate, Color.WHITE, "card %d is not tinted" % i)
+		expect_eq(back.rotation, rotations[i], "card %d does not rock" % i)
+		expect_eq(back.scale, sizes[i], "card %d keeps its size" % i)
+	await trick.ev_last_light_done
+	expect(not trick.last_light.visible and is_zero_approx(trick.last_light.self_modulate.a), "the light is gone after it")
+	# A new packet landing or a check cuts it short and releases whoever waits for it.
+	trick.alarm_packet()
+	await tree.process_frame
+	trick.prepare_landing(2)
+	expect(not trick.last_light.visible, "a new packet clears the light")
+	trick.alarm_packet()
+	await tree.process_frame
+	trick.show_check({"card": 3, "count": 2, "pick": 0, "rank": 1}, 0)
+	expect(not trick.last_light.visible, "a check clears the light")
+	await _close(scene)
+
+
+func test_last_cards_count_glow_keeps_text() -> void:
+	var scene := await _open()
+	var masha: TableSeat = (scene.get("_seat_nodes") as Dictionary)[3]
+	masha.show_counts(0, 2)
+	masha.glow_count(0.2)
+	await tree.create_timer(0.09).timeout
+	expect(masha.info_label.self_modulate.r > 1.0, "the zero count brightens")
+	expect_eq(masha.info_label.text, "0", "the text is unchanged")
+	expect_eq(masha.minus_label.text, "−2", "the penalty stays as it was")
+	await tree.create_timer(0.2).timeout
+	expect_eq(masha.info_label.self_modulate, Color.WHITE, "the count returns to normal")
+	masha.glow_count(0.4)
+	masha.show_counts(0, 2)
+	expect_eq(masha.info_label.self_modulate, Color.WHITE, "a new count view ends the glow")
+	await _close(scene)
+
+
 func test_player_out_greys_out() -> void:
 	var scene := await _open()
 	var masha: TableSeat = (scene.get("_seat_nodes") as Dictionary)[3]

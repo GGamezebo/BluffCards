@@ -224,6 +224,7 @@ var _four_rank: int = -1
 var _four_sources: Array = []
 ## The penalty light on the receiver of a taken pile, while it burns (`_shine_penalty`).
 var _penalty_light: PenaltyLight
+var _own_count_tween: Tween
 ## Ranks closed by fours as the table shows them (the strip closes a rank when its four lands).
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
@@ -1489,11 +1490,32 @@ func _animate_verdict(e: Dictionary) -> void:
 		await get_tree().create_timer(verdict_hold_sec).timeout
 
 
-## Last cards: the packet flares and rocks, the next move can only be a check.
+## An empty hand forces a check. Only a later out event confirms the exit.
 func _animate_last_cards(seat: int) -> void:
 	_log.info("last_cards", {"seat": seat})
 	sfx.play(sfx.cues.last_cards)
+	_glow_zero_count(seat, trick.last_light_sec())
 	await trick.alarm_packet()
+
+
+## The emptied count brightens softly with the packet's light; no text or colour change.
+func _glow_zero_count(seat: int, sec: float) -> void:
+	if seat == _view.me():
+		_stop_own_count_glow()
+		_own_count_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_own_count_tween.tween_property(hand_head_label, "self_modulate", Color(1.3, 1.3, 1.3), sec * 0.45)
+		_own_count_tween.tween_property(hand_head_label, "self_modulate", Color.WHITE, sec * 0.55)
+		return
+	var node: TableSeat = _seat_nodes.get(seat)
+	if node != null:
+		node.glow_count(sec)
+
+
+func _stop_own_count_glow() -> void:
+	if _own_count_tween != null:
+		_own_count_tween.kill()
+		_own_count_tween = null
+	hand_head_label.self_modulate = Color.WHITE
 
 
 ## A player without cards leaves the deal: their seat greys out.
@@ -1545,6 +1567,7 @@ func _show_own_counts(cards: int, minus: int) -> void:
 	var alive := bool(_view.seat(_view.own_seat()).get("alive", true))
 	if _view.own_seat() < 0 or (not alive and cards == 0):
 		return
+	_stop_own_count_glow()
 	hand_head_label.text = str(cards)
 	_show_own_minus(minus)
 

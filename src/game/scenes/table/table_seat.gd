@@ -45,6 +45,7 @@ signal ev_seat_pressed(seat: int)
 var seat: int = -1
 var _bubble_token: int = 0
 var _cards: int = 0
+var _count_tween: Tween
 var _minus: int = 0
 var _gone_text: String = ""
 var _say: String = ""
@@ -143,7 +144,23 @@ func portrait_rect_global() -> Rect2:
 	return portrait.get_global_rect()
 
 
+## A soft brightening of the card count (text and colours untouched) for `sec`, e.g. at the last cards.
+func glow_count(sec: float, peak: float = 1.3) -> void:
+	_stop_count_glow()
+	_count_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_count_tween.tween_property(info_label, "self_modulate", Color(peak, peak, peak), sec * 0.45)
+	_count_tween.tween_property(info_label, "self_modulate", Color.WHITE, sec * 0.55)
+
+
+func _stop_count_glow() -> void:
+	if _count_tween != null:
+		_count_tween.kill()
+		_count_tween = null
+	info_label.self_modulate = Color.WHITE
+
+
 func show_counts(cards: int, minus: int) -> void:
+	_stop_count_glow()
 	_cards = maxi(0, cards)
 	_minus = maxi(0, minus)
 	hand_stack.count = _cards

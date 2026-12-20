@@ -73,12 +73,16 @@ var back_texture: Texture2D
 @export var success_color: Color = Color("#ffffff")
 @export_range(1.0, 2.0) var success_boost: float = 1.3
 @export_group("Last cards")
-## The packet flares with this tint when a player's hand empties into it.
-@export var alarm_tint: Color = Color(1.5, 0.92, 0.78)
-@export var alarm_beats: int = 3
-@export var alarm_beat_sec: float = 0.26
-## Each back rocks by this much per beat (radians), neighbours in opposite directions.
-@export var alarm_wiggle: float = 0.08
+## One soft neutral white accent behind the fan when a player's hand empties into it: the next move
+## is a mandatory check, not a loss. The cards themselves stay as they are.
+@export var last_light: FeltLight
+## Rise and fall of the accent (about 0.45 s in all).
+@export var last_rise_sec: float = 0.2
+@export var last_fall_sec: float = 0.25
+## Peak brightness of the accent (the felt light's alpha).
+@export_range(0.1, 0.8) var last_power: float = 0.5
+## The accent is over (it ran out, or the cloth was rebuilt and cut it short).
+signal ev_last_light_done
 
 ## Club room phone layout (set by the table, `set_fan_slot`): the fan stands in this box (local px),
 ## its cards `_fan_card` tall, `_fan_side` kept free at each side of the widest fan (below 0:
@@ -100,6 +104,7 @@ var _local_seat := -1
 var _claimant := -1
 var _flip_strength := 0.0
 var _verdict_tween: Tween
+var _last_tween: Tween
 var _backs_key: String = ""
 var packet_count: int = 0
 ## Fan box centre and size in this control's space; card height of the fan.
@@ -127,6 +132,8 @@ func render(view: TableView, checking: bool) -> void:
 	packet_count = packet
 	pile_view.card_count = maxi(0, int(deal.get("pile", 0)) - packet)
 	var reveal: Variant = deal.get("reveal", null)
+	if phase == "reveal":
+		_stop_last_light()
 	if not (phase == "reveal" and reveal is Dictionary):
 		_clear_verdict()
 	_set_flip_focus(Vector2.ZERO, 0.0)
@@ -146,6 +153,7 @@ func render(view: TableView, checking: bool) -> void:
 ## Keep the original packet in place. Only the checked slot hands off to the flip.
 func show_check(reveal: Dictionary, local_pick: int = -1, draw_first: bool = false) -> void:
 	set_check_available(false)
+	_stop_last_light()
 	var flip := _show_reveal(reveal, local_pick, draw_first)
 	if flip != null:
 		await flip.finished
@@ -159,6 +167,7 @@ func prepare_landing(count: int, claim: int = -1) -> Array:
 	packet_count = count
 	_reveal_key = ""
 	_backs_key = ""
+	_stop_last_light()
 	_clear_verdict()
 	_set_flip_focus(Vector2.ZERO, 0.0)
 	lift_shadow.hide()
@@ -183,23 +192,37 @@ func outgoing_packet() -> Array:
 	return sources
 
 
-## «Последние карты»: the packet on the cloth flares and rocks a few beats. Await it for the last one.
+## Length of the «last cards» accent.
+func last_light_sec() -> float:
+	return last_rise_sec + last_fall_sec
+
+
+## A single white pulse behind the last cards leaves the fan itself still.
 func alarm_packet() -> void:
-	var cards := backs.get_children()
-	var last: Tween
-	for i in cards.size():
-		var back := cards[i] as Control
-		var base := back.rotation
-		var tween := back.create_tween()
-		last = tween
-		for beat in alarm_beats:
-			var side := alarm_wiggle * (1.0 if (beat + i) % 2 == 0 else -1.0)
-			tween.tween_property(back, "modulate", alarm_tint, alarm_beat_sec * 0.4)
-			tween.parallel().tween_property(back, "rotation", base + side, alarm_beat_sec * 0.4)
-			tween.tween_property(back, "modulate", Color.WHITE, alarm_beat_sec * 0.6)
-			tween.parallel().tween_property(back, "rotation", base, alarm_beat_sec * 0.6)
-	if last != null:
-		await last.finished
+	_stop_last_light()
+	if last_light == null or backs.get_child_count() == 0:
+		return
+	last_light.set_tint(Color.WHITE)
+	last_light.self_modulate.a = 0.0
+	last_light.show()
+	_last_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_last_tween.tween_property(last_light, "self_modulate:a", last_power, last_rise_sec).set_ease(Tween.EASE_OUT)
+	_last_tween.tween_property(last_light, "self_modulate:a", 0.0, last_fall_sec).set_ease(Tween.EASE_IN_OUT)
+	_last_tween.tween_callback(_stop_last_light)
+	await ev_last_light_done
+
+
+## Light out at once (a check, a landing packet, a rebuilt cloth); releases whoever awaits it.
+func _stop_last_light() -> void:
+	var running := _last_tween != null
+	if running:
+		_last_tween.kill()
+		_last_tween = null
+	if last_light != null:
+		last_light.self_modulate.a = 0.0
+		last_light.hide()
+	if running:
+		ev_last_light_done.emit()
 
 
 ## Clear the light at the handoff to the flight, including on later pile relayouts.
@@ -207,6 +230,7 @@ func _depart_reveal() -> void:
 	reveal_card.modulate.a = 0.0
 	reveal_slot.hide()
 	lift_shadow.hide()
+	_stop_last_light()
 	_clear_verdict()
 	_set_flip_focus(Vector2.ZERO, 0.0)
 
@@ -225,7 +249,9 @@ func loose_sources() -> Array:
 			if not back.visible:
 				continue
 			sources.append({"claim_rank": back.claim_rank, "rect": TableMotion.card_rect(back), "turn": TableMotion.card_turn(back),
-				"depart": func() -> void: back.modulate.a = 0.0})
+				"depart": func() -> void:
+					_stop_last_light()
+					back.modulate.a = 0.0})
 	return sources
 
 
@@ -360,6 +386,8 @@ func _layout_backs() -> void:
 			i += 1
 	if n > 0:
 		check_light.fit_cards(bounds, _fh)
+		if last_light != null:
+			last_light.fit_cards(bounds, _fh)
 	# The earlier packets lie crosswise under the fan, their bottom card peeking out below it.
 	var fan_bottom := _center.y + _box.y * 0.5
 	pile_view.place(Vector2(_center.x, minf(fan_bottom + pile_card.x * (pile_peek - 0.5), foot - pile_card.x * 0.5)), pile_card)

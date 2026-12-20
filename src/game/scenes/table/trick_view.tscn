@@ -20,7 +20,7 @@ corner_radius_bottom_right = 14
 shadow_color = Color(0.01, 0.02, 0.025, 0.6)
 shadow_size = 24
 
-[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("backs", "check_light", "stack_layer", "reveal_slot", "flip_dim", "flip_light", "lift_shadow", "reveal_back", "reveal_card", "pile_label", "pile_view")]
+[node name="TrickView" type="Control" unique_id=1146997793 node_paths=PackedStringArray("backs", "check_light", "last_light", "stack_layer", "reveal_slot", "flip_dim", "flip_light", "lift_shadow", "reveal_back", "reveal_card", "pile_label", "pile_view")]
 custom_minimum_size = Vector2(380, 420)
 layout_mode = 3
 anchors_preset = 0
@@ -31,6 +31,7 @@ theme = ExtResource("7_noir")
 script = ExtResource("1_s")
 backs = NodePath("Backs/Cards")
 check_light = NodePath("CheckLight")
+last_light = NodePath("LastLight")
 stack_layer = NodePath("StackFlights")
 reveal_slot = NodePath("Reveal")
 flip_dim = NodePath("FlipDim")
@@ -44,6 +45,14 @@ back_scene = ExtResource("3_back")
 fan_config = ExtResource("10_fan")
 
 [node name="CheckLight" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("9_action_light")
+script = ExtResource("felt_light")
+expand_mode = 1
+
+[node name="LastLight" type="TextureRect" parent="."]
 visible = false
 layout_mode = 0
 mouse_filter = 2
