@@ -61,6 +61,23 @@ func match_look(other: CardFace) -> void:
 		center_suit.set_offset(side, other.center_suit.get_offset(side))
 
 
+## The opened card travels face up. Map its printed features into the hand's layout
+## space so the flying card starts with the exact drawing that just left the table.
+func blend_to_hand(source: CardFace, target: CardFace, progress: float) -> void:
+	var ratio := target.size / source.size
+	var src := source.rank_label
+	var dst := target.rank_label
+	var font_ratio := float(src.get_theme_font_size("font_size")) / dst.get_theme_font_size("font_size")
+	rank_label.scale = (src.scale * ratio * font_ratio).lerp(dst.scale, progress)
+	rank_label.size = (src.size / font_ratio).lerp(dst.size, progress)
+	rank_label.position = (src.position * ratio).lerp(dst.position, progress)
+	corner_suit.size = (source.corner_suit.size * ratio).lerp(target.corner_suit.size, progress)
+	corner_suit.position = (source.corner_suit.position * ratio).lerp(target.corner_suit.position, progress)
+	center_suit.size = (source.center_suit.size * ratio).lerp(target.center_suit.size, progress)
+	center_suit.position = (source.center_suit.position * ratio).lerp(target.center_suit.position, progress)
+	center_suit.modulate = source.center_suit.modulate.lerp(target.center_suit.modulate, progress)
+
+
 func set_selected(value: bool) -> void:
 	set_pressed_no_signal(value)
 	_apply_lift()

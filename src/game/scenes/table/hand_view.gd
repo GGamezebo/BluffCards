@@ -190,7 +190,7 @@ func take_flight_sources(cards: Array) -> Array:
 		var card := child as CardFace
 		if cards.has(card.card):
 			# The card stays in the hand until its flight lifts off, so nothing blinks out meanwhile.
-			sources.append({"rect": TableMotion.card_rect(card.body), "turn": TableMotion.card_turn(card), "card": card.card,
+			sources.append({"rect": TableMotion.card_rect(card.body), "turn": TableMotion.card_turn(card), "card": card.card, "source_face": card,
 				"depart": func() -> void: card.modulate.a = 0.0})
 	return sources
 

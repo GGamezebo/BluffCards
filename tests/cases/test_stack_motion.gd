@@ -112,6 +112,8 @@ func test_draw_flies_from_deck_into_hand_and_stack() -> void:
 func test_collected_pile_lands_in_my_hand_then_four_burns() -> void:
 	var scene := await _open()
 	var view := await _reveal(scene, 45, true, 0)
+	var counts: Array[int] = []
+	scene.four_burst.ev_card_departed.connect(func(_i: int) -> void: counts.append(scene._shown_cards))
 	var hand: Array = [8, 17, 27, 34, 38, 43, 48, 9, 10, 20, 30, 31, 40, 50]
 	view["hand"] = hand
 	view["seats"][0]["cards"] = hand.size()
@@ -125,6 +127,11 @@ func test_collected_pile_lands_in_my_hand_then_four_burns() -> void:
 	var faces := (scene.hand as HandView).fan.get_children().map(func(card: Node) -> int: return (card as CardFace).card)
 	expect(faces.has(44) and faces.has(50), "the pile's cards get places in the hand")
 	expect_eq(scene.trick.reveal_card.modulate.a, 0.0, "the opened card leaves the felt first")
+	var leader := scene.motion.get_child(0) as Control
+	var flying := leader.get_node("Card/Face") as CardFace
+	expect_eq(flying.card, 45, "the checked king leads the collection")
+	expect(leader.z_index > scene.motion.get_child(1).z_index, "the checked card stays above the pile")
+	expect(flying.center_suit.size.y > 0.0, "the flying face keeps its suit")
 	var burst := scene.four_burst as FourBurst
 	var deadline := Time.get_ticks_msec() + 3500
 	while not burst.visible and Time.get_ticks_msec() < deadline:
@@ -135,6 +142,7 @@ func test_collected_pile_lands_in_my_hand_then_four_burns() -> void:
 	expect_eq(kings, [44, 45, 46, 47], "everybody sees the four kings")
 	await _wait_idle(scene)
 	expect(not burst.visible, "the screen clears after the four leaves")
+	expect_eq(counts, [17, 16, 15, 14], "each king leaves the hand on its own lift-off")
 	faces = (scene.hand as HandView).fan.get_children().map(func(card: Node) -> int: return (card as CardFace).card)
 	expect(not faces.has(44) and faces.has(50), "kings left the hand, the rest stayed")
 	expect_eq(faces.size(), hand.size(), "hand matches the server")
@@ -149,6 +157,8 @@ func test_opponent_four_shows_full_screen_and_counts_minus() -> void:
 	view["seats"][3]["minus"] = [11]
 	view["deal"]["dead"] = [{"rank": 0, "seat": 0}, {"rank": 1, "seat": 1}, {"rank": 11, "seat": 3}]
 	var masha := _seat(scene, 3)
+	var counts: Array[int] = []
+	scene.four_burst.ev_card_departed.connect(func(_i: int) -> void: counts.append(masha.cards_shown()))
 	scene.match_events.ev_view.emit(view, [
 		{"t": "collect", "seat": 3, "count": 11},
 		{"t": "four", "seat": 3, "rank": 11, "count": 4},
@@ -175,6 +185,7 @@ func test_opponent_four_shows_full_screen_and_counts_minus() -> void:
 	expect(not burst.visible, "the screen clears after the penalty")
 	expect(not scene.burn_strip.visible, "the rank strip hides again")
 	expect_eq(masha.hand_stack.count, 9, "stack ends at the server count")
+	expect_eq(counts, [12, 11, 10, 9], "the opponent loses one card at each lift-off")
 	expect(masha.minus_badge.visible and masha.minus_label.text == "−1", "the minus badge updates after the four lands")
 	await _close(scene)
 

@@ -8,6 +8,8 @@ extends Control
 ## the player's light turns claret. No words: the «−1» is the only mark. Await `play`; the places
 ## come from the table.
 
+## The source stays visible until its flying card takes over.
+signal ev_card_departed(index: int)
 ## Card `index` of the four arrives in the fan.
 signal ev_card_gathered(index: int)
 ## The fan is about to stand open.
@@ -335,7 +337,9 @@ func _show_face(node: Control, face_up: bool) -> void:
 
 func _pose_gather(t: float, i: int, start: Rect2, faces_up: bool) -> void:
 	var node := _cards[i]
-	node.visible = true
+	if not node.visible:
+		node.visible = true
+		ev_card_departed.emit(i)
 	node.modulate.a = 1.0
 	var travel := smoothstep(0.0, 1.0, t)
 	var height := sin(PI * t)

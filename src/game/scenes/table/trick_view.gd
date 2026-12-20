@@ -212,7 +212,7 @@ func loose_sources() -> Array:
 	var sources: Array = []
 	if reveal_slot.visible:
 		var face := reveal_card
-		sources.append({"rect": TableMotion.card_rect(face), "card": face.card,
+		sources.append({"rect": TableMotion.card_rect(face), "card": face.card, "source_face": face, "turn": TableMotion.card_turn(face),
 			"depart": _depart_reveal})
 	if backs.is_visible_in_tree():
 		for child in backs.get_children():

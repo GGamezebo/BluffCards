@@ -94,6 +94,7 @@ func fly_packet(sources: Array, targets: Array, outgoing: Array = [], pile: Cont
 			flight["claim_rank"] = (targets[i] as CardBack).claim_rank
 		if source.has("card"):
 			flight["card"] = int(source["card"])
+			flight["source_face"] = source.get("source_face")
 			flight["face_from"] = true
 		if source.has("depart") and i < sources.size():
 			flight["depart"] = source["depart"]
@@ -141,6 +142,9 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 		var node := flying_card_scene.instantiate() as Control
 		add_child(node)
 		node.set_meta(meta, true)
+		# The checked card leads the pile and stays above its neighbours in flight.
+		if kind == COLLECT_OWN and f.get("source_face") is CardFace:
+			node.z_index = 1
 		node.visible = false
 		var face := node.get_node("Card/Face") as CardFace
 		var back := node.get_node("Card/Back") as CardBack
@@ -151,6 +155,12 @@ func _add_flights(tween: Tween, flights: Array, sec: float, lift: float, meta: S
 			face.card = int(f["card"])
 		if bool(f.get("match", false)) and f.get("target") is CardFace:
 			face.match_look(f["target"])
+		elif f.get("source_face") is CardFace:
+			var original := f["source_face"] as CardFace
+			face.match_look(original)
+			face.rank_label.scale = original.rank_label.scale
+			face.paper.material = original.paper.material
+			face.selected_frame.visible = original.selected_frame.visible
 		var delay := float(f.get("delay", 0.0))
 		tween.tween_method(func(t: float) -> void:
 			if not node.visible:
@@ -261,6 +271,10 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 	var end_size := end.size if end.size.x >= min_layout_width else start.size
 	if has_target and (target as Control).size.x > 0.0:
 		end_size = (target as Control).size
+	# A played card changes layout at the edge-on frame, when its face is hidden.
+	var original := f.get("source_face") as CardFace
+	if is_instance_valid(original) and not bool(f.get("face_to", false)) and t < 0.26:
+		end_size = original.size
 	var card_size := start.size.lerp(end.size, travel)
 	card_size *= 1.0 + (lift_scale - 1.0) * height
 	node.position = center - end_size * 0.5
@@ -282,9 +296,11 @@ func _pose(node: Control, f: Dictionary, index: int, t: float, lift: float) -> v
 		turn_width = maxf(0.035, absf(cos(flip * PI)))
 	face.visible = showing
 	back.visible = not showing
+	if showing and is_instance_valid(original) and target is CardFace:
+		face.blend_to_hand(original, target, travel)
 	card.scale = card_size / end_size * Vector2(turn_width, 1.0 - height * 0.09)
 	var direction := -1.0 if index % 2 == 0 else 1.0
-	card.rotation = lerpf(float(f.get("turn", 0.0)), end_turn, travel) + direction * (0.12 * (1.0 - travel) + 0.08 * height)
+	card.rotation = lerpf(float(f.get("turn", 0.0)), end_turn, travel) + direction * 0.14 * height
 	# Shadow separates from the airborne card and tightens at contact.
 	shadow.size = end_size
 	shadow.pivot_offset = end_size * 0.5

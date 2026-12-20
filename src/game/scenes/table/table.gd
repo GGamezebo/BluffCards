@@ -221,6 +221,7 @@ var _shown_deck: int = 0
 ## Seat of the four in the air: its minus counts once the «−1» lands (`FourBurst.ev_penalty`).
 var _four_seat: int = -1
 var _four_rank: int = -1
+var _four_sources: Array = []
 ## The penalty light on the receiver of a taken pile, while it burns (`_shine_penalty`).
 var _penalty_light: PenaltyLight
 ## Ranks closed by fours as the table shows them (the strip closes a rank when its four lands).
@@ -345,6 +346,7 @@ func _connect_sounds() -> void:
 	_listener.add(trick.ev_card_flipped, sfx.play.bind(cues.card_flipped))
 	_listener.add(trick.ev_face_showing, _shine_penalty)
 	_listener.add(trick.ev_verdict, sfx.verdict)
+	_listener.add(four_burst.ev_card_departed, _leave_for_four)
 	_listener.add(four_burst.ev_card_gathered, func(i: int) -> void: sfx.play(cues.four_gathered, i))
 	_listener.add(four_burst.ev_opened, sfx.play.bind(cues.four_news))
 	_listener.add(four_burst.ev_folded, sfx.play.bind(cues.four_folded))
@@ -917,7 +919,8 @@ func _render_controls() -> void:
 	var replying := v.is_my_turn() and dphase == "reply"
 	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
-	picker.visible = opening and not lesson
+	# Leave the cloth clear until the deal, refill or four has finished.
+	_show_picker(opening and not lesson and not _busy)
 	picker.set_state(v.dead_ranks(), _claim, mine)
 	# Keep the turn plate until the action is ready to submit.
 	declare_button.visible = opening and mine and chosen > 0 and _claim >= 0
@@ -969,8 +972,6 @@ func _render_controls() -> void:
 			turn_label.text = "%s %s" % [Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))), turn_label.text]
 	_set_wait_indicator(_move_pending and not _busy)
 	_update_timer()
-	# The opening picker occupies the packet's place; the bottom bar never changes height.
-	_show_picker(opening and not lesson)
 	_fit_picker()
 
 
@@ -1184,9 +1185,7 @@ func _animate(events: Array, entrance: bool = false) -> void:
 			"collect":
 				await _animate_collect(e, seat, count)
 			"draw":
-				if not dealing:
-					_glow_deck()
-				await _animate_draw(e, seat, count)
+				await _animate_draw(e, seat, count, dealing)
 			"four":
 				await _animate_four(e, seat, index + 1 < events.size() and str(events[index + 1].get("t", "")) == "four")
 			"out":
@@ -1342,6 +1341,7 @@ func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> v
 		flight["depart"] = piece["depart"]
 		if piece.has("card") and int(flight.get("card", piece["card"])) == int(piece["card"]):
 			flight["card"] = int(piece["card"])
+			flight["source_face"] = piece.get("source_face")
 			flight["face_from"] = true
 		return
 	var pile := trick.pile_view
@@ -1352,7 +1352,7 @@ func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> v
 
 ## Deck → player, one card after another. The next player's cards leave as soon as these are off
 ## the deck, so a deal flows round the table.
-func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
+func _animate_draw(e: Dictionary, seat: int, count: int, dealing: bool) -> void:
 	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
 	var gap := motion.deal_stagger_sec
 	var flights: Array = []
@@ -1362,11 +1362,11 @@ func _animate_draw(e: Dictionary, seat: int, count: int) -> void:
 		var targets := hand.show_incoming(_shown_hand, cards)
 		for i in cards.size():
 			flights.append({"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "target": targets[i], "card": cards[i],
-				"face_to": true, "match": true, "delay": i * gap, "depart": _deal_one, "land": _own_card_landed})
+				"face_to": true, "match": true, "delay": i * gap, "depart": _deal_one.bind(dealing), "land": _own_card_landed})
 	else:
 		var node: TableSeat = _seat_nodes.get(seat)
 		for i in count:
-			var flight := {"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "delay": i * gap, "depart": _deal_one}
+			var flight := {"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "delay": i * gap, "depart": _deal_one.bind(dealing)}
 			if node != null:
 				flight["to"] = node.landing_rect
 				flight["land"] = node.add_cards.bind(1)
@@ -1397,21 +1397,15 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	var target := Rect2(_place_of(seat) - Vector2(48, 48), Vector2(96, 96))
 	var badge := Rect2(target.end - Vector2(44, 96), Vector2(44, 44))
 	if mine:
-		for source in hand.take_flight_sources(cards):
+		_four_sources = hand.take_flight_sources(cards)
+		for source in _four_sources:
 			sources.append(source["rect"])
-		for c in cards:
-			_shown_hand.erase(c)
-		_shown_cards = _shown_hand.size()
-		_show_own_counts(_shown_cards, _shown_minus)
-		# The rest of the hand closes up behind the dimmed screen.
-		hand.show_incoming(_shown_hand, [])
 		target = own_plate.get_global_rect()
 		badge = own_minus_badge.get_global_rect()
 	elif node != null:
 		var top := node.stack_rect()
 		for i in 4:
 			sources.append(top)
-		node.add_cards(-4)
 		target = node.portrait.get_global_rect()
 		badge = node.minus_badge.get_global_rect()
 	if sources.is_empty():
@@ -1419,6 +1413,7 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	_four_seat = seat
 	_four_rank = rank
 	await four_burst.play(cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank), target, badge)
+	_four_sources.clear()
 	_four_seat = -1
 	_four_rank = -1
 	if not is_inside_tree() or more:
@@ -1426,6 +1421,22 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	await get_tree().create_timer(burn_hold_sec).timeout
 	if is_inside_tree():
 		await _show_burn(false)
+
+
+## Keep the hand still until the last card lifts off, so the launch points stay valid.
+func _leave_for_four(index: int) -> void:
+	if _four_seat == _view.me() and _four_seat >= 0:
+		if index < _four_sources.size():
+			var source: Dictionary = _four_sources[index]
+			(source["depart"] as Callable).call()
+			_shown_hand.erase(source["card"])
+			_shown_cards = _shown_hand.size()
+			_show_own_counts(_shown_cards, _shown_minus)
+		if index == 3:
+			_four_sources.clear()
+			hand.show_incoming(_shown_hand, [])
+	elif _seat_nodes.has(_four_seat):
+		(_seat_nodes[_four_seat] as TableSeat).add_cards(-1)
 
 
 ## The four has gone into its rank on the strip: the rank closes.
@@ -1487,7 +1498,9 @@ func _animate_out(seat: int) -> void:
 		node.show_gone("вышел")
 
 
-func _deal_one() -> void:
+func _deal_one(dealing: bool) -> void:
+	if not dealing:
+		_glow_deck()
 	_show_deck(_shown_deck - 1)
 
 
@@ -1501,7 +1514,7 @@ func _glow_deck() -> void:
 	deck_light.illuminate(deck_light_power)
 	_deck_glow += 1
 	var mine := _deck_glow
-	await get_tree().create_timer(deck_light_sec + deck_light.fade_sec).timeout
+	await get_tree().create_timer(deck_light_sec).timeout
 	if mine == _deck_glow and is_inside_tree():
 		deck_light.illuminate(0.0)
 
