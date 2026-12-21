@@ -20,12 +20,15 @@ const REVEALED_CARDS: Array[int] = [20, 31, 42]
 @export var fan: Control
 @export var backs: Array[CardBack] = []
 @export var faces: Array[CardFace] = []
-@export var caption: Label
 @export var action_button: Button
 @export_group("Texts")
-@export var cards_caption: String = "Открой карту"
+## Masha's invitation while the cards are shut (two short lines).
+@export var invite_caption: String = "Я Маша.\nУчу играть!"
 @export var bluff_caption: String = "Блеф! Стопка моя."
-@export var cards_action: String = "За стол!"
+## The button right under the cards: starts the lesson at once.
+@export var lesson_action: String = "Обучение"
+## The same button after a card was opened.
+@export var cards_action: String = "Начать урок"
 
 ## Index of the opened card, -1 while none.
 var picked: int = -1
@@ -57,17 +60,17 @@ func _fit_light() -> void:
 
 
 func _refresh() -> void:
-	caption.visible = not revealed
-	$Content/Replica.text = bluff_caption.replace("! ", "!\n") if revealed else "Три короля.\nВеришь?"
-	caption.text = cards_caption
-	action_button.visible = revealed
-	action_button.text = cards_action
+	$Content/Replica.text = bluff_caption.replace("! ", "!\n") if revealed else invite_caption
+	action_button.text = cards_action if revealed else lesson_action
+	# Not while a card is turning over: the lesson starts either at once or after the flip.
+	action_button.disabled = _started or (picked >= 0 and not revealed)
 
 
 func _on_pick(index: int) -> void:
 	if picked >= 0 or _started:
 		return
 	picked = index
+	_refresh()
 	_light.illuminate(0.0)
 	for back in backs:
 		back.disabled = true
@@ -94,14 +97,14 @@ func _on_revealed() -> void:
 
 
 func _on_action() -> void:
-	if _started or not revealed:
+	if _started or (picked >= 0 and not revealed):
 		return
 	_started = true
-	action_button.disabled = true
+	_refresh()
 	ev_lesson.emit()
 	get_tree().create_timer(unlock_sec).timeout.connect(_unlock)
 
 
 func _unlock() -> void:
 	_started = false
-	action_button.disabled = false
+	_refresh()

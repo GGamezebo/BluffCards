@@ -105,7 +105,7 @@ func test_lesson_reply_asks_to_open_a_card_but_public_keeps_your_turn() -> void:
 	tree.root.add_child(table)
 	table.initialize(table._default_data())
 	for case in [
-		["lesson", "reply", "Открой карту"],
+		["lesson", "reply", "Проверь Машу"],
 		["public", "reply", "Ваш ход"],
 		["lesson", "open", "Ваш ход"],
 	]:
@@ -129,12 +129,8 @@ func test_practice_lets_the_player_open_and_reports_from_their_side() -> void:
 	var plain := TableView.new()
 	plain.set_view({"kind": "lesson", "phase": "playing", "me": 0, "deal": {"phase": "open", "actor": 0}})
 	expect(plain.is_check_lesson() and not plain.is_practice(), "the first lesson stays check-only")
-	var caught: Array[String] = table.practice_outcome(view, {"seat": 1, "truth": false, "loser": 0})
-	expect_eq(caught[0], "Блеф раскрыт!", "a caught bluff")
-	expect(caught[1].contains("стопка твоя"), "the pile is the player's")
-	var honest: Array[String] = table.practice_outcome(view, {"seat": 1, "truth": true, "loser": 1})
-	expect_eq(honest[0], "Ход удался!", "a true card")
-	expect(honest[1].contains("Ира"), "the checker takes the pile")
+	expect_eq(table.lesson_recipient(view, {"loser": 0}), "Стопка твоя", "caught bluff")
+	expect(table.lesson_recipient(view, {"loser": 1}).contains("Ира"), "checker takes the pile")
 	var asked: Array = []
 	table.match_events.ev_practice.connect(func(variant: String) -> void: asked.append(variant))
 	table.lesson_dialog.primary_button.pressed.emit()
@@ -148,9 +144,10 @@ func test_practice_lets_the_player_open_and_reports_from_their_side() -> void:
 	table._apply(next, [])
 	expect(not table.lesson_dialog.visible and not table._lesson_shown, "same table clears the first result")
 	next["phase"] = "finished"
-	next["history"] = [{"t": "reveal", "truth": false, "seat": 1}]
+	next["history"] = [{"t": "reveal", "truth": false, "seat": 1, "card": 21, "loser": 0}]
 	table._apply(next, [])
 	expect(table.lesson_dialog.visible and table.lesson_dialog.secondary_button.visible, "practice offers transfer")
+	expect_eq(table.lesson_dialog.content.get_node("Recap/Fan/Card0").card, 21, "recap shows the actual revealed card")
 	table.lesson_dialog.primary_button.pressed.emit()
 	expect_eq(asked, ["own", "transfer"], "lessons follow the selected order")
 	next["variant"] = "transfer"

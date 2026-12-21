@@ -575,7 +575,11 @@ func _render() -> void:
 	var d := v.deal()
 	var deal_no := int(v.data.get("deal_no", 0))
 	title_label.text = "%s - %s" % [v.title(), Cards.players_word(v.seats().size())]
+	if v.kind() == "lesson":
+		title_label.text = "Избавься от карт"
 	deal_label.text = "Раздача %d" % deal_no if v.kind() != "lesson" and v.mode() == "series" else ""
+	if v.kind() == "lesson":
+		deal_label.text = "3/3" if v.is_transfer_lesson() else ("2/3" if v.is_practice() else "1/3")
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
@@ -1088,7 +1092,7 @@ func _label_for(v: TableView) -> String:
 			if not _selected.is_empty():
 				return "Назови ранг"
 			return PRACTICE_OPEN_TEXT
-		return "Открой карту" if v.is_check_lesson() and dphase == "reply" else "Ваш ход"
+		return "Проверь Машу" if v.is_check_lesson() and dphase == "reply" else "Ваш ход"
 	var actor_name := v.seat_name(v.actor())
 	var text := "Ходит %s" % actor_name
 	if dphase == "reply" and bool(d.get("mandatory", false)):
@@ -1221,18 +1225,17 @@ func _render_overlays() -> void:
 			if str(e.get("t", "")) == "reveal":
 				reveal = e
 		var truth := bool(reveal.get("truth", false))
+		var recipient := lesson_recipient(v, reveal)
+		lesson_dialog.content.get_node("Recap").present(reveal, v.is_transfer_lesson(), recipient)
 		if v.is_transfer_lesson():
 			lesson_dialog.open_dialog("Четыре туза",
-				"Твой туз стал у Иры четвёртым. Четвёрка ушла, Ира получила минус.\nВ быстрой игре выигрывает тот, у кого меньше минусов. При равенстве — кто раньше вышел без карт.", "Играть вчетвером", "В клуб")
+				"Четвёрка даёт минус. Выигрывает тот, у кого меньше минусов. При равенстве — кто раньше сбросил все карты.", "Играть вчетвером", "В клуб")
 			return
 		if v.is_practice():
-			var text := practice_outcome(v, reveal)
-			lesson_dialog.open_dialog(text[0], text[1] + "\nВместо проверки добавь карты к чужой заявке и передай ход дальше.", "Попробовать перевод", "В клуб")
+			lesson_dialog.open_dialog("Ход удался!" if truth else "Блеф раскрыт!", "Вместо проверки можно добавить карты и передать ход дальше.", "Попробовать перевод", "В клуб")
 			return
 		lesson_dialog.open_dialog("Это король!" if truth else "Блеф раскрыт!",
-			("Маша назвала королей. Карта совпала, стопку забираешь ты." if truth
-			else "Вместо короля — семёрка. Стопку забирает Маша.")
-			+ "\nРешает только открытая карта.", "Мой ход", "В клуб")
+			"Маша назвала королей. Решает одна открытая карта.", "Мой ход", "В клуб")
 
 
 func _continue_lesson() -> void:
@@ -1242,12 +1245,9 @@ func _continue_lesson() -> void:
 		match_events.ev_practice.emit("transfer" if _view.is_practice() else "own")
 
 
-## Title and text of the «Мой ход» result, from the player's side: the checker opened one of my cards.
-static func practice_outcome(v: TableView, reveal: Dictionary) -> Array[String]:
-	var checker := v.seat_name(int(reveal.get("seat", -1)))
-	if bool(reveal.get("truth", false)):
-		return ["Ход удался!", "Карта совпала с заявкой. Стопку забирает %s." % checker]
-	return ["Блеф раскрыт!", "Карта не совпала с заявкой. Вся стопка твоя."]
+static func lesson_recipient(v: TableView, reveal: Dictionary) -> String:
+	var loser := int(reveal.get("loser", -1))
+	return "Стопка твоя" if loser == v.me() else "Стопку берёт\n" + v.seat_name(loser)
 
 
 # ------------------------------------------------------------------ moves

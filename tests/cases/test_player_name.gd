@@ -162,17 +162,41 @@ func test_intro_fixed_faces() -> void:
 	expect_eq(ranks.size(), 3, "three different ranks")
 
 
+func test_intro_lesson_button_starts_the_lesson_at_once() -> void:
+	var scene := await _open_intro(_newcomer())
+	var intro: FirstIntro = scene.home_window.intro
+	expect(intro.action_button.visible and intro.action_button.text == "Обучение", "the lesson button sits under the cards")
+	expect_eq(intro.get_node("Content/Replica").text, "Я Маша.\nУчу играть!", "Masha's invitation")
+	intro.action_button.pressed.emit()
+	intro.action_button.pressed.emit()
+	expect_eq(_lessons, 1, "the lesson starts once without opening a card")
+	expect_eq(intro.picked, -1, "no card was opened")
+	await _close_intro(scene)
+
+
+func test_intro_lesson_button_waits_for_the_flip() -> void:
+	var scene := await _open_intro(_newcomer())
+	var intro: FirstIntro = scene.home_window.intro
+	intro.backs[2].pressed.emit()
+	expect(intro.action_button.disabled, "no start while the card turns")
+	intro.action_button.pressed.emit()
+	expect_eq(_lessons, 0, "a press during the flip starts nothing")
+	await tree.create_timer(intro.flip_sec + 0.3).timeout
+	expect(not intro.action_button.disabled and intro.action_button.text == "Начать урок", "after the flip: start the lesson")
+	intro.action_button.pressed.emit()
+	expect_eq(_lessons, 1, "the lesson starts after the flip")
+	await _close_intro(scene)
+
+
 func test_card_intro_opens_one_fixed_card_and_starts_the_lesson_once() -> void:
 	var profile := _newcomer()
 	var scene := await _open_intro(profile)
 	var intro: FirstIntro = scene.home_window.intro
-	expect(intro.fan.visible and not intro.action_button.visible, "three cards first, no action yet")
+	expect(intro.fan.visible and intro.action_button.visible, "three cards and the lesson button")
 	expect_eq(intro.backs.size(), 3, "three cards")
 	expect(intro._light.target > 0 and intro._light.tint() == Color.WHITE, "white light invites a tap")
 	for back in intro.backs:
 		expect(not back.disabled and back.claim_rank == 11, "a real, pressable «К ?» card")
-	intro.action_button.pressed.emit()
-	expect_eq(_lessons, 0, "no start before a card is opened")
 	intro.backs[1].pressed.emit()
 	intro.backs[0].pressed.emit()
 	expect_eq(intro.picked, 1, "the first tap wins")
@@ -182,7 +206,7 @@ func test_card_intro_opens_one_fixed_card_and_starts_the_lesson_once() -> void:
 	expect_eq(intro.faces[1].card, FirstIntro.REVEALED_CARDS[1], "a fixed card, no random swap")
 	expect(intro.backs[0].visible and intro.backs[2].visible and not intro.faces[0].visible, "the others stay shut")
 	expect_eq(intro.get_node("Content/Replica").text, "Блеф!\nСтопка моя.", "the bluff line")
-	expect(intro.action_button.visible and intro.action_button.text == "За стол!", "the play button appears")
+	expect(intro.action_button.visible and intro.action_button.text == "Начать урок", "the button now says «Начать урок»")
 	profile.emit_changed()
 	profile.apply({"balance": 1200})
 	expect(intro.revealed and intro.faces[1].visible, "profile updates keep the opened card")

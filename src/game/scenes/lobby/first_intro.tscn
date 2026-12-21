@@ -28,7 +28,7 @@ gradient = SubResource("gold_grad")
 width = 128
 height = 2
 
-[node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "caption", "action_button")]
+[node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "action_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,7 +41,6 @@ script = ExtResource("1_intro")
 fan = NodePath("Content/Fan")
 backs = [NodePath("Content/Fan/Left/Back"), NodePath("Content/Fan/Middle/Back"), NodePath("Content/Fan/Right/Back")]
 faces = [NodePath("Content/Fan/Left/Face"), NodePath("Content/Fan/Middle/Face"), NodePath("Content/Fan/Right/Face")]
-caption = NodePath("Content/Action/Caption")
 action_button = NodePath("Content/Action/Button")
 
 [node name="Shade" type="TextureRect" parent="."]
@@ -73,7 +72,7 @@ theme_override_constants/separation = 8
 [node name="Replica" type="Label" parent="Content"]
 layout_mode = 2
 theme_type_variation = &"NoirTagline"
-text = "Три короля.\nВеришь?"
+text = "Я Маша.\nУчу играть!"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -204,17 +203,7 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="Caption" type="Label" parent="Content/Action"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"NoirSubtitle"
-text = "Открой карту"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
 [node name="Button" type="Button" parent="Content/Action"]
-visible = false
 custom_minimum_size = Vector2(0, 78)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -222,4 +211,4 @@ size_flags_vertical = 4
 focus_mode = 0
 theme_type_variation = &"NoirGoldButton"
 theme_override_font_sizes/font_size = 32
-text = "За стол!"
+text = "Обучение"

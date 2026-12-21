@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/game/scenes/table/lesson_recap.gd" id="recap"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="recap_face"]
+
 [ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
 [ext_resource type="Script" path="res://src/game/scenes/table/penalty_light.gd" id="penalty_light"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_table_layout.gd" id="97_layout"]
@@ -999,6 +1002,47 @@ dismissable = false
 
 [node name="Close" parent="LessonDialog/Center/Panel/Box/Head" index="1"]
 visible = false
+
+[node name="Recap" type="HBoxContainer" parent="LessonDialog/Center/Panel/Box/Content"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 34
+script = ExtResource("recap")
+
+[node name="Fan" type="Control" parent="LessonDialog/Center/Panel/Box/Content/Recap"]
+custom_minimum_size = Vector2(96, 158)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Card0" parent="LessonDialog/Center/Panel/Box/Content/Recap/Fan" instance=ExtResource("recap_face")]
+layout_mode = 0
+offset_right = 96.0
+offset_bottom = 134.0
+mouse_filter = 2
+
+[node name="Card1" parent="LessonDialog/Center/Panel/Box/Content/Recap/Fan" instance=ExtResource("recap_face")]
+layout_mode = 0
+offset_right = 96.0
+offset_bottom = 134.0
+mouse_filter = 2
+
+[node name="Card2" parent="LessonDialog/Center/Panel/Box/Content/Recap/Fan" instance=ExtResource("recap_face")]
+layout_mode = 0
+offset_right = 96.0
+offset_bottom = 134.0
+mouse_filter = 2
+
+[node name="Card3" parent="LessonDialog/Center/Panel/Box/Content/Recap/Fan" instance=ExtResource("recap_face")]
+layout_mode = 0
+offset_right = 96.0
+offset_bottom = 134.0
+mouse_filter = 2
+
+[node name="Result" type="Label" parent="LessonDialog/Center/Panel/Box/Content/Recap"]
+layout_mode = 2
+theme_type_variation = &"NoirResultGold"
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
 
 [node name="SettingsDialog" parent="." instance=ExtResource("61_settings")]
 z_index = 80

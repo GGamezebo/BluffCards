@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://bhvstrthgfflw"]
 
+[ext_resource type="Script" path="res://src/game/scenes/table/lesson_taps.gd" id="lesson_taps"]
+
 [ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
 [ext_resource type="Script" uid="uid://cextbih0mod4e" path="res://src/game/scenes/table/trick_view.gd" id="1_s"]
 [ext_resource type="Script" uid="uid://b0dyreuoack4i" path="res://src/game/scenes/table/pile_view.gd" id="2_pile"]
@@ -108,6 +110,26 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="LessonTaps" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("lesson_taps")
+
+[node name="Hint" type="PanelContainer" parent="LessonTaps"]
+layout_mode = 0
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+
+[node name="Text" type="Label" parent="LessonTaps/Hint"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirBubbleLabel"
+text = "Нажми на любую карту"
 
 [node name="FlipDim" type="ColorRect" parent="."]
 visible = false
