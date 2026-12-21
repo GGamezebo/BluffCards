@@ -1217,7 +1217,7 @@ function viewFor(state, me, own) {
         };
     }
     return {
-        kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
+        kind: state.kind, variant: state.variant, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
         phase: state.phase, code: state.code, company: state.company, me: me, own: own,
         leave: leaveCost(state, me),
         search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
@@ -1299,7 +1299,7 @@ function beginDeal(state, logger, ctx) {
     state.seed = cryptoSeedFromRng(state);
     var dealRng = makeRng(state.seed);
     var series = state.series;
-    state.deal = state.kind === 'lesson' ? lessonDeal() : series.nextDeal(dealRng);
+    state.deal = state.kind === 'lesson' ? (state.variant === 'own' ? practiceDeal(dealRng) : state.variant === 'transfer' ? transferDeal() : lessonDeal()) : series.nextDeal(dealRng);
     if (state.kind === 'lesson')
         series.dealNo = 1;
     state.phase = 'playing';
@@ -1334,7 +1334,9 @@ function scheduleTurn(state) {
     var seat = state.seats[deal.players[deal.actor].seat];
     var nobody = !anyoneAtTable(state);
     if (seat.bot || nobody) {
-        state.actDue = state.tick + (nobody ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
+        // «Мой ход»: the bot after the player checks at once (the client queues the events in order).
+        var at_once = nobody || (lessonBotChecksAtOnce(state) && deal.phase === 'reply');
+        state.actDue = state.tick + (at_once ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
     }
     else if (seat.away) {
         state.actDue = state.tick + botDelay(state, state.cfg.autoMinSec, state.cfg.autoMaxSec);
@@ -1490,6 +1492,10 @@ function queueBotReactions(state, events) {
         }
     }
 }
+/** Lesson «Мой ход»: a plain shuffled deal, the player (seat 0) opens, nobody is eliminated. */
+function practiceDeal(rng) {
+    return new Deal([0, 1, 2, 3], 0, rng);
+}
 /** Lesson (concept/formats.md «Учебная миссия»): Маша claims three kings, you open one card. */
 function lessonDeal() {
     var d = new Deal([0, 1, 2, 3], 0, makeRng(42));
@@ -1520,6 +1526,40 @@ function lessonDeal() {
     d.opener = 1;
     d.last = 3;
     d.rank = 11;
+    d.phase = 'reply';
+    d.takeEvents();
+    return d;
+}
+/** Lessons where the bot after the player checks the only card of the packet at once. */
+function lessonBotChecksAtOnce(state) {
+    return state.variant === 'own' || state.variant === 'transfer';
+}
+/** Lesson «Перевод»: `cards` is exactly the player's cards of the claimed rank. */
+function isOnlyClaimedRank(deal, index, cards) {
+    var allowed = deal.players[index].hand.filter(function (c) { return rankOf(c) === deal.rank; });
+    return cards.length === allowed.length && allowed.every(function (c) { return cards.indexOf(c) >= 0; });
+}
+/** Lesson «Перевод» (late stage, ranks 0-3 already burned): Маша (seat 3) claims aces with one card (a bluff);
+ *  the player holds one ace (48) and may only transfer it; Ира (seat 1) holds the other three aces, checks at once,
+ *  the packet is an ace, so she takes the pile and burns four aces. No other four forms in the resolution. */
+function transferDeal() {
+    var d = new Deal([0, 1, 2, 3], 0, makeRng(42));
+    d.players[0].minus = [0];
+    d.players[1].minus = [1];
+    d.players[2].minus = [2];
+    d.players[3].minus = [3];
+    d.players[0].hand = [48];
+    d.players[1].hand = [16, 20, 24, 28, 49, 50, 51];
+    d.players[2].hand = [18, 22, 26, 30, 34];
+    d.players[3].hand = [19, 23, 27, 31, 35, 38];
+    d.pile = [32, 36, 40];
+    d.packet = [40];
+    d.packets = [2, 1];
+    d.deck = [41, 42, 43, 39, 17, 21, 25, 29, 33, 37, 44, 45, 46, 47];
+    d.actor = 0;
+    d.opener = 2;
+    d.last = 3;
+    d.rank = 12;
     d.phase = 'reply';
     d.takeEvents();
     return d;
@@ -1623,13 +1663,17 @@ function handleMove(state, seat, m, data, nk, logger, dispatcher, ctx) {
         return sendError(dispatcher, m.sender, 'away');
     var err;
     if (m.opCode === OP_PLAY) {
-        if (state.kind === 'lesson')
+        if (state.kind === 'lesson' && state.variant !== 'own' && state.variant !== 'transfer')
             return sendError(dispatcher, m.sender, 'lesson_check_only');
         var cards = Array.isArray(data.cards) ? data.cards.map(Number) : [];
+        if (state.kind === 'lesson' && state.variant === 'transfer' && !isOnlyClaimedRank(deal, index, cards))
+            return sendError(dispatcher, m.sender, 'lesson_transfer_only');
         err = deal.play(index, cards, Number(data.rank));
         logger.info('match move match=%s seat=%d kind=%s count=%d claim=%d err=%s', ctx.matchId, seat, deal.phase === 'reply' && err === '' && deal.packets.length === 1 ? 'open' : 'play', cards.length, deal.rank, err || 'ok');
     }
     else {
+        if (state.kind === 'lesson' && state.variant === 'transfer')
+            return sendError(dispatcher, m.sender, 'lesson_transfer_only');
         err = deal.check(index, Number(data.index));
         logger.info('match check match=%s seat=%d pick=%d err=%s', ctx.matchId, seat, Number(data.index), err || 'ok');
     }
@@ -1783,7 +1827,7 @@ var matchInit = function (ctx, logger, nk, params) {
     var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
     var tuning = loadTuning(ctx, nk, logger);
     var state = {
-        kind: kind, mode: mode, fee: fee,
+        kind: kind, variant: kind === 'lesson' && (params.variant === 'own' || params.variant === 'transfer') ? params.variant : '', mode: mode, fee: fee,
         size: size,
         timer: kind === 'public' ? tuning.values.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
         phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
@@ -1946,6 +1990,14 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     var seatIndex = deal.players[deal.actor].seat;
     var seat = state.seats[seatIndex];
     if (state.actDue > 0 && tick >= state.actDue) {
+        if (lessonBotChecksAtOnce(state) && deal.phase === 'reply' && seat.bot && !seat.human) {
+            // «Мой ход»: the bot opens one random card of the player's packet.
+            var pick = randInt(state.rng, deal.packet.length);
+            var err = deal.check(deal.actor, pick);
+            logger.info('match practice_check match=%s seat=%d pick=%d err=%s', ctx.matchId, seatIndex, pick, err || 'ok');
+            afterAction(state, nk, logger, dispatcher, ctx);
+            return;
+        }
         botAct(deal, BOT_STYLES[seat.style % BOT_STYLES.length], state.rng);
         logger.info('match auto match=%s seat=%d reason=%s', ctx.matchId, seatIndex, seat.bot ? 'bot' : seat.away ? 'away' : 'offline');
         afterAction(state, nk, logger, dispatcher, ctx);
@@ -2186,8 +2238,11 @@ var rpcJoinRoom = function (ctx, logger, nk, payload) {
         return fail('room_not_found');
     return ok({ match_id: createRoomMatch(nk, logger, ctx.userId, code, String(value.company)), code: code });
 };
-var rpcLesson = function (ctx, logger, nk) {
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'lesson', owner: ctx.userId });
+/** Optional `variant: "own"` = the second practice «Мой ход», `"transfer"` = «Перевод»; anything else is the first lesson. */
+var rpcLesson = function (ctx, logger, nk, payload) {
+    var asked = parse(payload).variant;
+    var variant = asked === 'own' || asked === 'transfer' ? asked : '';
+    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'lesson', owner: ctx.userId, variant: variant });
     return ok({ match_id: matchId });
 };
 var rpcLeaders = function (ctx, logger, nk, payload) {
