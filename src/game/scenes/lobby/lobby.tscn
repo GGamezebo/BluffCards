@@ -1466,6 +1466,98 @@ text = "Имя слишком короткое"
 autowrap_mode = 3
 theme_type_variation = &"NoirError"
 
+[node name="Welcome" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.006, 0.036, 0.042, 0.94)
+
+[node name="Box" type="VBoxContainer" parent="Welcome"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+alignment = 1
+theme_override_constants/separation = 26
+
+[node name="Title" type="Label" parent="Welcome/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirResultGold"
+theme_override_font_sizes/font_size = 32
+horizontal_alignment = 1
+text = "Я Маша. Сыграем?"
+
+[node name="Hero" type="Control" parent="Welcome/Box"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 398)
+layout_mode = 2
+
+[node name="Art" type="TextureRect" parent="Welcome/Box/Hero"]
+texture_filter = 4
+layout_mode = 1
+anchor_left = -0.3
+anchor_right = 0.7
+anchor_bottom = 1.0
+texture = ExtResource("41_hero")
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Fade" type="TextureRect" parent="Welcome/Box/Hero"]
+layout_mode = 1
+anchor_top = 0.68
+anchor_bottom = 1.0
+anchor_right = 1.0
+mouse_filter = 2
+self_modulate = Color(0.006, 0.036, 0.042, 1)
+texture = SubResource("noir_fade_up")
+expand_mode = 1
+
+[node name="Challenge" parent="Welcome/Box/Hero" instance=ExtResource("56_intro")]
+layout_mode = 1
+spotlight = true
+invite_caption = "Три короля.\nВеришь?"
+bluff_caption = "Ну всё,\nпопалась!"
+
+[node name="Prompt" type="Label" parent="Welcome/Box"]
+custom_minimum_size = Vector2(0, 270)
+layout_mode = 2
+theme_type_variation = &"NoirTagline"
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Открой все три карты"
+
+[node name="Offer" type="VBoxContainer" parent="Welcome/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Invite" type="Label" parent="Welcome/Box/Offer"]
+layout_mode = 2
+theme_type_variation = &"NoirSubtitle"
+text = "Покажу, как играть и блефовать."
+horizontal_alignment = 1
+
+[node name="Play" type="Button" parent="Welcome/Box/Offer"]
+custom_minimum_size = Vector2(530, 94)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"NoirGoldButton"
+theme_override_font_sizes/font_size = 34
+text = "Сыграть с Машей"
+
+[node name="Skip" type="Button" parent="Welcome/Box"]
+visible = false
+custom_minimum_size = Vector2(450, 84)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"NoirGhostButton"
+theme_override_font_sizes/font_size = 30
+text = "Пропустить"
+
 [node name="SettingsDialog" parent="." instance=ExtResource("61_settings")]
 layout_mode = 1
 

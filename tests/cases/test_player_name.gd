@@ -144,7 +144,7 @@ func test_first_invitation_defers_the_name_until_after_the_first_visit() -> void
 	profile.emit_changed()
 	expect(not scene.name_dialog.visible, "profile updates do not bring the question early")
 	profile.apply({"visited": true})
-	expect(not home.intro.visible and home.tagline.visible, "after the first visit the usual hall is back")
+	expect(home.intro.visible and not scene._welcome.visible, "after a visit only the inline offer remains")
 	expect(scene.name_dialog.visible, "the name is asked once the player is back from the lesson or a game")
 	await _close(scene)
 	var done := _newcomer()
@@ -152,6 +152,43 @@ func test_first_invitation_defers_the_name_until_after_the_first_visit() -> void
 	scene = await _open(done)
 	expect(scene.name_dialog.visible, "a finished lesson also lets the question through")
 	await _close(scene)
+
+
+func test_spotlight_and_lesson_replay() -> void:
+	var profile := _newcomer()
+	var scene := await _open_intro(profile)
+	expect(scene._welcome.visible and not scene._offer.visible, "only the challenge appears first")
+	var skip: Button = scene.get_node("Welcome/Box/Skip")
+	var prompt: Label = scene.get_node("Welcome/Box/Prompt")
+	var challenge: FirstIntro = scene._challenge
+	expect_eq(prompt.text, "Открой все три карты", "the prompt asks for all three cards")
+	expect(not skip.visible and not scene._offer.visible, "no Skip or Play at first")
+	# Rapid taps on different cards, with repeats ignored.
+	challenge.backs[2].pressed.emit()
+	challenge.backs[2].pressed.emit()
+	challenge.backs[0].pressed.emit()
+	expect_eq(prompt.text, "Осталась 1 карта", "one card left after two distinct taps")
+	await tree.create_timer(challenge.flip_sec + 0.3).timeout
+	expect(not skip.visible and not scene._offer.visible and not challenge.revealed, "two cards are not enough: no early skip")
+	challenge.backs[0].pressed.emit()
+	expect_eq(challenge._tapped.size(), 2, "a repeat on an opened card is ignored")
+	challenge.backs[1].pressed.emit()
+	expect(not skip.visible and not scene._offer.visible, "nothing appears while the last card turns")
+	await tree.create_timer(challenge.flip_sec + 0.3).timeout
+	for i in 3:
+		expect(challenge.faces[i].visible and not challenge.backs[i].visible, "card %d is open" % i)
+	expect(scene._offer.visible and skip.visible and _lessons == 0, "all three open: Skip and Play appear, nothing started")
+	skip.pressed.emit()
+	profile.apply({"visited": true})
+	expect(not scene._welcome.visible and not scene.name_dialog.visible, "declining leaves the tables accessible")
+	profile.apply({"completed_games": 1})
+	expect(scene.home_window.intro.visible, "offer remains after one game")
+	profile.apply({"completed_games": 2})
+	expect(not scene.home_window.intro.visible and scene.home_window.tagline.visible, "two completions retire the offer")
+	scene.settings_button.pressed.emit()
+	scene.settings_dialog.primary_button.pressed.emit()
+	expect(_lessons == 1 and not scene.settings_dialog.visible, "settings replay still works")
+	await _close_intro(scene)
 
 
 func test_intro_fixed_faces() -> void:

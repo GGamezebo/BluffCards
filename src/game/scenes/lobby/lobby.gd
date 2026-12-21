@@ -43,6 +43,12 @@ var _pending_seats: int = 0
 var _pending_members: Array = []
 
 
+var _declined := false
+@onready var _welcome: Control = $Welcome
+@onready var _offer: Control = $Welcome/Box/Offer
+@onready var _challenge: FirstIntro = $Welcome/Box/Hero/Challenge
+
+
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("lobby", log_settings)
 	var destinations: Array[Control] = [home_window, friends_window, games_window, leaders_window]
@@ -64,6 +70,15 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
+	_listener.add(_challenge.ev_revealed, _offer_lesson)
+	$Welcome/Box/Prompt.text = _challenge.prompt_all
+	_listener.add(_challenge.ev_progress, func(remaining: int) -> void:
+		$Welcome/Box/Prompt.text = _challenge.remaining_text(remaining))
+	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
+	_listener.add($Welcome/Box/Skip.pressed, _decline_lesson)
+	_listener.add(settings_dialog.ev_primary, func() -> void:
+		settings_dialog.close()
+		_start_lesson())
 	_listener.add(home_window.ev_play, _on_play)
 	_listener.add(tournaments_window.ev_play, _on_play)
 	_listener.add(tournaments_window.ev_fee_chosen, _on_fee_chosen)
@@ -122,6 +137,8 @@ func deinit() -> void:
 
 func _open_settings() -> void:
 	settings_dialog.open_settings()
+	settings_dialog.primary_button.text = "Пройти обучение"
+	settings_dialog.primary_button.show()
 	_log.info("settings_open", settings_dialog.levels_summary())
 
 
@@ -129,13 +146,16 @@ func _on_profile_changed() -> void:
 	app_bar.set_balance(profile.balance)
 	app_bar.set_prestige(profile.prestige)
 	app_bar.set_portrait(profile.avatar)
-	var first := profile.signed_in and not profile.visited and not profile.lesson_done
-	home_window.set_first_visit(first)
+	var learning := profile.signed_in and profile.completed_games < 2
+	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
+	home_window.set_first_visit(learning)
+	_welcome.visible = first
+	home_window.hero.modulate.a = 0.0 if first else 1.0
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
 	# The first invitation comes first: the name is asked after the lesson or the first game.
-	if profile.signed_in and not profile.named and not _name_asked and (not first or _autoplay_quick):
+	if profile.signed_in and not profile.named and not _name_asked and not _declined and (not first or _autoplay_quick):
 		_name_asked = true
 		_open_name_dialog(true)
 	elif _autoplay_quick and profile.signed_in and profile.named and not name_dialog.visible:
@@ -227,8 +247,26 @@ func _on_company_confirmed() -> void:
 	online_events.ev_create_company.emit(title, _pending_members)
 
 
-func _start_lesson() -> void:
+func _offer_lesson() -> void:
+	$Welcome/Box/Prompt.hide()
+	_offer.show()
+	$Welcome/Box/Skip.show()
+	_offer.modulate.a = 0.0
+	create_tween().tween_property(_offer, "modulate:a", 1.0, 0.24)
+
+
+func _decline_lesson() -> void:
+	_declined = true
+	_welcome.hide()
+	home_window.hero.modulate.a = 1.0
 	online_events.ev_mark_visited.emit()
+
+
+func _start_lesson() -> void:
+	if _welcome.visible:
+		_decline_lesson()
+	else:
+		online_events.ev_mark_visited.emit()
 	_log.info("lesson")
 	online_events.ev_start_lesson.emit()
 

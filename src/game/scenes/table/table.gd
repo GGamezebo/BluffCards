@@ -8,6 +8,7 @@ extends IScene
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
+const LessonCoach = preload("res://src/game/scenes/table/lesson_coach.gd")
 ## Button of a player who has nothing left to lose here: the result waits in «Игры».
 const LEAVE_FREE := "Выйти, результат позже"
 
@@ -33,6 +34,9 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var title_holder: Control
 ## Gap kept between the title plate and the gear / «…» on each side.
 @export var title_gap: float = 8.0
+## New players' hints (`LessonCoach`): on the first game the light of the action they should take
+## is this many times brighter.
+@export_range(1.0, 1.6) var coach_light_boost: float = 1.2
 ## Ranks of the deal. No strip on the table: it slides out under the title only while a collected
 ## four flies into its rank, then hides (`burn_strip`).
 @export var rank_strip: RankRow
@@ -188,6 +192,12 @@ const LEAVE_FREE := "Выйти, результат позже"
 
 var _listener := EventListener.new()
 var _title_fit_queued := false
+## The table's own title (what the plate shows when no hint is on) and the hint state.
+var _base_title := ""
+var _coach_moved := false
+var _coach_note := ""
+var _coach_note_left := 0.0
+var _coach_started := false
 var _log: LogChannel
 var _view := TableView.new()
 var _queue: Array = []
@@ -449,6 +459,11 @@ func _fit_title() -> void:
 
 
 func _process(delta: float) -> void:
+	if _coach_note_left > 0.0 and not _busy:
+		_coach_note_left -= delta
+		if _coach_note_left <= 0.0:
+			_coach_note = ""
+			_render_controls()
 	if _move_pending and not _busy and _wait_seconds < SLOW_REPLY_SEC:
 		_wait_seconds += delta
 		if _wait_seconds >= SLOW_REPLY_SEC:
@@ -534,7 +549,7 @@ func _has_motion(events: Array) -> bool:
 	return false
 
 
-func _apply(view: Dictionary, _events: Array) -> void:
+func _apply(view: Dictionary, events: Array) -> void:
 	_pending_pick = -1
 	_move_pending = false
 	_view.set_view(view)
@@ -559,6 +574,17 @@ func _apply(view: Dictionary, _events: Array) -> void:
 		_turn_key = key
 		_claim = -1
 		_checking = false
+	var level := LessonCoach.level_for(view)
+	if level != LessonCoach.Level.NONE and _view.phase() == "playing":
+		if not _coach_started and level == LessonCoach.Level.FULL:
+			_coach_started = true
+			_coach_note = "goal"
+			_coach_note_left = 2.4
+		else:
+			for e in events:
+				if str(e.get("t", "")) == "four":
+					_coach_note = "four"
+					_coach_note_left = 1.8
 	# BACK can restart the same player's timer without changing the turn key.
 	_turn_total = float(d.get("turn_total", 0))
 	_turn_left = float(d.get("turn_left", 0))
@@ -580,6 +606,7 @@ func _render() -> void:
 	deal_label.text = "Раздача %d" % deal_no if v.kind() != "lesson" and v.mode() == "series" else ""
 	if v.kind() == "lesson":
 		deal_label.text = "3/3" if v.is_transfer_lesson() else ("2/3" if v.is_practice() else "1/3")
+	_base_title = title_label.text
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
@@ -1008,6 +1035,11 @@ func _render_controls() -> void:
 	var replying := v.is_my_turn() and dphase == "reply"
 	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
+	if mine and (chosen > 0 or _claim >= 0):
+		_coach_note = ""
+		_coach_note_left = 0.0
+	var coach := _coach_hint()
+	var boost := coach_light_boost if LessonCoach.level_for(v.data) == LessonCoach.Level.FULL else 1.0
 	# Leave the cloth clear until the deal, refill or four has finished.
 	_show_picker(opening and not lesson and not _busy)
 	picker.set_state(v.dead_ranks(), _claim, mine)
@@ -1022,19 +1054,45 @@ func _render_controls() -> void:
 	transfer_badge.text = str(chosen)
 	back_button.visible = false
 	var ready_to_play := (declare_button.visible and not declare_button.disabled) or (transfer_button.visible and not transfer_button.disabled)
-	action_light.illuminate(0.64 if ready_to_play else 0.0)
+	var action_boost := boost if coach["focus"] == LessonCoach.FOCUS_ACTION else 1.0
+	action_light.illuminate(0.64 * action_boost if ready_to_play else 0.0)
 	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
 	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"
 	var invite_hand := _can_select() and chosen == 0
 	hand.set_action_available(invite_hand)
-	hand_turn_light.illuminate(FeltLight.CARD_POWER if invite_hand else 0.0)
+	var hand_boost := boost if coach["focus"] == LessonCoach.FOCUS_HAND else 1.0
+	hand_turn_light.illuminate(FeltLight.CARD_POWER * hand_boost if invite_hand else 0.0)
 	hand.modulate = Color(0.74, 0.76, 0.77) if _move_pending or (_can_check() and mandatory) else Color.WHITE
-	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0)
+	var trick_boost := boost if coach["focus"] in [LessonCoach.FOCUS_CHECK, LessonCoach.FOCUS_PICKER] else 1.0
+	var explain_check := LessonCoach.level_for(v.data) == LessonCoach.Level.FULL and chosen == 0
+	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0, trick_boost, explain_check)
 	if not _busy:
 		_cancel_turn_fade()
 	_render_plate()
 	_update_timer()
 	_fit_picker()
+	_show_coach(coach)
+
+
+## The hint for the current moment (`LessonCoach`): only at a settled table of the local player.
+func _coach_hint() -> Dictionary:
+	var level := LessonCoach.level_for(_view.data)
+	if level == LessonCoach.Level.NONE or _view.phase() != "playing" or _busy or _move_pending or _away or _return_pending:
+		return LessonCoach.hint(LessonCoach.Level.NONE, {})
+	return LessonCoach.hint(level, {
+		"deal_phase": _view.deal_phase(), "my_turn": _my_turn(),
+		"mandatory": bool(_view.deal().get("mandatory", false)),
+		"selected": _selected.size(), "claim": _claim, "moved": _coach_moved, "note": _coach_note,
+	})
+
+
+## The hint takes the title's place on the plate; without one the table's own title returns.
+func _show_coach(coach: Dictionary) -> void:
+	var text := str(coach["text"])
+	var shown := text if not text.is_empty() else _base_title
+	if title_label.text != shown:
+		title_label.text = shown
+		_queue_fit_title()
 
 
 ## The turn plate alone (text, look, clock): the replay changes its caption without touching the hand.
@@ -1264,6 +1322,7 @@ func _on_pick(index: int) -> void:
 	if not _can_check():
 		return
 	_log.info("check", {"pick": index})
+	_coach_moved = true
 	_pending_pick = index
 	sfx.play(sfx.cues.card_picked)
 	_checking = false
@@ -1281,6 +1340,7 @@ func _submit_play() -> void:
 		return
 	var rank := _claim if opening else int(_view.deal().get("claim", -1))
 	_log.info("play", {"open": opening, "count": _selected.size()})
+	_coach_moved = true
 	# One shuffle of a copy: the order sent is the order of the packet's slots (a check opens one of
 	# them), so it is hidden from the pick order. The hand and the selection stay as they are.
 	var cards := PlayOrder.shuffled(_selected)
@@ -1660,6 +1720,8 @@ func _hand_emptied(seat: int) -> bool:
 
 ## A check: the opened card turns over and lies in sight; the claimant's bubble still says the claim.
 func _animate_verdict(e: Dictionary) -> void:
+	if LessonCoach.level_for(_view.data) == LessonCoach.Level.FULL:
+		_show_coach({"text": LessonCoach.TEXT_REVEAL})
 	var truth := bool(e.get("truth", false))
 	_log.info("verdict", {"truth": truth, "checker": int(e.get("seat", -1)), "loser": int(e.get("loser", -1)), "count": int(e.get("count", 0))})
 	var checker := int(e.get("seat", -1))

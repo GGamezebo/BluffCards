@@ -278,14 +278,15 @@ func set_count_diameter(diameter: float) -> void:
 
 ## Update input and its light together, including the wait for an intent acknowledgement.
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
-func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false) -> void:
-	$LessonTaps.visible = _lesson and available
+func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false, boost: float = 1.0, coach_check: bool = false) -> void:
+	$LessonTaps.visible = (_lesson or coach_check) and available
+	$LessonTaps/Hint/Text.text = "Нажми на любую карту" if _lesson else "Нажми для проверки"
 	var power := 0.46 if mandatory and available else FeltLight.CARD_POWER
 	if _lesson and available:
 		power = FeltLight.LESSON_CARD_POWER
 	if picking_rank:
 		power = 0.25
-	check_light.illuminate(power if available or picking_rank else 0.0)
+	check_light.illuminate(power * boost if available or picking_rank else 0.0)
 	for child in backs.get_children():
 		var back := child as CardBack
 		back.disabled = not available

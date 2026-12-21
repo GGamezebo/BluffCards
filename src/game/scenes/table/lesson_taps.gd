@@ -18,7 +18,9 @@ func _process(delta: float) -> void:
 	var cards := $"../Backs/Cards"
 	if cards.get_child_count() == 0:
 		return
-	var middle := cards.get_child(cards.get_child_count() / 2) as Control
-	var foot := middle.get_transform() * (middle.size * Vector2(0.5, 1.0))
+	var left := cards.get_child((cards.get_child_count() - 1) / 2) as Control
+	var right := cards.get_child(cards.get_child_count() / 2) as Control
+	var foot := (left.get_transform() * (left.size * Vector2(0.5, 1.0))).lerp(
+		right.get_transform() * (right.size * Vector2(0.5, 1.0)), 0.5)
 	_elapsed += delta
 	$Hint.position = foot - $Hint.size * 0.5 + Vector2(0, 5.0 * sin(_elapsed * 3.5))

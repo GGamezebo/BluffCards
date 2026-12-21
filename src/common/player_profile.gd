@@ -12,6 +12,7 @@ extends Resource
 @export var balance: int = 1000
 @export var avatar: int = 1
 @export var visited: bool = false
+@export_range(0, 2) var completed_games: int = 0
 @export var lesson_done: bool = false
 @export var respect: int = 0
 ## Club prestige: season points for prize places in paid tournaments only (concept/economy.md).
@@ -41,6 +42,7 @@ func apply(data: Dictionary) -> void:
 	balance = int(data.get("balance", balance))
 	avatar = int(data.get("avatar", avatar))
 	visited = bool(data.get("visited", visited))
+	completed_games = clampi(int(data.get("completed_games", completed_games)), 0, 2)
 	lesson_done = bool(data.get("lesson_done", lesson_done))
 	respect = int(data.get("respect", respect))
 	prestige = int(data.get("prestige", prestige))
