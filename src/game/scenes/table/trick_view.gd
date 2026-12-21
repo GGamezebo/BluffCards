@@ -71,7 +71,8 @@ var back_texture: Texture2D
 @export var loss_color: Color = Color("#ff3832")
 ## Winning the check: brighter white.
 @export var success_color: Color = Color("#ffffff")
-@export_range(1.0, 2.0) var success_boost: float = 1.3
+@export_range(1.0, 2.0) var success_boost: float = 1.46
+@export_range(1.0, 2.0) var loss_boost: float = 1.12
 @export_group("Last cards")
 ## One soft neutral white accent behind the fan when a player's hand empties into it: the next move
 ## is a mandatory check, not a loss. The cards themselves stay as they are.
@@ -569,11 +570,11 @@ func _set_verdict_mix(mix: float) -> void:
 	_apply_verdict_light()
 
 
-## Colour and brightness of the halo for the current mix; only success is brighter.
+## Colour and brightness of the halo for the current mix; both verdicts brighten the neutral light.
 func _apply_verdict_light() -> void:
 	var target := success_color if _verdict_success else loss_color
 	flip_light.set_tint(Color.WHITE.lerp(target, _verdict_mix))
-	var boost := lerpf(1.0, success_boost, _verdict_mix) if _verdict_success else 1.0
+	var boost := lerpf(1.0, success_boost if _verdict_success else loss_boost, _verdict_mix)
 	flip_light.self_modulate.a = _flip_strength * FeltLight.CARD_POWER * boost
 
 

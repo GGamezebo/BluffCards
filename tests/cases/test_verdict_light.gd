@@ -91,7 +91,7 @@ func _check_verdict(truth: bool, checker: int, loser: int) -> void:
 	var power: float = trick.check_light.CARD_POWER
 	if truth:
 		expect(_color_near(trick.flip_light.tint(), TRUTH_COLOR), "a mistaken check turns the halo red")
-		expect(is_equal_approx(trick.flip_light.self_modulate.a, power), "the reddish light keeps the felt brightness")
+		expect(trick.flip_light.self_modulate.a > power and trick.flip_light.self_modulate.a < power * trick.success_boost, "the loss light lifts above idle and stays below a catch")
 	else:
 		expect(_color_near(trick.flip_light.tint(), Color.WHITE), "the bluff is caught: white")
 		expect(trick.flip_light.self_modulate.a > power * 1.05, "the caught bluff's white is a little brighter")

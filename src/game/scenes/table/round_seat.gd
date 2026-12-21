@@ -6,7 +6,7 @@ const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 @export var cards_icon: TextureRect
 @export var actor_light: FeltLight
 @export var light_span: float = 1.84
-@export_range(0.0, 1.0) var light_power: float = 0.53
+@export_range(0.0, 1.0) var light_power: float = 0.60
 ## Width below which the name uses the compact font.
 @export var compact_width: float = 160.0
 ## Nameplate width relative to the portrait, regular and compact.

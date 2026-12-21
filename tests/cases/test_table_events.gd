@@ -64,7 +64,7 @@ func test_outer_card_flips_without_clearing_the_packet() -> void:
 	expect(not trick.flip_dim.visible and trick.flip_light.visible, "only the halo stays after the flip")
 	expect(trick.reveal_card.visible and not trick.lift_shadow.visible, "the face settles without a floating shadow")
 	expect(trick.reveal_slot.modulate.r > 1.0, "the revealed face stays slightly brighter")
-	expect(is_equal_approx(trick.flip_light.self_modulate.a, trick.check_light.CARD_POWER), "the revealed card uses the felt brightness")
+	expect(is_equal_approx(trick.flip_light.self_modulate.a, trick.check_light.CARD_POWER * trick.loss_boost), "the outer card keeps the loss brightness after a failed check")
 	var sources := trick.loose_sources()
 	expect(trick.flip_light.visible, "preparing collection keeps the light")
 	sources[0]["depart"].call()

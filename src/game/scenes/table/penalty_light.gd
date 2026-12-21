@@ -4,7 +4,7 @@ extends TextureRect
 ## flight and releases the queue after the cards land.
 signal ev_done
 
-@export_range(0.0, 1.0) var power: float = 0.72
+@export_range(0.0, 1.0) var power: float = 0.80
 @export var start_color: Color = Color.WHITE
 @export var end_color: Color = Color("#d53732")
 @export var rise_sec: float = 0.3
