@@ -36,6 +36,8 @@ var _listener := EventListener.new()
 var _log: LogChannel
 ## The first-sign-in name question was shown in this lobby (it does not come back on every profile update).
 var _name_asked: bool = false
+## «Играть вчетвером» after the lesson: a four-seat quick game starts once, after the name is saved.
+var _autoplay_quick: bool = false
 var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
@@ -99,9 +101,11 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(online_events.ev_leaders, func(d: Dictionary) -> void: leaders_window.setup(d, profile.balance))
 	_listener.add(online_events.ev_social, friends_window.setup)
 	_listener.add(online_events.ev_account_deleted, _on_account_deleted)
+	_listener.add(name_dialog.ev_closed, func() -> void: _autoplay_quick = false)
+	var window := str(data.get("window", ""))
+	_autoplay_quick = window == "lesson_quick"
 	_on_profile_changed()
 	online_events.ev_refresh_profile.emit()
-	var window := str(data.get("window", ""))
 	if window == "tournaments":
 		window_stack.open_stacked_window(tournaments_window)
 	elif window == "friends":
@@ -131,15 +135,20 @@ func _on_profile_changed() -> void:
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
 	# The first invitation comes first: the name is asked after the lesson or the first game.
-	if profile.signed_in and not profile.named and not _name_asked and not first:
+	if profile.signed_in and not profile.named and not _name_asked and (not first or _autoplay_quick):
 		_name_asked = true
 		_open_name_dialog(true)
+	elif _autoplay_quick and profile.signed_in and profile.named and not name_dialog.visible:
+		_autoplay_quick = false
+		_on_play("quick", 4)
 
 
 func _open_name_dialog(first: bool) -> void:
 	name_edit.text = profile.display_name
 	name_error.hide()
-	if first:
+	if first and _autoplay_quick:
+		name_dialog.open_dialog("Как вас зовут?", "Введите имя — и сразу за стол.", "Играть вчетвером")
+	elif first:
 		name_dialog.open_dialog("Как вас зовут?", "Так вас увидят соперники и друзья за столом. Имя можно поменять в аккаунте.", "Готово")
 	else:
 		name_dialog.open_dialog("Новое имя", "Так вас увидят соперники и друзья за столом.", "Сохранить")
@@ -166,8 +175,11 @@ func _on_name_saved(player_name: String) -> void:
 	name_dialog.primary_button.disabled = false
 	if not name_dialog.visible:
 		return
-	name_dialog.close()
+	var play := _autoplay_quick
+	name_dialog.close() # a close cancels the autoplay, so it is read before
 	online_events.ev_toast.emit("Теперь вы — %s" % player_name)
+	if play:
+		_on_play("quick", 4)
 
 
 func _show_name_error(message: String) -> void:

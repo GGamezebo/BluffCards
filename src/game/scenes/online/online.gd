@@ -23,6 +23,7 @@ var _client := OnlineClient.new()
 var _connecting: bool = false
 var _retry_timer: Timer
 var _closing: bool = false
+var _lesson_pending: bool = false
 
 
 func initialize(_data: Dictionary) -> void:
@@ -39,6 +40,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_join_room, _on_join_room)
 	_listener.add(online_events.ev_open_company, _on_open_company)
 	_listener.add(online_events.ev_start_lesson, _on_start_lesson)
+	_listener.add(online_events.ev_start_practice, _on_start_practice)
 	_listener.add(online_events.ev_refresh_profile, _refresh_profile)
 	_listener.add(online_events.ev_mark_visited, _on_mark_visited)
 	_listener.add(online_events.ev_load_leaders, _on_load_leaders)
@@ -211,9 +213,20 @@ func _on_open_game(match_id: String) -> void:
 
 
 func _on_start_lesson() -> void:
-	if not _online_or_toast():
+	await _start_lesson("")
+
+
+func _on_start_practice(variant: String) -> void:
+	await _start_lesson(variant)
+
+
+## `variant` "" = the first lesson, "own" = «Мой ход», "transfer" = «Перевод» (the same RPC, one optional parameter).
+func _start_lesson(variant: String) -> void:
+	if _lesson_pending or not _online_or_toast():
 		return
-	var data := await _client.rpc_async("bc_lesson")
+	_lesson_pending = true
+	var data := await _client.rpc_async("bc_lesson", {"variant": variant} if not variant.is_empty() else {})
+	_lesson_pending = false
 	if data.has("error"):
 		online_events.ev_toast.emit("Учебная раздача недоступна")
 		return

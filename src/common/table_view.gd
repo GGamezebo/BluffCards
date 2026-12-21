@@ -22,6 +22,20 @@ func kind() -> String:
 	return str(data.get("kind", "public"))
 
 
+## The second practice after the lesson, «Мой ход»: you open and declare, the next bot checks.
+func is_practice() -> bool:
+	return kind() == "lesson" and str(data.get("variant", "")) == "own"
+
+
+func is_transfer_lesson() -> bool:
+	return kind() == "lesson" and str(data.get("variant", "")) == "transfer"
+
+
+## The first lesson: the only move is opening a card.
+func is_check_lesson() -> bool:
+	return kind() == "lesson" and not is_practice() and not is_transfer_lesson()
+
+
 func mode() -> String:
 	return str(data.get("mode", "quick"))
 

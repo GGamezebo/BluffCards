@@ -35,6 +35,7 @@ func initialize(data: Dictionary) -> void:
 	table_view.entrance_events.clear()
 	_listener.add(match_events.ev_intent, _send)
 	_listener.add(match_events.ev_leave, _leave)
+	_listener.add(match_events.ev_practice, func(variant: String) -> void: online_events.ev_start_practice.emit(variant))
 	_listener.add(match_events.ev_table_finished, _finish_table)
 	_listener.add(online_link.ev_socket_changed, _on_socket_changed)
 	_log.info("open", {"match": _match_id})

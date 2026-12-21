@@ -7,7 +7,14 @@ var _names: Array = []
 var _suggests: int = 0
 
 
-func _open(profile: PlayerProfile) -> Node:
+var _finds: Array = []
+
+
+func _on_find(mode: String, seats: int, _fee: int) -> void:
+	_finds.append([mode, seats])
+
+
+func _open(profile: PlayerProfile, data: Dictionary = {}) -> Node:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(720, 1280)
 	tree.root.add_child(viewport)
@@ -15,9 +22,11 @@ func _open(profile: PlayerProfile) -> Node:
 	# A private profile: the shared player_profile.tres must stay untouched for other cases.
 	scene.profile = profile
 	viewport.add_child(scene)
-	scene.initialize(scene._default_data())
 	_names.clear()
+	_finds.clear()
 	_suggests = 0
+	scene.online_events.ev_find_table.connect(_on_find)
+	scene.initialize(data if not data.is_empty() else scene._default_data())
 	scene.online_events.ev_set_name.connect(_on_set_name)
 	scene.online_events.ev_suggest_name.connect(_on_suggest)
 	for i in 3:
@@ -26,6 +35,7 @@ func _open(profile: PlayerProfile) -> Node:
 
 
 func _close(scene: Node) -> void:
+	scene.online_events.ev_find_table.disconnect(_on_find)
 	scene.online_events.ev_set_name.disconnect(_on_set_name)
 	scene.online_events.ev_suggest_name.disconnect(_on_suggest)
 	scene.deinit()
@@ -158,6 +168,7 @@ func test_card_intro_opens_one_fixed_card_and_starts_the_lesson_once() -> void:
 	var intro: FirstIntro = scene.home_window.intro
 	expect(intro.fan.visible and not intro.action_button.visible, "three cards first, no action yet")
 	expect_eq(intro.backs.size(), 3, "three cards")
+	expect(intro._light.target > 0 and intro._light.tint() == Color.WHITE, "white light invites a tap")
 	for back in intro.backs:
 		expect(not back.disabled and back.claim_rank == 11, "a real, pressable «К ?» card")
 	intro.action_button.pressed.emit()
@@ -165,6 +176,7 @@ func test_card_intro_opens_one_fixed_card_and_starts_the_lesson_once() -> void:
 	intro.backs[1].pressed.emit()
 	intro.backs[0].pressed.emit()
 	expect_eq(intro.picked, 1, "the first tap wins")
+	expect_eq(intro._light.target, 0.0, "the cue fades as soon as a card is picked")
 	await tree.create_timer(intro.flip_sec + 0.3).timeout
 	expect(intro.faces[1].visible and not intro.backs[1].visible, "the chosen card turned over in place")
 	expect_eq(intro.faces[1].card, FirstIntro.REVEALED_CARDS[1], "a fixed card, no random swap")
@@ -187,6 +199,59 @@ func test_old_lesson_button_and_account_repeat_still_work() -> void:
 	scene.account_window.ev_lesson.emit()
 	expect_eq(_lessons, 2, "«Повторить» from the account still works")
 	await _close_intro(scene)
+
+
+func _quick_profile(named: bool) -> PlayerProfile:
+	var profile := _guest()
+	profile.apply({"named": named, "lesson_done": true})
+	return profile
+
+
+func test_lesson_quick_starts_directly_when_named_once() -> void:
+	var profile := _quick_profile(true)
+	var scene := await _open(profile, {"window": "lesson_quick"})
+	expect_eq(_finds, [["quick", 4]], "a named player goes straight to a four-seat game")
+	expect(not scene.name_dialog.visible, "no name question")
+	profile.emit_changed()
+	scene.online_events.ev_name_saved.emit("Маша")
+	expect_eq(_finds.size(), 1, "it never starts twice")
+	await _close(scene)
+
+
+func test_lesson_quick_asks_name_then_plays_once() -> void:
+	var profile := _quick_profile(false)
+	var scene := await _open(profile, {"window": "lesson_quick"})
+	var dialog: ModalDialog = scene.name_dialog
+	expect(dialog.visible and dialog.primary_button.text == "Играть вчетвером", "the name prompt carries the play button")
+	expect(_finds.is_empty(), "no game before the name is saved")
+	scene.name_edit.text = "Маша"
+	dialog.ev_primary.emit()
+	scene.online_events.ev_name_failed.emit("Такое имя нельзя")
+	expect(_finds.is_empty(), "a refused name starts nothing")
+	profile.apply({"named": true, "name": "Маша"})
+	expect(_finds.is_empty(), "the profile update alone waits for the open dialog")
+	scene.online_events.ev_name_saved.emit("Маша")
+	expect_eq(_finds, [["quick", 4]], "the saved name starts the game")
+	scene.online_events.ev_name_saved.emit("Маша")
+	profile.emit_changed()
+	expect_eq(_finds.size(), 1, "once only")
+	await _close(scene)
+
+
+func test_lesson_quick_cancelled_by_closing_the_dialog() -> void:
+	var profile := _quick_profile(false)
+	var scene := await _open(profile, {"window": "lesson_quick"})
+	scene.name_dialog.close()
+	account_rename_then_save(scene)
+	expect(_finds.is_empty(), "a closed dialog cancels the autoplay, also for a later rename")
+	await _close(scene)
+
+
+func account_rename_then_save(scene: Node) -> void:
+	scene.account_window.rename_button.pressed.emit()
+	scene.name_edit.text = "Ловкая Сова"
+	scene.name_dialog.ev_primary.emit()
+	scene.online_events.ev_name_saved.emit("Ловкая Сова")
 
 
 func test_standalone_lobby_does_not_ask() -> void:

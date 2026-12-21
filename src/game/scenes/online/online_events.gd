@@ -17,6 +17,9 @@ signal ev_join_room(code: String)
 signal ev_open_company(company_id: String)
 @warning_ignore("unused_signal")
 signal ev_start_lesson
+## The next optional lesson.
+@warning_ignore("unused_signal")
+signal ev_start_practice(variant: String)
 @warning_ignore("unused_signal")
 signal ev_refresh_profile
 @warning_ignore("unused_signal")

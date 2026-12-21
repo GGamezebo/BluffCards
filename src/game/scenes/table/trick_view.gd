@@ -106,6 +106,7 @@ var _flip_strength := 0.0
 var _verdict_tween: Tween
 var _last_tween: Tween
 var _backs_key: String = ""
+var _lesson := false
 var packet_count: int = 0
 ## Fan box centre and size in this control's space; card height of the fan.
 var _center := Vector2.ZERO
@@ -122,6 +123,7 @@ func _ready() -> void:
 
 
 func render(view: TableView, checking: bool) -> void:
+	_lesson = view.kind() == "lesson"
 	set_check_available(checking, bool(view.deal().get("mandatory", false)))
 	var deal := view.deal()
 	_local_seat = view.me()
@@ -277,6 +279,8 @@ func set_count_diameter(diameter: float) -> void:
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
 func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false) -> void:
 	var power := 0.46 if mandatory and available else FeltLight.CARD_POWER
+	if _lesson and available:
+		power = FeltLight.LESSON_CARD_POWER
 	if picking_rank:
 		power = 0.25
 	check_light.illuminate(power if available or picking_rank else 0.0)

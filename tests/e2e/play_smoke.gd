@@ -73,7 +73,7 @@ func _run() -> void:
 	await _wait(func() -> bool: return (table.get("lesson_dialog") as ModalDialog).visible, "lesson done")
 	await _frames(10)
 	_shot("lesson_done")
-	(table.get("lesson_dialog") as ModalDialog).primary_button.pressed.emit()
+	(table.get("lesson_dialog") as ModalDialog).secondary_button.pressed.emit()
 
 	# Public quick table: search, then bots fill the seats after 20 s.
 	lobby = await _wait_scene("Lobby")

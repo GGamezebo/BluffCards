@@ -117,6 +117,63 @@ func test_lesson_reply_asks_to_open_a_card_but_public_keeps_your_turn() -> void:
 	await tree.process_frame
 
 
+func test_practice_lets_the_player_open_and_reports_from_their_side() -> void:
+	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	tree.root.add_child(table)
+	table.initialize(table._default_data())
+	var view := TableView.new()
+	view.set_view({"kind": "lesson", "variant": "own", "phase": "playing", "me": 0, "seats": [{"name": "Я"}, {"name": "Ира"}],
+		"deal": {"phase": "open", "actor": 0}})
+	expect(view.is_practice() and not view.is_check_lesson(), "variant own is the practice")
+	expect_eq(table._label_for(view), "Правда или блеф?", "the plate teaches the choice")
+	var plain := TableView.new()
+	plain.set_view({"kind": "lesson", "phase": "playing", "me": 0, "deal": {"phase": "open", "actor": 0}})
+	expect(plain.is_check_lesson() and not plain.is_practice(), "the first lesson stays check-only")
+	var caught: Array[String] = table.practice_outcome(view, {"seat": 1, "truth": false, "loser": 0})
+	expect_eq(caught[0], "Блеф раскрыт!", "a caught bluff")
+	expect(caught[1].contains("стопка твоя"), "the pile is the player's")
+	var honest: Array[String] = table.practice_outcome(view, {"seat": 1, "truth": true, "loser": 1})
+	expect_eq(honest[0], "Ход удался!", "a true card")
+	expect(honest[1].contains("Ира"), "the checker takes the pile")
+	var asked: Array = []
+	table.match_events.ev_practice.connect(func(variant: String) -> void: asked.append(variant))
+	table.lesson_dialog.primary_button.pressed.emit()
+	expect_eq(asked.size(), 1, "«Мой ход» asks the match context for the practice")
+	var next: Dictionary = table._view.data.duplicate(true)
+	next["kind"] = "lesson"
+	next["variant"] = "own"
+	next["phase"] = "playing"
+	table._lesson_shown = true
+	table.lesson_dialog.open_dialog("Результат", "", "В клуб", "Мой ход")
+	table._apply(next, [])
+	expect(not table.lesson_dialog.visible and not table._lesson_shown, "same table clears the first result")
+	next["phase"] = "finished"
+	next["history"] = [{"t": "reveal", "truth": false, "seat": 1}]
+	table._apply(next, [])
+	expect(table.lesson_dialog.visible and table.lesson_dialog.secondary_button.visible, "practice offers transfer")
+	table.lesson_dialog.primary_button.pressed.emit()
+	expect_eq(asked, ["own", "transfer"], "lessons follow the selected order")
+	next["variant"] = "transfer"
+	next["phase"] = "playing"
+	next["deal"]["phase"] = "reply"
+	next["deal"]["actor"] = 0
+	next["me"] = 0
+	table._apply(next, [])
+	expect_eq(table._label_for(table._view), "Выбери туза", "transfer teaches selection")
+	expect(not table._can_check() and table._can_select(), "transfer only")
+	next["phase"] = "finished"
+	table._apply(next, [])
+	expect(table.lesson_dialog.visible and table.lesson_dialog.secondary_button.visible, "transfer offers a choice")
+	var exits: Array = []
+	table.match_events.ev_leave.connect(func(window: String) -> void: exits.append(window))
+	table.lesson_dialog.primary_button.pressed.emit()
+	table.lesson_dialog.secondary_button.pressed.emit()
+	expect_eq(exits, ["lesson_quick", ""], "quick play and ordinary exit are distinct")
+	table.deinit()
+	table.queue_free()
+	await tree.process_frame
+
+
 func test_leave_cancels_pending_result() -> void:
 	var session: Node = load("res://src/game/scenes/match_session/match_session.tscn").instantiate()
 	session.match_events = MatchEvents.new()

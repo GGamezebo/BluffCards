@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="3_face"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
 
+[ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
+[ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="light_tex"]
+
 [sub_resource type="Gradient" id="shade_grad"]
 offsets = PackedFloat32Array(0, 0.32, 0.57, 1)
 colors = PackedColorArray(0.035, 0.1, 0.11, 0, 0.035, 0.1, 0.11, 0.05, 0.035, 0.1, 0.11, 1, 0.02, 0.06, 0.07, 1)
@@ -24,17 +27,6 @@ colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1, 0.851, 0.7
 gradient = SubResource("gold_grad")
 width = 128
 height = 2
-
-[sub_resource type="Gradient" id="glow_grad"]
-colors = PackedColorArray(0.973, 0.91, 0.69, 0.2, 0.11, 0.294, 0.294, 0)
-
-[sub_resource type="GradientTexture2D" id="glow_tex"]
-gradient = SubResource("glow_grad")
-width = 128
-height = 128
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
 
 [node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "caption", "action_button")]
 layout_mode = 3
@@ -99,14 +91,10 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="Glow" type="TextureRect" parent="Content/Fan"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 0
 mouse_filter = 2
-texture = SubResource("glow_tex")
+texture = ExtResource("light_tex")
+script = ExtResource("felt_light")
 expand_mode = 1
 
 [node name="Left" type="Control" parent="Content/Fan"]

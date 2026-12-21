@@ -2,6 +2,7 @@ extends TextureRect
 
 const CARD_SHADER = preload("res://src/game/scenes/table/card_light.gdshader")
 const CARD_POWER := 0.34
+const LESSON_CARD_POWER := 0.52
 const MARGIN := 0.55
 
 ## Fade from the current brightness, including when a selection changes mid-transition.

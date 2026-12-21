@@ -5,6 +5,9 @@ extends Control
 
 signal ev_lesson
 
+const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
+@onready var _light: FeltLight = $Content/Fan/Glow
+
 ## Fixed faces behind the three cards (card = rank * 4 + suit): 7♣, 9♠, Д♥. Never a king, always different.
 const REVEALED_CARDS: Array[int] = [20, 31, 42]
 
@@ -39,7 +42,18 @@ func _ready() -> void:
 		faces[i].visible = false
 		faces[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	action_button.pressed.connect(_on_action)
+	fan.resized.connect(_fit_light)
+	_fit_light()
+	_light.illuminate(FeltLight.LESSON_CARD_POWER)
 	_refresh()
+
+
+func _fit_light() -> void:
+	var left := backs.front().get_parent() as Control
+	var right := backs.back().get_parent() as Control
+	var bounds := left.get_rect().merge(right.get_rect())
+	bounds.position += fan.global_position
+	_light.fit_cards(bounds, left.size.y)
 
 
 func _refresh() -> void:
@@ -54,6 +68,7 @@ func _on_pick(index: int) -> void:
 	if picked >= 0 or _started:
 		return
 	picked = index
+	_light.illuminate(0.0)
 	for back in backs:
 		back.disabled = true
 		back.mouse_default_cursor_shape = Control.CURSOR_ARROW

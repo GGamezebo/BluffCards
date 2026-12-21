@@ -203,6 +203,8 @@ var _wait_seconds := 0.0
 const SLOW_REPLY_SEC := 3.0
 var _wait_pulse: Tween
 const REVEAL_TEXT := "Вскрытие"
+## «Мой ход» (practice after the lesson): the turn plate while the player picks cards and a rank.
+const PRACTICE_OPEN_TEXT := "Правда или блеф?"
 ## Seconds the old plate caption takes to fade when the turn passes.
 @export var turn_label_fade_sec: float = 0.14
 ## Plate text while cards fly: kept for an opponent's turn, empty for ours, «Вскрытие» during a check.
@@ -320,7 +322,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(watch_dialog.ev_secondary, _leave_table)
 	_listener.add(round_dialog.ev_primary, _on_round_primary)
 	_listener.add(round_dialog.ev_secondary, _leave_table)
-	_listener.add(lesson_dialog.ev_primary, func() -> void: match_events.ev_leave.emit(""))
+	_listener.add(lesson_dialog.ev_primary, _continue_lesson)
+	_listener.add(lesson_dialog.ev_secondary, func() -> void: match_events.ev_leave.emit(""))
 	for child in report_reasons.get_children():
 		var reason := child as Button
 		if reason != null:
@@ -535,6 +538,10 @@ func _apply(view: Dictionary, _events: Array) -> void:
 	_pending_pick = -1
 	_move_pending = false
 	_view.set_view(view)
+	# Switching lessons can reuse the mounted table. Keep the result available until the new deal arrives.
+	if _lesson_shown and _view.kind() == "lesson" and _view.phase() == "playing":
+		_lesson_shown = false
+		lesson_dialog.close()
 	if not _room_open and not _view.is_empty():
 		_open_room()
 	var d := _view.deal()
@@ -968,11 +975,11 @@ func _my_turn() -> bool:
 
 
 func _can_check() -> bool:
-	return _my_turn() and _view.deal_phase() == "reply"
+	return _my_turn() and _view.deal_phase() == "reply" and not _view.is_transfer_lesson()
 
 
 func _can_preselect() -> bool:
-	if (_busy and _hand_replay_busy) or _away or _return_pending or _move_pending or _view.kind() == "lesson":
+	if (_busy and _hand_replay_busy) or _away or _return_pending or _move_pending or _view.is_check_lesson():
 		return false
 	if _view.me() < 0 or _view.phase() != "playing":
 		return false
@@ -980,7 +987,7 @@ func _can_preselect() -> bool:
 
 
 func _can_select() -> bool:
-	if not _my_turn() or _view.kind() == "lesson":
+	if not _my_turn() or _view.is_check_lesson():
 		return false
 	var d := _view.deal()
 	return _view.deal_phase() == "open" or (_view.deal_phase() == "reply" and not bool(d.get("mandatory", false)))
@@ -992,7 +999,7 @@ func _render_controls() -> void:
 	var dphase := v.deal_phase()
 	var mine := _my_turn()
 	var mandatory := bool(d.get("mandatory", false))
-	var lesson := v.kind() == "lesson"
+	var lesson := v.is_check_lesson()
 	var opening := v.is_my_turn() and dphase == "open"
 	var replying := v.is_my_turn() and dphase == "reply"
 	var chosen := _selected.size()
@@ -1073,7 +1080,15 @@ func _label_for(v: TableView) -> String:
 		return REVEAL_TEXT
 	if v.is_my_turn():
 		# The lesson is a second challenge after «Три короля»: the only move is opening a card.
-		return "Открой карту" if v.kind() == "lesson" and dphase == "reply" else "Ваш ход"
+		if v.is_transfer_lesson() and dphase == "reply":
+			return "Выбери туза"
+		if v.is_practice() and dphase == "open":
+			if _claim >= 0:
+				return "Выбери карты"
+			if not _selected.is_empty():
+				return "Назови ранг"
+			return PRACTICE_OPEN_TEXT
+		return "Открой карту" if v.is_check_lesson() and dphase == "reply" else "Ваш ход"
 	var actor_name := v.seat_name(v.actor())
 	var text := "Ходит %s" % actor_name
 	if dphase == "reply" and bool(d.get("mandatory", false)):
@@ -1201,14 +1216,38 @@ func _render_overlays() -> void:
 		round_dialog.hide()
 	if v.kind() == "lesson" and v.phase() == "finished" and not _lesson_shown:
 		_lesson_shown = true
-		var truth := false
+		var reveal := {}
 		for e in v.data.get("history", []):
 			if str(e.get("t", "")) == "reveal":
-				truth = bool(e.get("truth", false))
+				reveal = e
+		var truth := bool(reveal.get("truth", false))
+		if v.is_transfer_lesson():
+			lesson_dialog.open_dialog("Четыре туза",
+				"Твой туз стал у Иры четвёртым. Четвёрка ушла, Ира получила минус.\nВ быстрой игре выигрывает тот, у кого меньше минусов. При равенстве — кто раньше вышел без карт.", "Играть вчетвером", "В клуб")
+			return
+		if v.is_practice():
+			var text := practice_outcome(v, reveal)
+			lesson_dialog.open_dialog(text[0], text[1] + "\nВместо проверки добавь карты к чужой заявке и передай ход дальше.", "Попробовать перевод", "В клуб")
+			return
 		lesson_dialog.open_dialog("Это король!" if truth else "Блеф раскрыт!",
-			("Маша назвала королей, и тебе попался король. Ты забираешь всю стопку." if truth
-			else "Маша назвала королей, но открылась семёрка. Всю стопку забирает Маша.")
-			+ "\nРешает только открытая карта.", "В клуб")
+			("Маша назвала королей. Карта совпала, стопку забираешь ты." if truth
+			else "Вместо короля — семёрка. Стопку забирает Маша.")
+			+ "\nРешает только открытая карта.", "Мой ход", "В клуб")
+
+
+func _continue_lesson() -> void:
+	if _view.is_transfer_lesson():
+		match_events.ev_leave.emit("lesson_quick")
+	else:
+		match_events.ev_practice.emit("transfer" if _view.is_practice() else "own")
+
+
+## Title and text of the «Мой ход» result, from the player's side: the checker opened one of my cards.
+static func practice_outcome(v: TableView, reveal: Dictionary) -> Array[String]:
+	var checker := v.seat_name(int(reveal.get("seat", -1)))
+	if bool(reveal.get("truth", false)):
+		return ["Ход удался!", "Карта совпала с заявкой. Стопку забирает %s." % checker]
+	return ["Блеф раскрыт!", "Карта не совпала с заявкой. Вся стопка твоя."]
 
 
 # ------------------------------------------------------------------ moves
