@@ -568,7 +568,7 @@ func _render() -> void:
 	var d := v.deal()
 	var deal_no := int(v.data.get("deal_no", 0))
 	title_label.text = "%s - %s" % [v.title(), Cards.players_word(v.seats().size())]
-	deal_label.text = "Миссия" if v.kind() == "lesson" else ("Раздача %d" % deal_no if v.mode() == "series" else "")
+	deal_label.text = "Раздача %d" % deal_no if v.kind() != "lesson" and v.mode() == "series" else ""
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
@@ -1072,7 +1072,8 @@ func _label_for(v: TableView) -> String:
 	if dphase == "reveal":
 		return REVEAL_TEXT
 	if v.is_my_turn():
-		return "Ваш ход"
+		# The lesson is a second challenge after «Три короля»: the only move is opening a card.
+		return "Открой карту" if v.kind() == "lesson" and dphase == "reply" else "Ваш ход"
 	var actor_name := v.seat_name(v.actor())
 	var text := "Ходит %s" % actor_name
 	if dphase == "reply" and bool(d.get("mandatory", false)):
@@ -1204,9 +1205,10 @@ func _render_overlays() -> void:
 		for e in v.data.get("history", []):
 			if str(e.get("t", "")) == "reveal":
 				truth = bool(e.get("truth", false))
-		lesson_dialog.open_dialog("Миссия пройдена",
-			("Это была правда — стопку забирает проверявший." if truth else "Маша блефовала — стопку забирает она.")
-			+ "\nПроверяется ровно одна карта. Ошибся — забираешь всю стопку.", "В клуб")
+		lesson_dialog.open_dialog("Это король!" if truth else "Блеф раскрыт!",
+			("Маша назвала королей, и тебе попался король. Ты забираешь всю стопку." if truth
+			else "Маша назвала королей, но открылась семёрка. Всю стопку забирает Маша.")
+			+ "\nРешает только открытая карта.", "В клуб")
 
 
 # ------------------------------------------------------------------ moves

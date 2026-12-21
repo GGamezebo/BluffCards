@@ -100,6 +100,23 @@ func test_direct_result_and_lesson_skip_table_fade() -> void:
 	await tree.process_frame
 
 
+func test_lesson_reply_asks_to_open_a_card_but_public_keeps_your_turn() -> void:
+	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	tree.root.add_child(table)
+	table.initialize(table._default_data())
+	for case in [
+		["lesson", "reply", "Открой карту"],
+		["public", "reply", "Ваш ход"],
+		["lesson", "open", "Ваш ход"],
+	]:
+		var view := TableView.new()
+		view.set_view({"kind": case[0], "phase": "playing", "me": 0, "deal": {"phase": case[1], "actor": 0}})
+		expect_eq(table._label_for(view), case[2], "plate of %s %s" % [case[0], case[1]])
+	table.deinit()
+	table.queue_free()
+	await tree.process_frame
+
+
 func test_leave_cancels_pending_result() -> void:
 	var session: Node = load("res://src/game/scenes/match_session/match_session.tscn").instantiate()
 	session.match_events = MatchEvents.new()
