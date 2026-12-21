@@ -15,6 +15,7 @@ var CONFIG = {
     maxDealRounds: 1500,
     recentSize: 20,
     gamesKept: 10,
+    completedGamesCap: 2,
 };
 var TUNING = {
     searchSec: 20,
@@ -828,6 +829,16 @@ function botAct(deal, style, rng) {
 }
 // Server-side data: wallet + chips leaderboard, player profile, recent opponents, companies,
 // room codes, block list, active table. Only server code writes these (clients read via RPC).
+/** Whether this game record is a finished, not forfeited, free public quick game. */
+function countsAsCompleted(g) {
+    return g.kind === 'public' && g.mode === 'quick' && !(g.fee > 0) && g.ended > 0 && !g.forfeit;
+}
+/** Migration for a profile saved before `completedGames` existed: the evidence is the kept
+ *  «Игры» records (last CONFIG.gamesKept games), so no more than that many can be proven. A profile
+ *  that was never saved starts at 0. Once saved by updateProfile the number is stored and final. */
+function completedFromEvidence(nk, userId) {
+    return Math.min(CONFIG.completedGamesCap, readGames(nk, userId).filter(countsAsCompleted).length);
+}
 function readObject(nk, userId, key) {
     var objects = nk.storageRead([{ collection: COLLECTION, key: key, userId: userId }]);
     if (!objects || objects.length === 0)
@@ -862,7 +873,14 @@ function readProfile(nk, userId) {
         respect: Number(v.respect || 0),
         avatar: v.avatar === undefined ? defaultAvatar(userId) : Number(v.avatar),
         named: !!v.named,
+        completedGames: v.completedGames !== undefined
+            ? Math.max(0, Math.min(CONFIG.completedGamesCap, Math.floor(Number(v.completedGames) || 0)))
+            : obj ? completedFromEvidence(nk, userId) : 0,
     };
+}
+/** A game of this player ended in full: counts toward `completedGames` (capped). */
+function addCompletedGame(nk, userId) {
+    updateProfile(nk, userId, function (p) { p.completedGames = Math.min(CONFIG.completedGamesCap, p.completedGames + 1); });
 }
 /** Read-modify-write with optimistic locking (respect may arrive from several matches). */
 function updateProfile(nk, userId, change) {
@@ -1141,8 +1159,18 @@ function humanSeat(nk, presence) {
     return {
         id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
         human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
-        respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [],
+        respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], completed: profile.completedGames,
     };
+}
+/** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
+ *  the cap everywhere else (series, friends, lessons: no newcomer treatment). A watcher gets the
+ *  count of their former seat. */
+function completedGamesFor(state, own) {
+    var cap = CONFIG.completedGamesCap;
+    if (state.kind !== 'public' || state.mode !== 'quick' || own < 0 || !state.seats[own])
+        return cap;
+    var n = state.seats[own].completed;
+    return n === undefined ? cap : Math.max(0, Math.min(cap, n));
 }
 // ---------------------------------------------------------------- views
 function dealIndex(state, seat) {
@@ -1220,6 +1248,7 @@ function viewFor(state, me, own) {
         kind: state.kind, variant: state.variant, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
         phase: state.phase, code: state.code, company: state.company, me: me, own: own,
         leave: leaveCost(state, me),
+        completed_games: completedGamesFor(state, own),
         search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
             ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,
         search_total: state.cfg.searchSec,
@@ -1456,6 +1485,14 @@ function finishTable(state, nk, logger, ctx) {
             }
         }
         clearActiveMatch(nk, s.id, ctx.matchId);
+    }
+    // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
+    if (state.kind === 'public' && state.mode === 'quick' && state.fee === 0) {
+        for (var c = 0; c < state.seats.length; c++) {
+            var cs = state.seats[c];
+            if (cs.human && cs.presence !== null && !cs.left && !cs.forfeit)
+                addCompletedGame(nk, cs.id);
+        }
     }
     reportResults(state, placements, prizes, nk, logger, ctx);
     var humans = humansSeated(state);
@@ -2108,6 +2145,7 @@ var rpcProfile = function (ctx, logger, nk) {
         visited: profile.visited,
         lesson_done: profile.lessonDone,
         named: profile.named,
+        completed_games: profile.completedGames,
         respect: profile.respect,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),

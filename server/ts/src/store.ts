@@ -8,6 +8,20 @@ interface Profile {
   avatar: number;
   /** The player chose a name (else the client asks for one; the guest name is random). */
   named: boolean;
+  /** Fully finished ordinary public quick games, 0..CONFIG.completedGamesCap. Server-only writes. */
+  completedGames: number;
+}
+
+/** Whether this game record is a finished, not forfeited, free public quick game. */
+function countsAsCompleted(g: GameRecord): boolean {
+  return g.kind === 'public' && g.mode === 'quick' && !(g.fee > 0) && g.ended > 0 && !g.forfeit;
+}
+
+/** Migration for a profile saved before `completedGames` existed: the evidence is the kept
+ *  «Игры» records (last CONFIG.gamesKept games), so no more than that many can be proven. A profile
+ *  that was never saved starts at 0. Once saved by updateProfile the number is stored and final. */
+function completedFromEvidence(nk: nkruntime.Nakama, userId: string): number {
+  return Math.min(CONFIG.completedGamesCap, readGames(nk, userId).filter(countsAsCompleted).length);
 }
 
 function readObject(nk: nkruntime.Nakama, userId: string, key: string): {value: any; version: string} | null {
@@ -46,7 +60,15 @@ function readProfile(nk: nkruntime.Nakama, userId: string): Profile {
     respect: Number(v.respect || 0),
     avatar: v.avatar === undefined ? defaultAvatar(userId) : Number(v.avatar),
     named: !!v.named,
+    completedGames: v.completedGames !== undefined
+      ? Math.max(0, Math.min(CONFIG.completedGamesCap, Math.floor(Number(v.completedGames) || 0)))
+      : obj ? completedFromEvidence(nk, userId) : 0,
   };
+}
+
+/** A game of this player ended in full: counts toward `completedGames` (capped). */
+function addCompletedGame(nk: nkruntime.Nakama, userId: string): void {
+  updateProfile(nk, userId, function (p) { p.completedGames = Math.min(CONFIG.completedGamesCap, p.completedGames + 1); });
 }
 
 /** Read-modify-write with optimistic locking (respect may arrive from several matches). */

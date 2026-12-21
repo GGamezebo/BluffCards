@@ -62,6 +62,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     visited: profile.visited,
     lesson_done: profile.lessonDone,
     named: profile.named,
+    completed_games: profile.completedGames,
     respect: profile.respect,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),

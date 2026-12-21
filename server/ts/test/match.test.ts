@@ -166,6 +166,104 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   expectEq(t.game('second').place, 2, 'the place stays in the list');
 });
 
+function completedOf(t: FakeTable, id: string): number {
+  return readProfile(t.server.nk, id).completedGames;
+}
+
+test('completed_games: counts finished public quick games, capped, frozen in the view while playing', function () {
+  var cap = CONFIG.completedGamesCap;
+  var seen: number[] = [];
+  var stored: number[] = [];
+  var server: FakeServer | null = null;
+  for (var g = 0; g < cap + 1; g++) {
+    var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['pro']);
+    if (server) {
+      // Same account: its storage carries over to the next table.
+      t.server.storage = server.storage;
+      t.state = matchInit(t.ctx, t.server.logger, t.server.nk, {kind: 'public', mode: 'quick', size: 4}).state;
+      t.join('pro');
+      t.state.searchDeadline = t.tick;
+      t.loop([]);
+    }
+    seen.push(t.server.views['pro'].completed_games);
+    t.runToEnd();
+    expectEq(t.server.views['pro'].completed_games, seen[g], 'the view stays frozen after the game is counted');
+    stored.push(completedOf(t, 'pro'));
+    server = t.server;
+  }
+  expectEq(seen, [0, 1, 2], 'a game sees the count from before it');
+  expectEq(stored, [1, 2, 2], 'each finished game counts, the cap holds');
+});
+
+test('completed_games: early quit, free leave, series, friends and lessons do not count; a reconnect before the end does', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['early', 'free', 'drop', 'stay']);
+  var deal = t.state.deal as Deal;
+  deal.deck = deal.players[1].hand.concat(deal.deck);
+  deal.players[1].hand = [];
+  deal.players[1].exit = 1;
+  t.leave('early');
+  t.leave('free');
+  expectEq(t.state.seats[1].forfeit, false, 'the free leaver has no forfeit, and still does not count');
+  // A lost connection: no OP_LEAVE, the seat stays; the player comes back before the end.
+  t.state = (matchLeave(t.ctx, t.server.logger, t.server.nk, t.server.dispatcher, t.tick, t.state, [t.presence('drop')]) as any).state;
+  t.join('drop');
+  expectEq(t.server.views['drop'].completed_games, 0, 'rejoin keeps the frozen value');
+  t.runToEnd();
+  expectEq(['early', 'free', 'drop', 'stay'].map(function (id) { return completedOf(t, id); }), [0, 0, 1, 1], 'only who played to the end');
+
+  var offline = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['gone', 'here']);
+  offline.state = (matchLeave(offline.ctx, offline.server.logger, offline.server.nk, offline.server.dispatcher, offline.tick, offline.state, [offline.presence('gone')]) as any).state;
+  offline.runToEnd();
+  expectEq(completedOf(offline, 'gone'), 0, 'closing the game and never returning does not count');
+
+  var series = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['a']);
+  expectEq(series.server.views['a'].completed_games, CONFIG.completedGamesCap, 'series: no newcomer treatment');
+  expectEq(completedGamesFor(series.state, 0), CONFIG.completedGamesCap, 'series: the helper agrees');
+  var room = matchInit({matchId: 'r', env: {}} as any, series.server.logger, series.server.nk, {kind: 'friends', host: 'a', size: 4}).state;
+  expectEq(completedGamesFor(room, 0), CONFIG.completedGamesCap, 'friends: no newcomer treatment');
+  var lesson = lessonTable('');
+  expectEq(lesson.server.views['me'].completed_games, CONFIG.completedGamesCap, 'lesson view');
+  lesson.play(OP_CHECK, {index: 0});
+  lesson.run();
+  expectEq(readProfile(lesson.server.nk, 'me').completedGames, 0, 'a lesson never counts');
+});
+
+test('completed_games: a watcher of a quick table sees the count of their former seat', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['out']);
+  var deal = t.state.deal as Deal;
+  deal.deck = deal.players[0].hand.concat(deal.deck);
+  deal.players[0].hand = [];
+  deal.players[0].exit = 1;
+  t.leave('out');
+  t.join('out');
+  expectEq([t.server.views['out'].me, t.server.views['out'].completed_games], [-1, 0], 'watching keeps the frozen count');
+});
+
+test('completed_games migration: old profile takes finished free quick games from «Игры» (capped), a new one starts at 0', function () {
+  var server = new FakeServer();
+  var rec = function (id: string, over: any): GameRecord {
+    var base: any = {id: id, match: 'm', kind: 'public', mode: 'quick', size: 4, fee: 0, started: 1, ended: 5, place: 1, coins: 0, forfeit: false, players: []};
+    for (var k in over) base[k] = over[k];
+    return base;
+  };
+  server.nk.storageWrite([
+    {userId: 'old', key: 'profile', value: {visited: true, lessonDone: true, respect: 3}},
+    {userId: 'old', key: 'games', value: {games: [rec('a', {}), rec('b', {forfeit: true}), rec('c', {mode: 'series', fee: 100}), rec('d', {ended: 0}), rec('e', {})]}},
+    {userId: 'one', key: 'profile', value: {visited: true}},
+    {userId: 'one', key: 'games', value: {games: [rec('a', {}), rec('b', {kind: 'friends'})]}},
+    {userId: 'fresh', key: 'games', value: {games: [rec('a', {})]}},
+    {userId: 'saved', key: 'profile', value: {completedGames: 1}},
+    {userId: 'saved', key: 'games', value: {games: [rec('a', {}), rec('b', {})]}},
+    {userId: 'wild', key: 'profile', value: {completedGames: 99}},
+  ]);
+  var read = function (id: string): number { return readProfile(server.nk, id).completedGames; };
+  expectEq([read('old'), read('one'), read('fresh'), read('saved'), read('wild'), read('nobody')], [2, 1, 0, 1, CONFIG.completedGamesCap, 0],
+    'evidence counts only finished, unforfeited free quick games; a stored value wins; no profile = 0');
+  updateProfile(server.nk, 'one', function (p) { p.visited = true; });
+  server.nk.storageWrite([{userId: 'one', key: 'games', value: {games: []}}]);
+  expectEq(read('one'), 1, 'once saved, the migrated value no longer depends on the games list');
+});
+
 /** A started lesson of this variant for the user «me»; `play` sends an intent, `run` ticks the loop. */
 function lessonTable(variant: string) {
   var server = new FakeServer();

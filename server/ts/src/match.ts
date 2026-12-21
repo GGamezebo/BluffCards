@@ -43,6 +43,9 @@ interface Seat {
   ready: boolean;
   reacts: number[];
   respected: string[];
+  /** The player's `completedGames` when they sat down: frozen for this game, so the table keeps one
+   *  tone even after the game itself is counted. Humans only; missing (old state) reads as the cap. */
+  completed?: number;
 }
 
 interface Watcher {
@@ -189,8 +192,18 @@ function humanSeat(nk: nkruntime.Nakama, presence: nkruntime.Presence): Seat {
   return {
     id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
     human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
-    respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [],
+    respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], completed: profile.completedGames,
   };
+}
+
+/** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
+ *  the cap everywhere else (series, friends, lessons: no newcomer treatment). A watcher gets the
+ *  count of their former seat. */
+function completedGamesFor(state: TableState, own: number): number {
+  var cap = CONFIG.completedGamesCap;
+  if (state.kind !== 'public' || state.mode !== 'quick' || own < 0 || !state.seats[own]) return cap;
+  var n = state.seats[own].completed;
+  return n === undefined ? cap : Math.max(0, Math.min(cap, n));
 }
 
 // ---------------------------------------------------------------- views
@@ -269,6 +282,7 @@ function viewFor(state: TableState, me: number, own: number): any {
     kind: state.kind, variant: state.variant, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
     phase: state.phase, code: state.code, company: state.company, me: me, own: own,
     leave: leaveCost(state, me),
+    completed_games: completedGamesFor(state, own),
     search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
       ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,
     search_total: state.cfg.searchSec,
@@ -493,6 +507,13 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
       }
     }
     clearActiveMatch(nk, s.id, ctx.matchId as string);
+  }
+  // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
+  if (state.kind === 'public' && state.mode === 'quick' && state.fee === 0) {
+    for (var c = 0; c < state.seats.length; c++) {
+      var cs = state.seats[c];
+      if (cs.human && cs.presence !== null && !cs.left && !cs.forfeit) addCompletedGame(nk, cs.id);
+    }
   }
   reportResults(state, placements, prizes, nk, logger, ctx);
   var humans = humansSeated(state);
