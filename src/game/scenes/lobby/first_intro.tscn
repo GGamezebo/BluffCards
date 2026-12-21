@@ -1,0 +1,237 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/first_intro.gd" id="1_intro"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="2_back"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="3_face"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
+
+[sub_resource type="Gradient" id="shade_grad"]
+offsets = PackedFloat32Array(0, 0.32, 0.57, 1)
+colors = PackedColorArray(0.035, 0.1, 0.11, 0, 0.035, 0.1, 0.11, 0.05, 0.035, 0.1, 0.11, 1, 0.02, 0.06, 0.07, 1)
+
+[sub_resource type="GradientTexture2D" id="shade_tex"]
+gradient = SubResource("shade_grad")
+width = 256
+height = 8
+fill_from = Vector2(0, 0)
+fill_to = Vector2(1, 0)
+
+[sub_resource type="Gradient" id="gold_grad"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1, 0.851, 0.702, 0.4, 0)
+
+[sub_resource type="GradientTexture2D" id="gold_line"]
+gradient = SubResource("gold_grad")
+width = 128
+height = 2
+
+[sub_resource type="Gradient" id="glow_grad"]
+colors = PackedColorArray(0.973, 0.91, 0.69, 0.2, 0.11, 0.294, 0.294, 0)
+
+[sub_resource type="GradientTexture2D" id="glow_tex"]
+gradient = SubResource("glow_grad")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "caption", "action_button")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("4_noir")
+script = ExtResource("1_intro")
+fan = NodePath("Content/Fan")
+backs = [NodePath("Content/Fan/Left/Back"), NodePath("Content/Fan/Middle/Back"), NodePath("Content/Fan/Right/Back")]
+faces = [NodePath("Content/Fan/Left/Face"), NodePath("Content/Fan/Middle/Face"), NodePath("Content/Fan/Right/Face")]
+caption = NodePath("Content/Action/Caption")
+action_button = NodePath("Content/Action/Button")
+
+[node name="Shade" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("shade_tex")
+expand_mode = 1
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.48
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_right = -20.0
+alignment = 1
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Replica" type="Label" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"NoirTagline"
+text = "Три короля.\nВеришь?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Line" type="TextureRect" parent="Content"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+texture = SubResource("gold_line")
+expand_mode = 1
+
+[node name="Fan" type="Control" parent="Content"]
+custom_minimum_size = Vector2(0, 142)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Glow" type="TextureRect" parent="Content/Fan"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("glow_tex")
+expand_mode = 1
+
+[node name="Left" type="Control" parent="Content/Fan"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -122.0
+offset_top = -131.0
+offset_right = -34.0
+offset_bottom = -7.0
+grow_horizontal = 2
+grow_vertical = 0
+rotation = -0.17
+pivot_offset = Vector2(44, 124)
+mouse_filter = 2
+
+[node name="Back" parent="Content/Fan/Left" instance=ExtResource("2_back")]
+layout_mode = 0
+offset_right = 170.0
+offset_bottom = 240.0
+scale = Vector2(0.517647, 0.516667)
+
+[node name="Face" parent="Content/Fan/Left" instance=ExtResource("3_face")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Right" type="Control" parent="Content/Fan"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 34.0
+offset_top = -131.0
+offset_right = 122.0
+offset_bottom = -7.0
+grow_horizontal = 2
+grow_vertical = 0
+rotation = 0.17
+pivot_offset = Vector2(44, 124)
+mouse_filter = 2
+
+[node name="Back" parent="Content/Fan/Right" instance=ExtResource("2_back")]
+layout_mode = 0
+offset_right = 170.0
+offset_bottom = 240.0
+scale = Vector2(0.517647, 0.516667)
+
+[node name="Face" parent="Content/Fan/Right" instance=ExtResource("3_face")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Middle" type="Control" parent="Content/Fan"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -44.0
+offset_top = -137.0
+offset_right = 44.0
+offset_bottom = -13.0
+grow_horizontal = 2
+grow_vertical = 0
+pivot_offset = Vector2(44, 124)
+mouse_filter = 2
+
+[node name="Back" parent="Content/Fan/Middle" instance=ExtResource("2_back")]
+layout_mode = 0
+offset_right = 170.0
+offset_bottom = 240.0
+scale = Vector2(0.517647, 0.516667)
+
+[node name="Face" parent="Content/Fan/Middle" instance=ExtResource("3_face")]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Action" type="HBoxContainer" parent="Content"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Caption" type="Label" parent="Content/Action"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirSubtitle"
+text = "Открой карту"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Button" type="Button" parent="Content/Action"]
+visible = false
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
+theme_override_font_sizes/font_size = 32
+text = "За стол!"

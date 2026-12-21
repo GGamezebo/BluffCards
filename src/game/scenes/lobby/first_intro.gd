@@ -1,0 +1,92 @@
+class_name FirstIntro
+extends Control
+
+## Tap one of three claimed kings to uncover a bluff before entering the lesson.
+
+signal ev_lesson
+
+## Fixed faces behind the three cards (card = rank * 4 + suit): 7♣, 9♠, Д♥. Never a king, always different.
+const REVEALED_CARDS: Array[int] = [20, 31, 42]
+
+## Rank printed on the shut cards (К).
+@export_range(0, 12) var claim_rank: int = 11
+@export var flip_sec: float = 0.44
+## A start that did not leave the lobby (no server) can be pressed again after this.
+@export var unlock_sec: float = 4.0
+@export_group("Nodes")
+@export var fan: Control
+@export var backs: Array[CardBack] = []
+@export var faces: Array[CardFace] = []
+@export var caption: Label
+@export var action_button: Button
+@export_group("Texts")
+@export var cards_caption: String = "Открой карту"
+@export var bluff_caption: String = "Блеф! Стопка моя."
+@export var cards_action: String = "За стол!"
+
+## Index of the opened card, -1 while none.
+var picked: int = -1
+var revealed: bool = false
+var _started: bool = false
+var _flip: Tween
+
+
+func _ready() -> void:
+	for i in backs.size():
+		backs[i].setup(i, true, false, claim_rank)
+		backs[i].ev_picked.connect(_on_pick)
+		faces[i].card = REVEALED_CARDS[i]
+		faces[i].visible = false
+		faces[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
+	action_button.pressed.connect(_on_action)
+	_refresh()
+
+
+func _refresh() -> void:
+	caption.visible = not revealed
+	$Content/Replica.text = bluff_caption.replace("! ", "!\n") if revealed else "Три короля.\nВеришь?"
+	caption.text = cards_caption
+	action_button.visible = revealed
+	action_button.text = cards_action
+
+
+func _on_pick(index: int) -> void:
+	if picked >= 0 or _started:
+		return
+	picked = index
+	for back in backs:
+		back.disabled = true
+		back.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	var back := backs[index]
+	var face := faces[index]
+	back.position = (back.scale - Vector2.ONE) * back.size * 0.5
+	back.pivot_offset = back.size * 0.5
+	face.pivot_offset = face.size * 0.5
+	_flip = create_tween()
+	_flip.tween_property(back, "scale:x", 0.0, flip_sec * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_flip.tween_callback(func() -> void:
+		back.visible = false
+		face.scale.x = 0.0
+		face.visible = true
+	)
+	_flip.tween_property(face, "scale:x", 1.0, flip_sec * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_flip.tween_callback(_on_revealed)
+
+
+func _on_revealed() -> void:
+	revealed = true
+	_refresh()
+
+
+func _on_action() -> void:
+	if _started or not revealed:
+		return
+	_started = true
+	action_button.disabled = true
+	ev_lesson.emit()
+	get_tree().create_timer(unlock_sec).timeout.connect(_unlock)
+
+
+func _unlock() -> void:
+	_started = false
+	action_button.disabled = false

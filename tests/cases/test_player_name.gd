@@ -41,9 +41,17 @@ func _on_suggest() -> void:
 	_suggests += 1
 
 
+## A guest who has already been through the first invitation (the name is asked at once).
 func _guest() -> PlayerProfile:
 	var profile := PlayerProfile.new()
-	profile.apply({"user_id": "u1", "name": "Хитрый Лис", "named": false})
+	profile.apply({"user_id": "u1", "name": "Хитрый Лис", "named": false, "visited": true})
+	return profile
+
+
+## A guest who has never been in the club: the first invitation (intro) is shown.
+func _newcomer() -> PlayerProfile:
+	var profile := PlayerProfile.new()
+	profile.apply({"user_id": "u2", "name": "Хитрый Лис", "named": false})
 	return profile
 
 
@@ -93,6 +101,92 @@ func test_named_player_renames_from_account() -> void:
 	scene.name_edit.text_submitted.emit(scene.name_edit.text)
 	expect_eq(_names, ["Ловкая Сова"], "Enter saves the name")
 	await _close(scene)
+
+
+var _lessons: int = 0
+
+
+func _on_lesson() -> void:
+	_lessons += 1
+
+
+func _open_intro(profile: PlayerProfile) -> Node:
+	var scene := await _open(profile)
+	_lessons = 0
+	scene.online_events.ev_start_lesson.connect(_on_lesson)
+	await tree.process_frame
+	return scene
+
+
+func _close_intro(scene: Node) -> void:
+	scene.online_events.ev_start_lesson.disconnect(_on_lesson)
+	await _close(scene)
+
+
+func test_first_invitation_defers_the_name_until_after_the_first_visit() -> void:
+	var profile := _newcomer()
+	var scene := await _open(profile)
+	var home: HomeWindow = scene.home_window
+	expect(home.first_visit_hint.visible and home.intro.visible, "a newcomer sees the intro")
+	expect(not home.tagline.visible, "the intro replaces the tagline")
+	expect(not home.lesson_button.is_visible_in_tree(), "the old strip stays hidden")
+	expect(not scene.name_dialog.visible, "no name question over the first invitation")
+	profile.emit_changed()
+	expect(not scene.name_dialog.visible, "profile updates do not bring the question early")
+	profile.apply({"visited": true})
+	expect(not home.intro.visible and home.tagline.visible, "after the first visit the usual hall is back")
+	expect(scene.name_dialog.visible, "the name is asked once the player is back from the lesson or a game")
+	await _close(scene)
+	var done := _newcomer()
+	done.apply({"lesson_done": true})
+	scene = await _open(done)
+	expect(scene.name_dialog.visible, "a finished lesson also lets the question through")
+	await _close(scene)
+
+
+func test_intro_fixed_faces() -> void:
+	var ranks := {}
+	for card in FirstIntro.REVEALED_CARDS:
+		expect(Cards.rank_of(card) != 11, "no king behind the cards")
+		ranks[Cards.rank_of(card)] = true
+	expect_eq(ranks.size(), 3, "three different ranks")
+
+
+func test_card_intro_opens_one_fixed_card_and_starts_the_lesson_once() -> void:
+	var profile := _newcomer()
+	var scene := await _open_intro(profile)
+	var intro: FirstIntro = scene.home_window.intro
+	expect(intro.fan.visible and not intro.action_button.visible, "three cards first, no action yet")
+	expect_eq(intro.backs.size(), 3, "three cards")
+	for back in intro.backs:
+		expect(not back.disabled and back.claim_rank == 11, "a real, pressable «К ?» card")
+	intro.action_button.pressed.emit()
+	expect_eq(_lessons, 0, "no start before a card is opened")
+	intro.backs[1].pressed.emit()
+	intro.backs[0].pressed.emit()
+	expect_eq(intro.picked, 1, "the first tap wins")
+	await tree.create_timer(intro.flip_sec + 0.3).timeout
+	expect(intro.faces[1].visible and not intro.backs[1].visible, "the chosen card turned over in place")
+	expect_eq(intro.faces[1].card, FirstIntro.REVEALED_CARDS[1], "a fixed card, no random swap")
+	expect(intro.backs[0].visible and intro.backs[2].visible and not intro.faces[0].visible, "the others stay shut")
+	expect_eq(intro.get_node("Content/Replica").text, "Блеф!\nСтопка моя.", "the bluff line")
+	expect(intro.action_button.visible and intro.action_button.text == "За стол!", "the play button appears")
+	profile.emit_changed()
+	profile.apply({"balance": 1200})
+	expect(intro.revealed and intro.faces[1].visible, "profile updates keep the opened card")
+	intro.action_button.pressed.emit()
+	intro.action_button.pressed.emit()
+	expect_eq(_lessons, 1, "the lesson starts once for repeated presses")
+	await _close_intro(scene)
+
+
+func test_old_lesson_button_and_account_repeat_still_work() -> void:
+	var scene := await _open_intro(_newcomer())
+	scene.home_window.lesson_button.pressed.emit()
+	expect_eq(_lessons, 1, "the old lesson button still starts the lesson")
+	scene.account_window.ev_lesson.emit()
+	expect_eq(_lessons, 2, "«Повторить» from the account still works")
+	await _close_intro(scene)
 
 
 func test_standalone_lobby_does_not_ask() -> void:

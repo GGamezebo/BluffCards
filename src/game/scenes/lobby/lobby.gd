@@ -125,11 +125,13 @@ func _on_profile_changed() -> void:
 	app_bar.set_balance(profile.balance)
 	app_bar.set_prestige(profile.prestige)
 	app_bar.set_portrait(profile.avatar)
-	home_window.set_first_visit(profile.signed_in and not profile.visited and not profile.lesson_done)
+	var first := profile.signed_in and not profile.visited and not profile.lesson_done
+	home_window.set_first_visit(first)
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
-	if profile.signed_in and not profile.named and not _name_asked:
+	# The first invitation comes first: the name is asked after the lesson or the first game.
+	if profile.signed_in and not profile.named and not _name_asked and not first:
 		_name_asked = true
 		_open_name_dialog(true)
 
