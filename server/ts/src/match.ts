@@ -47,6 +47,8 @@ interface Seat {
   /** The player's `completedGames` when they sat down: frozen for this game, so the table keeps one
    *  tone even after the game itself is counted. Humans only; missing (old state) reads as the cap. */
   completed?: number;
+  /** Liars caught by the player's own checks in this game (experience). */
+  caught: number;
 }
 
 interface Watcher {
@@ -220,7 +222,7 @@ function newBot(state: TableState, nk: nkruntime.Nakama): Seat {
   return {
     id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
     style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
-    respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [],
+    respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [], caught: 0,
   };
 }
 
@@ -229,7 +231,7 @@ function humanSeat(nk: nkruntime.Nakama, presence: nkruntime.Presence): Seat {
   return {
     id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
     human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
-    respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], completed: profile.completedGames,
+    respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
   };
 }
 
@@ -413,6 +415,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   state.startedAt = Date.now();
   for (var h = 0; h < state.seats.length; h++) {
     var s = state.seats[h];
+    s.caught = 0;
     if (!s.human || s.left) continue;
     setActiveMatch(nk, s.id, ctx.matchId as string);
     saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, {}));
@@ -483,6 +486,7 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   notePersonalStats(state, events, manual);
   recordHistory(state, events);
   if (events.some(function (e) { return e.t === 'reveal'; })) noteMoment(state);
+  countCaught(state, events);
   queueBotReactions(state, events);
   // After the public log: an award is news for its owner only (sendViews).
   // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
@@ -496,6 +500,16 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     scheduleTurn(state);
   }
   sendViews(state, dispatcher, events);
+}
+
+/** Liars caught: only checks the player made, not the server's moves for an absent one. */
+function countCaught(state: TableState, events: DealEvent[]): void {
+  for (var i = 0; i < events.length; i++) {
+    var e = events[i];
+    if (e.t !== 'reveal' || e.truth) continue;
+    var s = state.seats[e.seat];
+    if (s && s.human && !s.left && !s.away) s.caught++;
+  }
 }
 
 function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): DealEvent[] {
@@ -683,7 +697,7 @@ function retryPrizes(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   if (paid) sendViews(state, dispatcher, []);
 }
 
-/** Placements, prizes (public tables only; bots and players who left a running game get nothing),
+/** Placements, experience, prestige, prizes (public tables only; bots and players who left a running game get nothing),
  *  records for «Игры», recent players. */
 function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): DealEvent[] {
   if (state.phase === 'finished') return [];
@@ -694,6 +708,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
   var shown: {[seat: number]: number} = {};
   var awards: {[seat: number]: AwardItem[]} = {};
+  var prestige = prestigeFor(placements, state.kind, state.fee, state.size);
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     var coins = prizes[i] || 0;
@@ -711,6 +726,15 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
       clearActiveMatch(nk, s.id, ctx.matchId as string);
     } catch (e) {
       logger.error('match active_clear_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+    }
+    // An absent player keeps what the seat won, but earns no experience for the server's moves.
+    var xp = s.away ? 0 : xpForGame(placements, i, s.caught);
+    if (xp > 0 || prestige[i] > 0) {
+      try {
+        awardProgress(nk, logger, s, xp, prestige[i] || 0, ctx.matchId as string);
+      } catch (e) {
+        logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+      }
     }
   }
   // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.

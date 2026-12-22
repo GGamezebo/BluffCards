@@ -5,7 +5,7 @@
   "description": "BluffCards authoritative match logic for the Nakama JS runtime.",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "tsc -p tsconfig.test.json && node build/test.js",
+    "test": "tsc -p tsconfig.test.json && node build/test.js && tsc -p tsconfig.json --outFile build/module.js && node test/module.test.js",
     "balance": "tsc -p tsconfig.balance.json && node build/balance.js",
     "balance:contracts": "tsc -p tsconfig.contracts.json && node build/contracts_balance.js"
   },

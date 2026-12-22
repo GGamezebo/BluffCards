@@ -62,6 +62,7 @@ class FakeServer {
         self.nk.storageWrite(writes); // throws first: then no wallet changes either
         wallets.forEach(function (w) { self.ledger.push(w); self.nk.walletUpdate(w.userId, w.changeset); });
       },
+      leaderboardCreate: function () { return; },
       leaderboardRecordWrite: function () { return {}; },
       notificationSend: function (id: string, subject: string, content: any) { self.notes[id] = content; },
     };
@@ -197,6 +198,11 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   expectEq((t.state.result as TableResult).placements, [[3], [2], [1], [5], [4], [0]], 'places');
   expectEq([t.server.chips['third'], t.server.chips['second'], t.server.chips['first']], [990, 900, 900], 'only the eliminated player is paid');
   expectEq(t.game('second').place, 2, 'the place stays in the list');
+  var earned = ['third', 'second', 'first'].map(function (id) {
+    var p = readProgress(t.server.nk, id);
+    return [p.xp, p.prestige];
+  });
+  expectEq(earned, [[40, 2], [0, 0], [0, 0]], 'experience and prestige go the way of the prize');
 });
 
 function completedOf(t: FakeTable, id: string): number {

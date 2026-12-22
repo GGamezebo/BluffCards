@@ -362,3 +362,63 @@ test('live settings: env presets, stored overrides, patches', function () {
   var row = tuningReport(TUNING, {turnSec: 30}).filter(function (r) { return r.key === 'turnSec'; })[0];
   expectEq([row['default'], row.base, row.override, row.value], [20, 20, 30, 30], 'report row');
 });
+
+test('seasons: six weeks each, no gaps', function () {
+  var day = 86400000;
+  var start = PROGRESS.firstSeasonMs;
+  expectEq(seasonAt(start - day).number, 1, 'before the first season');
+  expectEq(seasonAt(start), {number: 1, endsAt: start + 42 * day}, 'first moment');
+  expectEq(seasonAt(start + 42 * day - 1).number, 1, 'last moment');
+  expectEq(seasonAt(start + 42 * day), {number: 2, endsAt: start + 84 * day}, 'the next one starts at once');
+  expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 1).seasonPrestige, 12, 'same season');
+  expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 2), {xp: 5, prestige: 40, season: 2, seasonPrestige: 0},
+    'a new season starts from zero, the lifetime total stays');
+  expectEq(progressFrom(null, 3), {xp: 0, prestige: 0, season: 3, seasonPrestige: 0}, 'new player');
+});
+
+test('levels: cost, prestige for the last ten, the top', function () {
+  expectEq([xpToNext(1), xpToNext(2), xpToNext(39), xpToNext(40), xpToNext(90)], [100, 125, 1050, 1075, 1075], 'cost');
+  expectEq(levelOf(0, 0), {level: 1, xp: 0, xpNeed: 100, prestigeNeed: 0}, 'start');
+  expectEq(levelOf(99, 0).level, 1, 'one short');
+  expectEq(levelOf(100, 0), {level: 2, xp: 0, xpNeed: 125, prestigeNeed: 0}, 'exact');
+  expectEq([prestigeForLevel(90), prestigeForLevel(91), prestigeForLevel(100)], [0, 50, 1625], 'prestige thresholds');
+  var to90 = 0;
+  for (var l = 1; l < 90; l++) to90 += xpToNext(l);
+  expectEq(levelOf(to90 - 1, 9999).level, 89, 'prestige does not replace experience');
+  expectEq(levelOf(to90, 0), {level: 90, xp: 0, xpNeed: 1075, prestigeNeed: 50}, 'level 90 needs no prestige');
+  expectEq(levelOf(to90 + 5000, 49), {level: 90, xp: 1075, xpNeed: 1075, prestigeNeed: 50}, 'full bar waits for prestige');
+  expectEq(levelOf(to90 + 5000, 50).level, 91, 'saved experience counts, 92 asks for more prestige');
+  expectEq(levelOf(1e9, 1624).level, 99, 'one prestige short of the top');
+  expectEq(levelOf(1e9, 1625), {level: 100, xp: 0, xpNeed: 0, prestigeNeed: 0}, 'top');
+});
+
+test('experience for a game', function () {
+  var four = [[2], [0], [3], [1]];
+  expectEq([2, 0, 3, 1].map(function (s) { return xpForGame(four, s, 0); }), [70, 50, 40, 30], 'places');
+  expectEq([xpForGame(four, 1, 2), xpForGame(four, 1, 9)], [40, 45], 'caught liars, three at most');
+  expectEq([xpForGame([[0], [1]], 0, 0), xpForGame([[0], [1]], 1, 0)], [70, 30], 'the last of two gets no place bonus');
+  expectEq(xpForGame([[0, 1]], 1, 0), 70, 'everybody tied');
+});
+
+test('prestige: paid prize places only, ties share', function () {
+  expectEq(prestigeFor([[3], [0], [1], [2]], 'public', 100, 4), {3: 8, 0: 3, 1: 0, 2: 0}, 'four seats');
+  expectEq(prestigeFor([[0], [1], [2], [3], [4], [5]], 'public', 50000, 6), {0: 30, 1: 15, 2: 6, 3: 0, 4: 0, 5: 0}, 'six seats, top table');
+  expectEq(prestigeFor([[0], [1, 2], [3], [4], [5]], 'public', 100, 6), {0: 10, 1: 4, 2: 4, 3: 0, 4: 0, 5: 0}, 'tie shares 5 + 2');
+  expectEq(prestigeFor([[0], [1], [2], [3]], 'public', 0, 4), {0: 0, 1: 0, 2: 0, 3: 0}, 'free table');
+  expectEq(prestigeFor([[0], [1], [2], [3]], 'friends', 100, 4), {0: 0, 1: 0, 2: 0, 3: 0}, 'friends room');
+  for (var i = 0; i < PAID_FEES.length; i++) expect(PROGRESS.prestigeFee[PAID_FEES[i]] > 0, 'multiplier of fee ' + PAID_FEES[i]);
+  for (var j = 0; j < CONFIG.publicSizes.length; j++) {
+    var size = CONFIG.publicSizes[j];
+    expectEq(PROGRESS.prestige[size].length, PAID_SHARES[size].length, 'prestige places = prize places on ' + size);
+  }
+});
+
+test('goal: one more than the row above', function () {
+  var row = function (rank: number, score: number): LeaderRow {
+    return {rank: rank, user_id: 'u' + rank, name: '', avatar: 0, score: score, me: false};
+  };
+  var rows = [row(1, 90), row(2, 50), row(3, 50), row(4, 7)];
+  expectEq(nextGoal(rows, rows[3]), {place: 3, need: 44}, 'usual');
+  expectEq(nextGoal(rows, rows[2]), {place: 2, need: 1}, 'equal scores');
+  expectEq([nextGoal(rows, rows[0]), nextGoal(rows, null)], [null, null], 'top, not in the table');
+});
