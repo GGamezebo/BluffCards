@@ -123,6 +123,21 @@ static func _counted(count: int, one: String, few: String, many: String) -> Stri
 	return "%d %s" % [count, many]
 
 
+## Any number with its noun: counted(1204, ["фишка", "фишки", "фишек"]) = «1 204 фишки».
+static func counted(count: int, forms: PackedStringArray) -> String:
+	var words := _counted(count, forms[0], forms[1], forms[2])
+	return "%s %s" % [chips(count), words.get_slice(" ", 1)]
+
+
+## Millions in short for narrow places: «4,8 млн»; smaller amounts in full.
+static func chips_short(amount: int) -> String:
+	if amount < 1_000_000:
+		return chips(amount)
+	var thousand_million := amount >= 1_000_000_000
+	var value := amount / (1_000_000_000.0 if thousand_million else 1_000_000.0)
+	return "%s %s" % [("%.1f" % value).replace(".", ","), "млрд" if thousand_million else "млн"]
+
+
 static func chips(amount: int) -> String:
 	var text := str(absi(amount))
 	var out := ""

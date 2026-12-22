@@ -1,0 +1,288 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/leaders_window.gd" id="1_s"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="3_seg"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/leader_row.tscn" id="4_row"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/leader_row_me.tscn" id="5_me"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/podium_season.tscn" id="6_season"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/podium_hall.tscn" id="7_hall"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/podium_rich.tscn" id="8_rich"]
+[ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_season.tres" id="9_bs"]
+[ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_hall.tres" id="10_bh"]
+[ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_rich.tres" id="11_br"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/leaderboard_style.gd" id="12_ls"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="13_fb"]
+
+[sub_resource type="Gradient" id="g_line_in"]
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1)
+
+[sub_resource type="GradientTexture2D" id="line_in"]
+gradient = SubResource("g_line_in")
+width = 64
+height = 2
+
+[sub_resource type="Gradient" id="g_line_out"]
+colors = PackedColorArray(0.851, 0.702, 0.4, 1, 0.851, 0.702, 0.4, 0)
+
+[sub_resource type="GradientTexture2D" id="line_out"]
+gradient = SubResource("g_line_out")
+width = 64
+height = 2
+
+[sub_resource type="Gradient" id="g_list_fade"]
+colors = PackedColorArray(0.027, 0.063, 0.07, 0, 0.027, 0.063, 0.07, 1)
+
+[sub_resource type="GradientTexture2D" id="list_fade"]
+gradient = SubResource("g_list_fade")
+width = 8
+height = 64
+fill_to = Vector2(0, 1)
+
+[node name="Leaders" type="Control" node_paths=PackedStringArray("podiums", "scope_switch", "tabs", "heading_label", "season_left_label", "scroll", "body", "list", "note_label", "dock", "dock_title_row", "dock_title", "near_panel", "near_list", "goal_label", "join_box", "join_label", "tournaments_button")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_noir")
+script = ExtResource("1_s")
+boards = Array[ExtResource("12_ls")]([ExtResource("9_bs"), ExtResource("10_bh"), ExtResource("11_br")])
+podiums = [NodePath("Margin/Box/Table/Scroll/Body/Season"), NodePath("Margin/Box/Table/Scroll/Body/Hall"), NodePath("Margin/Box/Table/Scroll/Body/Rich")]
+row_scene = ExtResource("4_row")
+my_row_scene = ExtResource("5_me")
+scope_switch = NodePath("Margin/Box/Header/Scope")
+tabs = NodePath("Margin/Box/Tabs")
+heading_label = NodePath("Margin/Box/Heading/Text")
+season_left_label = NodePath("Margin/Box/Heading/Left")
+scroll = NodePath("Margin/Box/Table/Scroll")
+body = NodePath("Margin/Box/Table/Scroll/Body")
+list = NodePath("Margin/Box/Table/Scroll/Body/Places/List")
+note_label = NodePath("Margin/Box/Table/Scroll/Body/Places/Note")
+dock = NodePath("Margin/Box/Dock")
+dock_title_row = NodePath("Margin/Box/Dock/Title")
+dock_title = NodePath("Margin/Box/Dock/Title/Text")
+near_panel = NodePath("Margin/Box/Dock/Near")
+near_list = NodePath("Margin/Box/Dock/Near/List")
+goal_label = NodePath("Margin/Box/Dock/Goal")
+join_box = NodePath("Margin/Box/Dock/Join")
+join_label = NodePath("Margin/Box/Dock/Join/Text")
+tournaments_button = NodePath("Margin/Box/Dock/Join/Tournaments")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Back" type="Button" parent="Margin/Box/Header"]
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirRoundButton"
+text = "‹"
+
+[node name="Title" type="Label" parent="Margin/Box/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirWindowTitle"
+text = "Лидеры"
+text_overrun_behavior = 3
+
+[node name="Scope" parent="Margin/Box/Header" instance=ExtResource("3_seg")]
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 2
+size_flags_vertical = 4
+options = PackedStringArray("Все", "Друзья")
+
+[node name="Tabs" parent="Margin/Box" instance=ExtResource("3_seg")]
+layout_mode = 2
+options = PackedStringArray("Лучшие игроки", "Зал славы", "Богачи")
+
+[node name="Heading" type="HBoxContainer" parent="Margin/Box"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LineLeft" type="TextureRect" parent="Margin/Box/Heading"]
+custom_minimum_size = Vector2(20, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="Text" type="Label" parent="Margin/Box/Heading"]
+layout_mode = 2
+theme_type_variation = &"NoirLeaderHeading"
+text = "◆ СЕЗОН ◆"
+
+[node name="LineRight" type="TextureRect" parent="Margin/Box/Heading"]
+custom_minimum_size = Vector2(20, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="Left" type="Label" parent="Margin/Box/Heading"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"NoirSeasonPill"
+text = "Ещё 12 дней"
+
+[node name="Table" type="Control" parent="Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Box/Table"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="Body" type="BoxContainer" parent="Margin/Box/Table/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+vertical = true
+
+[node name="Season" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("6_season")]
+layout_mode = 2
+
+[node name="Hall" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("7_hall")]
+visible = false
+layout_mode = 2
+
+[node name="Rich" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("8_rich")]
+visible = false
+layout_mode = 2
+
+[node name="Places" type="VBoxContainer" parent="Margin/Box/Table/Scroll/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="List" type="VBoxContainer" parent="Margin/Box/Table/Scroll/Body/Places"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Note" type="Label" parent="Margin/Box/Table/Scroll/Body/Places"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+theme_type_variation = &"NoirNote"
+text = "Загружаем таблицу…"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Tail" type="Control" parent="Margin/Box/Table/Scroll/Body/Places"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Fade" type="TextureRect" parent="Margin/Box/Table"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("list_fade")
+expand_mode = 1
+
+[node name="Dock" type="VBoxContainer" parent="Margin/Box"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="HBoxContainer" parent="Margin/Box/Dock"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LineLeft" type="TextureRect" parent="Margin/Box/Dock/Title"]
+custom_minimum_size = Vector2(20, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="Text" type="Label" parent="Margin/Box/Dock/Title"]
+layout_mode = 2
+theme_type_variation = &"NoirLeaderHeading"
+text = "◆ ВЫ И СОСЕДИ ◆"
+
+[node name="LineRight" type="TextureRect" parent="Margin/Box/Dock/Title"]
+custom_minimum_size = Vector2(20, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="Near" type="PanelContainer" parent="Margin/Box/Dock"]
+layout_mode = 2
+theme_type_variation = &"NoirLeaderNear"
+
+[node name="List" type="VBoxContainer" parent="Margin/Box/Dock/Near"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Goal" type="Label" parent="Margin/Box/Dock"]
+layout_mode = 2
+theme_type_variation = &"NoirLeaderGoal"
+text = "До 247-го места: 4 престижа"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Join" type="VBoxContainer" parent="Margin/Box/Dock"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Text" type="Label" parent="Margin/Box/Dock/Join"]
+layout_mode = 2
+theme_type_variation = &"NoirNote"
+text = "Займите призовое место в платном турнире, чтобы попасть в таблицу"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Tournaments" type="Button" parent="Margin/Box/Dock/Join"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
+text = "К турнирам"
+
+[node name="TournamentsFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("13_fb")
+button = NodePath("../Margin/Box/Dock/Join/Tournaments")

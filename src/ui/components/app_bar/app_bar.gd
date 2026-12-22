@@ -3,7 +3,7 @@ class_name AppBar
 extends PanelContainer
 
 ## Top bar of the lobby screens (noir club): title (home), chips balance, club prestige
-## (points only for prize places in paid tournaments, concept/economy.md), the player's portrait (account).
+## (points only for prize places in paid tournaments, concept/economy.md), the player's portrait with the level (account).
 ## A screen with the settings gear puts its `SettingsButton` first in the row and turns `show_emblem`
 ## off: the gear takes the card emblem's place.
 
@@ -27,6 +27,8 @@ signal ev_account
 @export var prestige_label: Label
 @export var account_button: Button
 @export var portrait: Portrait
+## Player level in the round token on the portrait.
+@export var level_label: Label
 
 
 func _ready() -> void:
@@ -36,19 +38,34 @@ func _ready() -> void:
 		return
 	logo_button.pressed.connect(func() -> void: ev_home.emit())
 	account_button.pressed.connect(func() -> void: ev_account.emit())
+	resized.connect(_fit, CONNECT_DEFERRED)  # not while the row is being laid out
+	_fit()
 
 
 func set_balance(amount: int) -> void:
-	balance_label.text = Cards.chips(amount)
+	balance_label.text = Cards.chips_short(amount)
+	_fit()
 
 
 func set_prestige(points: int) -> void:
 	prestige_label.text = Cards.chips(points)
+	_fit()
 
 
 func set_portrait(portrait_id: int) -> void:
 	portrait.portrait_id = portrait_id
 
+
+func set_level(level: int) -> void:
+	level_label.text = str(level)
+
+
+## Long numbers push the title out, never the portrait (home stays in the bottom dock).
+func _fit() -> void:
+	if not is_inside_tree() or get_parent_area_size().x <= 0.0:
+		return
+	logo_button.visible = true
+	logo_button.visible = get_combined_minimum_size().x <= get_parent_area_size().x
 
 
 func _apply_emblem() -> void:

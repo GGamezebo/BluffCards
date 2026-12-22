@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/leader_row.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/medal.tscn" id="2_medal"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="3_crown"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="4_noir"]
+
+[node name="LeaderRow" type="PanelContainer" node_paths=PackedStringArray("rank_label", "portrait", "name_label", "score_label", "icon")]
+custom_minimum_size = Vector2(0, 63)
+offset_right = 672.0
+offset_bottom = 63.0
+mouse_filter = 2
+theme = ExtResource("4_noir")
+theme_type_variation = &"NoirLeaderRow"
+script = ExtResource("1_s")
+rank_label = NodePath("Box/Rank")
+portrait = NodePath("Box/Medal")
+name_label = NodePath("Box/Name")
+score_label = NodePath("Box/Score")
+icon = NodePath("Box/Icon")
+
+[node name="Box" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Rank" type="Label" parent="Box"]
+custom_minimum_size = Vector2(59, 0)
+layout_mode = 2
+theme_type_variation = &"NoirLeaderRank"
+text = "4"
+horizontal_alignment = 2
+
+[node name="Medal" parent="Box" instance=ExtResource("2_medal")]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Name" type="Label" parent="Box"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = "Игрок"
+text_overrun_behavior = 3
+
+[node name="Score" type="Label" parent="Box"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "812"
+
+[node name="Icon" type="TextureRect" parent="Box"]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+custom_minimum_size = Vector2(31, 31)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_crown")
+expand_mode = 1
+stretch_mode = 5

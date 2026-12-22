@@ -35,6 +35,8 @@
 - `stat_mask.svg`, `stat_lens.svg`, `stat_pile.svg` — значки личных чисел в итоге партии: блеф без проверки, пойманный блеф, самая большая стопка сопернику.
 - `gen_table_art.py` рисует `card_paper_plain.svg` и `cards_icon.svg`: `python gen_table_art.py` в этой папке.
 
+- `trophy.webp` — кубок в лавровых ветвях за тройкой сезона (`lobby/leaders/podium_season.tscn`).
+- `chip_stacks.webp` — стопки фишек за тройкой «Богачей» (`lobby/leaders/podium_rich.tscn`), 3D-рендер, 1170×480 с альфой.
 - `gear.svg` — шестерёнка настроек; `note.svg` / `note_off.svg`, `speaker.svg` / `speaker_off.svg` — значки музыки и звуков, перечёркнутые с вырезом под чертой (все белые, тонируются темой).
 - `settings_panel.svg` — панель настроек: тёмно-бирюзовая заливка, четыре коротких среза, двойная тонкая золотая рамка (`NoirSettingsPanel`, 9-slice, поля 32); `corner_rays.svg` — веер золотых лучей из верхнего угла (правый — `flip_h`); `slider_knob.svg` / `slider_knob_muted.svg` — бегунок ползунка, золотой и серый.
 - `awards/*.svg` — шесть знаков «Бонусов мастерства» (лупа, три лупы, маска, стальная карта, веер с короной, щит); рисует `gen_award_art.py`, слова и связь с правилами — `src/common/awards/award_set.tres`.

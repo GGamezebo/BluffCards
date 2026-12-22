@@ -375,11 +375,15 @@ func _on_lesson_done() -> void:
 		_log.warn("lesson_done_unsent", {"error": data["error"]})
 
 
-func _on_load_leaders(scope: String) -> void:
+func _on_load_leaders(board: String, scope: String) -> void:
 	var epoch := _epoch
-	var data := await _client.rpc_async("bc_leaders", {"scope": scope})
-	if epoch == _epoch:
-		online_events.ev_leaders.emit(data)
+	var data := await _client.rpc_async("bc_leaders", {"board": board, "scope": scope})
+	if epoch != _epoch:
+		return
+	if data.has("error"):
+		_log.warn("leaders_failed", {"board": board, "scope": scope, "error": data["error"]})
+	data.merge({"board": board, "scope": scope})
+	online_events.ev_leaders.emit(data)
 
 
 func _on_load_social() -> void:

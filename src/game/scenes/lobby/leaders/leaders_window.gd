@@ -1,0 +1,201 @@
+class_name LeadersWindow
+extends Control
+
+## «Лидеры»: three tables (best of the season, hall of fame, chips), everybody or friends only.
+## The top with a podium, then the player: neighbours and what is left to the next place.
+## Data = the answer of RPC bc_leaders; the last answer of every table is kept and shown at once
+## while a fresh one loads.
+
+signal ev_request(board: String, scope: String)
+signal ev_tournaments
+
+const SCOPES: Array[String] = ["all", "friends"]
+
+@export var boards: Array[LeaderboardStyle] = []
+## One podium per board, same order.
+@export var podiums: Array[Podium] = []
+@export var row_scene: PackedScene
+@export var my_row_scene: PackedScene
+## Neighbours shown above and below the player in a low window (the server sends two).
+@export var low_neighbours: int = 1
+@export var low_height: float = 1150.0
+## Size of the podium in a low window, so that the list keeps some rows.
+@export_range(0.5, 1.0, 0.01) var low_podium_scale: float = 0.8
+## Podium left of the list from this width on.
+@export var wide_width: float = 1300.0
+@export_group("Nodes")
+@export var scope_switch: Segmented
+@export var tabs: Segmented
+@export var heading_label: Label
+@export var season_left_label: Label
+@export var scroll: ScrollContainer
+@export var body: BoxContainer
+@export var list: VBoxContainer
+@export var note_label: Label
+@export var dock: Control
+@export var dock_title_row: Control
+@export var dock_title: Label
+@export var near_panel: Control
+@export var near_list: VBoxContainer
+@export var goal_label: Label
+@export var join_box: Control
+@export var join_label: Label
+@export var tournaments_button: Button
+
+## "board/scope" → last answer.
+var _answers: Dictionary = {}
+
+
+func _ready() -> void:
+	scope_switch.ev_selected.connect(func(_index: int) -> void: _open_table())
+	tabs.ev_selected.connect(func(_index: int) -> void: _open_table())
+	tournaments_button.pressed.connect(func() -> void: ev_tournaments.emit())
+	resized.connect(_on_resized)
+	_on_resized()
+
+
+func on_window_enter() -> void:
+	_open_table()
+
+
+func setup(data: Dictionary) -> void:
+	var key := "%s/%s" % [data.get("board", ""), data.get("scope", "")]
+	if data.has("error"):
+		if key == _key() and not _answers.has(key):
+			_clear()
+			note_label.text = "Не удалось загрузить таблицу. Проверьте связь и откройте её ещё раз."
+			note_label.show()
+		return
+	_answers[key] = data
+	if key == _key():
+		_render()
+
+
+## Another account must not see the tables of the previous one.
+func forget() -> void:
+	_answers.clear()
+
+
+func _style() -> LeaderboardStyle:
+	return boards[tabs.selected]
+
+
+func _key() -> String:
+	return "%s/%s" % [_style().board, SCOPES[scope_switch.selected]]
+
+
+func _open_table() -> void:
+	scroll.scroll_vertical = 0
+	_render()
+	ev_request.emit(_style().board, SCOPES[scope_switch.selected])
+
+
+func _on_resized() -> void:
+	body.vertical = size.x < wide_width
+	for podium in podiums:
+		podium.card_scale = low_podium_scale if _is_low() and body.vertical else 1.0
+	_trim_neighbours()
+
+
+func _clear() -> void:
+	for box: Node in [list, near_list]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
+	dock.hide()
+	note_label.hide()
+
+
+func _render() -> void:
+	var style := _style()
+	var data: Dictionary = _answers.get(_key(), {})
+	var rows: Array = data.get("rows", [])
+	_clear()
+	_render_heading(style, data.get("season", {}))
+	for i in podiums.size():
+		podiums[i].visible = i == tabs.selected
+	podiums[tabs.selected].setup(rows, style)
+	for row: Dictionary in rows.slice(podiums[tabs.selected].places.size()):
+		_add_row(list, row, style)
+	if data.is_empty():
+		note_label.text = "Загружаем таблицу…"
+		note_label.show()
+		return
+	if rows.is_empty():
+		note_label.text = style.empty_text
+		note_label.show()
+	_render_dock(data, style)
+
+
+func _render_heading(style: LeaderboardStyle, season: Dictionary) -> void:
+	var number := int(season.get("number", 0))
+	heading_label.text = "◆ %s ◆" % (style.heading.replace("%d", str(number) if number > 0 else "").strip_edges())
+	season_left_label.visible = style.seasonal and number > 0
+	season_left_label.text = time_left_text(int(season.get("ends_in_sec", 0)))
+
+
+func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
+	var friends := scope_switch.selected == 1
+	var mine: Variant = data.get("me")
+	var near: Array = data.get("near", [])
+	near_panel.visible = not near.is_empty()
+	for row: Dictionary in near:
+		_add_row(near_list, row, style)
+	_trim_neighbours()
+	join_box.visible = not mine is Dictionary
+	join_label.text = style.join_text
+	goal_label.visible = mine is Dictionary
+	if mine is Dictionary:
+		goal_label.text = _goal_text(data, style, friends)
+		if friends:
+			dock_title.text = "◆ ВЫ СРЕДИ ДРУЗЕЙ ◆"
+		elif near.is_empty():
+			dock_title.text = "◆ ВЫ НА %d-М МЕСТЕ ◆" % int(mine.get("rank", 0))
+		else:
+			dock_title.text = "◆ ВЫ И СОСЕДИ ◆"
+	else:
+		dock_title.text = "◆ ВАС ПОКА НЕТ ◆"
+	dock.show()
+
+
+func _goal_text(data: Dictionary, style: LeaderboardStyle, friends: bool) -> String:
+	var goal: Variant = data.get("goal")
+	if goal is Dictionary:
+		return "До %d-го места: %s" % [int(goal.get("place", 0)), Cards.counted(int(goal.get("need", 0)), style.unit_forms)]
+	if not friends:
+		return "Впереди вас никого нет"
+	return "Вы впереди всех друзей" if (data.get("rows", []) as Array).size() > 1 else "Добавьте друзей, чтобы соревноваться"
+
+
+func _add_row(box: Control, row: Dictionary, style: LeaderboardStyle) -> void:
+	var line := (my_row_scene if bool(row.get("me", false)) else row_scene).instantiate() as LeaderRow
+	line.set_meta(&"mine", bool(row.get("me", false)))
+	box.add_child(line)
+	line.setup(row, style)
+
+
+func _is_low() -> bool:
+	return size.y < low_height
+
+
+## A low window keeps only the nearest neighbours, so the list above stays readable.
+func _trim_neighbours() -> void:
+	# The box with the gold row speaks for itself when there is little room.
+	dock_title_row.visible = not (_is_low() and body.vertical and near_panel.visible)
+	var at := -1
+	for child in near_list.get_children():
+		if child.get_meta(&"mine", false):
+			at = child.get_index()
+	for child in near_list.get_children():
+		(child as Control).visible = not _is_low() or at < 0 or absi(child.get_index() - at) <= low_neighbours
+
+
+## «Ещё 12 дней», «Ещё 5 часов», «Меньше часа».
+static func time_left_text(seconds: int) -> String:
+	@warning_ignore("integer_division")
+	var hours := seconds / 3600
+	@warning_ignore("integer_division")
+	var days := hours / 24
+	if days > 0:
+		return "Ещё %s" % Cards.counted(days, ["день", "дня", "дней"])
+	return "Ещё %s" % Cards.counted(hours, ["час", "часа", "часов"]) if hours > 0 else "Меньше часа"
