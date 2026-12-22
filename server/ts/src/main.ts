@@ -2,7 +2,7 @@
 // Built by `npm run build` into ../nakama/modules/index.js (one ES5 file, global functions).
 
 var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
-  nk.leaderboardCreate(LEADERBOARD_CHIPS, true, nkruntime.SortOrder.DESCENDING, nkruntime.Operator.SET, null, {}, true);
+  ensureBoards(nk);
   initializer.registerMatch(MATCH_MODULE, {
     matchInit: matchInit,
     matchJoinAttempt: matchJoinAttempt,

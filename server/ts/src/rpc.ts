@@ -1,5 +1,5 @@
 // RPCs of the lobby (concept/design catalog): profile, tables, friends rooms and companies,
-// leaderboard, friends, report / block, account. Payloads are JSON; errors come back as {error}.
+// friends, report / block, account (leaderboards: leaders.ts). Payloads are JSON; errors come back as {error}.
 
 var NOTIFY_ROOM_INVITE = 100;
 /** A game the player left has finished: its place and chips. */
@@ -54,6 +54,8 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var account = nk.accountGetId(userId);
   var profile = readProfile(nk, userId);
   var catalog = tableCatalog(CONFIG.publicSizes);
+  var progress = readProgress(nk, userId);
+  var level = levelOf(progress.xp, progress.prestige);
   return ok({
     user_id: userId,
     name: account.user.displayName || account.user.username,
@@ -64,6 +66,12 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     named: profile.named,
     completed_games: profile.completedGames,
     respect: profile.respect,
+    prestige: progress.prestige,
+    season_prestige: progress.seasonPrestige,
+    level: level.level,
+    level_xp: level.xp,
+    level_xp_need: level.xpNeed,
+    level_prestige_need: level.prestigeNeed,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
     fees: PAID_FEES,
@@ -197,43 +205,6 @@ var rpcLessonDone: nkruntime.RpcFunction = function (ctx, logger, nk) {
   return ok({});
 };
 
-var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
-  var userId = ctx.userId as string;
-  var scope = parse(payload).scope === 'friends' ? 'friends' : 'all';
-  var rows: any[] = [];
-  var mine: any = null;
-  // Record usernames are a snapshot from the last chips change; names come from the accounts (renames).
-  var names: {[id: string]: string} = {};
-  var nameRecords = function (records: nkruntime.LeaderboardRecord[]): void {
-    var ids = records.map(function (r) { return r.ownerId; }).filter(function (id) { return !(id in names); });
-    if (ids.length === 0) return;
-    var users = nk.usersGetId(ids) || [];
-    for (var u = 0; u < users.length; u++) names[users[u].userId] = users[u].displayName || users[u].username;
-  };
-  var toRow = function (r: nkruntime.LeaderboardRecord): any {
-    return {rank: r.rank, user_id: r.ownerId, name: names[r.ownerId] || r.username, score: r.score,
-      avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId};
-  };
-  if (scope === 'all') {
-    var list = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, [userId], 50);
-    nameRecords((list.records || []).concat(list.ownerRecords || []));
-    rows = (list.records || []).map(toRow);
-    if (list.ownerRecords && list.ownerRecords.length) mine = toRow(list.ownerRecords[0]);
-  } else {
-    var owners = [userId];
-    var friends = nk.friendsList(userId, 100, 0).friends || [];
-    for (var i = 0; i < friends.length; i++) if (friends[i].user) owners.push((friends[i].user as nkruntime.User).userId);
-    var fl = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, owners, 0);
-    nameRecords(fl.ownerRecords || []);
-    rows = (fl.ownerRecords || []).map(toRow).sort(function (a: any, b: any) { return b.score - a.score; });
-    for (var k = 0; k < rows.length; k++) {
-      rows[k].rank = k + 1;
-      if (rows[k].me) mine = rows[k];
-    }
-  }
-  return ok({scope: scope, rows: rows, me: mine});
-};
-
 var rpcSocial: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   var friends = (nk.friendsList(userId, 100).friends || []).filter(function (f) { return f.user && f.state !== 3; })
@@ -343,7 +314,7 @@ var rpcBlock: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
 var rpcDeleteAccount: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   logger.info('rpc delete_account user=%s', userId);
-  nk.leaderboardRecordDelete(LEADERBOARD_CHIPS, userId);
+  deleteLeaderRecords(nk, logger, userId);
   nk.accountDeleteId(userId, false);
   return ok({ok: true});
 };

@@ -12,6 +12,7 @@ paths:
 - Client → server: intents only (`MatchOps`: `PLAY {cards, rank}` opens or transfers, `CHECK {index}`, `REACT {kind, id, target}`, room / series ops). Server validates every intent; invalid → `ERROR {error}` + log, never trust client.
 - Shuffle with a crypto RNG on the server; store the seed + move log per match for disputes.
 - Chips, rating (Glicko-2), leagues, leaderboards change only in server code (wallet ledger), never via client RPC payload values.
+- Progress (`progress.ts` pure formulas, `leaders.ts` storage + boards, numbers `PROGRESS`): experience and prestige are awarded once in `finishTable`; prestige is never spent; a season = its own Nakama board `prestige_s<N>` by date, no reset job. Bots never enter a board.
 - Bots run inside the match, see only what a human in their seat would see; same strength on paid and free tables.
 - Leaving a running game: `leaveCost` decides (`free` | `forfeit` | `surrender`), the view carries it as `leave`, the client only words it. A lost connection keeps the seat; who left on purpose may only watch, and only if leaving was `free` (`mayWatch`): who quit early or surrendered never gets back in (join refused, «Игры» state `playing`). Every human gets a `GameRecord` at the start and at the end (storage `games`, RPC `bc_games`); who is not at the table also gets notification 101.
 - Turn timer and disconnect handling on the server; reconnect = full snapshot of the player's view.

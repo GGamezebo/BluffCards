@@ -126,8 +126,40 @@ var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Са
 /** Avatar ids known to the client (src/ui/components/avatar). */
 var AVATAR_COUNT = 10;
 
+/** Levels, prestige and seasons (concept/economy.md; formulas in progress.ts). */
+var PROGRESS = {
+  /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
+  firstSeasonMs: Date.UTC(2026, 11, 20, 21),
+  seasonDays: 42,
+  /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
+  xpFinish: 30,
+  xpPlaces: [40, 20, 10],
+  xpCaught: 5,
+  xpCaughtMax: 3,
+  /** Level L to L+1 costs base + step * (L - 1); from `levelFlatFrom` on the cost stays the same. */
+  levelBaseXp: 100,
+  levelStepXp: 25,
+  levelFlatFrom: 40,
+  maxLevel: 100,
+  /** Lifetime prestige for the last levels (91..100). */
+  levelPrestige: [50, 125, 225, 350, 500, 675, 875, 1100, 1350, 1625],
+  /** Prestige by place per table size, and its multiplier by entry fee (paid club only). */
+  prestige: {4: [8, 3], 6: [10, 5, 2]} as {[seats: number]: number[]},
+  prestigeFee: {100: 1, 500: 1.5, 2500: 2, 10000: 2.5, 50000: 3} as {[fee: number]: number},
+  /** Leaders screen: rows of the top; rows when the player is among them; neighbours above and below. */
+  topRows: 10,
+  topRowsInside: 12,
+  neighbours: 2,
+  writeAttempts: 5,
+};
+
 var WALLET_KEY = 'chips';
 var LEADERBOARD_CHIPS = 'chips';
+/** Lifetime prestige; the seasonal boards are LEADERBOARD_SEASON + season number. */
+var LEADERBOARD_PRESTIGE = 'prestige_all';
+var LEADERBOARD_SEASON = 'prestige_s';
+/** Storage key of a player's Progress. */
+var PROGRESS_KEY = 'progress';
 var COLLECTION = 'bluff';
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
