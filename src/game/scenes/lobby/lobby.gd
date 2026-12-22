@@ -111,7 +111,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(online_events.ev_games, games_window.setup)
 	_listener.add(online_events.ev_game_finished, _on_game_finished)
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
-	_listener.add(leaders_window.ev_scope, func(scope: String) -> void: online_events.ev_load_leaders.emit(scope))
+	_listener.add(leaders_window.ev_request, func(board: String, scope: String) -> void: online_events.ev_load_leaders.emit(board, scope))
+	_listener.add(leaders_window.ev_tournaments, _open_tournaments)
 	_listener.add(account_window.ev_rename, func() -> void: _open_name_dialog(false))
 	_listener.add(name_dialog.ev_primary, _on_name_confirmed)
 	_listener.add(name_edit.text_submitted, func(_text: String) -> void: _on_name_confirmed())
@@ -127,7 +128,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(delete_dialog.ev_primary, _on_delete_confirmed)
 	_listener.add(delete_dialog.ev_secondary, delete_dialog.close)
 	_listener.add(online_events.ev_status, home_window.set_status)
-	_listener.add(online_events.ev_leaders, func(d: Dictionary) -> void: leaders_window.setup(d, profile.balance))
+	_listener.add(online_events.ev_leaders, leaders_window.setup)
 	_listener.add(online_events.ev_social, friends_window.setup)
 	_listener.add(online_events.ev_account_deleted, _on_account_deleted)
 	_listener.add(name_dialog.ev_closed, func() -> void: _autoplay_quick = false)
@@ -149,6 +150,12 @@ func deinit() -> void:
 	super.deinit()
 
 
+## From «Лидеры»: the tables are left behind, back leads home.
+func _open_tournaments() -> void:
+	window_stack.open_stacked_window(home_window)
+	window_stack.open_stacked_window(tournaments_window)
+
+
 func _open_settings() -> void:
 	settings_dialog.open_settings()
 	settings_dialog.primary_button.text = "Пройти обучение"
@@ -160,6 +167,7 @@ func _on_profile_changed() -> void:
 	app_bar.set_balance(profile.balance)
 	app_bar.set_prestige(profile.prestige)
 	app_bar.set_portrait(profile.avatar)
+	app_bar.set_level(profile.level)
 	var learning := profile.signed_in and profile.completed_games < 2
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
 	home_window.set_first_visit(learning)
@@ -322,5 +330,6 @@ func _on_delete_confirmed() -> void:
 
 
 func _on_account_deleted() -> void:
+	leaders_window.forget()
 	window_stack.open_stacked_window(home_window)
 	online_events.ev_toast.emit("Аккаунт удалён · создан новый гостевой профиль")

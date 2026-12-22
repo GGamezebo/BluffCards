@@ -7,6 +7,7 @@ extends SceneTree
 ## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`).
 const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
+const LeadersDemo := preload("res://tests/e2e/leaders_demo.gd")
 ## Lobby windows shot after home (home itself is the `lobby` shot).
 const LOBBY_WINDOWS: Array[String] = ["tournaments", "friends", "games", "join", "leaders", "account"]
 
@@ -28,6 +29,8 @@ func _run() -> void:
 			if kind == "lobby":
 				for window in LOBBY_WINDOWS:
 					scene.window_stack.open_stacked_window(scene.get(window + "_window"))
+					if window == "leaders":
+						scene.leaders_window.setup(LeadersDemo.answer("season", "all", "far"))
 					await create_timer(0.3).timeout
 					await _shot("lobby-" + window, dimensions)
 					if window == "games":

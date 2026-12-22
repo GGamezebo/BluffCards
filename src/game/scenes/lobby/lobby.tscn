@@ -17,7 +17,7 @@
 [ext_resource type="Script" path="res://src/game/scenes/lobby/friends_window.gd" id="15_friends"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="16_seg"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/join_window.gd" id="17_join"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders_window.gd" id="18_lead"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/leaders_window.tscn" id="18_lead"]
 [ext_resource type="PackedScene" path="res://src/ui/components/list_line/list_line.tscn" id="19_line"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="20_acc"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/games_window.gd" id="53_games"]
@@ -1017,81 +1017,9 @@ custom_minimum_size = Vector2(0, 88)
 focus_mode = 0
 theme_type_variation = &"NoirGoldButton"
 
-[node name="Leaders" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("tabs", "list", "me_line", "empty_label")]
+[node name="Leaders" parent="Column/Frame/Windows" instance=ExtResource("18_lead")]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("18_lead")
-tabs = NodePath("Margin/Box/Tabs")
-list = NodePath("Margin/Box/Scroll/List")
-me_line = NodePath("Margin/Box/Me")
-row_scene = ExtResource("19_line")
-empty_label = NodePath("Margin/Box/Empty")
-
-[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Leaders"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Leaders/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Leaders/Margin/Box"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Back" type="Button" parent="Column/Frame/Windows/Leaders/Margin/Box/Header"]
-layout_mode = 2
-custom_minimum_size = Vector2(80, 80)
-focus_mode = 0
-theme_type_variation = &"NoirRoundButton"
-text = "‹"
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Leaders/Margin/Box/Header"]
-layout_mode = 2
-text = "Лидеры"
-size_flags_horizontal = 3
-theme_type_variation = &"NoirWindowTitle"
-text_overrun_behavior = 3
-
-[node name="Tabs" parent="Column/Frame/Windows/Leaders/Margin/Box" instance=ExtResource("16_seg")]
-layout_mode = 2
-options = PackedStringArray("Все", "Друзья")
-
-[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Leaders/Margin/Box"]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="List" type="VBoxContainer" parent="Column/Frame/Windows/Leaders/Margin/Box/Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-
-[node name="Empty" type="Label" parent="Column/Frame/Windows/Leaders/Margin/Box"]
-visible = false
-layout_mode = 2
-text = "Таблица пока пуста."
-horizontal_alignment = 1
-theme_type_variation = &"NoirNote"
-autowrap_mode = 3
-
-[node name="Me" parent="Column/Frame/Windows/Leaders/Margin/Box" instance=ExtResource("19_line")]
-layout_mode = 2
-caption = "Вы"
-value_text = "—"
 
 [node name="Games" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("list", "empty_label")]
 visible = false

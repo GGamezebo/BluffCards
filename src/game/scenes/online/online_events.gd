@@ -25,8 +25,9 @@ signal ev_lesson_done
 signal ev_refresh_profile
 @warning_ignore("unused_signal")
 signal ev_mark_visited
+## Leaderboard: board "season" | "hall" | "rich", scope "all" | "friends".
 @warning_ignore("unused_signal")
-signal ev_load_leaders(scope: String)
+signal ev_load_leaders(board: String, scope: String)
 @warning_ignore("unused_signal")
 signal ev_load_social
 ## The player's last games («Игры»).
@@ -63,6 +64,7 @@ signal ev_status(text: String)
 ## Short message for the toast overlay.
 @warning_ignore("unused_signal")
 signal ev_toast(text: String)
+## The answer of bc_leaders with its board and scope; {error} when it failed.
 @warning_ignore("unused_signal")
 signal ev_leaders(data: Dictionary)
 @warning_ignore("unused_signal")

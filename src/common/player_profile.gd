@@ -15,8 +15,17 @@ extends Resource
 @export_range(0, 2) var completed_games: int = 0
 @export var lesson_done: bool = false
 @export var respect: int = 0
-## Club prestige: season points for prize places in paid tournaments only (concept/economy.md).
+## Club prestige of all time, for prize places in paid tournaments only; never spent (concept/economy.md).
 @export var prestige: int = 0
+## Prestige of the running season.
+@export var season_prestige: int = 0
+## 1..100, counted by the server from experience (the last ten also ask for prestige).
+@export var level: int = 1
+## Experience inside the level and what the next one costs (0 at the top).
+@export var level_xp: int = 0
+@export var level_xp_need: int = 100
+## Lifetime prestige the next level asks for, 0 = none.
+@export var level_prestige_need: int = 0
 ## "guest" | "Google" | "Apple" | "Telegram"
 @export var provider: String = "guest"
 ## Table the player still sits at (rejoin after a restart), "" = none.
@@ -46,6 +55,11 @@ func apply(data: Dictionary) -> void:
 	lesson_done = bool(data.get("lesson_done", lesson_done))
 	respect = int(data.get("respect", respect))
 	prestige = int(data.get("prestige", prestige))
+	season_prestige = int(data.get("season_prestige", season_prestige))
+	level = int(data.get("level", level))
+	level_xp = int(data.get("level_xp", level_xp))
+	level_xp_need = int(data.get("level_xp_need", level_xp_need))
+	level_prestige_need = int(data.get("level_prestige_need", level_prestige_need))
 	provider = str(data.get("provider", provider))
 	active_match = str(data.get("active_match", ""))
 	var fee_list: Variant = data.get("fees", null)

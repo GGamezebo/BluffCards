@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="1_crown"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+
+[node name="Plate" type="PanelContainer"]
+custom_minimum_size = Vector2(192, 0)
+offset_right = 192.0
+offset_bottom = 89.0
+mouse_filter = 2
+theme = ExtResource("2_noir")
+theme_type_variation = &"NoirNamePlate"
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -4
+alignment = 1
+
+[node name="Name" type="Label" parent="Box"]
+layout_mode = 2
+theme_type_variation = &"NoirPlateName"
+text = "Игрок"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Row" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Box/Row"]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("1_crown")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Score" type="Label" parent="Box/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirPlateScore"
+text = "1 105"

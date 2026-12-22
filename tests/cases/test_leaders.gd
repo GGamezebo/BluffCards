@@ -1,0 +1,134 @@
+extends TestCase
+
+## «Лидеры» by the approved mock-up: three tables, everybody or friends, neighbours, goals,
+## the player off the table; level and long numbers in the top bar. Data: tests/e2e/leaders_demo.gd.
+
+const Demo := preload("res://tests/e2e/leaders_demo.gd")
+
+var _requests: Array = []
+
+
+func _open(viewport_size := Vector2i(720, 1558)) -> Node:
+	var viewport := SubViewport.new()
+	viewport.size = viewport_size
+	tree.root.add_child(viewport)
+	var scene: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	viewport.add_child(scene)
+	scene.initialize(scene._default_data())
+	_requests.clear()
+	scene.online_events.ev_load_leaders.connect(_on_load)
+	scene.window_stack.open_stacked_window(scene.leaders_window)
+	await _layout()
+	return scene
+
+
+func _close(scene: Node) -> void:
+	scene.online_events.ev_load_leaders.disconnect(_on_load)
+	scene.deinit()
+	scene.get_parent().queue_free()
+	await tree.process_frame
+
+
+func _on_load(board: String, scope: String) -> void:
+	_requests.append([board, scope])
+
+
+func _layout() -> void:
+	for i in 4:
+		await tree.process_frame
+
+
+func _press(switch: Segmented, index: int) -> void:
+	(switch.row.get_child(index) as Button).pressed.emit()
+
+
+func _names(box: Node) -> Array:
+	return box.get_children().map(func(r: LeaderRow) -> String: return "%s %s" % [r.rank_label.text, r.name_label.text])
+
+
+func test_tabs_and_scope_ask_the_server() -> void:
+	var scene := await _open()
+	var window: LeadersWindow = scene.leaders_window
+	expect_eq(_requests, [["season", "all"]], "opens on the season")
+	expect(window.note_label.visible and not window.dock.visible, "loading note before the first answer")
+	_press(window.tabs, 1)
+	_press(window.scope_switch, 1)
+	_press(window.tabs, 2)
+	expect_eq(_requests.slice(1), [["hall", "all"], ["hall", "friends"], ["rich", "friends"]], "every switch asks for its table")
+	await _close(scene)
+
+
+func test_neighbours_goal_and_late_answers() -> void:
+	var scene := await _open()
+	var window: LeadersWindow = scene.leaders_window
+	scene.online_events.ev_leaders.emit(Demo.answer("season", "all", "far"))
+	expect_eq(window.podiums[0].places.map(func(p: PodiumPlace) -> String: return p.name_label.text), ["Донна Роза", "Рыжий Лис", "Мадам Вуаль"], "podium")
+	expect_eq(_names(window.list), ["4 Ира", "5 Макс", "6 Капитан", "7 Жемчужина", "8 Тихон", "9 Скарлетт", "10 Олег"], "the rest of the top")
+	expect_eq(_names(window.near_list), ["246 Тихая Выдра", "247 Борис", "248 Вы", "249 Маша", "250 Вера"], "neighbours")
+	expect_eq([window.dock_title.text, window.goal_label.text], ["◆ ВЫ И СОСЕДИ ◆", "До 247-го места: 4 престижа"], "goal")
+	expect_eq([window.heading_label.text, window.season_left_label.text], ["◆ СЕЗОН 3 ◆", "Ещё 12 дней"], "season line")
+	_press(window.tabs, 2)
+	scene.online_events.ev_leaders.emit(Demo.answer("hall", "all", "far"))
+	expect(window.note_label.visible and window.list.get_child_count() == 0, "an answer for another tab is not shown")
+	scene.online_events.ev_leaders.emit(Demo.answer("rich", "all", "far"))
+	expect_eq([window.goal_label.text, window.podiums[2].places[0].score_label.text], ["До 187-го места: 601 фишка", "4,8 млн"], "chips wording")
+	expect(not window.season_left_label.visible, "chips have no season")
+	_press(window.tabs, 1)
+	expect_eq(window.goal_label.text, "До 312-го места: 7 престижа", "a kept answer shows at once")
+	scene.online_events.ev_leaders.emit({"error": "timeout", "board": "hall", "scope": "all"})
+	expect_eq(window.list.get_child_count(), 7, "a failed refresh keeps the table")
+	await _close(scene)
+
+
+func test_top_friends_and_off_the_table() -> void:
+	var scene := await _open()
+	var window: LeadersWindow = scene.leaders_window
+	var events: OnlineEvents = scene.online_events
+	events.ev_leaders.emit(Demo.answer("season", "all", "top"))
+	expect_eq([window.dock_title.text, window.goal_label.text], ["◆ ВЫ НА 7-М МЕСТЕ ◆", "До 6-го места: 34 престижа"], "inside the top")
+	expect(not window.near_panel.visible, "no neighbours inside the top")
+	expect_eq(window.list.get_child(3).theme_type_variation, &"NoirLeaderRowMe", "the gold row is the player's")
+	events.ev_leaders.emit(Demo.answer("season", "all", "none"))
+	expect(window.join_box.visible and not window.goal_label.visible, "no prestige yet: the way to the tournaments")
+	_press(window.tabs, 2)
+	events.ev_leaders.emit(Demo.answer("rich", "all", "none"))
+	expect(window.join_label.text.contains("фишки"), "the chips table explains its own way in")
+	_press(window.tabs, 0)
+	window.tournaments_button.pressed.emit()
+	expect(scene.tournaments_window.visible, "«К турнирам» opens the tournaments")
+	scene.window_stack.open_stacked_window(window)
+	_press(window.scope_switch, 1)
+	events.ev_leaders.emit(Demo.answer("season", "friends", "far"))
+	expect_eq([window.dock_title.text, window.goal_label.text], ["◆ ВЫ СРЕДИ ДРУЗЕЙ ◆", "До 3-го места: 4 престижа"], "friends")
+	var alone := {"rank": 1, "name": "Я", "avatar": 1, "score": 5, "me": true}
+	events.ev_leaders.emit({"board": "season", "scope": "friends", "rows": [alone], "near": [], "me": alone, "goal": null, "season": {"number": 1, "ends_in_sec": 60}})
+	expect_eq(window.goal_label.text, "Добавьте друзей, чтобы соревноваться", "no friends yet")
+	expect_eq(window.podiums[0].places.map(func(p: PodiumPlace) -> bool: return p.visible), [true, false, false], "free places are empty")
+	await _close(scene)
+
+
+func test_everything_fits() -> void:
+	for viewport_size: Vector2i in [Vector2i(720, 1280), Vector2i(720, 1558), Vector2i(2048, 1280)]:
+		var scene := await _open(viewport_size)
+		var window: LeadersWindow = scene.leaders_window
+		scene.online_events.ev_leaders.emit(Demo.answer("season", "all", "far"))
+		await _layout()
+		var area := (scene.get_node("Column/Frame/Windows") as Control).get_global_rect().grow(0.5)
+		for part: Control in [window.dock, window.scope_switch, window.tabs, window.goal_label]:
+			expect(area.encloses(part.get_global_rect()), "%s stays on screen at %s" % [part.name, viewport_size])
+		expect(window.near_list.get_children().any(func(r: LeaderRow) -> bool: return r.visible and r.name_label.text == "Вы"), "the player's row is shown at %s" % viewport_size)
+		for amounts: Array in [[24500, 349], [999999, 12345], [48120000, 99999]]:
+			scene.profile.apply({"balance": amounts[0], "prestige": amounts[1], "level": 100, "named": true})
+			await _layout()
+			var token: Rect2 = scene.app_bar.level_label.get_global_rect()
+			expect(token.end.x <= viewport_size.x, "level token stays on screen at %s with %s" % [viewport_size, amounts])
+			expect_eq(scene.app_bar.level_label.text, "100", "level of the profile")
+		await _close(scene)
+
+
+func test_time_left_and_counted() -> void:
+	expect_eq([86400 * 12 + 5, 86400, 86399, 3600, 3599, 0].map(LeadersWindow.time_left_text),
+		["Ещё 12 дней", "Ещё 1 день", "Ещё 23 часа", "Ещё 1 час", "Меньше часа", "Меньше часа"], "season countdown")
+	var forms: PackedStringArray = ["фишка", "фишки", "фишек"]
+	expect_eq([1, 3, 12, 186001].map(func(n: int) -> String: return Cards.counted(n, forms)), ["1 фишка", "3 фишки", "12 фишек", "186 001 фишка"], "noun forms")
+	expect_eq([999999, 1000000, 4812000, 1200000000].map(Cards.chips_short), ["999 999", "1,0 млн", "4,8 млн", "1,2 млрд"], "short amounts")
