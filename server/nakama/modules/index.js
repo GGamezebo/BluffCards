@@ -56,8 +56,39 @@ var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Са
     'Тимур', 'Аня', 'Боря', 'Зоя', 'Кирилл', 'Лиза', 'Миша', 'Нина', 'Паша', 'Рита'];
 /** Avatar ids known to the client (src/ui/components/avatar). */
 var AVATAR_COUNT = 10;
+/** Levels, prestige and seasons (concept/economy.md; formulas in progress.ts). */
+var PROGRESS = {
+    /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
+    firstSeasonMs: Date.UTC(2026, 11, 20, 21),
+    seasonDays: 42,
+    /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
+    xpFinish: 30,
+    xpPlaces: [40, 20, 10],
+    xpCaught: 5,
+    xpCaughtMax: 3,
+    /** Level L to L+1 costs base + step * (L - 1); from `levelFlatFrom` on the cost stays the same. */
+    levelBaseXp: 100,
+    levelStepXp: 25,
+    levelFlatFrom: 40,
+    maxLevel: 100,
+    /** Lifetime prestige for the last levels (91..100). */
+    levelPrestige: [50, 125, 225, 350, 500, 675, 875, 1100, 1350, 1625],
+    /** Prestige by place per table size, and its multiplier by entry fee (paid club only). */
+    prestige: { 4: [8, 3], 6: [10, 5, 2] },
+    prestigeFee: { 100: 1, 500: 1.5, 2500: 2, 10000: 2.5, 50000: 3 },
+    /** Leaders screen: rows of the top; rows when the player is among them; neighbours above and below. */
+    topRows: 10,
+    topRowsInside: 12,
+    neighbours: 2,
+    writeAttempts: 5,
+};
 var WALLET_KEY = 'chips';
 var LEADERBOARD_CHIPS = 'chips';
+/** Lifetime prestige; the seasonal boards are LEADERBOARD_SEASON + season number. */
+var LEADERBOARD_PRESTIGE = 'prestige_all';
+var LEADERBOARD_SEASON = 'prestige_s';
+/** Storage key of a player's Progress. */
+var PROGRESS_KEY = 'progress';
 var COLLECTION = 'bluff';
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -827,6 +858,82 @@ function botAct(deal, style, rng) {
         deal.play(index, [hand[0]], rankOf(hand[0]));
     }
 }
+// Player progress (concept/economy.md): seasons, club prestige, experience and levels.
+// Pure formulas only, no Nakama calls here: npm test runs this file in node. Numbers: PROGRESS in
+// config.ts; storage, leaderboards and the RPC: leaders.ts.
+/** The season running at this moment (before the first one starts: season 1). */
+function seasonAt(nowMs) {
+    var length = PROGRESS.seasonDays * 86400000;
+    var index = Math.max(0, Math.floor((nowMs - PROGRESS.firstSeasonMs) / length));
+    return { number: index + 1, endsAt: PROGRESS.firstSeasonMs + (index + 1) * length };
+}
+/** Stored progress as of a season: prestige of an older season does not count any more. */
+function progressFrom(value, season) {
+    var v = value || {};
+    return {
+        xp: Number(v.xp || 0),
+        prestige: Number(v.prestige || 0),
+        season: season,
+        seasonPrestige: Number(v.season || 0) === season ? Number(v.seasonPrestige || 0) : 0,
+    };
+}
+/** Experience from `level` to the next one. */
+function xpToNext(level) {
+    return PROGRESS.levelBaseXp + PROGRESS.levelStepXp * (Math.min(level, PROGRESS.levelFlatFrom) - 1);
+}
+/** Last levels ask for lifetime prestige on top of the experience (it is not spent). */
+function prestigeForLevel(level) {
+    return PROGRESS.levelPrestige[level - (PROGRESS.maxLevel - PROGRESS.levelPrestige.length) - 1] || 0;
+}
+function levelOf(xp, prestige) {
+    var level = 1;
+    var rest = xp;
+    while (level < PROGRESS.maxLevel && rest >= xpToNext(level) && prestige >= prestigeForLevel(level + 1)) {
+        rest -= xpToNext(level);
+        level++;
+    }
+    if (level >= PROGRESS.maxLevel)
+        return { level: level, xp: 0, xpNeed: 0, prestigeNeed: 0 };
+    return { level: level, xp: Math.min(rest, xpToNext(level)), xpNeed: xpToNext(level), prestigeNeed: prestigeForLevel(level + 1) };
+}
+/** Experience of a seat for a finished game: played to the end, place (not for the last one),
+ *  liars caught by the player's own checks. */
+function xpForGame(placements, seat, caught) {
+    var xp = PROGRESS.xpFinish + Math.min(caught, PROGRESS.xpCaughtMax) * PROGRESS.xpCaught;
+    var last = placements.length > 1 && placements[placements.length - 1].indexOf(seat) >= 0;
+    var place = placeOf(placements, seat);
+    if (!last && place > 0)
+        xp += PROGRESS.xpPlaces[place - 1] || 0;
+    return xp;
+}
+/** Prestige per seat: prize places of the paid club only. Tied players share the points of the
+ *  places they occupy; the entry fee is a small multiplier. */
+function prestigeFor(placements, kind, fee, seats) {
+    var points = {};
+    var table = PROGRESS.prestige[seats] || [];
+    var scale = kind === 'public' ? PROGRESS.prestigeFee[fee] || 0 : 0;
+    var start = 0;
+    for (var g = 0; g < placements.length; g++) {
+        var group = placements[g];
+        var pool = 0;
+        for (var k = 0; k < group.length; k++)
+            pool += table[start + k] || 0;
+        for (var m = 0; m < group.length; m++)
+            points[group[m]] = Math.round(pool * scale / group.length);
+        start += group.length;
+    }
+    return points;
+}
+/** What the player lacks to pass the one right above: {place, need}; null at the top or off the table. */
+function nextGoal(rows, mine) {
+    if (!mine || mine.rank <= 1)
+        return null;
+    for (var i = 0; i < rows.length; i++) {
+        if (rows[i].rank === mine.rank - 1)
+            return { place: rows[i].rank, need: Math.max(1, rows[i].score - mine.score + 1) };
+    }
+    return null;
+}
 // Server-side data: wallet + chips leaderboard, player profile, recent opponents, companies,
 // room codes, block list, active table. Only server code writes these (clients read via RPC).
 /** Whether this game record is a finished, not forfeited, free public quick game. */
@@ -1051,6 +1158,139 @@ function loadTuning(ctx, nk, logger) {
         logger.warn('tuning ignored keys=%s', problems.join(','));
     return { values: mergeTuning(base, clean.overrides), overrides: clean.overrides };
 }
+// Player progress in Nakama: the stored totals, the three club leaderboards and RPC bc_leaders.
+// Formulas: progress.ts. Boards: `prestige_s<N>` (one per season), `prestige_all`, `chips`.
+// Prestige records hold the player's running total (BEST), so a missed write heals with the next one.
+function seasonBoardId(season) {
+    return LEADERBOARD_SEASON + season;
+}
+function createBoard(nk, id) {
+    nk.leaderboardCreate(id, true, "descending" /* nkruntime.SortOrder.DESCENDING */, "set" /* nkruntime.Operator.SET */, null, {}, true);
+}
+/** Boards that live through a server start; the season board also appears on its first use
+ *  (a season may start while the server runs; creating an existing board does nothing). */
+function ensureBoards(nk) {
+    createBoard(nk, LEADERBOARD_CHIPS);
+    createBoard(nk, LEADERBOARD_PRESTIGE);
+    createBoard(nk, seasonBoardId(seasonAt(Date.now()).number));
+}
+function readProgress(nk, userId) {
+    var obj = readObject(nk, userId, PROGRESS_KEY);
+    return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
+}
+/** Adds a finished game to the player's totals; prestige also goes to the leaderboards. */
+function awardProgress(nk, logger, seat, xp, prestige, matchId) {
+    var season = seasonAt(Date.now()).number;
+    var total = null;
+    var error = '';
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts && !total; attempt++) {
+        var obj = readObject(nk, seat.id, PROGRESS_KEY);
+        var next = progressFrom(obj ? obj.value : null, season);
+        next.xp += xp;
+        next.prestige += prestige;
+        next.seasonPrestige += prestige;
+        try {
+            writeObject(nk, seat.id, PROGRESS_KEY, next, obj ? obj.version : '*');
+            total = next;
+        }
+        catch (e) {
+            error = String(e); // Version conflict: retry with the fresh object.
+        }
+    }
+    if (!total) {
+        logger.error('progress award_failed match=%s user=%s xp=%d prestige=%d error=%s', matchId, seat.id, xp, prestige, error);
+        return;
+    }
+    logger.info('progress award match=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d', matchId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level);
+    if (prestige <= 0)
+        return;
+    createBoard(nk, seasonBoardId(season));
+    nk.leaderboardRecordWrite(seasonBoardId(season), seat.id, seat.name, total.seasonPrestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
+    nk.leaderboardRecordWrite(LEADERBOARD_PRESTIGE, seat.id, seat.name, total.prestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
+}
+/** Every record of a deleted account, past seasons included. */
+function deleteLeaderRecords(nk, logger, userId) {
+    var boards = [LEADERBOARD_CHIPS, LEADERBOARD_PRESTIGE];
+    for (var s = seasonAt(Date.now()).number; s >= 1; s--)
+        boards.push(seasonBoardId(s));
+    for (var i = 0; i < boards.length; i++) {
+        try {
+            nk.leaderboardRecordDelete(boards[i], userId);
+        }
+        catch (e) {
+            logger.debug('leaders delete_skipped board=%s user=%s error=%s', boards[i], userId, String(e));
+        }
+    }
+}
+/** Records → rows. Record usernames and avatars are snapshots; names come from the accounts (renames). */
+function leaderRows(nk, records, userId) {
+    var names = {};
+    if (records.length > 0) {
+        var users = nk.usersGetId(records.map(function (r) { return r.ownerId; })) || [];
+        for (var u = 0; u < users.length; u++)
+            names[users[u].userId] = users[u].displayName || users[u].username;
+    }
+    return records.map(function (r) {
+        return { rank: Number(r.rank), user_id: r.ownerId, name: names[r.ownerId] || r.username || '', score: Number(r.score),
+            avatar: Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId };
+    });
+}
+/** Payload {board: season | hall | rich, scope: all | friends}; no board = rich (older clients).
+ *  Answer: rows (the top, or every friend), near (the player and the neighbours, when below the
+ *  top), me, goal {place, need}, season {number, ends_in_sec}. */
+var rpcLeaders = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var req = parse(payload);
+    var scope = req.scope === 'friends' ? 'friends' : 'all';
+    var board = req.board === 'season' || req.board === 'hall' ? req.board : 'rich';
+    var now = Date.now();
+    var season = seasonAt(now);
+    var boardId = LEADERBOARD_CHIPS;
+    if (board === 'hall')
+        boardId = LEADERBOARD_PRESTIGE;
+    if (board === 'season') {
+        boardId = seasonBoardId(season.number);
+        createBoard(nk, boardId);
+    }
+    var rows = [];
+    var near = [];
+    var mine = null;
+    if (scope === 'all') {
+        var list = nk.leaderboardRecordsList(boardId, [userId], PROGRESS.topRowsInside);
+        var own = leaderRows(nk, list.ownerRecords || [], userId);
+        mine = own.length > 0 ? own[0] : null;
+        var inside = mine !== null && mine.rank <= PROGRESS.topRows;
+        rows = leaderRows(nk, (list.records || []).slice(0, inside ? PROGRESS.topRowsInside : PROGRESS.topRows), userId);
+        if (mine && !inside) {
+            try {
+                near = leaderRows(nk, nk.leaderboardRecordsHaystack(boardId, userId, PROGRESS.neighbours * 2 + 1, '', 0).records || [], userId);
+            }
+            catch (e) {
+                logger.error('leaders neighbours_failed board=%s user=%s error=%s', boardId, userId, String(e));
+                near = [mine];
+            }
+        }
+    }
+    else {
+        var owners = [userId];
+        var friends = nk.friendsList(userId, 100, 0).friends || [];
+        for (var i = 0; i < friends.length; i++)
+            if (friends[i].user)
+                owners.push(friends[i].user.userId);
+        rows = leaderRows(nk, nk.leaderboardRecordsList(boardId, owners, 1).ownerRecords || [], userId);
+        rows.sort(function (a, b) { return b.score - a.score || a.rank - b.rank; });
+        for (var k = 0; k < rows.length; k++) {
+            rows[k].rank = k + 1;
+            if (rows[k].me)
+                mine = rows[k];
+        }
+    }
+    logger.debug('rpc leaders user=%s board=%s scope=%s rows=%d near=%d', userId, board, scope, rows.length, near.length);
+    return ok({
+        board: board, scope: scope, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
+        season: { number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000)) },
+    });
+};
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
 // is played on the client (src/game/scenes/lesson), no match runs for it.
@@ -1152,7 +1392,7 @@ function newBot(state, nk) {
     return {
         id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
         style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
-        respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [],
+        respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [], caught: 0,
     };
 }
 function humanSeat(nk, presence) {
@@ -1160,7 +1400,7 @@ function humanSeat(nk, presence) {
     return {
         id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
         human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
-        respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], completed: profile.completedGames,
+        respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
     };
 }
 /** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
@@ -1315,6 +1555,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     state.startedAt = Date.now();
     for (var h = 0; h < state.seats.length; h++) {
         var s = state.seats[h];
+        s.caught = 0;
         if (!s.human || s.left)
             continue;
         setActiveMatch(nk, s.id, ctx.matchId);
@@ -1380,6 +1621,7 @@ function afterAction(state, nk, logger, dispatcher, ctx) {
     }
     var events = deal.takeEvents();
     recordHistory(state, events);
+    countCaught(state, events);
     queueBotReactions(state, events);
     if (deal.phase === 'done') {
         events = events.concat(endDeal(state, nk, logger, dispatcher, ctx));
@@ -1388,6 +1630,17 @@ function afterAction(state, nk, logger, dispatcher, ctx) {
         scheduleTurn(state);
     }
     sendViews(state, dispatcher, events);
+}
+/** Liars caught: only checks the player made, not the server's moves for an absent one. */
+function countCaught(state, events) {
+    for (var i = 0; i < events.length; i++) {
+        var e = events[i];
+        if (e.t !== 'reveal' || e.truth)
+            continue;
+        var s = state.seats[e.seat];
+        if (s && s.human && !s.left && !s.away)
+            s.caught++;
+    }
 }
 function endDeal(state, nk, logger, dispatcher, ctx) {
     var series = state.series;
@@ -1445,12 +1698,13 @@ function reportResults(state, placements, prizes, nk, logger, ctx) {
         }
     }
 }
-/** Placements, prizes (public tables only; bots and players who left a running game get nothing),
+/** Placements, experience, prestige, prizes (public tables only; bots and players who left a running game get nothing),
  *  records for «Игры», recent players. */
 function finishTable(state, nk, logger, ctx) {
     var series = state.series;
     var placements = series.placements();
     var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
+    var prestige = prestigeFor(placements, state.kind, state.fee, state.size);
     var paid = {};
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
@@ -1467,6 +1721,16 @@ function finishTable(state, nk, logger, ctx) {
             }
             catch (e) {
                 logger.error('match prize_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+            }
+        }
+        // An absent player keeps what the seat won, but earns no experience for the server's moves.
+        var xp = s.away ? 0 : xpForGame(placements, i, s.caught);
+        if (xp > 0 || prestige[i] > 0) {
+            try {
+                awardProgress(nk, logger, s, xp, prestige[i] || 0, ctx.matchId);
+            }
+            catch (e) {
+                logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
             }
         }
         clearActiveMatch(nk, s.id, ctx.matchId);
@@ -1973,7 +2237,7 @@ var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     return { state: state, data: '' };
 };
 // RPCs of the lobby (concept/design catalog): profile, tables, friends rooms and companies,
-// leaderboard, friends, report / block, account. Payloads are JSON; errors come back as {error}.
+// friends, report / block, account (leaderboards: leaders.ts). Payloads are JSON; errors come back as {error}.
 var NOTIFY_ROOM_INVITE = 100;
 /** A game the player left has finished: its place and chips. */
 var NOTIFY_GAME_RESULT = 101;
@@ -2028,6 +2292,8 @@ var rpcProfile = function (ctx, logger, nk) {
     var account = nk.accountGetId(userId);
     var profile = readProfile(nk, userId);
     var catalog = tableCatalog(CONFIG.publicSizes);
+    var progress = readProgress(nk, userId);
+    var level = levelOf(progress.xp, progress.prestige);
     return ok({
         user_id: userId,
         name: account.user.displayName || account.user.username,
@@ -2038,6 +2304,12 @@ var rpcProfile = function (ctx, logger, nk) {
         named: profile.named,
         completed_games: profile.completedGames,
         respect: profile.respect,
+        prestige: progress.prestige,
+        season_prestige: progress.seasonPrestige,
+        level: level.level,
+        level_xp: level.xp,
+        level_xp_need: level.xpNeed,
+        level_prestige_need: level.prestigeNeed,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
         fees: PAID_FEES,
@@ -2173,49 +2445,6 @@ var rpcLessonDone = function (ctx, logger, nk) {
     logger.info('lesson done user=%s', ctx.userId);
     return ok({});
 };
-var rpcLeaders = function (ctx, logger, nk, payload) {
-    var userId = ctx.userId;
-    var scope = parse(payload).scope === 'friends' ? 'friends' : 'all';
-    var rows = [];
-    var mine = null;
-    // Record usernames are a snapshot from the last chips change; names come from the accounts (renames).
-    var names = {};
-    var nameRecords = function (records) {
-        var ids = records.map(function (r) { return r.ownerId; }).filter(function (id) { return !(id in names); });
-        if (ids.length === 0)
-            return;
-        var users = nk.usersGetId(ids) || [];
-        for (var u = 0; u < users.length; u++)
-            names[users[u].userId] = users[u].displayName || users[u].username;
-    };
-    var toRow = function (r) {
-        return { rank: r.rank, user_id: r.ownerId, name: names[r.ownerId] || r.username, score: r.score,
-            avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId };
-    };
-    if (scope === 'all') {
-        var list = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, [userId], 50);
-        nameRecords((list.records || []).concat(list.ownerRecords || []));
-        rows = (list.records || []).map(toRow);
-        if (list.ownerRecords && list.ownerRecords.length)
-            mine = toRow(list.ownerRecords[0]);
-    }
-    else {
-        var owners = [userId];
-        var friends = nk.friendsList(userId, 100, 0).friends || [];
-        for (var i = 0; i < friends.length; i++)
-            if (friends[i].user)
-                owners.push(friends[i].user.userId);
-        var fl = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, owners, 0);
-        nameRecords(fl.ownerRecords || []);
-        rows = (fl.ownerRecords || []).map(toRow).sort(function (a, b) { return b.score - a.score; });
-        for (var k = 0; k < rows.length; k++) {
-            rows[k].rank = k + 1;
-            if (rows[k].me)
-                mine = rows[k];
-        }
-    }
-    return ok({ scope: scope, rows: rows, me: mine });
-};
 var rpcSocial = function (ctx, logger, nk) {
     var userId = ctx.userId;
     var friends = (nk.friendsList(userId, 100).friends || []).filter(function (f) { return f.user && f.state !== 3; })
@@ -2329,7 +2558,7 @@ var rpcBlock = function (ctx, logger, nk, payload) {
 var rpcDeleteAccount = function (ctx, logger, nk) {
     var userId = ctx.userId;
     logger.info('rpc delete_account user=%s', userId);
-    nk.leaderboardRecordDelete(LEADERBOARD_CHIPS, userId);
+    deleteLeaderRecords(nk, logger, userId);
     nk.accountDeleteId(userId, false);
     return ok({ ok: true });
 };
@@ -2384,7 +2613,7 @@ var rpcAdminTuning = function (ctx, logger, nk, payload) {
 // Nakama entry point: registers the table match, the lobby RPCs and the account hook.
 // Built by `npm run build` into ../nakama/modules/index.js (one ES5 file, global functions).
 var InitModule = function (ctx, logger, nk, initializer) {
-    nk.leaderboardCreate(LEADERBOARD_CHIPS, true, "descending" /* nkruntime.SortOrder.DESCENDING */, "set" /* nkruntime.Operator.SET */, null, {}, true);
+    ensureBoards(nk);
     initializer.registerMatch(MATCH_MODULE, {
         matchInit: matchInit,
         matchJoinAttempt: matchJoinAttempt,
