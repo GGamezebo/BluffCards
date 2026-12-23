@@ -44,6 +44,9 @@ http://127.0.0.1:7351/ (логин и пароль из `.env`). После пр
 Каждое изменение пишется в лог Nakama: `tuning set key=… from=… to=…`; стол пишет свои отличия в `match init … tuning=…`.
 
 ## Хост
+Веб-сборка берёт адрес сервера из `online_local.tres`: для хоста `host = "bluffcards.duckdns.org"`, `port = 443`,
+`use_ssl = true` и `server_key` хоста. Без этого `..\tools\deploy_host.ps1` останавливается до сборки.
+
 Консоль Nakama на хосте слушает только `127.0.0.1:7361` хоста. `..\tools\host_access.ps1 -Console` поднимает
 ssh-туннель (`http://127.0.0.1:7371`) и открывает браузер, `-CloseTunnel` закрывает; `-Shell` — окно ssh на хост,
 `-Container` — `sh` в контейнере Nakama. То же — кнопками в панели «Сервер BluffCards».
