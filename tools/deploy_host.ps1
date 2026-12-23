@@ -64,6 +64,22 @@ function Find-Godot {
 	throw "Godot not found: pass -Godot <path to Godot exe> or set `$env:GODOT."
 }
 
+# The web client takes the server address from online_local.tres (git-ignored). Without it the build
+# silently falls back to 127.0.0.1 and no player can connect.
+function Assert-ClientAddress {
+	$path = "$project\online_local.tres"
+	$hostName = ([Uri]$Url).Host
+	if (-not (Test-Path $path)) {
+		throw "online_local.tres is missing: the web build would look for the server on 127.0.0.1. Copy online_local.tres.example and set host = `"$hostName`", port = 443, use_ssl = true, server_key."
+	}
+	$text = Get-Content $path -Raw
+	$clientHost = if ($text -match '(?m)^host\s*=\s*"([^"]*)"') { $Matches[1] } else { "127.0.0.1 (default)" }
+	if ($clientHost -ne $hostName) { throw "online_local.tres: host is $clientHost, the web build needs $hostName" }
+	if ($text -notmatch '(?m)^use_ssl\s*=\s*true') { throw "online_local.tres: use_ssl must be true, an HTTPS page cannot use ws://" }
+}
+
+if (-not $SkipWeb) { Assert-ClientAddress }
+
 Step "host $Target"
 $state = Remote @"
 cd $Remote/server && docker compose ps --format '{{.Name}} {{.State}}' | grep nakama || true
