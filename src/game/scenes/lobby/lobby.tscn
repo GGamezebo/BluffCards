@@ -45,6 +45,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/ko_6.webp" id="52_ko6"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/game_player_line.tscn" id="55_player"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/first_intro.tscn" id="56_intro"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/comic_box.gd" id="90_comic"]
 
 [sub_resource type="Gradient" id="noir_fade"]
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
@@ -1482,12 +1483,44 @@ anchor_bottom = 1.0
 alignment = 1
 theme_override_constants/separation = 26
 
-[node name="Title" type="Label" parent="Welcome/Box"]
+[node name="Title" type="PanelContainer" parent="Welcome/Box"]
 layout_mode = 2
-theme_type_variation = &"NoirResultGold"
-theme_override_font_sizes/font_size = 32
-horizontal_alignment = 1
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+script = ExtResource("90_comic")
+
+[node name="TailSlot" type="Control" parent="Welcome/Box/Title"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tail" type="Control" parent="Welcome/Box/Title/TailSlot"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 6.0
+offset_right = 14.0
+offset_bottom = 6.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Fill" type="Polygon2D" parent="Welcome/Box/Title/TailSlot/Tail"]
+color = Color(0.051, 0.122, 0.125, 1)
+polygon = PackedVector2Array(-9, -4, -21, 20, 9, -4)
+
+[node name="Edge" type="Line2D" parent="Welcome/Box/Title/TailSlot/Tail"]
+points = PackedVector2Array(-10, -1.5, -21, 20, 10, -1.5)
+width = 3.0
+default_color = Color(0.851, 0.702, 0.4, 1)
+antialiased = true
+
+[node name="Text" type="Label" parent="Welcome/Box/Title"]
+layout_mode = 2
+theme_type_variation = &"NoirBubbleGold"
 text = "Я Маша. Сыграем?"
+horizontal_alignment = 1
 
 [node name="Hero" type="Control" parent="Welcome/Box"]
 clip_contents = true
@@ -1521,23 +1554,41 @@ spotlight = true
 invite_caption = "Три короля.\nВеришь?"
 bluff_caption = "Ну всё,\nпопалась!"
 
-[node name="Prompt" type="Label" parent="Welcome/Box"]
+[node name="Prompt" type="CenterContainer" parent="Welcome/Box"]
 custom_minimum_size = Vector2(0, 270)
 layout_mode = 2
-theme_type_variation = &"NoirTagline"
-horizontal_alignment = 1
-vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Box" type="PanelContainer" parent="Welcome/Box/Prompt"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+script = ExtResource("90_comic")
+
+[node name="Text" type="Label" parent="Welcome/Box/Prompt/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirBubbleGold"
 text = "Открой любую карту"
+horizontal_alignment = 1
 
 [node name="Offer" type="VBoxContainer" parent="Welcome/Box"]
 visible = false
-custom_minimum_size = Vector2(0, 160)
+custom_minimum_size = Vector2(0, 156)
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
-[node name="Invite" type="Label" parent="Welcome/Box/Offer"]
+[node name="Invite" type="PanelContainer" parent="Welcome/Box/Offer"]
+offset_transform_enabled = true
+offset_transform_position = Vector2(-28, 0)
 layout_mode = 2
-theme_type_variation = &"NoirSubtitle"
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+script = ExtResource("90_comic")
+
+[node name="Text" type="Label" parent="Welcome/Box/Offer/Invite"]
+layout_mode = 2
+theme_type_variation = &"NoirBubbleGoldSmall"
 text = "Покажу, как играть и блефовать."
 horizontal_alignment = 1
 
@@ -1551,7 +1602,7 @@ text = "Сыграть с Машей"
 
 [node name="Skip" type="Button" parent="Welcome/Box"]
 visible = false
-custom_minimum_size = Vector2(450, 84)
+custom_minimum_size = Vector2(450, 88)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_type_variation = &"NoirGhostButton"

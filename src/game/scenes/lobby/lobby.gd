@@ -31,6 +31,13 @@ extends IScene
 ## Sound settings: the gear first in the top bar opens the shared dialog (not on the window stack).
 @export var settings_button: SettingsButton
 @export var settings_dialog: SettingsDialog
+@export_group("Welcome")
+## Seconds between Masha's greeting and her question over the cards.
+@export var question_delay: float = 0.45
+## Seconds from the welcome showing to «Открой любую карту», only if no card was opened by then.
+@export var prompt_delay: float = 5.0
+## Fade-in of the lesson offer after the flip.
+@export var offer_fade_sec: float = 0.24
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -47,6 +54,9 @@ var _declined := false
 @onready var _welcome: Control = $Welcome
 @onready var _offer: Control = $Welcome/Box/Offer
 @onready var _challenge: FirstIntro = $Welcome/Box/Hero/Challenge
+@onready var _title_box: ComicBox = $Welcome/Box/Title
+@onready var _prompt_box: ComicBox = $Welcome/Box/Prompt/Box
+@onready var _invite_box: ComicBox = $Welcome/Box/Offer/Invite
 
 
 func initialize(data: Dictionary) -> void:
@@ -71,6 +81,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(_challenge.ev_revealed, _offer_lesson)
+	_listener.add(_challenge.ev_picked, _prompt_box.drop)
+	_listener.add(_welcome.visibility_changed, _play_welcome)
 	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
 	_listener.add($Welcome/Box/Skip.pressed, _decline_lesson)
 	_listener.add(settings_dialog.ev_primary, func() -> void:
@@ -244,12 +256,23 @@ func _on_company_confirmed() -> void:
 	online_events.ev_create_company.emit(title, _pending_members)
 
 
+## The welcome comes on screen (maybe long after `initialize`, with the signed-in profile): greeting,
+## question, and the prompt for a player who waits. Nothing here blocks a tap.
+func _play_welcome() -> void:
+	if not _welcome.is_visible_in_tree() or _challenge.picked >= 0:
+		return
+	_title_box.pop()
+	_challenge.play_invite(question_delay)
+	_prompt_box.pop(prompt_delay)
+
+
 func _offer_lesson() -> void:
 	$Welcome/Box/Prompt.hide()
 	_offer.show()
 	$Welcome/Box/Skip.show()
 	_offer.modulate.a = 0.0
-	create_tween().tween_property(_offer, "modulate:a", 1.0, 0.24)
+	create_tween().tween_property(_offer, "modulate:a", 1.0, offer_fade_sec)
+	_invite_box.pop()
 
 
 func _decline_lesson() -> void:

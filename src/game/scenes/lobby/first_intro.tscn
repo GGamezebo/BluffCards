@@ -8,6 +8,14 @@
 [ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
 [ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="light_tex"]
 
+[ext_resource type="Shader" path="res://src/game/scenes/lobby/first_intro_smoke.gdshader" id="smoke_shader"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/comic_box.gd" id="5_comic"]
+
+[sub_resource type="ShaderMaterial" id="smoke_mat"]
+resource_local_to_scene = true
+shader = ExtResource("smoke_shader")
+shader_parameter/dissolve = 0.0
+
 [sub_resource type="Gradient" id="shade_grad"]
 offsets = PackedFloat32Array(0, 0.32, 0.57, 1)
 colors = PackedColorArray(0.035, 0.1, 0.11, 0, 0.035, 0.1, 0.11, 0.05, 0.035, 0.1, 0.11, 1, 0.02, 0.06, 0.07, 1)
@@ -28,7 +36,7 @@ gradient = SubResource("gold_grad")
 width = 128
 height = 2
 
-[node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "action_button")]
+[node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "action_button", "replica", "balloon", "balloon_line", "smoke")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -42,6 +50,10 @@ fan = NodePath("Content/Fan")
 backs = [NodePath("Content/Fan/Left/Back"), NodePath("Content/Fan/Middle/Back"), NodePath("Content/Fan/Right/Back")]
 faces = [NodePath("Content/Fan/Left/Face"), NodePath("Content/Fan/Middle/Face"), NodePath("Content/Fan/Right/Face")]
 action_button = NodePath("Content/Action/Button")
+replica = NodePath("Content/Replica")
+balloon = NodePath("Content/Balloon")
+balloon_line = NodePath("Content/Balloon/Text")
+smoke = NodePath("Content/Fan/Smoke")
 
 [node name="Shade" type="TextureRect" parent="."]
 layout_mode = 1
@@ -76,6 +88,46 @@ text = "Я Маша.\nУчу играть!"
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="Balloon" type="PanelContainer" parent="Content"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+script = ExtResource("5_comic")
+
+[node name="TailSlot" type="Control" parent="Content/Balloon"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tail" type="Control" parent="Content/Balloon/TailSlot"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -18.0
+offset_right = -18.0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fill" type="Polygon2D" parent="Content/Balloon/TailSlot/Tail"]
+color = Color(0.051, 0.122, 0.125, 1)
+polygon = PackedVector2Array(4, -12, -30, 7, 4, 12)
+
+[node name="Edge" type="Line2D" parent="Content/Balloon/TailSlot/Tail"]
+points = PackedVector2Array(1.5, -13, -30, 7, 1.5, 13)
+width = 3.0
+default_color = Color(0.851, 0.702, 0.4, 1)
+antialiased = true
+
+[node name="Text" type="Label" parent="Content/Balloon"]
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+theme_type_variation = &"NoirBubbleGold"
+text = "Три короля.\nВеришь?"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Line" type="TextureRect" parent="Content"]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
@@ -96,6 +148,23 @@ texture = ExtResource("light_tex")
 script = ExtResource("felt_light")
 expand_mode = 1
 
+[node name="Smoke" type="ColorRect" parent="Content/Fan"]
+material = SubResource("smoke_mat")
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -180.0
+offset_right = 240.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
 [node name="Left" type="Control" parent="Content/Fan"]
 layout_mode = 1
 anchors_preset = -1
@@ -115,6 +184,7 @@ mouse_filter = 2
 
 [node name="Back" parent="Content/Fan/Left" instance=ExtResource("2_back")]
 layout_mode = 0
+mouse_filter = 1
 offset_right = 170.0
 offset_bottom = 240.0
 scale = Vector2(0.517647, 0.516667)
@@ -149,6 +219,7 @@ mouse_filter = 2
 
 [node name="Back" parent="Content/Fan/Right" instance=ExtResource("2_back")]
 layout_mode = 0
+mouse_filter = 1
 offset_right = 170.0
 offset_bottom = 240.0
 scale = Vector2(0.517647, 0.516667)
@@ -182,6 +253,7 @@ mouse_filter = 2
 
 [node name="Back" parent="Content/Fan/Middle" instance=ExtResource("2_back")]
 layout_mode = 0
+mouse_filter = 1
 offset_right = 170.0
 offset_bottom = 240.0
 scale = Vector2(0.517647, 0.516667)
@@ -209,6 +281,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 focus_mode = 0
+mouse_filter = 1
 theme_type_variation = &"NoirGoldButton"
 theme_override_font_sizes/font_size = 32
 text = "Обучение"

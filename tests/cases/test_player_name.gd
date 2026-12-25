@@ -159,12 +159,15 @@ func test_spotlight_and_lesson_replay() -> void:
 	var scene := await _open_intro(profile)
 	expect(scene._welcome.visible and not scene._offer.visible, "only the challenge appears first")
 	var skip: Button = scene.get_node("Welcome/Box/Skip")
-	var prompt: Label = scene.get_node("Welcome/Box/Prompt")
+	var prompt: ComicBox = scene._prompt_box
 	var challenge: FirstIntro = scene._challenge
-	expect_eq(prompt.text, "Открой любую карту", "single flip prompt")
+	expect_eq(prompt.get_node("Text").text, "Открой любую карту", "single flip prompt")
 	expect(not skip.visible and not scene._offer.visible, "no early skip")
+	expect_eq(scene.prompt_delay, 5.0, "prompt waits 5 s from the welcome")
+	expect(prompt.is_waiting(), "the prompt waits, invisible")
 	challenge.backs[2].pressed.emit()
 	challenge.backs[0].pressed.emit()
+	expect(prompt.modulate.a == 0.0 and not prompt.is_waiting(), "a pick cancels the prompt")
 	expect(not skip.visible and not scene._offer.visible, "wait for the flip")
 	await tree.create_timer(challenge.flip_sec + 0.3).timeout
 	expect(challenge.faces[2].visible and not challenge.faces[0].visible, "only the first tap counts")
@@ -182,6 +185,81 @@ func test_spotlight_and_lesson_replay() -> void:
 	await _close_intro(scene)
 
 
+## The welcome of a guest who signs in after the lobby is open, with short delays.
+func _open_welcome(profile: PlayerProfile, question_delay: float, prompt_delay: float) -> Node:
+	var scene := await _open_intro(profile)
+	expect(not scene._prompt_box.is_waiting(), "nothing counts before the welcome shows")
+	scene.question_delay = question_delay
+	scene.prompt_delay = prompt_delay
+	profile.apply({"user_id": "u2", "name": "Хитрый Лис", "named": false})
+	return scene
+
+
+func test_welcome_captions_come_one_by_one_and_move_nothing() -> void:
+	var profile := PlayerProfile.new()
+	var scene := await _open_welcome(profile, 0.15, 0.7)
+	var title: ComicBox = scene._title_box
+	var question: ComicBox = scene._challenge.balloon
+	var prompt: ComicBox = scene._prompt_box
+	expect(question.is_waiting() and prompt.is_waiting(), "the greeting comes first")
+	await tree.process_frame
+	await tree.process_frame
+	expect(title.modulate.a > 0.0 and question.is_waiting(), "the greeting pops in at once")
+	var title_at := title.get_global_rect()
+	var question_at := question.get_global_rect()
+	await tree.create_timer(0.3).timeout
+	expect(question.modulate.a > 0.0 and prompt.is_waiting(), "then the question, the prompt still waits")
+	var waiting := prompt._tween
+	profile.emit_changed()
+	profile.apply({"balance": 1200})
+	expect(prompt._tween == waiting and question.modulate.a > 0.0, "profile updates replay nothing")
+	await tree.create_timer(0.9).timeout
+	expect_eq(prompt.modulate.a, 1.0, "a player who waits sees the prompt")
+	expect_eq(title.get_global_rect(), title_at, "the greeting did not move")
+	expect_eq(question.get_global_rect(), question_at, "the question did not move")
+	scene._welcome.hide()
+	scene._welcome.show()
+	expect(question.is_waiting() and prompt.is_waiting(), "shown again: the delays count from now")
+	await _close_intro(scene)
+
+
+func test_welcome_tap_before_the_question() -> void:
+	var scene := await _open_welcome(PlayerProfile.new(), 0.4, 0.8)
+	var challenge: FirstIntro = scene._challenge
+	var title: ComicBox = scene._title_box
+	await tree.process_frame
+	var title_at := title.get_global_rect()
+	challenge.backs[0].pressed.emit()
+	challenge.backs[1].pressed.emit()
+	expect_eq(challenge.picked, 0, "the cards answer from the first moment, one of them")
+	await tree.process_frame
+	await tree.process_frame
+	expect(challenge.balloon.modulate.a > 0.0, "the question does not wait for its delay any more")
+	await tree.create_timer(challenge.flip_sec + 0.05).timeout
+	expect(challenge.revealed and challenge.smoke.visible, "the smoke outlives the flip")
+	expect_eq(challenge.balloon_line.text, "Ну всё,\nпопалась!", "the verdict")
+	await tree.create_timer(0.7).timeout
+	expect(not challenge.smoke.visible, "the smoke is gone and costs nothing")
+	expect_eq(scene._prompt_box.modulate.a, 0.0, "no prompt after a tap, its delay is over")
+	expect_eq(scene._invite_box.modulate.a, 1.0, "the offer's caption popped in")
+	expect_eq(title.get_global_rect(), title_at, "the offer takes the prompt's place, nothing moves")
+	scene._welcome.hide()
+	scene._welcome.show()
+	expect(not scene._prompt_box.is_waiting() and challenge.revealed, "shown again: the opened card stays, no replay")
+	await _close_intro(scene)
+
+
+func test_welcome_left_in_the_middle() -> void:
+	var waiting := await _open_welcome(PlayerProfile.new(), 0.1, 0.2)
+	await _close_intro(waiting)
+	var flipping := await _open_welcome(PlayerProfile.new(), 0.1, 0.2)
+	flipping._challenge.backs[1].pressed.emit()
+	await _close_intro(flipping)
+	await tree.create_timer(0.6).timeout
+	expect(not is_instance_valid(waiting) and not is_instance_valid(flipping), "nothing holds or wakes a left lobby")
+	expect_eq(_lessons, 0, "no lesson starts by itself")
+
+
 func test_intro_fixed_faces() -> void:
 	var ranks := {}
 	for card in FirstIntro.REVEALED_CARDS:
@@ -194,7 +272,8 @@ func test_intro_lesson_button_starts_the_lesson_at_once() -> void:
 	var scene := await _open_intro(_newcomer())
 	var intro: FirstIntro = scene.home_window.intro
 	expect(intro.action_button.visible and intro.action_button.text == "Обучение", "the lesson button sits under the cards")
-	expect_eq(intro.get_node("Content/Replica").text, "Я Маша.\nУчу играть!", "Masha's invitation")
+	expect_eq(intro.replica.text, "Я Маша.\nУчу играть!", "Masha's invitation")
+	expect(intro.replica.visible and not intro.balloon.visible and not intro.smoke.visible, "a plain line: no box, no smoke")
 	intro.action_button.pressed.emit()
 	intro.action_button.pressed.emit()
 	expect_eq(_lessons, 1, "the lesson starts once without opening a card")
@@ -233,7 +312,7 @@ func test_card_intro_opens_one_fixed_card_and_starts_the_lesson_once() -> void:
 	expect(intro.faces[1].visible and not intro.backs[1].visible, "the chosen card turned over in place")
 	expect_eq(intro.faces[1].card, FirstIntro.REVEALED_CARDS[1], "a fixed card, no random swap")
 	expect(intro.backs[0].visible and intro.backs[2].visible and not intro.faces[0].visible, "the others stay shut")
-	expect_eq(intro.get_node("Content/Replica").text, "Блеф!\nСтопка моя.", "the bluff line")
+	expect_eq(intro.replica.text, "Блеф!\nСтопка моя.", "the bluff line")
 	expect(intro.action_button.visible and intro.action_button.text == "Начать урок", "the button now says «Начать урок»")
 	profile.emit_changed()
 	profile.apply({"balance": 1200})

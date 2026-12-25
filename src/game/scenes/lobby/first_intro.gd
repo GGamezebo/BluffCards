@@ -3,6 +3,11 @@ extends Control
 
 signal ev_lesson
 signal ev_revealed
+## A card was tapped (the flip starts).
+signal ev_picked
+
+## The welcome over the lobby: captions in comic boxes, cards in smoke, no button of its own (off = the
+## inline block of the home window: a plain line, white light, the lesson button).
 @export var spotlight: bool = false
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
@@ -21,6 +26,18 @@ const REVEALED_CARDS: Array[int] = [20, 31, 42]
 @export var backs: Array[CardBack] = []
 @export var faces: Array[CardFace] = []
 @export var action_button: Button
+## Masha's line of the inline block.
+@export var replica: Label
+## Masha's line in a comic box (spotlight only).
+@export var balloon: ComicBox
+@export var balloon_line: Label
+## Smoke behind the cards (spotlight only), shader `first_intro_smoke.gdshader`.
+@export var smoke: ColorRect
+@export_group("Spotlight")
+## How far (design units) the shorter verdict moves left, back towards Masha.
+@export var verdict_shift: float = 36.0
+## How long the smoke takes to dissipate after the first tap.
+@export var smoke_fade_sec: float = 0.8
 @export_group("Texts")
 ## Masha's invitation while the cards are shut (two short lines).
 @export var invite_caption: String = "Я Маша.\nУчу играть!"
@@ -34,6 +51,8 @@ const REVEALED_CARDS: Array[int] = [20, 31, 42]
 var picked: int = -1
 var revealed: bool = false
 var _started: bool = false
+
+
 func _ready() -> void:
 	for i in backs.size():
 		backs[i].setup(i, true, false, claim_rank)
@@ -42,9 +61,13 @@ func _ready() -> void:
 		faces[i].visible = false
 		faces[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
 	action_button.pressed.connect(_on_action)
+	replica.visible = not spotlight
+	balloon.visible = spotlight
+	smoke.visible = spotlight
+	action_button.visible = not spotlight
 	fan.resized.connect(_fit_light)
 	_fit_light()
-	_light.illuminate(FeltLight.LESSON_CARD_POWER)
+	_light.illuminate(0.0 if spotlight else FeltLight.LESSON_CARD_POWER)
 	_refresh()
 
 
@@ -57,8 +80,8 @@ func _fit_light() -> void:
 
 
 func _refresh() -> void:
-	$Content/Replica.text = bluff_caption.replace("! ", "!\n") if revealed else invite_caption
-	action_button.visible = not spotlight
+	var line := balloon_line if spotlight else replica
+	line.text = bluff_caption.replace("! ", "!\n") if revealed else invite_caption
 	action_button.text = cards_action if revealed else lesson_action
 	# Not while a card is turning over: the lesson starts either at once or after the flip.
 	action_button.disabled = _started or (picked >= 0 and not revealed)
@@ -70,12 +93,25 @@ func _on_pick(index: int) -> void:
 	if picked >= 0:
 		return
 	picked = index
+	# A tap before the question came: it pops in while the card turns, then the verdict answers it.
+	balloon.hurry()
+	ev_picked.emit()
 	_refresh()
+	if spotlight:
+		_dissipate_smoke()
 	_light.illuminate(0.0)
 	for back in backs:
 		back.disabled = true
 		back.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	_flip_card(index, _on_revealed)
+
+
+## Smoke thins out and drifts up, then the node is hidden (no more shader cost).
+func _dissipate_smoke() -> void:
+	var fade := create_tween()
+	fade.tween_property(smoke.material, "shader_parameter/dissolve", 1.0, smoke_fade_sec) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	fade.tween_callback(smoke.hide)
 
 
 func _flip_card(index: int, done: Callable) -> void:
@@ -95,9 +131,17 @@ func _flip_card(index: int, done: Callable) -> void:
 	flip.tween_callback(done)
 
 
+## Masha's question pops in over the cards after `delay` seconds; the cards can be opened meanwhile.
+func play_invite(delay: float) -> void:
+	balloon.pop(delay)
+
+
 func _on_revealed() -> void:
 	revealed = true
 	_refresh()
+	if spotlight:
+		balloon.offset_transform_position.x = -verdict_shift
+		balloon.pop()
 	ev_revealed.emit()
 
 
