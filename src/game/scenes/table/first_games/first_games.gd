@@ -55,10 +55,6 @@ const PICKER := "picker"
 @export var side_gap: float = 14.0
 ## Landscape: the packet's cloud points at this height of it.
 @export_range(0.0, 1.0) var beside_height: float = 0.28
-## No room between the pile and the hand: its cloud stands at this share of the hand's width, where the
-## outer cards of the fan lie lower than its top by this share of its height.
-@export_range(0.0, 1.0) var hand_aside: float = 0.86
-@export_range(0.0, 1.0) var hand_aside_drop: float = 0.12
 @export_group("Masha")
 ## `{time}` = «20 секунд».
 @export var time_plate: ComicPlateContent
@@ -150,15 +146,14 @@ func place(spots: Dictionary, floor_y: float, wide: bool, right: float) -> void:
 
 
 func _place_cloud(cloud: HintCloud, spot: Rect2, over_hand: bool, floor_y: float, right: float) -> void:
-	var tip := Vector2(spot.get_center().x, spot.position.y - tip_gap)
-	var side := HintCloud.Tail.DOWN
+	var box := Rect2(spot.position - global_position, spot.size)
+	var end := right - global_position.x - side_gap
 	if over_hand:
-		if tip.y - cloud.tail_length - cloud.size.y < floor_y:
-			tip = Vector2(lerpf(spot.position.x, spot.end.x, hand_aside), tip.y + spot.size.y * hand_aside_drop)
+		cloud.stand_over_hand(box, floor_y - global_position.y, tip_gap, side_gap, end)
 	elif _wide:
-		tip = Vector2(spot.end.x + tip_gap, lerpf(spot.position.y, spot.end.y, beside_height))
-		side = HintCloud.Tail.LEFT
-	cloud.point_at(tip - global_position, side, side_gap, right - global_position.x - side_gap)
+		cloud.stand_beside(box, beside_height, tip_gap, side_gap, end)
+	else:
+		cloud.stand_over(box, tip_gap, side_gap, end)
 
 
 func _steps_of(kind: String) -> Array[Dictionary]:

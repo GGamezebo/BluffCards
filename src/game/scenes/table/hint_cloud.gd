@@ -16,6 +16,10 @@ enum Tail { UP, DOWN, LEFT }
 @export_range(0.0, 0.5) var tail_margin: float = 0.16
 ## A cloud beside its thing never shrinks below this.
 @export_range(0.3, 1.0) var least_fit: float = 0.7
+## No room over the hand: the cloud stands at this share of the hand's width, where the outer cards of
+## the fan lie lower than its top by this share of its height.
+@export_range(0.0, 1.0) var hand_aside: float = 0.86
+@export_range(0.0, 1.0) var hand_aside_drop: float = 0.12
 @export_group("Pop")
 ## The cloud pops out of its tail within this time, from this share of its size.
 @export var pop_sec: float = 0.3
@@ -67,6 +71,28 @@ func point_at(tip: Vector2, side: Tail, left: float, right: float) -> void:
 		position.x = clampf(position.x, left, maxf(left, right - size.x))
 		_share = clampf((tip.x - position.x) / maxf(1.0, size.x), tail_margin, 1.0 - tail_margin)
 	_hang_tail()
+
+
+## Places beside a thing (`spot`, parent space), the tip of the tail `gap` away from it.
+func stand_over(spot: Rect2, gap: float, left: float, right: float) -> void:
+	point_at(Vector2(spot.get_center().x, spot.position.y - gap), Tail.DOWN, left, right)
+
+
+func stand_under(spot: Rect2, gap: float, left: float, right: float) -> void:
+	point_at(Vector2(spot.get_center().x, spot.end.y + gap), Tail.UP, left, right)
+
+
+## On its right, at this share of its height.
+func stand_beside(spot: Rect2, height: float, gap: float, left: float, right: float) -> void:
+	point_at(Vector2(spot.end.x + gap, lerpf(spot.position.y, spot.end.y, height)), Tail.LEFT, left, right)
+
+
+## Over the hand; what lies above it ends at `floor_y`.
+func stand_over_hand(spot: Rect2, floor_y: float, gap: float, left: float, right: float) -> void:
+	var tip := Vector2(spot.get_center().x, spot.position.y - gap)
+	if tip.y - tail_length - size.y < floor_y:
+		tip = Vector2(lerpf(spot.position.x, spot.end.x, hand_aside), tip.y + spot.size.y * hand_aside_drop)
+	point_at(tip, Tail.DOWN, left, right)
 
 
 func _show_pop(share: float) -> void:

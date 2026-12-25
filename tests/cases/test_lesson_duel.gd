@@ -222,12 +222,13 @@ func _hear_first_phrases(lesson: Node, table: Node) -> void:
 	var cue: LessonCue = table.lesson_cue
 	var lights: Array[String] = []
 	for step: Dictionary in lesson.first_steps:
-		await _until(func() -> bool: return cue.plate.label.text == step["text"])
-		expect_eq(cue.plate.label.text, step["text"], "her phrases in turn")
+		await _until(func() -> bool: return cue.current().get("text", "") == step["text"])
+		expect_eq(cue.current().get("text", ""), step["text"], "her phrases in turn")
 		lights.append(cue.light())
 		expect(table._can_check() and table._can_select(), "no phrase holds the player back")
 		expect_eq(cue._dimmed, not cue.light().is_empty(), "the table is dim only around a lit thing")
 	expect_eq(lights, ["packet", "packet", "hand", ""] as Array[String], "check first, then more kings, then both")
+	expect_eq(cue._said.keys(), ["", "packet", "hand", "aside"], "every phrase has its own place and stays there")
 
 
 func _until(ready: Callable) -> void:
@@ -236,24 +237,93 @@ func _until(ready: Callable) -> void:
 		await tree.process_frame
 
 
+## The table of the mission with Masha's phrases on a screen of this size.
+func _table_with_words(phase: String, steps: Array, screen := Vector2i(720, 1560)) -> Node:
+	var viewport := SubViewport.new()
+	viewport.size = screen
+	tree.root.add_child(viewport)
+	var duel := LessonDuel.new(load("res://src/game/scenes/lesson/duel.tres"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var opens := LessonDuel.PLAYER if phase == "open" else LessonDuel.MASHA
+	duel.start(duel.shuffled_deck(rng, opens, [44, 45, 46]), opens)
+	if phase == "reply":
+		duel.play(LessonDuel.MASHA, duel.hands[LessonDuel.MASHA].slice(0, 2), 11)
+	var data := duel.view()
+	data["lesson"] = {"ask": true, "cue": steps, "ranks": [9, 10, 11, 12], "pace": 1.7}
+	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	table.demo_view = TableView.new()
+	table.demo_view.data = data
+	table.table_view.entrance_events = []
+	viewport.add_child(table)
+	table.initialize(table._default_data())
+	await tree.process_frame
+	return table
+
+
+func _close(table: Node) -> void:
+	table.deinit()
+	table.get_parent().queue_free()
+	await tree.process_frame
+
+
+## The phrases pop by their things and stay; none lies on another one, on the player's cards or beyond
+## the screen.
+func test_phrases_stay_by_their_things() -> void:
+	var lesson: Node = load("res://src/game/scenes/lesson/lesson.tscn").instantiate()
+	var asked := {"reply": lesson.first_steps, "open": lesson.open_steps}
+	lesson.free()
+	for screen: Vector2i in [Vector2i(720, 1560), Vector2i(720, 1280), Vector2i(960, 1280), Vector2i(2048, 1280)]:
+		for phase: String in asked:
+			var table: Node = await _table_with_words(phase, asked[phase], screen)
+			var cue: LessonCue = table.lesson_cue
+			await tree.create_timer(0.3).timeout
+			while cue._index < cue._steps.size() - 1:
+				cue._next()
+			await tree.create_timer(0.5).timeout
+			var where := "%s %s" % [screen, phase]
+			var hand: Rect2 = table._bounds(table.hand.fan.get_children())
+			var boxes: Array[Rect2] = []
+			for step: Dictionary in asked[phase]:
+				var cloud: HintCloud = cue._clouds[step["at"]]
+				expect_eq(cloud.label.text.replace("\n", " "), str(step["text"]).replace("\n", " "), "the phrase is still there")
+				expect(cloud.modulate.a > 0.9, "%s: «%s» in sight" % [where, step["text"]])
+				boxes.append(cloud.get_global_rect())
+			for i in boxes.size():
+				expect(Rect2(Vector2.ZERO, screen).encloses(boxes[i]), "%s: phrase %d on screen %s" % [where, i, boxes[i]])
+				expect(not boxes[i].intersects(hand), "%s: phrase %d off the player's cards" % [where, i])
+				for j in i:
+					expect(not boxes[i].intersects(boxes[j]), "%s: phrases %d and %d apart" % [where, i, j])
+			await _close(table)
+
+
 ## The player who moves at once is not made to listen.
 func test_a_move_ends_the_phrases() -> void:
-	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
-	tree.root.add_child(table)
-	table.initialize(table._default_data())
-	var data: Dictionary = table.demo_view.data.duplicate(true)
-	var steps := [{"text": "Раз", "light": "packet"}, {"text": "Два", "light": "hand"}, {"text": "Три", "light": ""}]
-	data.merge({"kind": "lesson", "hand": [36, 40, 44, 48], "lesson": {"ask": true, "cue": steps, "ranks": [9, 10, 11, 12]}}, true)
-	table._apply(data)
+	var steps := [{"text": "Раз", "light": "packet"}, {"text": "Два", "light": "hand", "at": "hand"}, {"text": "Три", "light": "", "at": "aside"}]
+	var table: Node = await _table_with_words("reply", steps)
 	var cue: LessonCue = table.lesson_cue
 	expect_eq([cue.plate.label.text, cue._dimmed], ["Раз", true], "the first phrase over a dimmed table")
 	expect(table.trick.check_light.target > 0.0 and table.hand_turn_light.target == 0.0, "only the packet is lit")
 	table._selected.assign([44])
 	table._render_controls()
-	expect_eq([cue.plate.label.text, cue._dimmed], ["Три", false], "straight to the last phrase in full light")
-	table.deinit()
-	table.queue_free()
-	await tree.process_frame
+	expect_eq([cue.aside_cloud.label.text, cue._dimmed], ["Три", false], "straight to the last phrase in full light")
+	expect_eq(cue._said.keys(), ["", "aside"], "nothing about the hand any more")
+	await _close(table)
+
+
+## Chosen cards lead on to their name: the words over the hand leave, the next ones are about the ranks.
+func test_chosen_cards_lead_to_their_name() -> void:
+	var steps := [{"text": "Раз", "light": "hand", "at": "hand"}, {"text": "Два", "light": "picker", "at": "picker"}, {"text": "Три", "light": "", "at": "aside"}]
+	var table: Node = await _table_with_words("open", steps)
+	var cue: LessonCue = table.lesson_cue
+	expect_eq(cue._said.keys(), ["hand"], "choose first")
+	table._selected.assign([44])
+	table._render_controls()
+	expect_eq([cue.light(), cue._said.keys()], ["picker", ["picker"]], "then name them")
+	table._claim = 11
+	table._render_controls()
+	expect_eq([cue.light(), cue._said.keys()], ["", ["aside"]], "nothing is left to tell")
+	await _close(table)
 
 
 ## A four is shown by its cards, and the last plate offers three ways on.

@@ -5,7 +5,8 @@ extends SceneTree
 ##   godot --path . --script res://tests/e2e/lesson_review.gd
 ## Shots of every plate, turn and answer → build/lesson-review/<nn>_<what>.png, the length of every
 ## deal in the output (opens a window). `-- --size=1920x1080` sets the window, `-- --out=<dir>` the
-## folder, `-- --seed=8` the deal, `-- --thinking=2` the player's seconds per move.
+## folder, `-- --seed=8` the deal, `-- --thinking=2` the player's seconds per move, `-- --moves=2`
+## stops after the first moves of the player (Masha's phrases step by step).
 ## A film: add `--write-movie build/lesson.avi --fixed-fps 30` before `--script`.
 ## Set BLUFF_NAKAMA_HOST=127.0.0.1 and BLUFF_NAKAMA_PORT=1 to be sure it runs offline.
 
@@ -15,6 +16,7 @@ var _out := "res://build/lesson-review"
 var _size := Vector2i(390, 844)
 var _thinking := 2.0
 var _seed := 3
+var _most_moves := 0
 var _rng := RandomNumberGenerator.new()
 ## The player of the review: lies and doubts a lot, lays as much as there is.
 var _beginner := LessonDuelConfig.new()
@@ -31,6 +33,8 @@ func _initialize() -> void:
 			_size = Vector2i(int(wh[0]), int(wh[1]))
 		elif arg.begins_with("--thinking="):
 			_thinking = float(arg.trim_prefix("--thinking="))
+		elif arg.begins_with("--moves="):
+			_most_moves = int(arg.trim_prefix("--moves="))
 		elif arg.begins_with("--seed="):
 			_seed = int(arg.trim_prefix("--seed="))
 	_run.call_deferred()
@@ -92,6 +96,9 @@ func _run() -> void:
 		await create_timer(0.9).timeout
 		if not plate.is_open():
 			_shot("answer")
+		if moves == _most_moves:
+			quit()
+			return
 	await _until(func() -> bool: return _scene("Lobby") != null)
 	await create_timer(0.8).timeout
 	_shot("lobby")

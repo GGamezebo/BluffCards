@@ -1065,8 +1065,7 @@ func _render_controls() -> void:
 	hand.set_selectable(_can_preselect())
 	first_games.hint(_hint_kind(), _turn_key, chosen, _claim)
 	lesson_cue.tell([] if _busy or _move_pending else v.lesson_task().get("cue", []))
-	if chosen > 0 or _claim >= 0:
-		lesson_cue.settle()
+	lesson_cue.settle(_dealt_with(opening))
 	# Leave the cloth clear until the deal, refill or four has finished.
 	_show_picker(opening and not _busy and _lesson_asks())
 	picker.set_state(v.dead_ranks(), _claim, mine)
@@ -1099,6 +1098,19 @@ func _render_controls() -> void:
 	_place_hints()
 
 
+## What the player has done of this move: chosen cards answer the packet and the hand, a named rank
+## the picker.
+func _dealt_with(opening: bool) -> Array[String]:
+	var done: Array[String] = []
+	if not _selected.is_empty():
+		done.append(LessonCue.HAND)
+		if not opening:
+			done.append(LessonCue.PACKET)
+	if _claim >= 0:
+		done.append(LessonCue.PICKER)
+	return done
+
+
 ## Masha's phrase lights only what it is about; between her phrases and on other tables all lights work.
 func _lesson_lit(what: String) -> bool:
 	return lesson_cue.light() in ["", what]
@@ -1115,10 +1127,15 @@ func _aim_lesson() -> void:
 			spot = _bounds(hand.fan.get_children().filter(func(face: CardFace) -> bool: return rank < 0 or Cards.rank_of(face.card) == rank))
 		"picker":
 			spot = Rect2(picker.global_position, picker.size * picker.get_global_transform().get_scale())
-	var speaker := Rect2()
+	lesson_cue.light_up(spot, _speaker_rect())
+
+
+## Masha's portrait at the table of the mission.
+func _speaker_rect() -> Rect2:
+	var out := Rect2()
 	for node: TableSeat in _seat_nodes.values():
-		speaker = node.portrait_rect_global()
-	lesson_cue.light_up(spot, speaker)
+		out = node.portrait_rect_global()
+	return out
 
 
 ## The box around these controls on screen, turned ones included.
@@ -1144,15 +1161,21 @@ func _flare(what: String) -> float:
 	return hint_flare if first_games.light() == what else 0.0
 
 
-## The hint clouds stand by the packet, the picker and the hand as they lie now.
+## The hint clouds and Masha's words stand by the packet, the picker and the hand as they lie now.
 func _place_hints() -> void:
 	var ranks := Rect2(picker.global_position, picker.size * picker.get_global_transform().get_scale())
-	var low: Rect2 = ranks if picker.visible else _bounds([trick.pile_label])
-	first_games.place({
-		FirstGames.PACKET: _bounds(trick.backs.get_children()),
+	var packet := _bounds(trick.backs.get_children())
+	var low := ranks if picker.visible else packet
+	if not picker.visible and trick.pile_label.is_visible_in_tree():
+		low = low.merge(_bounds([trick.pile_label]))
+	var spots := {
+		FirstGames.PACKET: packet,
 		FirstGames.HAND: _bounds(hand.fan.get_children()),
 		FirstGames.PICKER: ranks,
-	}, low.end.y, _landscape(), room_area.get_global_rect().end.x)
+		LessonCue.SPEAKER: _speaker_rect(),
+	}
+	for words: Control in [first_games, lesson_cue]:
+		words.place(spots, low.end.y, _landscape(), room_area.get_global_rect().end.x)
 
 
 ## The turn plate alone (text, look, clock): the replay changes its caption without touching the hand.

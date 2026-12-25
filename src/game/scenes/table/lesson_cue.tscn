@@ -10,7 +10,7 @@ resource_local_to_scene = true
 shader = ExtResource("3_dim")
 shader_parameter/softness = 0.55
 
-[node name="LessonCue" type="Control" node_paths=PackedStringArray("dim", "plate")]
+[node name="LessonCue" type="Control" node_paths=PackedStringArray("dim", "plate", "packet_cloud", "hand_cloud", "picker_cloud", "aside_cloud")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,6 +22,10 @@ theme = ExtResource("2_th")
 script = ExtResource("1_s")
 dim = NodePath("Dim")
 plate = NodePath("Plate")
+packet_cloud = NodePath("Packet")
+hand_cloud = NodePath("Hand")
+picker_cloud = NodePath("Picker")
+aside_cloud = NodePath("Aside")
 
 [node name="Dim" type="ColorRect" parent="."]
 editor_description = "The table dims under it while Masha explains; the script moves its two holes."
@@ -41,3 +45,54 @@ offset_left = 80.0
 offset_top = 480.0
 offset_right = 640.0
 offset_bottom = 534.0
+
+[node name="Packet" parent="." instance=ExtResource("4_cloud")]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 860.0
+offset_right = 630.0
+offset_bottom = 926.0
+
+[node name="Line" parent="Packet" index="1"]
+theme_type_variation = &"NoirBubbleGoldBig"
+text = "Не веришь? Открой карту!"
+
+[node name="Hand" parent="." instance=ExtResource("4_cloud")]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 980.0
+offset_right = 630.0
+offset_bottom = 1046.0
+
+[node name="Line" parent="Hand" index="1"]
+theme_type_variation = &"NoirBubbleGoldBig"
+text = "Веришь? Подкинь королей!"
+
+[node name="Picker" parent="." instance=ExtResource("4_cloud")]
+layout_mode = 0
+offset_left = 90.0
+offset_top = 600.0
+offset_right = 630.0
+offset_bottom = 666.0
+
+[node name="Line" parent="Picker" index="1"]
+theme_type_variation = &"NoirBubbleGoldBig"
+text = "и назови. Можно соврать!"
+
+[node name="Aside" parent="." instance=ExtResource("4_cloud")]
+layout_mode = 0
+offset_left = 480.0
+offset_top = 230.0
+offset_right = 706.0
+offset_bottom = 350.0
+
+[node name="Line" parent="Aside" index="1"]
+theme_type_variation = &"NoirBubbleGoldSmall"
+text = "Открой карту
+или подкинь
+королей"
+
+[editable path="Packet"]
+[editable path="Hand"]
+[editable path="Picker"]
+[editable path="Aside"]

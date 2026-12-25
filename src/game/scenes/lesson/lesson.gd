@@ -51,20 +51,21 @@ signal _ev_never
 @export var first_lie_count: int = 2
 @export var first_lie_line: String = "Два короля!"
 @export_group("Words")
-## Masha's phrases over the cloth: `text`, and `light` = what it is about ("packet", "hand", "picker",
-## "" = the whole table). `{rank}` = the claimed rank («королей»).
+## Masha's phrases over the cloth: `text`, `light` = what it is about ("packet", "hand", "picker",
+## "" = the whole table) and `at` = where it pops up and stays: by one of these, "aside" = small beside
+## her portrait, "" = under her nameplate. `{rank}` = the claimed rank («королей»).
 ## The answer to the first lie, the very first choice of the player (the hand lights the kings).
 @export var first_steps: Array[Dictionary] = [
-	{"text": "Веришь, что там короли?", "light": "packet"},
-	{"text": "Не веришь? Открой карту — поймай меня!", "light": "packet"},
-	{"text": "Веришь? Подкинь сверху ещё королей!", "light": "hand"},
-	{"text": "Открой карту или подкинь королей", "light": ""},
+	{"text": "Веришь, что там короли?", "light": "packet", "at": ""},
+	{"text": "Не веришь?\nОткрой\nкарту!", "light": "packet", "at": "packet"},
+	{"text": "Веришь? Подкинь королей!", "light": "hand", "at": "hand"},
+	{"text": "Открой карту\nили подкинь\nкоролей", "light": "", "at": "aside"},
 ]
 ## The first time the player opens a round.
 @export var open_steps: Array[Dictionary] = [
-	{"text": "Твой ход! Выбери одну карту или больше", "light": "hand"},
-	{"text": "И скажи, что это. Можно соврать!", "light": "picker"},
-	{"text": "Выбери карты и назови. Можно соврать!", "light": ""},
+	{"text": "Твой ход! Выбери карты", "light": "hand", "at": "hand"},
+	{"text": "и назови.\nМожно соврать!", "light": "picker", "at": "picker"},
+	{"text": "Выбери карты\nи назови.\nМожно соврать!", "light": "", "at": "aside"},
 ]
 ## Later turns, one phrase each, then silence.
 @export var open_cues: Array[String] = ["Выбери карты и назови. Можно соврать!"]
