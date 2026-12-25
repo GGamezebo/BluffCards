@@ -190,10 +190,11 @@ var rpcJoinRoom: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   return ok({match_id: createRoomMatch(nk, logger, ctx.userId as string, code, String(value.company)), code: code});
 };
 
-/** Optional `variant: "own"` = the second practice «Мой ход», `"transfer"` = «Перевод»; anything else is the first lesson. */
+/** Optional `variant: "own"` = the second practice «Мой ход», `"transfer"` = «Перевод», `"story"` = all of them
+ *  in one continuous deal; anything else is the first lesson (older clients). */
 var rpcLesson: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var asked = parse(payload).variant;
-  var variant = asked === 'own' || asked === 'transfer' ? asked : '';
+  var variant = asked === 'own' || asked === 'transfer' || asked === 'story' ? asked : '';
   var matchId = nk.matchCreate(MATCH_MODULE, {kind: 'lesson', owner: ctx.userId, variant: variant});
   return ok({match_id: matchId});
 };

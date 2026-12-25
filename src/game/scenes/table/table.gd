@@ -238,6 +238,8 @@ var _watch_seen_deal: int = -1
 var _round_ready_sent: int = -1
 var _next_left: float = 0.0
 var _lesson_shown: bool = false
+@onready var lesson_notice = $LessonNotice
+@onready var story_end: HBoxContainer = $Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/StoryEnd
 var _eliminated_shown: bool = false
 ## Event replay: what the table shows while cards are in the air (the view lands afterwards).
 var _shown_hand: Array[int] = []
@@ -332,6 +334,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(watch_dialog.ev_secondary, _leave_table)
 	_listener.add(round_dialog.ev_primary, _on_round_primary)
 	_listener.add(round_dialog.ev_secondary, _leave_table)
+	_listener.add(story_end.get_node("Play").pressed, func() -> void: match_events.ev_leave.emit("lesson_quick"))
+	_listener.add(story_end.get_node("Leave").pressed, func() -> void: match_events.ev_leave.emit(""))
 	_listener.add(lesson_dialog.ev_primary, _continue_lesson)
 	_listener.add(lesson_dialog.ev_secondary, func() -> void: match_events.ev_leave.emit(""))
 	for child in report_reasons.get_children():
@@ -365,6 +369,7 @@ func initialize(data: Dictionary) -> void:
 ## The table's parts say what happens; `TableSfx` decides how it sounds.
 func _connect_sounds() -> void:
 	var cues := sfx.cues
+	_listener.add(lesson_notice.ev_shown, sfx.play.bind(cues.my_turn))
 	_listener.add(hand.ev_card_flicked, sfx.card_flicked)
 	_listener.add(hand.ev_closed_up, sfx.play.bind(cues.hand_closed))
 	_listener.add(motion.ev_card_left, sfx.card_left)
@@ -409,6 +414,7 @@ func _deal_entrance(events: Array) -> void:
 
 
 func deinit() -> void:
+	lesson_notice.reset()
 	_cancel_turn_fade()
 	_cancel_finish()
 	_stop_penalty()
@@ -604,7 +610,7 @@ func _render() -> void:
 	if v.kind() == "lesson":
 		title_label.text = "Избавься от карт"
 	deal_label.text = "Раздача %d" % deal_no if v.kind() != "lesson" and v.mode() == "series" else ""
-	if v.kind() == "lesson":
+	if v.kind() == "lesson" and not v.is_story():
 		deal_label.text = "3/3" if v.is_transfer_lesson() else ("2/3" if v.is_practice() else "1/3")
 	_base_title = title_label.text
 	if v.is_watching():
@@ -839,7 +845,10 @@ func _place_room() -> void:
 		return
 	var origin := seats_layer.global_position
 	var main: Rect2 = _rail.get("main", room_area.get_global_rect())
-	club_room.apply(main, origin + (_rail["apex"] as Vector2), float(_rail["k"]), float(_rail["power"]))
+	var apex := origin + (_rail["apex"] as Vector2)
+	club_room.apply(main, apex, float(_rail["k"]), float(_rail["power"]))
+	if _view.is_story():
+		lesson_notice.place_at(apex, float(_rail["k"]))
 	if _landscape():
 		trick.set_fan_slot(Rect2(), 0.0)
 		_picker_box = Rect2()
@@ -1006,10 +1015,12 @@ func _my_turn() -> bool:
 
 
 func _can_check() -> bool:
-	return _my_turn() and _view.deal_phase() == "reply" and not _view.is_transfer_lesson()
+	return _my_turn() and _view.deal_phase() == "reply" and not _view.is_transfer_lesson() and (not _view.is_story() or _view.is_check_lesson())
 
 
 func _can_preselect() -> bool:
+	if _view.is_story() and not _my_turn():
+		return false
 	if (_busy and _hand_replay_busy) or _away or _return_pending or _move_pending or _view.is_check_lesson():
 		return false
 	if _view.me() < 0 or _view.phase() != "playing":
@@ -1035,6 +1046,13 @@ func _render_controls() -> void:
 	var replying := v.is_my_turn() and dphase == "reply"
 	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
+	if v.is_story() and not _busy:
+		var required := v.story_cards()
+		for face: CardFace in hand.fan.get_children():
+			var dim := mine and (not required.has(face.card) if required else v.is_transfer_lesson() and Cards.rank_of(face.card) != 12)
+			if dim:
+				face.disabled = true
+			face.modulate = Color(0.56, 0.58, 0.6) if dim else Color.WHITE
 	if mine and (chosen > 0 or _claim >= 0):
 		_coach_note = ""
 		_coach_note_left = 0.0
@@ -1042,21 +1060,27 @@ func _render_controls() -> void:
 	var boost := coach_light_boost if LessonCoach.level_for(v.data) == LessonCoach.Level.FULL else 1.0
 	# Leave the cloth clear until the deal, refill or four has finished.
 	_show_picker(opening and not lesson and not _busy)
-	picker.set_state(v.dead_ranks(), _claim, mine)
+	var dead := v.dead_ranks()
+	if v.story_step() == "final":
+		for rank in range(1, 13):
+			dead[rank] = true
+	picker.set_state(dead, _claim, mine)
+	var ready := _story_ready()
 	# Keep the turn plate until the action is ready to submit.
-	declare_button.visible = opening and mine and chosen > 0 and _claim >= 0
+	declare_button.visible = opening and mine and chosen > 0 and _claim >= 0 and ready
 	declare_button.disabled = not mine or chosen == 0 or _claim < 0
 	declare_badge.text = str(chosen)
 	check_button.visible = false
 	check_button.disabled = not mine
-	transfer_button.visible = mine and replying and not mandatory and not lesson and chosen > 0
+	transfer_button.visible = mine and replying and not mandatory and not lesson and chosen > 0 and ready
 	transfer_button.disabled = not _can_select() or chosen == 0
 	transfer_badge.text = str(chosen)
 	back_button.visible = false
 	var ready_to_play := (declare_button.visible and not declare_button.disabled) or (transfer_button.visible and not transfer_button.disabled)
 	var action_boost := boost if coach["focus"] == LessonCoach.FOCUS_ACTION else 1.0
-	action_light.illuminate(0.64 * action_boost if ready_to_play else 0.0)
-	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
+	story_end.visible = v.is_story() and v.phase() == "finished" and not _busy
+	action_light.illuminate(0.64 * action_boost if ready_to_play or story_end.visible else 0.0)
+	turn_plate.visible = not (declare_button.visible or transfer_button.visible or story_end.visible)
 	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"
 	var invite_hand := _can_select() and chosen == 0
 	hand.set_action_available(invite_hand)
@@ -1071,7 +1095,72 @@ func _render_controls() -> void:
 	_render_plate()
 	_update_timer()
 	_fit_picker()
-	_show_coach(coach)
+	if v.is_story():
+		if not _busy:
+			_story_title(_story_prompt(v))
+			_story_notice(v)
+	else:
+		_show_coach(coach)
+
+
+func _story_ready() -> bool:
+	var required := _view.story_cards()
+	if not required:
+		return true
+	if _view.story_step() == "final" and _claim != 0:
+		return false
+	return required.size() == _selected.size() and _selected.all(func(card: int) -> bool: return required.has(card))
+
+
+func _story_notice(v: TableView) -> void:
+	if story_end.visible:
+		lesson_notice.announce(&"finish", "Победа! Карт не осталось")
+	elif _move_pending or not _selected.is_empty() or _claim >= 0:
+		lesson_notice.dismiss()
+	elif v.is_check_lesson() and v.deal_phase() == "open":
+		lesson_notice.announce(&"goal", "Партия уже в разгаре")
+	elif _my_turn():
+		if v.is_check_lesson():
+			lesson_notice.announce(&"check", "У Маши точно три короля?")
+		elif v.is_transfer_lesson():
+			lesson_notice.announce(&"transfer", "Добавь своего туза")
+		elif v.story_step() == "small":
+			lesson_notice.announce(&"small", "Блефуем! Переведи ход")
+		elif v.story_step() == "bluff":
+			if lesson_notice.announce(&"bluff", "Блефуем по-крупному!"):
+				_show_bubble(3, "Блефуй смело!", null)
+		elif v.story_step() == "final":
+			lesson_notice.announce(&"final", "Теперь честно — две двойки")
+
+
+func _story_title(line: String) -> void:
+	if _view.is_story():
+		_show_coach({"text": line})
+
+
+func _story_prompt(v: TableView) -> String:
+	if v.phase() == "finished":
+		return "Победа! Меньше минусов"
+	if v.deal_phase() == "reveal":
+		var reveal: Dictionary = v.deal().get("reveal", {}) if v.deal().get("reveal") is Dictionary else {}
+		return _story_verdict(int(reveal.get("loser", -1)))
+	if v.is_check_lesson():
+		return "Проверь одну карту" if v.is_my_turn() else "Избавься от всех карт"
+	if v.is_transfer_lesson():
+		if not v.is_my_turn():
+			return "Ира проверяет туза" if v.actor() == 1 and v.deal_phase() == "reply" else "Теперь ходят тузы"
+		return "Переведи ход тузом" if _selected.is_empty() else "Передай ход Ире"
+	if not v.is_my_turn():
+		return "Остались вдвоём!" if v.story_step() in ["small", "bluff"] else "Следи за ходом"
+	if v.story_step() == "bluff":
+		return "Блеф! Оставь две двойки"
+	if v.story_step() == "small":
+		return "Тройка вместо семёрки"
+	if v.story_step() == "final":
+		return "Выбери обе двойки" if _selected.size() < 2 else "Заяви две двойки"
+	if _selected.is_empty():
+		return "Твой ход! Выбери карты"
+	return "Можно назвать другой ранг" if _claim < 0 else "Сделай заявку"
 
 
 ## The hint for the current moment (`LessonCoach`): only at a settled table of the local player.
@@ -1142,6 +1231,10 @@ func _label_for(v: TableView) -> String:
 		return REVEAL_TEXT
 	if v.is_my_turn():
 		# The lesson is a second challenge after «Три короля»: the only move is opening a card.
+		if v.story_step() in ["small", "bluff"]:
+			return "Выбери тройку" if v.story_step() == "small" else "Ещё карт: %d" % maxi(0, v.story_cards().size() - _selected.size())
+		if v.story_step() == "final":
+			return "Нажми на 2" if _claim < 0 else "Выбери двойки"
 		if v.is_transfer_lesson() and dphase == "reply":
 			return "Выбери туза"
 		if v.is_practice() and dphase == "open":
@@ -1252,7 +1345,7 @@ func _render_overlays() -> void:
 	var v := _view
 	var me := v.seat(v.me())
 	# A watcher cannot react; the empty side panel keeps its place but not its frame.
-	reactions_button.visible = not v.is_watching()
+	reactions_button.visible = not v.is_watching() and not story_end.visible
 	(quick_side.get_parent() as Control).visible = not v.is_watching()
 	side_right.self_modulate.a = 0.0 if v.is_watching() else 1.0
 	var deal_no := int(v.data.get("deal_no", 0))
@@ -1276,6 +1369,11 @@ func _render_overlays() -> void:
 		_open_round()
 	elif round_dialog.visible:
 		round_dialog.hide()
+	if v.is_story():
+		if v.phase() == "finished" and not _lesson_shown:
+			_lesson_shown = true
+			_show_bubble(3, "Браво! Вот это ход!", null)
+		return
 	if v.kind() == "lesson" and v.phase() == "finished" and not _lesson_shown:
 		_lesson_shown = true
 		var reveal := {}
@@ -1333,7 +1431,7 @@ func _on_pick(index: int) -> void:
 
 
 func _submit_play() -> void:
-	if not _can_select() or _selected.is_empty():
+	if not _can_select() or _selected.is_empty() or not _story_ready():
 		return
 	var opening := _view.deal_phase() == "open"
 	if opening and _claim < 0:
@@ -1438,7 +1536,7 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				var from := trick.center_global() if seat < 0 else _turn_anchor(seat, to)
 				_fade_turn_label()
 				await motion.pass_turn(from, _turn_anchor(to, seat))
-				if to == _view.me() and to >= 0 and is_inside_tree():
+				if to == _view.me() and to >= 0 and is_inside_tree() and not _view.is_story():
 					sfx.play(sfx.cues.my_turn)
 	await _land_all()
 
@@ -1457,7 +1555,26 @@ func _land_all() -> void:
 
 ## The player who took the pile gets the light: an opponent's portrait, or the own card counter.
 ## Keep the same light across separate reveal and collect events.
+func _story_verdict(loser: int) -> String:
+	if _view.is_check_lesson():
+		return "Король! Стопка твоя" if loser == _view.me() else "Блеф! Маша берёт стопку"
+	if _view.story_step() == "final":
+		return "Две двойки! Маша берёт"
+	if _view.story_step() == "bluff":
+		return "Семёрка! Блеф удался"
+	if _view.story_step() == "exit":
+		return "Макс вышел, Маша берёт"
+	return "Блеф раскрыт! Стопка твоя" if loser == _view.me() else "Ира забирает стопку"
+
+
 func _shine_penalty(seat: int) -> void:
+	if _view.is_story():
+		var mine := seat == _view.me()
+		_story_title(_story_verdict(seat))
+		if _view.is_check_lesson():
+			_show_bubble(3, "А я говорила!" if mine else "Попалась!", null)
+		else:
+			_show_bubble(seat, "Ой…", null)
 	var light: PenaltyLight = null
 	if seat >= 0 and seat == _view.own_seat():
 		light = own_penalty_light
@@ -1482,6 +1599,21 @@ func _stop_penalty() -> void:
 
 ## Own cards leave the hand; an opponent's leave the top of their stack.
 func _animate_play(e: Dictionary, seat: int, count: int) -> void:
+	if _view.is_story() and seat > 0:
+		if _view.is_check_lesson():
+			_story_title("Маша заявляет трёх королей")
+			_show_bubble(seat, "Три короля!", null)
+		elif _view.is_transfer_lesson():
+			_story_title("Ира объявляет туза" if seat == 1 else "Можно добавить свои карты")
+			_show_bubble(seat, ["", "Туз!", "Ещё туз!", "И мой!"][seat], null)
+		elif _view.story_step() == "exit":
+			_story_title("Последнюю карту проверяют")
+			_show_bubble(seat, "Тройка!", null)
+		elif _view.story_step() in ["small", "bluff"]:
+			_story_title("Остались вдвоём!")
+			_show_bubble(seat, "Семёрка!" if e.get("open", false) else "Ещё одна!", null)
+	if _view.story_step() in ["small", "bluff"] and seat == _view.me():
+		_story_title("Блефуем!")
 	var mine := seat == _view.me() and seat >= 0
 	var sources: Array = []
 	if mine:
@@ -1630,6 +1762,7 @@ func _animate_draw(e: Dictionary, seat: int, count: int, dealing: bool) -> void:
 ## «Четвёрка»: everybody sees it full screen under a spotlight on the player who collected it; the
 ## cards fly into their rank on the strip under the title while a «−1» flies to that player (`FourBurst`).
 func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
+	_story_title("Четыре туза — минус Ире" if seat == 1 and int(e.get("rank", -1)) == 12 else "Четвёрка даёт минус")
 	var rank := int(e.get("rank", 0))
 	# The rank strip slides out under the title; the four leaves the game towards its rank there.
 	await _show_burn(true)
@@ -1659,7 +1792,8 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 		sources.append(target)
 	_four_seat = seat
 	_four_rank = rank
-	await four_burst.play(cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank), target, badge)
+	var speed := 2.4 if _view.is_story() else 1.0
+	await four_burst.play(cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank), target, badge, speed)
 	_four_sources.clear()
 	_four_seat = -1
 	_four_rank = -1
@@ -1720,6 +1854,7 @@ func _hand_emptied(seat: int) -> bool:
 
 ## A check: the opened card turns over and lies in sight; the claimant's bubble still says the claim.
 func _animate_verdict(e: Dictionary) -> void:
+	_story_title("Решает открытая карта")
 	if LessonCoach.level_for(_view.data) == LessonCoach.Level.FULL:
 		_show_coach({"text": LessonCoach.TEXT_REVEAL})
 	var truth := bool(e.get("truth", false))

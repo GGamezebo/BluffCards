@@ -1527,7 +1527,7 @@ layout_mode = 2
 theme_type_variation = &"NoirTagline"
 horizontal_alignment = 1
 vertical_alignment = 1
-text = "Открой все три карты"
+text = "Открой любую карту"
 
 [node name="Offer" type="VBoxContainer" parent="Welcome/Box"]
 visible = false

@@ -54,7 +54,7 @@ func _run() -> void:
 		if _series:
 			return
 
-	# Lesson: «Учебная проверка» → check Маша's claim → «Миссия пройдена».
+	# One lesson on one table: check, transfer, then declare.
 	lobby = await _wait_scene("Lobby")
 	await _frames(10)
 	(lobby.get("home_window") as HomeWindow).ev_lesson.emit()
@@ -70,10 +70,29 @@ func _run() -> void:
 	await _wait(func() -> bool: return view.deal_phase() == "reveal", "lesson reveal")
 	await _frames(40)
 	_shot("lesson_reveal")
-	await _wait(func() -> bool: return (table.get("lesson_dialog") as ModalDialog).visible, "lesson done")
-	await _frames(10)
+	await _wait(func() -> bool: return table._view.is_transfer_lesson() and table._my_turn(), "ace transfer", 90.0)
+	_shot("lesson_ace")
+	for face: CardFace in table.hand.fan.get_children():
+		if face.card == 48:
+			face.button_pressed = true
+	await _frames(3)
+	(table.get("transfer_button") as Button).pressed.emit()
+	for step in ["small", "bluff", "final"]:
+		await _wait(func() -> bool: return table._my_turn() and table._view.story_step() == step, "story " + step, 90.0)
+		await create_timer(0.5).timeout
+		_shot("lesson_" + step)
+		for face: CardFace in table.hand.fan.get_children():
+			if table._view.story_cards().has(face.card):
+				face.button_pressed = true
+		await _frames(3)
+		if step == "final":
+			table.picker.ev_rank_pressed.emit(0)
+			table.declare_button.pressed.emit()
+		else:
+			table.transfer_button.pressed.emit()
+	await _wait(func() -> bool: return table.story_end.visible, "story done", 90.0)
 	_shot("lesson_done")
-	(table.get("lesson_dialog") as ModalDialog).secondary_button.pressed.emit()
+	(table.story_end.get_node("Leave") as Button).pressed.emit()
 
 	# Public quick table: search, then bots fill the seats after 20 s.
 	lobby = await _wait_scene("Lobby")

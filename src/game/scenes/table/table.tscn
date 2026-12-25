@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/game/scenes/table/lesson_notice.gd" id="notice"]
 [ext_resource type="Script" path="res://src/game/scenes/table/lesson_recap.gd" id="recap"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="recap_face"]
 
@@ -48,6 +49,24 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_aim.tscn" id="101_aim"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/reaction_usage.tres" id="102_usage"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_row.tscn" id="11_rank"]
+
+[sub_resource type="StyleBoxFlat" id="notice_plate"]
+content_margin_left = 32.0
+content_margin_top = 5.0
+content_margin_right = 32.0
+content_margin_bottom = 5.0
+bg_color = Color(0.045, 0.135, 0.14, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.97, 0.87, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+shadow_color = Color(1, 1, 1, 0.55)
+shadow_size = 30
 
 [sub_resource type="Gradient" id="night_g"]
 offsets = PackedFloat32Array(0, 0.3, 1)
@@ -684,6 +703,27 @@ corner_top = 16.5
 corner_bottom = 16.5
 corner_steps = 1
 
+[node name="StoryEnd" type="HBoxContainer" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 10
+
+[node name="Play" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/StoryEnd"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirGoldButton"
+theme_override_font_sizes/font_size = 28
+text = "Играть вчетвером"
+
+[node name="Leave" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot/StoryEnd"]
+layout_mode = 2
+theme_type_variation = &"NoirGhostButton"
+theme_override_font_sizes/font_size = 26
+text = "В клуб"
+
 [node name="Transfer" type="Button" parent="Layout/Main/Column/Safe/Frame/Bottom/TurnSlot"]
 visible = false
 layout_mode = 1
@@ -833,6 +873,44 @@ layout_mode = 1
 z_index = 70
 visible = false
 layout_mode = 1
+
+[node name="LessonNotice" type="Control" parent="."]
+visible = false
+z_index = 56
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("notice")
+
+[node name="Shade" type="ColorRect" parent="LessonNotice"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0.015, 0.02, 0.24)
+
+[node name="Strip" type="CenterContainer" parent="LessonNotice"]
+layout_mode = 1
+anchor_top = 0.36
+anchor_right = 1.0
+anchor_bottom = 0.36
+offset_top = -36.0
+offset_bottom = 36.0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="LessonNotice/Strip"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirTurnLabel"
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = SubResource("notice_plate")
 
 [node name="MenuDialog" parent="." instance=ExtResource("18_modal")]
 z_index = 80

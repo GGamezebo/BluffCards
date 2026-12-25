@@ -272,10 +272,26 @@ function lessonTable(variant: string) {
   var presence: any = {userId: 'me', sessionId: 's-me', username: 'me', node: 'n'};
   server.chips['me'] = 0;
   var state = matchInit(ctx, server.logger, server.nk, {kind: 'lesson', owner: 'me', variant: variant}).state;
+  var events: any[] = [];
+  var send = server.dispatcher.broadcastMessage;
+  server.dispatcher.broadcastMessage = function (op: number, data: string, to: any[]) {
+    if (op === OP_VIEW) JSON.parse(data).events.forEach(function (e: any) { events.push(e); });
+    send(op, data, to);
+  };
   state = (matchJoin(ctx, server.logger, server.nk, server.dispatcher, tick, state, [presence]) as any).state;
   return {
     server: server,
+    events: events,
+    get tick(): number { return tick; },
     get state(): TableState { return state; },
+    /** Tick the loop until `done` (at most 2000 ticks). */
+    until: function (done: () => boolean): void {
+      for (var i = 0; i < 2000 && !done(); i++) {
+        var next = matchLoop(ctx, server.logger, server.nk, server.dispatcher, ++tick, state, []);
+        if (next) state = next.state;
+      }
+      expect(done(), 'the condition was reached');
+    },
     play: function (op: number, payload: any): void {
       var next = matchLoop(ctx, server.logger, server.nk, server.dispatcher, ++tick, state, [{sender: presence, opCode: op, data: JSON.stringify(payload)} as any]);
       if (next) state = next.state;
@@ -360,6 +376,81 @@ test('lesson «Перевод»: only the one ace may be transferred, Ира che
   expectEq(d.players.map(function (p) { return p.minus; }), [[0], [1, 12], [2], [3]], 'one new minus: aces');
   expectEq([d.pile.length, d.packets.length, d.deck, d.phase], [0, 0, [41, 42, 43, 39], 'done'], 'pile gone, deck as scripted');
   expectEq([t.state.phase, (t.state.result as TableResult).final, t.server.chips['me']], ['finished', true, 0], 'ends as a lesson, no chips');
+});
+
+test('story lesson: Маша opens with three kings late in the deal, the player can only check; both first outcomes go on', function () {
+  [0, 1].forEach(function (pick) {
+    var t = lessonTable('story');
+    var view = t.server.views['me'];
+    var deal = function (): Deal { return t.state.deal as Deal; };
+    expectEq([view.kind, view.variant, view.story, view.timer, view.leave], ['lesson', '', true, 0, 'free'], 'story view, no timer');
+    expectEq(lessonTable('').server.views['me'].story, false, 'old lessons are no story');
+    expectEq([deal().phase, deal().actor, deal().players.map(function (p) { return p.hand.length; })], ['open', 3, [8, 5, 2, 9]], 'late hands');
+    expectEq([view.hand.length, view.hand.filter(function (c: number) { return rankOf(c) === 12; })], [8, [48]], 'the player holds one ace');
+    expectEq(t.events.filter(function (e: any) { return e.t === 'draw'; }).length, 0, 'no initial draw');
+    expectEq(t.state.actDue - t.tick, secTicks(CONFIG.storyFirstWaitSec), 'Маша waits');
+
+    t.until(function () { return deal().phase === 'reply'; });
+    expectEq([t.tick, deal().packet, deal().rank, deal().actor], [1 + secTicks(CONFIG.storyFirstWaitSec), [44, 21, 46], 11, 0], 'three declared kings after the wait');
+    t.play(OP_PLAY, {cards: [8], rank: 1});
+    expectEq(deal().packets.length, 1, 'the player cannot play, only check');
+
+    t.play(OP_CHECK, {index: pick});
+    var truth = pick === 0;
+    t.until(function () { return t.state.variant === 'transfer'; });
+    expectEq([deal().phase, deal().actor, deal().rank, t.state.phase], ['open', 1, -1, 'playing'], 'Ира opens next, no reset');
+    var turns = t.events.filter(function (e: any) { return e.t === 'turn'; });
+    expectEq(turns[turns.length - 1].to, 1, 'the last turn event names Ира');
+    expectEq(t.events.filter(function (e: any) { return e.t === 'reveal'; })[0].truth, truth, 'the first outcome');
+    expectEq(deal().players[0].hand.length, truth ? 11 : 8, 'the loser took the three cards');
+    expectEq(deal().players.map(function (p) { return p.minus; }), [[3], [4, 6], [7, 8], [9, 10]], 'previous penalties');
+  });
+});
+
+test('story lesson: transfer the only ace, Ира burns four aces, then a heads-up bluff and an honest finish', function () {
+  [0, 1].forEach(function (pick) {
+    var t = lessonTable('story');
+    var deal = function (): Deal { return t.state.deal as Deal; };
+    var stamps: number[] = [];
+    var seen = 0;
+    t.until(function () { return deal().phase === 'reply'; });
+    t.play(OP_CHECK, {index: pick});
+    t.until(function () {
+      if (deal().packets.length !== seen) { seen = deal().packets.length; stamps.push(t.tick); }
+      return deal().phase === 'reply' && deal().actor === 0 && t.state.variant === 'transfer' && deal().packets.length === 3;
+    });
+    expectEq([deal().rank, deal().packets, deal().pile.length], [12, [1, 1, 1], 3], 'Ира, Макс, Маша claim aces with one card each');
+    expectEq(stamps[stamps.length - 1] - stamps[stamps.length - 2], secTicks(CONFIG.storyStepSec), 'a fast bot step');
+    var plays = t.events.filter(function (e: any) { return e.t === 'play'; });
+    expectEq(plays.map(function (e: any) { return [e.seat, e.count, e.rank]; }), [[3, 3, 11], [1, 1, 12], [2, 1, 12], [3, 1, 12]], 'scripted plays in turn');
+    var hand = t.server.views['me'].hand;
+    expect(hand.length >= 7, 'a 7+ card hand');
+    expectEq(hand.filter(function (c: number) { return rankOf(c) === 12; }), [48], 'one ace');
+
+    t.play(OP_CHECK, {index: 0});
+    t.play(OP_PLAY, {cards: [hand[0] === 48 ? hand[1] : hand[0]], rank: 12});
+    expectEq(deal().packets.length, 3, 'only the ace may be transferred');
+    t.play(OP_PLAY, {cards: [48], rank: 12});
+    expectEq([deal().actor, deal().packet], [1, [48]], 'the ace goes to Ира');
+    t.until(function () { return t.state.variant === 'small' && deal().actor === 0; });
+    expectEq(deal().deck.length, 0, 'no deck');
+    expectEq(deal().players.map(function (p) { return p.exit; }), [0, 1, 2, 0], 'heads up');
+    expect(deal().players[1].minus.indexOf(12) >= 0, 'aces burned');
+    t.play(OP_PLAY, {cards: [4], rank: 5});
+    t.until(function () { return t.state.variant === 'bluff' && deal().actor === 0; });
+    var packet: number[] = t.server.views['me'].storyCards.slice().reverse();
+    expect(packet.length >= 4 && packet.indexOf(20) >= 0, 'a real seven in the bluff');
+    t.play(OP_PLAY, {cards: [0], rank: 5});
+    expectEq(deal().actor, 0, 'save the pair');
+    t.play(OP_PLAY, {cards: packet, rank: 5});
+    t.until(function () { return t.state.variant === 'final'; });
+    expectEq(t.events.filter(function (e: any) { return e.t === 'reveal'; }).pop().card, 20, 'Masha found the seven');
+    expectEq(deal().players[0].hand, [0, 1], 'honest pair');
+    t.play(OP_PLAY, {cards: [1, 0], rank: 0});
+    t.run();
+    expectEq([t.state.phase, deal().standings()[0].seat, deal().players[0].hand.length], ['finished', 0, 0], 'won with no cards');
+    expectEq(readProfile(t.server.nk, 'me').lessonDone, true, 'the lesson is done');
+  });
 });
 
 test('friends room: only 4 or 6 seats, bots take the empty ones at the start', function () {

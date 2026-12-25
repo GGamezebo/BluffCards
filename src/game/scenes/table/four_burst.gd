@@ -145,7 +145,7 @@ func _ready() -> void:
 ## collected the four (portrait, or the own cards plate); `minus_rect` = global rect of that player's
 ## minus badge, where the «−1» lands.
 ## `rank_point` = global centre of the rank the four goes into (the table's rank strip).
-func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, target: Rect2, minus_rect: Rect2) -> void:
+func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, target: Rect2, minus_rect: Rect2, speed: float = 1.0) -> void:
 	var to_local := get_global_transform().affine_inverse()
 	var local_scale := to_local.get_scale()
 	var spot := Rect2(to_local * target.position, target.size * local_scale)
@@ -171,7 +171,7 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	ring.size = spot.size + Vector2.ONE * ring_grow * 2.0
 	ring.position = spot.position - Vector2.ONE * ring_grow
 	ring.pivot_offset = ring.size * 0.5
-	var open := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var open := create_tween().set_speed_scale(speed).set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	open.tween_property(dim, "modulate:a", dim_power, dim_sec)
 	open.tween_method(_set_hole_a, Vector3(centre.x, centre.y, 0.0), Vector3(centre.x, centre.y, reach * seat_hole_span), dim_sec)
 	open.tween_method(_set_light_a, _with_alpha(light_color, 0.0), _with_alpha(light_color, seat_power), dim_sec)
@@ -180,7 +180,7 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	if not is_inside_tree():
 		return
 	# 2. Gather: the cards fly in and open into a fan over a white light.
-	var gather := create_tween().set_parallel(true)
+	var gather := create_tween().set_speed_scale(speed).set_parallel(true)
 	glow.pivot_offset = glow.size * 0.5
 	glow.scale = Vector2.ONE * 0.6
 	gather.tween_property(glow, "modulate:a", 1.0, gather_sec)
@@ -197,7 +197,7 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	if not is_inside_tree():
 		return
 	# 3. Hold: the glow breathes while everybody looks.
-	var hold := create_tween()
+	var hold := create_tween().set_speed_scale(speed)
 	hold.tween_property(glow, "scale", Vector2.ONE * 1.07, hold_sec * 0.5).set_trans(Tween.TRANS_SINE)
 	hold.tween_property(glow, "scale", Vector2.ONE, hold_sec * 0.5).set_trans(Tween.TRANS_SINE)
 	await hold.finished
@@ -206,7 +206,7 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	# 4. Fold into a stack; a spotlight opens over the rank it goes into.
 	ev_folded.emit()
 	var rank_at := to_local * rank_point
-	var fold := create_tween().set_parallel(true)
+	var fold := create_tween().set_speed_scale(speed).set_parallel(true)
 	for i in _cards.size():
 		fold.tween_method(_pose_fold.bind(i), 0.0, 1.0, fold_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	fold.tween_method(_set_hole_b, Vector3(rank_at.x, rank_at.y, 0.0), Vector3(rank_at.x, rank_at.y, rank_hole_px), rank_light_sec)
@@ -224,12 +224,12 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	minus.position = stack_at - badge.size * 0.5
 	minus.scale = Vector2.ZERO
 	minus.show()
-	var leave := create_tween().set_parallel(true)
+	var leave := create_tween().set_speed_scale(speed).set_parallel(true)
 	for i in _cards.size():
 		leave.tween_method(_pose_leave.bind(i, into, rank_card_scale), 0.0, 1.0, leave_sec).set_delay((_cards.size() - 1 - i) * leave_stagger_sec)
 	leave.tween_property(glow, "modulate:a", 0.0, leave_sec)
 	leave.tween_callback(func() -> void: ev_stored.emit()).set_delay(leave_sec + (_cards.size() - 1) * leave_stagger_sec)
-	var fly := create_tween()
+	var fly := create_tween().set_speed_scale(speed)
 	fly.tween_property(minus, "scale", Vector2.ONE * minus_pop_scale, minus_pop_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	fly.tween_method(_pose_minus.bind(stack_at, badge.get_center()), 0.0, 1.0, minus_fly_sec)
 	fly.parallel().tween_method(_set_light_a, _light_a, _with_alpha(penalty_color, seat_penalty_power), minus_fly_sec)
@@ -241,7 +241,7 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	ev_penalty.emit()
 	ring.show()
 	ring.scale = Vector2.ONE * 1.18
-	var burn := create_tween().set_parallel(true)
+	var burn := create_tween().set_speed_scale(speed).set_parallel(true)
 	burn.tween_property(ring, "modulate:a", 1.0, 0.08)
 	burn.tween_property(ring, "scale", Vector2.ONE, penalty_hold_sec * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	burn.tween_property(ring, "modulate:a", 0.0, penalty_hold_sec * 0.6).set_delay(penalty_hold_sec * 0.4)
@@ -251,7 +251,7 @@ func play(cards: Array, sources: Array, faces_up: bool, rank_point: Vector2, tar
 	if not is_inside_tree():
 		return
 	# 7. The lights go out and the table comes back.
-	var clear := create_tween().set_parallel(true)
+	var clear := create_tween().set_speed_scale(speed).set_parallel(true)
 	for node: CanvasItem in [dim, beam]:
 		clear.tween_property(node, "modulate:a", 0.0, clear_sec)
 	clear.tween_method(_set_light_a, _light_a, _with_alpha(_light_a, 0.0), clear_sec)

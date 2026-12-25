@@ -51,6 +51,23 @@ func _expect_heard(cue: SfxCue, what: String, times: int = -1) -> void:
 	expect(count > 0 if times < 0 else count == times, "%s sounds (%d)" % [what, count])
 
 
+func test_story_notification_sounds_once_and_allows_input() -> void:
+	var scene := await _open()
+	var notice: Control = scene.lesson_notice
+	expect(not notice.visible, "ordinary table has no lesson notice")
+	var data: Dictionary = scene.demo_view.data.duplicate(true)
+	data.merge({"kind": "lesson", "story": true, "variant": ""}, true)
+	_forget()
+	scene._apply(data, [])
+	expect(notice.visible, "check notification appears")
+	expect_eq(notice.get_node("Shade").mouse_filter, Control.MOUSE_FILTER_IGNORE, "can tap during dim")
+	scene._render_controls()
+	_expect_heard(scene.sfx.cues.my_turn, "one notification per task", 1)
+	scene._on_pick(0)
+	expect(not notice.visible, "clear before reveal")
+	await _close(scene)
+
+
 func test_every_cue_has_recordings() -> void:
 	var cues := load("res://src/game/scenes/table/table_sfx_cues.tres") as TableSfxCues
 	for property in cues.get_property_list():

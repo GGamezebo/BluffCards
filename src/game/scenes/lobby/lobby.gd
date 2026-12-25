@@ -71,9 +71,6 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(_challenge.ev_revealed, _offer_lesson)
-	$Welcome/Box/Prompt.text = _challenge.prompt_all
-	_listener.add(_challenge.ev_progress, func(remaining: int) -> void:
-		$Welcome/Box/Prompt.text = _challenge.remaining_text(remaining))
 	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
 	_listener.add($Welcome/Box/Skip.pressed, _decline_lesson)
 	_listener.add(settings_dialog.ev_primary, func() -> void:

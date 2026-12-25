@@ -161,23 +161,14 @@ func test_spotlight_and_lesson_replay() -> void:
 	var skip: Button = scene.get_node("Welcome/Box/Skip")
 	var prompt: Label = scene.get_node("Welcome/Box/Prompt")
 	var challenge: FirstIntro = scene._challenge
-	expect_eq(prompt.text, "Открой все три карты", "the prompt asks for all three cards")
-	expect(not skip.visible and not scene._offer.visible, "no Skip or Play at first")
-	# Rapid taps on different cards, with repeats ignored.
-	challenge.backs[2].pressed.emit()
+	expect_eq(prompt.text, "Открой любую карту", "single flip prompt")
+	expect(not skip.visible and not scene._offer.visible, "no early skip")
 	challenge.backs[2].pressed.emit()
 	challenge.backs[0].pressed.emit()
-	expect_eq(prompt.text, "Осталась 1 карта", "one card left after two distinct taps")
+	expect(not skip.visible and not scene._offer.visible, "wait for the flip")
 	await tree.create_timer(challenge.flip_sec + 0.3).timeout
-	expect(not skip.visible and not scene._offer.visible and not challenge.revealed, "two cards are not enough: no early skip")
-	challenge.backs[0].pressed.emit()
-	expect_eq(challenge._tapped.size(), 2, "a repeat on an opened card is ignored")
-	challenge.backs[1].pressed.emit()
-	expect(not skip.visible and not scene._offer.visible, "nothing appears while the last card turns")
-	await tree.create_timer(challenge.flip_sec + 0.3).timeout
-	for i in 3:
-		expect(challenge.faces[i].visible and not challenge.backs[i].visible, "card %d is open" % i)
-	expect(scene._offer.visible and skip.visible and _lessons == 0, "all three open: Skip and Play appear, nothing started")
+	expect(challenge.faces[2].visible and not challenge.faces[0].visible, "only the first tap counts")
+	expect(scene._offer.visible and skip.visible and _lessons == 0, "one flip reveals both buttons")
 	skip.pressed.emit()
 	profile.apply({"visited": true})
 	expect(not scene._welcome.visible and not scene.name_dialog.visible, "declining leaves the tables accessible")

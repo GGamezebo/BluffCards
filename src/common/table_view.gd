@@ -23,6 +23,10 @@ func kind() -> String:
 
 
 ## The second practice after the lesson, «Мой ход»: you open and declare, the next bot checks.
+func is_story() -> bool:
+	return kind() == "lesson" and bool(data.get("story", false))
+
+
 func is_practice() -> bool:
 	return kind() == "lesson" and str(data.get("variant", "")) == "own"
 
@@ -33,7 +37,19 @@ func is_transfer_lesson() -> bool:
 
 ## The first lesson: the only move is opening a card.
 func is_check_lesson() -> bool:
-	return kind() == "lesson" and not is_practice() and not is_transfer_lesson()
+	return kind() == "lesson" and str(data.get("variant", "")) == ""
+
+
+func story_step() -> String:
+	return str(data.get("variant", "")) if is_story() else ""
+
+
+func story_cards() -> Array[int]:
+	var out: Array[int] = []
+	if is_story():
+		for card in data.get("storyCards", []):
+			out.append(int(card))
+	return out
 
 
 func mode() -> String:

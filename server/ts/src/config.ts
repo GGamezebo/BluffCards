@@ -26,6 +26,10 @@ interface ServerConfig {
   gamesKept: number;
   /** `completed_games` stops counting here: from this many finished public quick games a player is no newcomer. */
   completedGamesCap: number;
+  /** Story lesson: seconds Маша waits before her opening play. */
+  storyFirstWaitSec: number;
+  /** Story lesson: seconds between the scripted bot steps (the bot circle is fast). */
+  storyStepSec: number;
 }
 
 var CONFIG: ServerConfig = {
@@ -42,6 +46,8 @@ var CONFIG: ServerConfig = {
   recentSize: 20,
   gamesKept: 10,
   completedGamesCap: 2,
+  storyFirstWaitSec: 3,
+  storyStepSec: 0.65,
 };
 
 /** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,

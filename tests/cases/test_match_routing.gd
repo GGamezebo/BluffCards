@@ -117,6 +117,49 @@ func test_lesson_reply_asks_to_open_a_card_but_public_keeps_your_turn() -> void:
 	await tree.process_frame
 
 
+func test_story_keeps_one_table_and_finishes_inside_the_footer() -> void:
+	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
+	tree.root.add_child(table)
+	table.initialize(table._default_data())
+	var data: Dictionary = table.demo_view.data.duplicate(true)
+	data.merge({"kind": "lesson", "story": true, "variant": "", "hand": [12, 48]}, true)
+	table._apply(data, [])
+	expect(table._can_check() and not table._can_select(), "first check only")
+	data.variant = "transfer"
+	data.deal.claim = 12
+	table._apply(data, [])
+	expect(not table._can_check() and table._can_select(), "only a transfer now")
+	for face: CardFace in table.hand.fan.get_children():
+		expect_eq(face.disabled, face.card != 48, "only the ace is active")
+	data.variant = "bluff"
+	data.hand = [0, 1, 20, 45]
+	data.storyCards = [20.0, 45.0]
+	table._apply(data, [])
+	expect(not table._can_check(), "stick to the bluff")
+	for face: CardFace in table.hand.fan.get_children():
+		expect_eq(face.disabled, face.card < 2, "keep both twos and enable the rest")
+		if face.card >= 2:
+			face.button_pressed = true
+	expect(table.transfer_button.visible, "all bluff cards selected")
+	data.variant = "final"
+	data.hand = [0, 1]
+	data.storyCards = [0.0, 1.0]
+	data.deal.phase = "open"
+	table._apply(data, [])
+	expect(table.picker.visible and not table.lesson_dialog.visible, "opening on the same table")
+	data.phase = "finished"
+	data.deal.phase = "done"
+	table._apply(data, [])
+	expect(table.story_end.visible and not table.lesson_dialog.visible, "no result modal")
+	var exits: Array = []
+	table.match_events.ev_leave.connect(func(window: String) -> void: exits.append(window))
+	table.story_end.get_node("Play").pressed.emit()
+	expect_eq(exits, ["lesson_quick"], "start a real game")
+	table.deinit()
+	table.queue_free()
+	await tree.process_frame
+
+
 func test_practice_lets_the_player_open_and_reports_from_their_side() -> void:
 	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
 	tree.root.add_child(table)

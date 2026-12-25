@@ -213,7 +213,7 @@ func _on_open_game(match_id: String) -> void:
 
 
 func _on_start_lesson() -> void:
-	await _start_lesson("")
+	await _start_lesson("story")
 
 
 func _on_start_practice(variant: String) -> void:
