@@ -14,6 +14,9 @@ func _enter() -> void:
 		platform_caps.share_sheet = false
 	if DisplayServer.is_touchscreen_available():
 		_text_fields.start(Engine.get_main_loop() as SceneTree)
+		feed_tilt(WebTilt.new())
+	else:
+		feed_tilt(PointerTilt.new())
 
 
 func deinit() -> void:

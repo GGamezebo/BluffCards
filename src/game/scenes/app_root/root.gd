@@ -6,6 +6,7 @@ extends IScene
 @export var root_events: RootEvents
 @export var online_events: OnlineEvents
 @export var platform_caps: PlatformCaps
+@export var tilt: Tilt
 @export var log_settings: LogSettings
 @export var toast: Toast
 
@@ -26,7 +27,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_invite_received, _on_invite)
 	_listener.add(toast.ev_action, func(code: String) -> void: online_events.ev_join_room.emit(code))
 	# The platform branch is picked inside App/Platform (PlatformRouterContext), never here.
-	add_event("ev.open_platform", {"platform_caps": platform_caps, "root_events": root_events})
+	add_event("ev.open_platform", {"platform_caps": platform_caps, "root_events": root_events, "tilt": tilt})
 	add_event("ev.open_online")
 
 

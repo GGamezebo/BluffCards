@@ -6,8 +6,8 @@ signal ev_revealed
 ## A card was tapped (the flip starts).
 signal ev_picked
 
-## The welcome over the lobby: captions in comic boxes, cards in smoke, no button of its own (off = the
-## inline block of the home window: a plain line, white light, the lesson button).
+## The welcome over the lobby: captions in comic boxes over `WelcomeBackdrop` (its smoke and light), no
+## button of its own (off = the inline block of the home window: a plain line, white light, the lesson button).
 @export var spotlight: bool = false
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
@@ -31,13 +31,11 @@ const REVEALED_CARDS: Array[int] = [20, 31, 42]
 ## Masha's line in a comic box (spotlight only).
 @export var balloon: ComicBox
 @export var balloon_line: Label
-## Smoke behind the cards (spotlight only), shader `first_intro_smoke.gdshader`.
-@export var smoke: ColorRect
+## Darkens the art under the inline block.
+@export var shade: Control
 @export_group("Spotlight")
 ## How far (design units) the shorter verdict moves left, back towards Masha.
 @export var verdict_shift: float = 36.0
-## How long the smoke takes to dissipate after the first tap.
-@export var smoke_fade_sec: float = 0.8
 @export_group("Texts")
 ## Masha's invitation while the cards are shut (two short lines).
 @export var invite_caption: String = "Я Маша.\nУчу играть!"
@@ -63,7 +61,7 @@ func _ready() -> void:
 	action_button.pressed.connect(_on_action)
 	replica.visible = not spotlight
 	balloon.visible = spotlight
-	smoke.visible = spotlight
+	shade.visible = not spotlight
 	action_button.visible = not spotlight
 	fan.resized.connect(_fit_light)
 	_fit_light()
@@ -72,11 +70,16 @@ func _ready() -> void:
 
 
 func _fit_light() -> void:
+	_light.fit_cards(cards_rect(), (backs.front().get_parent() as Control).size.y)
+
+
+## Place of the three cards on screen (global).
+func cards_rect() -> Rect2:
 	var left := backs.front().get_parent() as Control
 	var right := backs.back().get_parent() as Control
 	var bounds := left.get_rect().merge(right.get_rect())
 	bounds.position += fan.global_position
-	_light.fit_cards(bounds, left.size.y)
+	return bounds
 
 
 func _refresh() -> void:
@@ -97,21 +100,11 @@ func _on_pick(index: int) -> void:
 	balloon.hurry()
 	ev_picked.emit()
 	_refresh()
-	if spotlight:
-		_dissipate_smoke()
 	_light.illuminate(0.0)
 	for back in backs:
 		back.disabled = true
 		back.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	_flip_card(index, _on_revealed)
-
-
-## Smoke thins out and drifts up, then the node is hidden (no more shader cost).
-func _dissipate_smoke() -> void:
-	var fade := create_tween()
-	fade.tween_property(smoke.material, "shader_parameter/dissolve", 1.0, smoke_fade_sec) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	fade.tween_callback(smoke.hide)
 
 
 func _flip_card(index: int, done: Callable) -> void:

@@ -47,6 +47,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/ko_6.webp" id="52_ko6"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/game_player_line.tscn" id="55_player"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/first_intro.tscn" id="56_intro"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/welcome_backdrop/welcome_backdrop.tscn" id="99_backdrop"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/comic_box.gd" id="90_comic"]
 
 [sub_resource type="AtlasTexture" id="door_gold_cup"]
@@ -1423,6 +1424,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.006, 0.036, 0.042, 0.94)
 
+[node name="Backdrop" parent="Welcome" instance=ExtResource("99_backdrop")]
+layout_mode = 1
+
 [node name="Box" type="VBoxContainer" parent="Welcome"]
 layout_mode = 1
 anchors_preset = 15
@@ -1471,30 +1475,9 @@ text = "Я Маша. Сыграем?"
 horizontal_alignment = 1
 
 [node name="Hero" type="Control" parent="Welcome/Box"]
-clip_contents = true
 custom_minimum_size = Vector2(0, 398)
 layout_mode = 2
-
-[node name="Art" type="TextureRect" parent="Welcome/Box/Hero"]
-texture_filter = 4
-layout_mode = 1
-anchor_left = -0.3
-anchor_right = 0.7
-anchor_bottom = 1.0
-texture = ExtResource("41_hero")
-expand_mode = 1
-stretch_mode = 6
 mouse_filter = 2
-
-[node name="Fade" type="TextureRect" parent="Welcome/Box/Hero"]
-layout_mode = 1
-anchor_top = 0.68
-anchor_bottom = 1.0
-anchor_right = 1.0
-mouse_filter = 2
-self_modulate = Color(0.006, 0.036, 0.042, 1)
-texture = SubResource("noir_fade_up")
-expand_mode = 1
 
 [node name="Challenge" parent="Welcome/Box/Hero" instance=ExtResource("56_intro")]
 layout_mode = 1

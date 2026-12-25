@@ -236,10 +236,10 @@ func test_welcome_tap_before_the_question() -> void:
 	await tree.process_frame
 	expect(challenge.balloon.modulate.a > 0.0, "the question does not wait for its delay any more")
 	await tree.create_timer(challenge.flip_sec + 0.05).timeout
-	expect(challenge.revealed and challenge.smoke.visible, "the smoke outlives the flip")
+	expect(challenge.revealed, "the card is open")
 	expect_eq(challenge.balloon_line.text, "Ну всё,\nпопалась!", "the verdict")
 	await tree.create_timer(0.7).timeout
-	expect(not challenge.smoke.visible, "the smoke is gone and costs nothing")
+	expect_eq(scene._backdrop.light(), 0.0, "the light at the cards is out")
 	expect_eq(scene._prompt_box.modulate.a, 0.0, "no prompt after a tap, its delay is over")
 	expect_eq(scene._invite_box.modulate.a, 1.0, "the offer's caption popped in")
 	expect_eq(title.get_global_rect(), title_at, "the offer takes the prompt's place, nothing moves")
@@ -273,7 +273,7 @@ func test_intro_lesson_button_starts_the_lesson_at_once() -> void:
 	var intro: FirstIntro = scene.home_window.intro
 	expect(intro.action_button.visible and intro.action_button.text == "Обучение", "the lesson button sits under the cards")
 	expect_eq(intro.replica.text, "Я Маша.\nУчу играть!", "Masha's invitation")
-	expect(intro.replica.visible and not intro.balloon.visible and not intro.smoke.visible, "a plain line: no box, no smoke")
+	expect(intro.replica.visible and not intro.balloon.visible and intro.shade.visible, "a plain line: no box, its own shade")
 	intro.action_button.pressed.emit()
 	intro.action_button.pressed.emit()
 	expect_eq(_lessons, 1, "the lesson starts once without opening a card")

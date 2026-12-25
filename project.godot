@@ -49,6 +49,10 @@ theme/custom="res://src/ui/theme/noir_theme.tres"
 common/drop_mouse_on_gui_input_disabled=true
 common/default_scroll_deadzone=16
 
+[input_devices]
+
+sensors/enable_gyroscope=true
+
 [internationalization]
 
 locale/fallback="ru"

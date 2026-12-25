@@ -53,6 +53,7 @@ var _pending_members: Array = []
 var _declined := false
 @onready var _welcome: Control = $Welcome
 @onready var _offer: Control = $Welcome/Box/Offer
+@onready var _backdrop: WelcomeBackdrop = $Welcome/Backdrop
 @onready var _challenge: FirstIntro = $Welcome/Box/Hero/Challenge
 @onready var _title_box: ComicBox = $Welcome/Box/Title
 @onready var _prompt_box: ComicBox = $Welcome/Box/Prompt/Box
@@ -82,6 +83,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(_challenge.ev_revealed, _offer_lesson)
 	_listener.add(_challenge.ev_picked, _prompt_box.drop)
+	_listener.add(_challenge.ev_picked, _backdrop.calm)
+	_listener.add(_challenge.item_rect_changed, _fit_backdrop)
+	_listener.add(_challenge.fan.item_rect_changed, _fit_backdrop)
+	_listener.add($Welcome/Box/Hero.item_rect_changed, _fit_backdrop)
 	_listener.add(_welcome.visibility_changed, _play_welcome)
 	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
 	_listener.add($Welcome/Box/Skip.pressed, _decline_lesson)
@@ -266,9 +271,17 @@ func _on_company_confirmed() -> void:
 func _play_welcome() -> void:
 	if not _welcome.is_visible_in_tree() or _challenge.picked >= 0:
 		return
+	_fit_backdrop()
+	_backdrop.play()
 	_title_box.pop()
 	_challenge.play_invite(question_delay)
 	_prompt_box.pop(prompt_delay)
+
+
+## The art stands in the slot of the layout, the light behind the cards.
+func _fit_backdrop() -> void:
+	var slot := _challenge.get_parent() as Control
+	_backdrop.place(slot.get_global_rect(), _challenge.cards_rect())
 
 
 func _offer_lesson() -> void:

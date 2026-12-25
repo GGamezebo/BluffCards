@@ -10,12 +10,14 @@
 [ext_resource type="PackedScene" uid="uid://br8whltq6vfge" path="res://src/features/sfx/ui_sfx.tscn" id="8_sfx"]
 [ext_resource type="Script" path="res://core/systems/audio_levels/audio_levels_loader.gd" id="9_levels_loader"]
 [ext_resource type="Resource" path="res://src/common/audio_levels.tres" id="10_levels"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="11_tilt"]
 
 [node name="AppRoot" type="Node" unique_id=1407553093 node_paths=PackedStringArray("toast")]
 script = ExtResource("1_root")
 root_events = ExtResource("2_ev")
 online_events = ExtResource("3_on")
 platform_caps = ExtResource("4_caps")
+tilt = ExtResource("11_tilt")
 log_settings = ExtResource("5_log")
 toast = NodePath("Toast")
 
