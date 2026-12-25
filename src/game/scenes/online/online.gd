@@ -20,10 +20,11 @@ const NOTE_GAME_RESULT := 101
 var _listener := EventListener.new()
 var _log: LogChannel
 var _client := OnlineClient.new()
+## The finished first mission is not on the server yet.
+var _lesson_unsent: bool = false
 var _connecting: bool = false
 var _retry_timer: Timer
 var _closing: bool = false
-var _lesson_pending: bool = false
 
 
 func initialize(_data: Dictionary) -> void:
@@ -39,8 +40,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_create_room, _on_create_room)
 	_listener.add(online_events.ev_join_room, _on_join_room)
 	_listener.add(online_events.ev_open_company, _on_open_company)
-	_listener.add(online_events.ev_start_lesson, _on_start_lesson)
-	_listener.add(online_events.ev_start_practice, _on_start_practice)
+	_listener.add(online_events.ev_lesson_done, _on_lesson_done)
 	_listener.add(online_events.ev_refresh_profile, _refresh_profile)
 	_listener.add(online_events.ev_mark_visited, _on_mark_visited)
 	_listener.add(online_events.ev_load_leaders, _on_load_leaders)
@@ -131,6 +131,8 @@ func _refresh_profile() -> void:
 		_log.warn("profile_failed", {"error": data["error"]})
 		return
 	profile.apply(data)
+	if _lesson_unsent:
+		_on_lesson_done()
 	_log.info("profile", {"balance": profile.balance, "provider": profile.provider})
 
 
@@ -212,27 +214,6 @@ func _on_open_game(match_id: String) -> void:
 	_open_match({"match_id": match_id})
 
 
-func _on_start_lesson() -> void:
-	await _start_lesson("story")
-
-
-func _on_start_practice(variant: String) -> void:
-	await _start_lesson(variant)
-
-
-## `variant` "" = the first lesson, "own" = «Мой ход», "transfer" = «Перевод» (the same RPC, one optional parameter).
-func _start_lesson(variant: String) -> void:
-	if _lesson_pending or not _online_or_toast():
-		return
-	_lesson_pending = true
-	var data := await _client.rpc_async("bc_lesson", {"variant": variant} if not variant.is_empty() else {})
-	_lesson_pending = false
-	if data.has("error"):
-		online_events.ev_toast.emit("Учебная раздача недоступна")
-		return
-	_open_match({"match_id": str(data["match_id"])})
-
-
 # ------------------------------------------------------------- lobby data
 
 func _on_mark_visited() -> void:
@@ -240,6 +221,19 @@ func _on_mark_visited() -> void:
 		return
 	profile.visited = true
 	await _client.rpc_async("bc_mark_visited")
+
+
+## The mission needs no server, so it may end offline: the news waits for the next connection.
+func _on_lesson_done() -> void:
+	_lesson_unsent = false
+	if profile.lesson_done:
+		return
+	profile.lesson_done = true
+	profile.visited = true
+	var data := await _client.rpc_async("bc_lesson_done")
+	if data.has("error"):
+		_lesson_unsent = true
+		_log.warn("lesson_done_unsent", {"error": data["error"]})
 
 
 func _on_load_leaders(scope: String) -> void:
@@ -342,6 +336,7 @@ func _on_delete_account() -> void:
 		online_link.socket.close()
 	online_link.set_socket(null)
 	_client.forget_device()
+	_lesson_unsent = false
 	profile.signed_in = false
 	online_events.ev_account_deleted.emit()
 	_connect()

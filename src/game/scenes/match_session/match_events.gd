@@ -23,12 +23,12 @@ signal ev_error(code: String)
 signal ev_connection(online: bool)
 
 # --- screens → match ---
+## The table has played every update it got and shows the last one (the lesson waits for it).
+@warning_ignore("unused_signal")
+signal ev_table_idle
 ## An intent for the server (MatchOps opcode + JSON payload).
 @warning_ignore("unused_signal")
 signal ev_intent(op: int, payload: Dictionary)
-## From the finished lesson: start the next practice (the match context asks the online one).
-@warning_ignore("unused_signal")
-signal ev_practice(variant: String)
 ## Leave the table / room and go back to the lobby. `window` = lobby window to open ("" = home).
 @warning_ignore("unused_signal")
 signal ev_leave(window: String)

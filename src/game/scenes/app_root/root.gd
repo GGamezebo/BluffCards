@@ -21,6 +21,7 @@ func initialize(_data: Dictionary) -> void:
 		"debug": OS.is_debug_build(),
 	})
 	_listener.add(root_events.ev_return_to_menu, _on_return_to_menu)
+	_listener.add(online_events.ev_start_lesson, func() -> void: add_event("ev.start_lesson"))
 	_listener.add(online_events.ev_toast, toast.show_text)
 	_listener.add(online_events.ev_invite_received, _on_invite)
 	_listener.add(toast.ev_action, func(code: String) -> void: online_events.ev_join_room.emit(code))

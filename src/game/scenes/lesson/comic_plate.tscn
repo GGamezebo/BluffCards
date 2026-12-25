@@ -1,0 +1,329 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/comic_plate.gd" id="1_s"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_th"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="3_hero"]
+[ext_resource type="Shader" path="res://core/shaders/focus_lines.gdshader" id="4_lines"]
+[ext_resource type="Shader" path="res://core/shaders/halftone.gdshader" id="5_dots"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="6_card"]
+[ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="7_safe"]
+
+[sub_resource type="ShaderMaterial" id="lines"]
+resource_local_to_scene = true
+shader = ExtResource("4_lines")
+shader_parameter/strength = 0.2
+shader_parameter/lanes = 84.0
+shader_parameter/inner = 0.4
+
+[sub_resource type="ShaderMaterial" id="dots"]
+shader = ExtResource("5_dots")
+
+[node name="ComicPlate" type="CanvasLayer" node_paths=PackedStringArray("root", "shade", "lines", "panel", "picture", "burst", "burst_label", "balloon", "tail", "title_label", "text_label", "card_row", "card_faces", "actions", "action_button", "second_button")]
+layer = 40
+script = ExtResource("1_s")
+root = NodePath("Root")
+shade = NodePath("Root/Shade")
+lines = NodePath("Root/Lines")
+panel = NodePath("Root/Safe/Center/Column/Page/Frame/Panel")
+picture = NodePath("Root/Safe/Center/Column/Page/Frame/Panel/Picture")
+burst = NodePath("Root/Safe/Center/Column/Page/Frame/Panel/Burst")
+burst_label = NodePath("Root/Safe/Center/Column/Page/Frame/Panel/Burst/Label")
+balloon = NodePath("Root/Safe/Center/Column/Page/Balloon")
+tail = NodePath("Root/Safe/Center/Column/Page/Balloon/Tail")
+title_label = NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Title")
+text_label = NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Text")
+card_row = NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards")
+card_faces = [NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot0/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot1/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot2/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot3/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot4/Card")]
+actions = NodePath("Root/Safe/Center/Column/Actions")
+action_button = NodePath("Root/Safe/Center/Column/Actions/Main")
+second_button = NodePath("Root/Safe/Center/Column/Actions/Second")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_th")
+
+[node name="Shade" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0196, 0.0314, 0.0392, 0.84)
+
+[node name="Lines" type="ColorRect" parent="Root"]
+material = SubResource("lines")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Safe" type="MarginContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_safe")
+
+[node name="Center" type="CenterContainer" parent="Root/Safe"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Root/Safe/Center"]
+custom_minimum_size = Vector2(640, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 34
+
+[node name="Page" type="VBoxContainer" parent="Root/Safe/Center/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -52
+
+[node name="Frame" type="Control" parent="Root/Safe/Center/Column/Page"]
+custom_minimum_size = Vector2(640, 450)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Panel" type="Control" parent="Root/Safe/Center/Column/Page/Frame"]
+editor_description = "The slanted picture. Its polygons share the 640 x 450 box; the script turns and scales this node."
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Shadow" type="Polygon2D" parent="Root/Safe/Center/Column/Page/Frame/Panel"]
+position = Vector2(12, 14)
+color = Color(0, 0, 0, 0.85)
+polygon = PackedVector2Array(-10, 24, 652, -12, 640, 442, 4, 462)
+
+[node name="Gutter" type="Polygon2D" parent="Root/Safe/Center/Column/Page/Frame/Panel"]
+color = Color(0.973, 0.933, 0.839, 1)
+antialiased = true
+polygon = PackedVector2Array(-10, 24, 652, -12, 640, 442, 4, 462)
+
+[node name="Picture" type="Polygon2D" parent="Root/Safe/Center/Column/Page/Frame/Panel"]
+texture_filter = 4
+material = SubResource("dots")
+texture = ExtResource("3_hero")
+polygon = PackedVector2Array(6, 36, 636, 2, 626, 430, 18, 448)
+uv = PackedVector2Array(610, 60, 1653, 3, 1637, 713, 630, 743)
+
+[node name="Ink" type="Line2D" parent="Root/Safe/Center/Column/Page/Frame/Panel"]
+points = PackedVector2Array(6, 36, 636, 2, 626, 430, 18, 448)
+closed = true
+width = 7.0
+default_color = Color(0.118, 0.086, 0.059, 1)
+joint_mode = 0
+antialiased = true
+
+[node name="Name" type="PanelContainer" parent="Root/Safe/Center/Column/Page/Frame/Panel"]
+layout_mode = 0
+offset_left = -8.0
+offset_top = 6.0
+offset_right = 140.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_type_variation = &"NoirComicCaption"
+
+[node name="Label" type="Label" parent="Root/Safe/Center/Column/Page/Frame/Panel/Name"]
+layout_mode = 2
+theme_type_variation = &"NoirComicCaptionLabel"
+text = "Маша"
+horizontal_alignment = 1
+
+[node name="Burst" type="Control" parent="Root/Safe/Center/Column/Page/Frame/Panel"]
+layout_mode = 0
+offset_left = 446.0
+offset_top = -52.0
+offset_right = 666.0
+offset_bottom = 148.0
+mouse_filter = 2
+
+[node name="Shadow" type="Polygon2D" parent="Root/Safe/Center/Column/Page/Frame/Panel/Burst"]
+position = Vector2(118, 110)
+color = Color(0, 0, 0, 0.85)
+polygon = PackedVector2Array(0, -100, 20, -62, 58, -86, 56, -44, 104, -48, 78, -14, 116, 8, 74, 24, 92, 62, 50, 54, 40, 98, 8, 68, -26, 100, -36, 58, -82, 72, -68, 30, -114, 18, -76, -8, -104, -44, -58, -42, -60, -84, -22, -60)
+
+[node name="Star" type="Polygon2D" parent="Root/Safe/Center/Column/Page/Frame/Panel/Burst"]
+position = Vector2(110, 100)
+color = Color(0.62, 0.13, 0.13, 1)
+polygon = PackedVector2Array(0, -100, 20, -62, 58, -86, 56, -44, 104, -48, 78, -14, 116, 8, 74, 24, 92, 62, 50, 54, 40, 98, 8, 68, -26, 100, -36, 58, -82, 72, -68, 30, -114, 18, -76, -8, -104, -44, -58, -42, -60, -84, -22, -60)
+
+[node name="Ink" type="Line2D" parent="Root/Safe/Center/Column/Page/Frame/Panel/Burst"]
+position = Vector2(110, 100)
+points = PackedVector2Array(0, -100, 20, -62, 58, -86, 56, -44, 104, -48, 78, -14, 116, 8, 74, 24, 92, 62, 50, 54, 40, 98, 8, 68, -26, 100, -36, 58, -82, 72, -68, 30, -114, 18, -76, -8, -104, -44, -58, -42, -60, -84, -22, -60)
+closed = true
+width = 6.0
+default_color = Color(0.118, 0.086, 0.059, 1)
+joint_mode = 2
+antialiased = true
+
+[node name="Label" type="Label" parent="Root/Safe/Center/Column/Page/Frame/Panel/Burst"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirComicBurst"
+text = "20 %"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Balloon" type="PanelContainer" parent="Root/Safe/Center/Column/Page"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirComicBalloon"
+
+[node name="Box" type="VBoxContainer" parent="Root/Safe/Center/Column/Page/Balloon"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Root/Safe/Center/Column/Page/Balloon/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirComicTitle"
+text = "Избавься
+от всех карт!"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Cards" type="HBoxContainer" parent="Root/Safe/Center/Column/Page/Balloon/Box"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Slot0" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
+custom_minimum_size = Vector2(98, 140)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot0" instance=ExtResource("6_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Slot1" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
+custom_minimum_size = Vector2(98, 140)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot1" instance=ExtResource("6_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Slot2" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
+custom_minimum_size = Vector2(98, 140)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot2" instance=ExtResource("6_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Slot3" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
+custom_minimum_size = Vector2(98, 140)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot3" instance=ExtResource("6_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Slot4" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
+custom_minimum_size = Vector2(98, 140)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot4" instance=ExtResource("6_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+mouse_filter = 2
+
+[node name="Text" type="Label" parent="Root/Safe/Center/Column/Page/Balloon/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirComicText"
+text = "Кладёшь карты рубашкой вверх и называешь их. Можно честно, можно соврать."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Tail" type="Node2D" parent="Root/Safe/Center/Column/Page/Balloon"]
+position = Vector2(320, 0)
+
+[node name="Fill" type="Polygon2D" parent="Root/Safe/Center/Column/Page/Balloon/Tail"]
+color = Color(0.973, 0.933, 0.839, 1)
+polygon = PackedVector2Array(-26, 6, 26, 6, 20, 0, 34, -48, -22, 0)
+
+[node name="Edge" type="Line2D" parent="Root/Safe/Center/Column/Page/Balloon/Tail"]
+points = PackedVector2Array(-24, 3, 34, -48, 22, 3)
+width = 5.0
+default_color = Color(0.118, 0.086, 0.059, 1)
+joint_mode = 0
+antialiased = true
+
+[node name="Actions" type="VBoxContainer" parent="Root/Safe/Center/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Main" type="Button" parent="Root/Safe/Center/Column/Actions"]
+custom_minimum_size = Vector2(400, 100)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_type_variation = &"NoirComicButton"
+text = "Начнём!"
+
+[node name="Second" type="Button" parent="Root/Safe/Center/Column/Actions"]
+custom_minimum_size = Vector2(400, 88)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_type_variation = &"NoirGhostButton"
+text = "В клуб"

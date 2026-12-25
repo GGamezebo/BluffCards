@@ -25,7 +25,18 @@
 			"Lobby": {
 				"scene": { "id": "lobby", "loading_screen": true, "preload": ["table"] },
 				"enter": ["ev.open_menu"],
-				"leave": ["ev.open_search", "ev.open_room", "ev.open_table", "ev.open_watch", "ev.open_result"]
+				"leave": ["ev.start_lesson", "ev.open_search", "ev.open_room", "ev.open_table", "ev.open_watch", "ev.open_result"]
+			},
+			"Lesson": {
+				"scene": { "id": "lesson", "async_loading": false },
+				"enter": ["ev.start_lesson"],
+				"leave": ["ev.open_menu", "ev.open_search", "ev.open_room", "ev.open_table", "ev.open_watch", "ev.open_result"],
+				"states": {
+					"LessonTable": {
+						"scene": { "id": "table", "loading_screen": true, "keep_loaded": true },
+						"enter": ["sys.enter"]
+					}
+				}
 			},
 			"Search": {
 				"scene": { "id": "search", "async_loading": false },

@@ -35,7 +35,6 @@ func initialize(data: Dictionary) -> void:
 	table_view.entrance_events.clear()
 	_listener.add(match_events.ev_intent, _send)
 	_listener.add(match_events.ev_leave, _leave)
-	_listener.add(match_events.ev_practice, func(variant: String) -> void: online_events.ev_start_practice.emit(variant))
 	_listener.add(match_events.ev_table_finished, _finish_table)
 	_listener.add(online_link.ev_socket_changed, _on_socket_changed)
 	_log.info("open", {"match": _match_id})
@@ -169,8 +168,6 @@ func _screen_for(view: Dictionary) -> String:
 	var phase := str(view.get("phase", "waiting"))
 	var seated := int(view.get("me", -1)) >= 0
 	var playing := "ev.open_table" if seated else "ev.open_watch"
-	if kind == "lesson":
-		return "ev.open_table"
 	if kind == "public":
 		if phase == "waiting":
 			return "ev.open_search"
@@ -198,6 +195,6 @@ func _leave(window: String) -> void:
 	if _joined and phase != "finished":
 		_send(MatchOps.LEAVE, {})
 	_log.info("leave", {"match": _match_id, "phase": phase, "cost": table_view.leave_cost(), "watching": table_view.is_watching()})
-	if phase in ["playing", "interlude"] and table_view.me() >= 0 and table_view.kind() != "lesson":
+	if phase in ["playing", "interlude"] and table_view.me() >= 0:
 		online_events.ev_toast.emit("Вы сдались. Итог турнира появится в «Играх»" if table_view.leave_cost() == "surrender" else "Партия идёт без вас. Результат появится в «Играх»")
 	add_event("ev.open_menu", {"window": window})

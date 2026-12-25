@@ -25,7 +25,7 @@ Components:
 - Parent creates children in the scene tree and calls their methods directly; children only emit `ev_*`; only the parent subscribes. Children never hold/fetch parent (`get_parent()`, `owner`, injected ref). Siblings never call each other.
 - Reusable, but no over-engineering: no abstraction without a second real use.
 Game rules (`server.md`):
-- Match rules, deal, bots, timer live only on the server (Nakama TS match handler). Client has no rules: it sends intents, renders the server's per-player view.
+- Match rules, deal, bots, timer live only on the server (Nakama TS match handler). Client has no rules: it sends intents, renders the server's per-player view. One exception: the first mission (`App/Lesson`) is a staged play on the client, scripted cards and moves, no server (`project.md`).
 - Client table state = plain-data view from server (Dictionary/Arrays) held by the `game` context; views read it as data, never write to it. Client-side checks only for UI (which ranks/actions are enabled); server is the truth.
 SOLID: one reason to change per script; extend via new component/Resource/state, not `if kind ==`; subclasses keep base contract; small public surface; depend on exported Resources/signals/`class_name`, not paths/globals.
 Balance knobs: every gameplay/feel number (rules, AI, timings, FX) is an `@export` with a `##` tooltip in a `.tres` Resource or scene; no magic numbers in rules/AI/view code.

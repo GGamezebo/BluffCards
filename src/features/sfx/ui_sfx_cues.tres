@@ -61,6 +61,7 @@ script = ExtResource("1_uisfxcues")
 press_by_look = Dictionary[StringName, ExtResource("2_sfxcue")]({
 &"NoirActionButton": SubResource("cue_chip"),
 &"NoirBurnChip": SubResource("cue_tick"),
+&"NoirComicButton": SubResource("cue_chip"),
 &"NoirDangerButton": SubResource("cue_danger"),
 &"NoirGoldButton": SubResource("cue_chip"),
 &"NoirPickChip": SubResource("cue_tick"),

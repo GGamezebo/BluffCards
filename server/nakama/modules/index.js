@@ -16,8 +16,6 @@ var CONFIG = {
     recentSize: 20,
     gamesKept: 10,
     completedGamesCap: 2,
-    storyFirstWaitSec: 3,
-    storyStepSec: 0.65,
 };
 var TUNING = {
     searchSec: 20,
@@ -661,7 +659,7 @@ var PAID_FEES = [100, 500, 2500, 10000, 50000];
 /**
  * Coins per seat. Tied players share the prizes of the places they occupy;
  * the remainder goes to the first seats of the group.
- * kind: public | friends | lesson; fee > 0 only for the paid club; seats = table size.
+ * kind: public | friends; fee > 0 only for the paid club; seats = table size.
  */
 function prizesFor(placements, kind, mode, fee, seats) {
     var coins = {};
@@ -1054,7 +1052,8 @@ function loadTuning(ctx, nk, logger) {
     return { values: mergeTuning(base, clean.overrides), overrides: clean.overrides };
 }
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
-// public («Быстрая игра» / «На вылет» / клуб профессионалов), a friends room or the lesson.
+// public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
+// is staged on the client (src/game/scenes/lesson), no match runs for it.
 // Clients send intents only; every client gets its own view (own hand, public data of the rest).
 /** Client → server. */
 var OP_PLAY = 1;
@@ -1121,7 +1120,7 @@ function isAtTable(state, seat) {
  *  free: nothing to lose (cards gone, eliminated, watching) · forfeit: a bot plays the hand out, the
  *  prize burns · surrender: out of the tournament at once, no prize. */
 function leaveCost(state, seat) {
-    if (seat < 0 || state.seats[seat].left || state.kind === 'lesson')
+    if (seat < 0 || state.seats[seat].left)
         return 'free';
     if (state.phase !== 'playing' && state.phase !== 'interlude')
         return 'free';
@@ -1141,13 +1140,13 @@ function updateLabel(state, dispatcher) {
         dispatcher.matchLabelUpdate(label);
     }
 }
-function newBot(state, nk, fixedName, fixedAvatar) {
+function newBot(state, nk) {
     var used = state.seats.map(function (s) { return s.name; });
     var free = BOT_NAMES.filter(function (n) { return used.indexOf(n) < 0; });
-    var name = fixedName || (free.length ? free[randInt(state.rng, free.length)] : 'Гость');
+    var name = (free.length ? free[randInt(state.rng, free.length)] : 'Гость');
     var usedAvatars = state.seats.map(function (s) { return s.avatar; });
-    var avatar = fixedAvatar !== undefined ? fixedAvatar : randInt(state.rng, AVATAR_COUNT);
-    for (var k = 0; k < AVATAR_COUNT && fixedAvatar === undefined && usedAvatars.indexOf(avatar) >= 0; k++) {
+    var avatar = randInt(state.rng, AVATAR_COUNT);
+    for (var k = 0; k < AVATAR_COUNT && usedAvatars.indexOf(avatar) >= 0; k++) {
         avatar = (avatar + 1) % AVATAR_COUNT;
     }
     return {
@@ -1165,7 +1164,7 @@ function humanSeat(nk, presence) {
     };
 }
 /** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
- *  the cap everywhere else (series, friends, lessons: no newcomer treatment). A watcher gets the
+ *  the cap everywhere else (series, friends: no newcomer treatment). A watcher gets the
  *  count of their former seat. */
 function completedGamesFor(state, own) {
     var cap = CONFIG.completedGamesCap;
@@ -1247,8 +1246,7 @@ function viewFor(state, me, own) {
         };
     }
     return {
-        storyCards: state.story && me === 0 && state.deal ? storyCards(state.variant, state.deal) : undefined,
-        kind: state.kind, variant: state.variant, story: state.story === true, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
+        kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
         phase: state.phase, code: state.code, company: state.company, me: me, own: own,
         leave: leaveCost(state, me),
         completed_games: completedGamesFor(state, own),
@@ -1305,10 +1303,8 @@ function recordHistory(state, events) {
 }
 // ---------------------------------------------------------------- flow
 function startTable(state, nk, logger, dispatcher, ctx) {
-    if (state.kind !== 'lesson') {
-        while (state.seats.length < state.size)
-            state.seats.push(newBot(state, nk));
-    }
+    while (state.seats.length < state.size)
+        state.seats.push(newBot(state, nk));
     var order = [];
     for (var i = 0; i < state.seats.length; i++)
         order.push(i);
@@ -1319,7 +1315,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     state.startedAt = Date.now();
     for (var h = 0; h < state.seats.length; h++) {
         var s = state.seats[h];
-        if (!s.human || s.left || state.kind === 'lesson')
+        if (!s.human || s.left)
             continue;
         setActiveMatch(nk, s.id, ctx.matchId);
         saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, {}));
@@ -1331,9 +1327,7 @@ function beginDeal(state, logger, ctx) {
     state.seed = cryptoSeedFromRng(state);
     var dealRng = makeRng(state.seed);
     var series = state.series;
-    state.deal = state.story ? storyDeal() : state.kind === 'lesson' ? (state.variant === 'own' ? practiceDeal(dealRng) : state.variant === 'transfer' ? transferDeal() : lessonDeal()) : series.nextDeal(dealRng);
-    if (state.kind === 'lesson')
-        series.dealNo = 1;
+    state.deal = series.nextDeal(dealRng);
     state.phase = 'playing';
     state.result = null;
     for (var i = 0; i < state.seats.length; i++)
@@ -1341,8 +1335,7 @@ function beginDeal(state, logger, ctx) {
     state.history.push({ t: 'deal', seat: -1, count: series.dealNo });
     logger.info('match deal match=%s deal=%d seed=%d first=%d players=%d', ctx.matchId, series.dealNo, state.seed, series.firstSeat, state.deal.players.length);
     var events = state.deal.takeEvents();
-    if (!state.story)
-        events.unshift({ t: 'deal', seat: -1, count: series.dealNo });
+    events.unshift({ t: 'deal', seat: -1, count: series.dealNo });
     scheduleTurn(state);
     return events;
 }
@@ -1366,24 +1359,14 @@ function scheduleTurn(state) {
         return;
     var seat = state.seats[deal.players[deal.actor].seat];
     var nobody = !anyoneAtTable(state);
-    if (state.story && seat.human && !seat.left)
-        return;
     if (seat.bot || nobody) {
-        // «Мой ход»: the bot after the player checks at once (the client queues the events in order).
-        var at_once = nobody || (lessonBotChecksAtOnce(state) && deal.phase === 'reply');
-        if (at_once)
-            state.actDue = state.tick + 1;
-        else if (state.story)
-            state.actDue = state.tick + secTicks(state.storyStage === 0 ? CONFIG.storyFirstWaitSec : CONFIG.storyStepSec);
-        else
-            state.actDue = state.tick + botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec);
+        state.actDue = state.tick + (nobody ? 1 : botDelay(state, state.cfg.botMinSec, state.cfg.botMaxSec));
     }
     else if (seat.away) {
         state.actDue = state.tick + botDelay(state, state.cfg.autoMinSec, state.cfg.autoMaxSec);
     }
     else {
-        // The story lesson never hurries the player.
-        var limit = state.timer > 0 ? state.timer : seat.presence === null && !state.story ? state.cfg.offlineTurnSec : 0;
+        var limit = state.timer > 0 ? state.timer : seat.presence === null ? state.cfg.offlineTurnSec : 0;
         if (limit > 0)
             state.turnDeadline = state.tick + secTicks(limit + state.cfg.turnGraceSec);
     }
@@ -1397,8 +1380,7 @@ function afterAction(state, nk, logger, dispatcher, ctx) {
     }
     var events = deal.takeEvents();
     recordHistory(state, events);
-    if (!state.story)
-        queueBotReactions(state, events);
+    queueBotReactions(state, events);
     if (deal.phase === 'done') {
         events = events.concat(endDeal(state, nk, logger, dispatcher, ctx));
     }
@@ -1410,16 +1392,6 @@ function afterAction(state, nk, logger, dispatcher, ctx) {
 function endDeal(state, nk, logger, dispatcher, ctx) {
     var series = state.series;
     var deal = state.deal;
-    if (state.kind === 'lesson') {
-        state.phase = 'finished';
-        state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
-        state.result = { standings: deal.standings(), out: [], placements: [], prizes: {}, final: true };
-        var owner = state.seats[0];
-        if (owner.human)
-            updateProfile(nk, owner.id, function (p) { p.lessonDone = true; p.visited = true; });
-        logger.info('match lesson_done match=%s user=%s', ctx.matchId, owner.id);
-        return [];
-    }
     var res = series.finishDeal(deal);
     logger.info('match deal_end match=%s deal=%d rounds=%d out=%s minus=%s', ctx.matchId, series.dealNo, deal.rounds, JSON.stringify(res.out), JSON.stringify(res.standings.map(function (s) { return [s.seat, s.minus]; })));
     for (var i = 0; i < res.out.length; i++)
@@ -1512,7 +1484,7 @@ function finishTable(state, nk, logger, ctx) {
     for (var h = 0; h < humans.length; h++) {
         var others = humans.filter(function (o) { return o.id !== humans[h].id; })
             .map(function (o) { return { id: o.id, name: o.name, avatar: o.avatar, time: Date.now() }; });
-        if (others.length > 0 && state.kind !== 'lesson')
+        if (others.length > 0)
             addRecent(nk, humans[h].id, others);
     }
     state.phase = 'finished';
@@ -1541,136 +1513,6 @@ function queueBotReactions(state, events) {
             state.reactQueue.push({ due: state.tick + botDelay(state, 1, 3), seat: e.loser, kind: 'emoji', id: 2, target: -1 });
         }
     }
-}
-/** Lesson «Мой ход»: a plain shuffled deal, the player (seat 0) opens, nobody is eliminated. */
-function practiceDeal(rng) {
-    return new Deal([0, 1, 2, 3], 0, rng);
-}
-/** Lesson (concept/formats.md «Учебная миссия»): Маша claims three kings, you open one card. */
-function lessonDeal() {
-    var d = new Deal([0, 1, 2, 3], 0, makeRng(42));
-    var take = [];
-    var keep = function (cards) { take = take.concat(cards); return cards; };
-    d.players[0].minus = [0];
-    d.players[1].minus = [1];
-    keep([0, 1, 2, 3, 4, 5, 6, 7]);
-    d.packet = keep([44, 21, 46]);
-    d.pile = keep([12, 15, 23, 28, 30, 32, 36, 41]).concat(d.packet);
-    d.packets = [5, 3, 3];
-    d.players[0].hand = keep([8, 17, 27, 38, 48, 34, 43]);
-    var rest = fullDeck().filter(function (c) { return take.indexOf(c) < 0; });
-    for (var p = 1; p < 4; p++) {
-        var hand = [];
-        for (var i = 0; i < rest.length && hand.length < 5; i++) {
-            var rank = rankOf(rest[i]);
-            if (hand.filter(function (c) { return rankOf(c) === rank; }).length < 2) {
-                hand.push(rest[i]);
-                rest.splice(i, 1);
-                i--;
-            }
-        }
-        d.players[p].hand = hand;
-    }
-    d.deck = rest;
-    d.actor = 0;
-    d.opener = 1;
-    d.last = 3;
-    d.rank = 11;
-    d.phase = 'reply';
-    d.takeEvents();
-    return d;
-}
-/** Lessons where the bot after the player checks the only card of the packet at once. */
-function lessonBotChecksAtOnce(state) {
-    if (!state.story)
-        return state.variant === 'own' || state.variant === 'transfer';
-    var d = state.deal;
-    return !!d && (d.mandatory() || (d.last === 0 && (state.variant === 'transfer' || (state.variant === 'bluff' && d.packets.length === 4))));
-}
-// Seven ranks have already burned. The three kings packet can end up in either hand.
-function storyDeal() {
-    var d = new Deal([0, 1, 2, 3], 3, makeRng(42));
-    d.deck = [];
-    d.takeEvents();
-    var hands = [[48, 0, 1, 4, 5, 6, 20, 45], [49, 50, 51, 8, 11], [9, 7], [44, 21, 46, 2, 3, 10, 22, 23, 47]];
-    var burned = [[3], [4, 6], [7, 8], [9, 10]];
-    d.players.forEach(function (p, i) { p.hand = hands[i]; p.minus = burned[i]; });
-    return d;
-}
-function storyCards(step, d) {
-    if (d.actor !== 0 || (d.phase !== 'open' && d.phase !== 'reply'))
-        return [];
-    if (step === 'transfer')
-        return [48];
-    if (step === 'small')
-        return [4];
-    if (step === 'bluff')
-        return d.players[0].hand.filter(function (c) { return rankOf(c) !== 0; });
-    if (step === 'final')
-        return [0, 1];
-    return [];
-}
-function storyBotMove(state, deal) {
-    var seat = deal.players[deal.actor].seat;
-    if (lessonBotChecksAtOnce(state))
-        return null;
-    switch (state.variant) {
-        case '': return { cards: [44, 21, 46], rank: 11 };
-        case 'transfer': return { cards: [7 + seat], rank: 12 };
-        case 'exit': return { cards: [7], rank: 1 };
-        case 'small': return { cards: [22], rank: 5 };
-        case 'bluff': return deal.last === 0 && deal.packets.length === 2 ? { cards: [23], rank: 5 } : null;
-    }
-    return null;
-}
-function storyAdvance(state, deal) {
-    var stage = (state.storyStage || 0) + 1;
-    state.storyStage = stage;
-    state.variant = ['', 'transfer', 'exit', 'small', 'final'][stage];
-    var from = -1;
-    for (var i = deal.events.length - 1; i >= 0; i--) {
-        if (deal.events[i].t === 'turn') {
-            from = deal.events[i].seat;
-            deal.events.splice(i, 1);
-            break;
-        }
-    }
-    deal.actor = deal.indexOfSeat([3, 1, 2, 3, 0][stage]);
-    deal.opener = deal.actor;
-    deal.rank = -1;
-    deal.last = -1;
-    deal.phase = 'open';
-    deal.events.push({ t: 'turn', seat: from, to: deal.players[deal.actor].seat });
-}
-/** Lesson «Перевод»: `cards` is exactly the player's cards of the claimed rank. */
-function isOnlyClaimedRank(deal, index, cards) {
-    var allowed = deal.players[index].hand.filter(function (c) { return rankOf(c) === deal.rank; });
-    return cards.length === allowed.length && allowed.every(function (c) { return cards.indexOf(c) >= 0; });
-}
-/** Lesson «Перевод» (late stage, ranks 0-3 already burned): Маша (seat 3) claims aces with one card (a bluff);
- *  the player holds one ace (48) and may only transfer it; Ира (seat 1) holds the other three aces, checks at once,
- *  the packet is an ace, so she takes the pile and burns four aces. No other four forms in the resolution. */
-function transferDeal() {
-    var d = new Deal([0, 1, 2, 3], 0, makeRng(42));
-    d.players[0].minus = [0];
-    d.players[1].minus = [1];
-    d.players[2].minus = [2];
-    d.players[3].minus = [3];
-    d.players[0].hand = [48];
-    d.players[1].hand = [16, 20, 24, 28, 49, 50, 51];
-    d.players[2].hand = [18, 22, 26, 30, 34];
-    d.players[3].hand = [19, 23, 27, 31, 35, 38];
-    d.pile = [32, 36, 40];
-    d.packet = [40];
-    d.packets = [2, 1];
-    d.deck = [41, 42, 43, 39, 17, 21, 25, 29, 33, 37, 44, 45, 46, 47];
-    d.actor = 0;
-    d.opener = 2;
-    d.last = 3;
-    d.rank = 12;
-    d.phase = 'reply';
-    d.takeEvents();
-    return d;
 }
 // ---------------------------------------------------------------- intents
 function handleMessage(state, m, nk, logger, dispatcher, ctx) {
@@ -1771,25 +1613,11 @@ function handleMove(state, seat, m, data, nk, logger, dispatcher, ctx) {
         return sendError(dispatcher, m.sender, 'away');
     var err;
     if (m.opCode === OP_PLAY) {
-        if (state.kind === 'lesson' && state.variant === '')
-            return sendError(dispatcher, m.sender, 'lesson_check_only');
         var cards = Array.isArray(data.cards) ? data.cards.map(Number) : [];
-        if (state.kind === 'lesson' && state.variant === 'transfer' && !isOnlyClaimedRank(deal, index, cards))
-            return sendError(dispatcher, m.sender, 'lesson_transfer_only');
-        if (state.story) {
-            var required = storyCards(state.variant, deal);
-            if (!required.length || cards.length !== required.length || required.some(function (c) { return cards.indexOf(c) < 0; }) ||
-                (state.variant === 'final' && Number(data.rank) !== 0))
-                return sendError(dispatcher, m.sender, 'lesson_transfer_only');
-        }
         err = deal.play(index, cards, Number(data.rank));
-        if (!err && state.story && state.variant === 'small')
-            state.variant = 'bluff';
         logger.info('match move match=%s seat=%d kind=%s count=%d claim=%d err=%s', ctx.matchId, seat, deal.phase === 'reply' && err === '' && deal.packets.length === 1 ? 'open' : 'play', cards.length, deal.rank, err || 'ok');
     }
     else {
-        if (state.kind === 'lesson' && (state.variant === 'transfer' || (state.story && state.variant !== '')))
-            return sendError(dispatcher, m.sender, 'lesson_transfer_only');
         err = deal.check(index, Number(data.index));
         logger.info('match check match=%s seat=%d pick=%d err=%s', ctx.matchId, seat, Number(data.index), err || 'ok');
     }
@@ -1940,15 +1768,14 @@ var matchInit = function (ctx, logger, nk, params) {
     var fee = Number(params.fee || 0);
     if (kind === 'public' && fee > 0)
         mode = 'series';
-    var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : kind === 'lesson' ? 4 : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
+    var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
     var tuning = loadTuning(ctx, nk, logger);
     var state = {
-        kind: kind, variant: kind === 'lesson' && (params.variant === 'own' || params.variant === 'transfer') ? params.variant : '',
-        story: kind === 'lesson' && params.variant === 'story', storyStage: 0, mode: mode, fee: fee,
+        kind: kind, mode: mode, fee: fee,
         size: size,
-        timer: kind === 'public' ? tuning.values.turnSec : kind === 'lesson' ? 0 : CONFIG.roomTimers[0],
+        timer: kind === 'public' ? tuning.values.turnSec : CONFIG.roomTimers[0],
         phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
-        company: String(params.company || ''), owner: String(params.owner || ''),
+        company: String(params.company || ''),
         searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
         history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
@@ -1964,8 +1791,6 @@ var matchJoinAttempt = function (ctx, logger, nk, dispatcher, tick, state, prese
         var left = state.seats[own].left && !mayWatch(state.seats[own]);
         return { state: state, accept: !left, rejectMessage: left ? 'left_early' : '' };
     }
-    if (state.kind === 'lesson')
-        return { state: state, accept: presence.userId === state.owner, rejectMessage: 'lesson' };
     if (state.kind === 'public') {
         if (state.phase !== 'waiting' || state.seats.length >= state.size)
             return { state: state, accept: false, rejectMessage: 'table_full' };
@@ -2022,10 +1847,7 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
         }
     }
     var events = [];
-    if (state.phase === 'waiting' && (state.kind === 'lesson' || (state.kind === 'public' && state.seats.length >= state.size))) {
-        if (state.kind === 'lesson') {
-            state.seats.push(newBot(state, nk, 'Ира', 0), newBot(state, nk, 'Макс', 2), newBot(state, nk, 'Маша', 1));
-        }
+    if (state.phase === 'waiting' && state.kind === 'public' && state.seats.length >= state.size) {
         events = startTable(state, nk, logger, dispatcher, ctx);
     }
     updateLabel(state, dispatcher);
@@ -2068,12 +1890,6 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
             }
             break;
         case 'playing':
-            // A disconnected learner can resume, but an abandoned story must not auto-play to completion.
-            if (state.story && !anyone) {
-                if (tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
-                    return null;
-                break;
-            }
             loopPlaying(state, nk, logger, dispatcher, ctx);
             break;
         case 'interlude':
@@ -2101,11 +1917,6 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     if (deal.phase === 'reveal') {
         if (state.revealDue > 0 && tick >= state.revealDue) {
             deal.settle();
-            // The lesson is one check: once the pile has moved, the mission is over (the story goes on to its next stage).
-            if (state.story && state.variant !== 'final')
-                storyAdvance(state, deal);
-            else if (state.kind === 'lesson')
-                deal.phase = 'done';
             afterAction(state, nk, logger, dispatcher, ctx);
         }
         return;
@@ -2115,24 +1926,6 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     var seatIndex = deal.players[deal.actor].seat;
     var seat = state.seats[seatIndex];
     if (state.actDue > 0 && tick >= state.actDue) {
-        var scripted = state.story && seat.bot && !seat.human ? storyBotMove(state, deal) : null;
-        if (scripted) {
-            var scriptErr = deal.play(deal.actor, scripted.cards, scripted.rank);
-            logger.info('match story_move match=%s seat=%d stage=%d count=%d err=%s', ctx.matchId, seatIndex, state.storyStage, scripted.cards.length, scriptErr || 'ok');
-            if (scriptErr)
-                logger.error('match story_broken match=%s seat=%d err=%s', ctx.matchId, seatIndex, scriptErr);
-            afterAction(state, nk, logger, dispatcher, ctx);
-            return;
-        }
-        if (lessonBotChecksAtOnce(state) && deal.phase === 'reply' && seat.bot && !seat.human) {
-            // «Мой ход»: the bot opens one random card of the player's packet.
-            // Check the planted seven at its actual shuffled position.
-            var pick = state.story && state.variant === 'bluff' ? deal.packet.indexOf(20) : randInt(state.rng, deal.packet.length);
-            var err = deal.check(deal.actor, pick);
-            logger.info('match practice_check match=%s seat=%d pick=%d err=%s', ctx.matchId, seatIndex, pick, err || 'ok');
-            afterAction(state, nk, logger, dispatcher, ctx);
-            return;
-        }
         botAct(deal, BOT_STYLES[seat.style % BOT_STYLES.length], state.rng);
         logger.info('match auto match=%s seat=%d reason=%s', ctx.matchId, seatIndex, seat.bot ? 'bot' : seat.away ? 'away' : 'offline');
         afterAction(state, nk, logger, dispatcher, ctx);
@@ -2374,13 +2167,11 @@ var rpcJoinRoom = function (ctx, logger, nk, payload) {
         return fail('room_not_found');
     return ok({ match_id: createRoomMatch(nk, logger, ctx.userId, code, String(value.company)), code: code });
 };
-/** Optional `variant: "own"` = the second practice «Мой ход», `"transfer"` = «Перевод», `"story"` = all of them
- *  in one continuous deal; anything else is the first lesson (older clients). */
-var rpcLesson = function (ctx, logger, nk, payload) {
-    var asked = parse(payload).variant;
-    var variant = asked === 'own' || asked === 'transfer' || asked === 'story' ? asked : '';
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'lesson', owner: ctx.userId, variant: variant });
-    return ok({ match_id: matchId });
+/** The first mission is staged on the client; the server only remembers that it was played. */
+var rpcLessonDone = function (ctx, logger, nk) {
+    updateProfile(nk, ctx.userId, function (p) { p.lessonDone = true; p.visited = true; });
+    logger.info('lesson done user=%s', ctx.userId);
+    return ok({});
 };
 var rpcLeaders = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
@@ -2611,7 +2402,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_find_table', rpcFindTable);
     initializer.registerRpc('bc_create_room', rpcCreateRoom);
     initializer.registerRpc('bc_join_room', rpcJoinRoom);
-    initializer.registerRpc('bc_lesson', rpcLesson);
+    initializer.registerRpc('bc_lesson_done', rpcLessonDone);
     initializer.registerRpc('bc_leaders', rpcLeaders);
     initializer.registerRpc('bc_social', rpcSocial);
     initializer.registerRpc('bc_add_friend', rpcAddFriend);

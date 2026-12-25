@@ -26,10 +26,6 @@ interface ServerConfig {
   gamesKept: number;
   /** `completed_games` stops counting here: from this many finished public quick games a player is no newcomer. */
   completedGamesCap: number;
-  /** Story lesson: seconds Маша waits before her opening play. */
-  storyFirstWaitSec: number;
-  /** Story lesson: seconds between the scripted bot steps (the bot circle is fast). */
-  storyStepSec: number;
 }
 
 var CONFIG: ServerConfig = {
@@ -46,8 +42,6 @@ var CONFIG: ServerConfig = {
   recentSize: 20,
   gamesKept: 10,
   completedGamesCap: 2,
-  storyFirstWaitSec: 3,
-  storyStepSec: 0.65,
 };
 
 /** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,
@@ -78,7 +72,7 @@ interface Tuning {
   botReactChance: number;
   /** Series: pause between deals unless everybody pressed «Дальше». */
   interludeSec: number;
-  /** Finished public / lesson table stays open for respect and results. */
+  /** Finished public table stays open for respect and results. */
   finishedSec: number;
   /** Empty friends room (or lobby) closes after this many seconds. */
   emptyRoomSec: number;

@@ -18,6 +18,8 @@ func test_first_reply_goal_then_hint_and_retirement() -> void:
 	expect_eq(table.title_label.text, LessonCoach.TEXT_GOAL, "first game starts with the goal even on my turn")
 	var cue: Control = table.trick.get_node("LessonTaps")
 	expect(cue.visible, "the packet invites a check")
+	expect(cue.get_node("Hint").visible, "with its hint")
+	expect_eq((cue.get_node("Hint/Text") as Label).text, "Нажми для проверки", "in the words of a real game")
 	table._process(2.6)
 	expect_eq(table.title_label.text, LessonCoach.TEXT_REPLY, "choice replaces the goal")
 	table._selected.assign([data["hand"][0]])

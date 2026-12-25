@@ -2,7 +2,7 @@
 class_name ModalDialog
 extends Control
 
-## Centered modal over a screen (confirmations, rank info, «Миссия пройдена»). Not on the window
+## Centered modal over a screen (confirmations, rank info). Not on the window
 ## stack. Extra controls of a concrete dialog go into `content` in the owner's scene.
 
 signal ev_primary

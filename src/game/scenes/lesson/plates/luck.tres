@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="LessonPlate" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/lesson_plate.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="2_hero"]
+
+[resource]
+script = ExtResource("1_s")
+art = ExtResource("2_hero")
+title = "Вот это удача!"
+text = "Тянут только одну карту. Настоящим был один валет из пяти — шанс 20 %. И вытянули именно его!"
+action = "Дальше"
+art_region = Rect2(690, 90, 800, 563)
+tail_x = 0.4
+burst = "20 %"
+cards = Array[int]([6, 14, 36, 15, 29])
+star_card = 36

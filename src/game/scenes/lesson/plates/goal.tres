@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LessonPlate" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/lesson_plate.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="2_hero"]
+
+[resource]
+script = ExtResource("1_s")
+art = ExtResource("2_hero")
+title = "Избавься\nот всех карт!"
+text = "Кладёшь карты рубашкой вверх и называешь их вслух. Можно честно, а можно соврать."
+action = "Начнём!"
+art_region = Rect2(600, 0, 1060, 746)
+tail_x = 0.36

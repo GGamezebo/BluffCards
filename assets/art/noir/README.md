@@ -36,6 +36,8 @@
 - `settings_panel.svg` — панель настроек: тёмно-бирюзовая заливка, четыре коротких среза, двойная тонкая золотая рамка (`NoirSettingsPanel`, 9-slice, поля 32); `corner_rays.svg` — веер золотых лучей из верхнего угла (правый — `flip_h`); `slider_knob.svg` / `slider_knob_muted.svg` — бегунок ползунка, золотой и серый.
 - `gen_settings_art.py` рисует арт настроек: `python -I gen_settings_art.py` в этой папке.
 
+- `clock_dial.svg`, `clock_hour.svg`, `clock_minute.svg` — часы перемотки в учебной миссии (`lesson/time_lapse.tscn`): полупрозрачный бирюзовый циферблат с золотым ободом и лучами, стрелки; все три в одном квадрате 480, стрелки вращаются вокруг его центра, римские цифры — подписи в сцене. `gen_lesson_art.py` рисует их: `python -I gen_lesson_art.py` в этой папке. Картинки комикс-табличек — вырезы из `hero.webp` (области в `lesson/plates/*.tres`), растр поверх — `core/shaders/halftone.gdshader`.
+
 Минималистичный стол за столами на 4 и 6 игроков (`table/club_room.tscn`, план `club-table`, `06-minimal-table.md`; эталон — левая половина `concept/style-studies/noir-club/minimal-table.webp`): картинок нет, всё собрано в сцене из градиентов Godot (`GradientTexture2D`) и правится в редакторе — ночной фон с мягким светом за соперниками, сукно (`Polygon2D`, в нём обрезаны тень к низу, свет за веером и пятно света под центром борта), борт (`Line2D`: профиль поперёк — бронзовая кромка, коричневое тело, тёмная нижняя губа), его тень и короткий тёплый блик в середине (`Line2D`, сложение). Числа (кривая борта, толщина, цвета свободных участков) сняты скриптом `measure_minimal_table.py` → `club/minimal_table.json` (`python -I measure_minimal_table.py` в этой папке; Pillow, NumPy).
 
 

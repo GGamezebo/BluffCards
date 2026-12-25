@@ -129,7 +129,7 @@ theme_type_variation = &"NoirBubble"
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"NoirBubbleLabel"
-text = "Нажми на любую карту"
+text = "Нажми для проверки"
 
 [node name="FlipDim" type="ColorRect" parent="."]
 visible = false

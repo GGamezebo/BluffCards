@@ -3,7 +3,7 @@ extends SceneTree
 ## Live smoke run against a local server (not part of the headless suite):
 ##   godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>
 ## Boots the app, opens a friends room, adds three bots, plays a whole quick game by pressing the
-## real buttons (check / declare), takes screenshots, then the lesson and a public search.
+## real buttons (check / declare), takes screenshots, then a public search (the first mission needs no server: lesson_review.gd).
 ## Server: online_local.tres or BLUFF_NAKAMA_* env vars. Faster bots: BC_BOT_DELAY_SCALE in local.yml.
 
 ## Six-seat deals with normal bot delays can run well past ten minutes.
@@ -14,7 +14,7 @@ var _shots_dir := "user://shots"
 var _series := false
 ## --six: choose six seats in the friends room and in public search.
 var _six := false
-## --skip-friends: only the lesson and the public search (fast check).
+## --skip-friends: only the public search (fast check).
 var _skip_friends := false
 var _main: Node
 var _shot_index := 0
@@ -54,48 +54,9 @@ func _run() -> void:
 		if _series:
 			return
 
-	# One lesson on one table: check, transfer, then declare.
-	lobby = await _wait_scene("Lobby")
-	await _frames(10)
-	(lobby.get("home_window") as HomeWindow).ev_lesson.emit()
-	var table := await _wait_scene("Table")
-	await _wait(func() -> bool: return view.kind() == "lesson" and view.is_my_turn(), "lesson turn")
-	# The table ignores input while the entrance deal is still on screen.
-	await _wait(func() -> bool: return not bool(table.get("_busy")), "lesson deal shown")
-	await _frames(30)
-	await _frames(5)
-	_shot("lesson_check")
-	var trick := table.get("trick") as TrickView
-	(trick.backs.get_child(1) as CardBack).pressed.emit()
-	await _wait(func() -> bool: return view.deal_phase() == "reveal", "lesson reveal")
-	await _frames(40)
-	_shot("lesson_reveal")
-	await _wait(func() -> bool: return table._view.is_transfer_lesson() and table._my_turn(), "ace transfer", 90.0)
-	_shot("lesson_ace")
-	for face: CardFace in table.hand.fan.get_children():
-		if face.card == 48:
-			face.button_pressed = true
-	await _frames(3)
-	(table.get("transfer_button") as Button).pressed.emit()
-	for step in ["small", "bluff", "final"]:
-		await _wait(func() -> bool: return table._my_turn() and table._view.story_step() == step, "story " + step, 90.0)
-		await create_timer(0.5).timeout
-		_shot("lesson_" + step)
-		for face: CardFace in table.hand.fan.get_children():
-			if table._view.story_cards().has(face.card):
-				face.button_pressed = true
-		await _frames(3)
-		if step == "final":
-			table.picker.ev_rank_pressed.emit(0)
-			table.declare_button.pressed.emit()
-		else:
-			table.transfer_button.pressed.emit()
-	await _wait(func() -> bool: return table.story_end.visible, "story done", 90.0)
-	_shot("lesson_done")
-	(table.story_end.get_node("Leave") as Button).pressed.emit()
-
 	# Public quick table: search, then bots fill the seats after 20 s.
 	lobby = await _wait_scene("Lobby")
+	await _frames(10)
 	for card in (lobby.get("home_window") as HomeWindow).quick_cards:
 		if card.seats == (6 if _six else 4):
 			card.play_button.pressed.emit()
@@ -103,7 +64,7 @@ func _run() -> void:
 	await _wait_scene("Search")
 	await _frames(60)
 	_shot("search")
-	table = await _wait_scene("Table", 40.0)
+	var table := await _wait_scene("Table", 40.0)
 	await _wait(func() -> bool: return view.kind() == "public" and view.seats().size() == (6 if _six else 4) and not table.get("_busy"), "public deal")
 	await _frames(15)
 	_shot("public_table")

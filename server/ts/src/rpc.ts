@@ -190,13 +190,11 @@ var rpcJoinRoom: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   return ok({match_id: createRoomMatch(nk, logger, ctx.userId as string, code, String(value.company)), code: code});
 };
 
-/** Optional `variant: "own"` = the second practice «Мой ход», `"transfer"` = «Перевод», `"story"` = all of them
- *  in one continuous deal; anything else is the first lesson (older clients). */
-var rpcLesson: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
-  var asked = parse(payload).variant;
-  var variant = asked === 'own' || asked === 'transfer' || asked === 'story' ? asked : '';
-  var matchId = nk.matchCreate(MATCH_MODULE, {kind: 'lesson', owner: ctx.userId, variant: variant});
-  return ok({match_id: matchId});
+/** The first mission is staged on the client; the server only remembers that it was played. */
+var rpcLessonDone: nkruntime.RpcFunction = function (ctx, logger, nk) {
+  updateProfile(nk, ctx.userId as string, function (p) { p.lessonDone = true; p.visited = true; });
+  logger.info('lesson done user=%s', ctx.userId);
+  return ok({});
 };
 
 var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {

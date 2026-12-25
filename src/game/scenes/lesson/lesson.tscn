@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/lesson.gd" id="1_s"]
+[ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="2_mev"]
+[ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="3_oev"]
+[ext_resource type="Resource" path="res://src/common/table_view.tres" id="4_view"]
+[ext_resource type="Resource" path="res://src/common/log_settings.tres" id="5_log"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lesson/comic_plate.tscn" id="6_plate"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lesson/time_lapse.tscn" id="7_lapse"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="8_sfx"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="9_cue"]
+[ext_resource type="Resource" path="res://src/game/scenes/lesson/plates/goal.tres" id="10_goal"]
+[ext_resource type="Resource" path="res://src/game/scenes/lesson/plates/big_lie.tres" id="11_lie"]
+[ext_resource type="Resource" path="res://src/game/scenes/lesson/plates/luck.tres" id="12_luck"]
+[ext_resource type="Resource" path="res://src/game/scenes/lesson/plates/finale.tres" id="13_finale"]
+[ext_resource type="Resource" path="res://src/game/scenes/lesson/plates/taste.tres" id="14_taste"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/four_news.wav" id="15_news"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/player_out.wav" id="16_out"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/clock_1.wav" id="17_c1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/clock_2.wav" id="18_c2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/ui/clock_3.wav" id="19_c3"]
+
+[sub_resource type="Resource" id="plate_cue"]
+script = ExtResource("9_cue")
+takes = Array[AudioStream]([ExtResource("15_news")])
+volume_db = -4.0
+
+[sub_resource type="Resource" id="tick_cue"]
+script = ExtResource("9_cue")
+takes = Array[AudioStream]([ExtResource("17_c1"), ExtResource("18_c2"), ExtResource("19_c3")])
+volume_db = -3.0
+step_semitones = 0.7
+min_gap_sec = 0.06
+
+[sub_resource type="Resource" id="arrival_cue"]
+script = ExtResource("9_cue")
+takes = Array[AudioStream]([ExtResource("16_out")])
+volume_db = -2.0
+pitch = 0.8
+
+[node name="Lesson" type="Node" node_paths=PackedStringArray("plate", "time_lapse", "sfx")]
+script = ExtResource("1_s")
+match_events = ExtResource("2_mev")
+online_events = ExtResource("3_oev")
+table_view = ExtResource("4_view")
+log_settings = ExtResource("5_log")
+plate = NodePath("ComicPlate")
+time_lapse = NodePath("TimeLapse")
+sfx = NodePath("Sfx")
+goal_plate = ExtResource("10_goal")
+big_lie_plate = ExtResource("11_lie")
+luck_plate = ExtResource("12_luck")
+finale_plate = ExtResource("13_finale")
+taste_plate = ExtResource("14_taste")
+plate_cue = SubResource("plate_cue")
+tick_cue = SubResource("tick_cue")
+arrival_cue = SubResource("arrival_cue")
+
+[node name="TimeLapse" parent="." instance=ExtResource("7_lapse")]
+
+[node name="ComicPlate" parent="." instance=ExtResource("6_plate")]
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("8_sfx")

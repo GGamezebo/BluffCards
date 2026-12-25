@@ -51,20 +51,22 @@ func _expect_heard(cue: SfxCue, what: String, times: int = -1) -> void:
 	expect(count > 0 if times < 0 else count == times, "%s sounds (%d)" % [what, count])
 
 
-func test_story_notification_sounds_once_and_allows_input() -> void:
+func test_lesson_caption_sounds_once_and_allows_input() -> void:
 	var scene := await _open()
-	var notice: Control = scene.lesson_notice
-	expect(not notice.visible, "ordinary table has no lesson notice")
+	var cue: LessonCue = scene.lesson_cue
+	expect(not cue.visible, "ordinary table has no lesson caption")
 	var data: Dictionary = scene.demo_view.data.duplicate(true)
-	data.merge({"kind": "lesson", "story": true, "variant": ""}, true)
+	data.merge({"kind": "lesson", "lesson": {"cue": "Открой любую карту!", "check": true}}, true)
 	_forget()
 	scene._apply(data, [])
-	expect(notice.visible, "check notification appears")
-	expect_eq(notice.get_node("Shade").mouse_filter, Control.MOUSE_FILTER_IGNORE, "can tap during dim")
+	expect(cue.visible, "the caption appears")
+	for part: Control in [cue, cue.plate]:
+		expect_eq(part.mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s lets taps through" % part.name)
 	scene._render_controls()
-	_expect_heard(scene.sfx.cues.my_turn, "one notification per task", 1)
+	_expect_heard(scene.sfx.cues.my_turn, "one sound per task", 1)
 	scene._on_pick(0)
-	expect(not notice.visible, "clear before reveal")
+	await tree.create_timer(cue.fade_sec + 0.1).timeout
+	expect(not cue.visible, "clear before the reveal")
 	await _close(scene)
 
 

@@ -416,7 +416,7 @@ var PAID_FEES = [100, 500, 2500, 10000, 50000];
 /**
  * Coins per seat. Tied players share the prizes of the places they occupy;
  * the remainder goes to the first seats of the group.
- * kind: public | friends | lesson; fee > 0 only for the paid club; seats = table size.
+ * kind: public | friends; fee > 0 only for the paid club; seats = table size.
  */
 function prizesFor(placements: number[][], kind: string, mode: string, fee: number, seats: number): {[seat: number]: number} {
   var coins: {[seat: number]: number} = {};

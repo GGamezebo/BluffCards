@@ -1,0 +1,344 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/time_lapse.gd" id="1_s"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_th"]
+[ext_resource type="Shader" path="res://core/shaders/focus_lines.gdshader" id="3_lines"]
+[ext_resource type="Shader" path="res://core/shaders/radial_sweep.gdshader" id="4_sweep"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/clock_dial.svg" id="5_dial"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/clock_hour.svg" id="6_hour"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/clock_minute.svg" id="7_min"]
+
+[sub_resource type="ShaderMaterial" id="lines"]
+resource_local_to_scene = true
+shader = ExtResource("3_lines")
+shader_parameter/centre = Vector2(0.5, 0.46)
+shader_parameter/lanes = 110.0
+shader_parameter/inner = 0.34
+shader_parameter/flow = 1.0
+
+[sub_resource type="ShaderMaterial" id="hour_sweep"]
+resource_local_to_scene = true
+shader = ExtResource("4_sweep")
+shader_parameter/light = Color(0.851, 0.702, 0.4, 0.55)
+shader_parameter/outer = 0.46
+
+[sub_resource type="ShaderMaterial" id="minute_sweep"]
+resource_local_to_scene = true
+shader = ExtResource("4_sweep")
+shader_parameter/light = Color(0.973, 0.91, 0.69, 0.8)
+shader_parameter/outer = 0.76
+
+[sub_resource type="Gradient" id="glow"]
+offsets = PackedFloat32Array(0, 0.62, 1)
+colors = PackedColorArray(0.973, 0.91, 0.69, 0.55, 0.851, 0.702, 0.4, 0.3, 0.851, 0.702, 0.4, 0)
+
+[sub_resource type="GradientTexture2D" id="glow_tex"]
+gradient = SubResource("glow")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="TimeLapse" type="CanvasLayer" node_paths=PackedStringArray("root", "dim", "lines", "top_bar", "bottom_bar", "speed_row", "speed_label", "arrows", "clock", "hour_hand", "minute_hand", "hour_sweep", "minute_sweep", "digits", "caption", "flash")]
+layer = 30
+script = ExtResource("1_s")
+root = NodePath("Root")
+dim = NodePath("Root/Dim")
+lines = NodePath("Root/Lines")
+top_bar = NodePath("Root/TopBar")
+bottom_bar = NodePath("Root/BottomBar")
+speed_row = NodePath("Root/TopBar/Row")
+speed_label = NodePath("Root/TopBar/Row/Speed")
+arrows = NodePath("Root/TopBar/Row/Arrows")
+clock = NodePath("Root/Clock")
+hour_hand = NodePath("Root/Clock/Hour")
+minute_hand = NodePath("Root/Clock/Minute")
+hour_sweep = NodePath("Root/Clock/HourSweep")
+minute_sweep = NodePath("Root/Clock/MinuteSweep")
+digits = NodePath("Root/BottomBar/Digits")
+caption = NodePath("Root/Caption")
+flash = NodePath("Root/Flash")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_th")
+
+[node name="Dim" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0196, 0.0314, 0.0392, 0.3)
+
+[node name="Lines" type="ColorRect" parent="Root"]
+material = SubResource("lines")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Clock" type="Control" parent="Root"]
+editor_description = "All layers share the 480 box of the clock art; the script turns the hands round its middle. Stands on the cloth, under the nameplates on a short screen too."
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.24
+anchor_right = 0.5
+anchor_bottom = 0.24
+offset_left = -210.0
+offset_top = 133.0
+offset_right = 210.0
+offset_bottom = 553.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(210, 210)
+mouse_filter = 2
+
+[node name="Glow" type="TextureRect" parent="Root/Clock"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -110.0
+offset_right = 110.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("glow_tex")
+expand_mode = 1
+
+[node name="Dial" type="TextureRect" parent="Root/Clock"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_dial")
+expand_mode = 1
+
+[node name="Twelve" type="Label" parent="Root/Clock"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 48.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirClockNumeral"
+text = "XII"
+horizontal_alignment = 1
+
+[node name="Three" type="Label" parent="Root/Clock"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -50.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirClockNumeral"
+text = "III"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Six" type="Label" parent="Root/Clock"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirClockNumeral"
+text = "VI"
+horizontal_alignment = 1
+vertical_alignment = 2
+
+[node name="Nine" type="Label" parent="Root/Clock"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirClockNumeral"
+text = "IX"
+vertical_alignment = 1
+
+[node name="HourSweep" type="ColorRect" parent="Root/Clock"]
+material = SubResource("hour_sweep")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MinuteSweep" type="ColorRect" parent="Root/Clock"]
+material = SubResource("minute_sweep")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Hour" type="TextureRect" parent="Root/Clock"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(210, 210)
+mouse_filter = 2
+texture = ExtResource("6_hour")
+expand_mode = 1
+
+[node name="Minute" type="TextureRect" parent="Root/Clock"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(210, 210)
+mouse_filter = 2
+texture = ExtResource("7_min")
+expand_mode = 1
+
+[node name="TopBar" type="ColorRect" parent="Root"]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 126.0
+mouse_filter = 2
+color = Color(0.0196, 0.0314, 0.0392, 1)
+
+[node name="Edge" type="ColorRect" parent="Root/TopBar"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 1)
+
+[node name="Row" type="HBoxContainer" parent="Root/TopBar"]
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -80.0
+offset_bottom = -6.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Arrows" type="Control" parent="Root/TopBar/Row"]
+custom_minimum_size = Vector2(68, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="First" type="Polygon2D" parent="Root/TopBar/Row/Arrows"]
+color = Color(0.973, 0.91, 0.69, 1)
+polygon = PackedVector2Array(0, 0, 32, 22, 0, 44)
+
+[node name="Second" type="Polygon2D" parent="Root/TopBar/Row/Arrows"]
+position = Vector2(34, 0)
+color = Color(0.973, 0.91, 0.69, 1)
+polygon = PackedVector2Array(0, 0, 32, 22, 0, 44)
+
+[node name="Speed" type="Label" parent="Root/TopBar/Row"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_type_variation = &"NoirClockNumeral"
+text = "×8"
+
+[node name="BottomBar" type="ColorRect" parent="Root"]
+layout_mode = 0
+anchor_right = 1.0
+offset_top = 1130.0
+offset_bottom = 1280.0
+mouse_filter = 2
+color = Color(0.0196, 0.0314, 0.0392, 1)
+
+[node name="Edge" type="ColorRect" parent="Root/BottomBar"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 3.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 1)
+
+[node name="Digits" type="Label" parent="Root/BottomBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirClockDigits"
+text = "19:00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Flash" type="ColorRect" parent="Root"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.973, 0.91, 0.69, 1)
+
+[node name="Caption" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 0.24
+anchor_right = 1.0
+anchor_bottom = 0.24
+offset_top = 465.0
+offset_bottom = 539.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Plate" type="PanelContainer" parent="Root/Caption"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirComicCaption"
+
+[node name="Label" type="Label" parent="Root/Caption/Plate"]
+layout_mode = 2
+theme_type_variation = &"NoirComicCaptionLabel"
+text = "Полночь. Финал близко…"

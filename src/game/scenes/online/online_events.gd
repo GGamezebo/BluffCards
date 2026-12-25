@@ -15,11 +15,12 @@ signal ev_create_room(invite_ids: Array)
 signal ev_join_room(code: String)
 @warning_ignore("unused_signal")
 signal ev_open_company(company_id: String)
+## The staged first mission: no server needed, the app root opens its own branch (App/Lesson).
 @warning_ignore("unused_signal")
 signal ev_start_lesson
-## The next optional lesson.
+## The mission is played to the end: remember it in the profile.
 @warning_ignore("unused_signal")
-signal ev_start_practice(variant: String)
+signal ev_lesson_done
 @warning_ignore("unused_signal")
 signal ev_refresh_profile
 @warning_ignore("unused_signal")

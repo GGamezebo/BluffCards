@@ -8,6 +8,7 @@ extends Node
 @export_file("*.tscn") var online: String = "res://src/game/scenes/online/online.tscn"
 @export_file("*.tscn") var match_session: String = "res://src/game/scenes/match_session/match_session.tscn"
 @export_file("*.tscn") var lobby: String = "res://src/game/scenes/lobby/lobby.tscn"
+@export_file("*.tscn") var lesson: String = "res://src/game/scenes/lesson/lesson.tscn"
 @export_file("*.tscn") var search: String = "res://src/game/scenes/search/search.tscn"
 @export_file("*.tscn") var room: String = "res://src/game/scenes/room/room.tscn"
 @export_file("*.tscn") var table: String = "res://src/game/scenes/table/table.tscn"

@@ -124,7 +124,7 @@ func _ready() -> void:
 
 
 func render(view: TableView, checking: bool) -> void:
-	_lesson = view.kind() == "lesson"
+	_lesson = view.is_lesson()
 	set_check_available(checking, bool(view.deal().get("mandatory", false)))
 	var deal := view.deal()
 	_local_seat = view.me()
@@ -280,7 +280,8 @@ func set_count_diameter(diameter: float) -> void:
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
 func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false, boost: float = 1.0, coach_check: bool = false) -> void:
 	$LessonTaps.visible = (_lesson or coach_check) and available
-	$LessonTaps/Hint/Text.text = "Нажми на любую карту" if _lesson else "Нажми для проверки"
+	# The lesson says it in its own caption.
+	$LessonTaps/Hint.visible = not _lesson
 	var power := 0.46 if mandatory and available else FeltLight.CARD_POWER
 	if _lesson and available:
 		power = FeltLight.LESSON_CARD_POWER
