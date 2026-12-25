@@ -78,10 +78,6 @@ func stand_over(spot: Rect2, gap: float, left: float, right: float) -> void:
 	point_at(Vector2(spot.get_center().x, spot.position.y - gap), Tail.DOWN, left, right)
 
 
-func stand_under(spot: Rect2, gap: float, left: float, right: float) -> void:
-	point_at(Vector2(spot.get_center().x, spot.end.y + gap), Tail.UP, left, right)
-
-
 ## On its right, at this share of its height.
 func stand_beside(spot: Rect2, height: float, gap: float, left: float, right: float) -> void:
 	point_at(Vector2(spot.end.x + gap, lerpf(spot.position.y, spot.end.y, height)), Tail.LEFT, left, right)

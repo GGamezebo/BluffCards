@@ -227,8 +227,10 @@ func _hear_first_phrases(lesson: Node, table: Node) -> void:
 		lights.append(cue.light())
 		expect(table._can_check() and table._can_select(), "no phrase holds the player back")
 		expect_eq(cue._dimmed, not cue.light().is_empty(), "the table is dim only around a lit thing")
-	expect_eq(lights, ["packet", "packet", "hand", ""] as Array[String], "check first, then more kings, then both")
-	expect_eq(cue._said.keys(), ["", "packet", "hand", "aside"], "every phrase has its own place and stays there")
+	expect_eq(lights, ["packet", "hand"] as Array[String], "check first, then more kings")
+	await _until(func() -> bool: return cue.light().is_empty())
+	expect(not cue._dimmed, "then the whole table is bright")
+	expect_eq(cue._said.keys(), ["packet", "hand"], "and both phrases stay")
 
 
 func _until(ready: Callable) -> void:
@@ -267,22 +269,23 @@ func _close(table: Node) -> void:
 	await tree.process_frame
 
 
-## The phrases pop by their things and stay; none lies on another one, on the player's cards or beyond
-## the screen.
+## The phrases pop by their things and stay; none lies on another one, on cards or beyond the screen.
 func test_phrases_stay_by_their_things() -> void:
 	var lesson: Node = load("res://src/game/scenes/lesson/lesson.tscn").instantiate()
 	var asked := {"reply": lesson.first_steps, "open": lesson.open_steps}
 	lesson.free()
-	for screen: Vector2i in [Vector2i(720, 1560), Vector2i(720, 1280), Vector2i(960, 1280), Vector2i(2048, 1280)]:
+	for screen: Vector2i in [Vector2i(720, 1560), Vector2i(720, 1352), Vector2i(720, 1280), Vector2i(960, 1280), Vector2i(2048, 1280)]:
 		for phase: String in asked:
 			var table: Node = await _table_with_words(phase, asked[phase], screen)
 			var cue: LessonCue = table.lesson_cue
 			await tree.create_timer(0.3).timeout
-			while cue._index < cue._steps.size() - 1:
+			while not cue.light().is_empty():
 				cue._next()
 			await tree.create_timer(0.5).timeout
 			var where := "%s %s" % [screen, phase]
-			var hand: Rect2 = table._bounds(table.hand.fan.get_children())
+			var cards: Array[Rect2] = [table._bounds(table.hand.fan.get_children()), table._bounds(table.trick.backs.get_children())]
+			for node: TableSeat in table._seat_nodes.values():
+				cards.append(node.portrait_rect_global())
 			var boxes: Array[Rect2] = []
 			for step: Dictionary in asked[phase]:
 				var cloud: HintCloud = cue._clouds[step["at"]]
@@ -291,7 +294,8 @@ func test_phrases_stay_by_their_things() -> void:
 				boxes.append(cloud.get_global_rect())
 			for i in boxes.size():
 				expect(Rect2(Vector2.ZERO, screen).encloses(boxes[i]), "%s: phrase %d on screen %s" % [where, i, boxes[i]])
-				expect(not boxes[i].intersects(hand), "%s: phrase %d off the player's cards" % [where, i])
+				for card: Rect2 in cards:
+					expect(not boxes[i].intersects(card), "%s: phrase %d off the cards and her portrait" % [where, i])
 				for j in i:
 					expect(not boxes[i].intersects(boxes[j]), "%s: phrases %d and %d apart" % [where, i, j])
 			await _close(table)
@@ -299,21 +303,20 @@ func test_phrases_stay_by_their_things() -> void:
 
 ## The player who moves at once is not made to listen.
 func test_a_move_ends_the_phrases() -> void:
-	var steps := [{"text": "Раз", "light": "packet"}, {"text": "Два", "light": "hand", "at": "hand"}, {"text": "Три", "light": "", "at": "aside"}]
+	var steps := [{"text": "Раз", "light": "packet", "at": "packet"}, {"text": "Два", "light": "hand", "at": "hand"}]
 	var table: Node = await _table_with_words("reply", steps)
 	var cue: LessonCue = table.lesson_cue
-	expect_eq([cue.plate.label.text, cue._dimmed], ["Раз", true], "the first phrase over a dimmed table")
+	expect_eq([cue.packet_cloud.label.text, cue._dimmed], ["Раз", true], "the first phrase over a dimmed table")
 	expect(table.trick.check_light.target > 0.0 and table.hand_turn_light.target == 0.0, "only the packet is lit")
 	table._selected.assign([44])
 	table._render_controls()
-	expect_eq([cue.aside_cloud.label.text, cue._dimmed], ["Три", false], "straight to the last phrase in full light")
-	expect_eq(cue._said.keys(), ["", "aside"], "nothing about the hand any more")
+	expect_eq([cue._said.keys(), cue.light(), cue._dimmed], [[], "", false], "the choice is made: no more words, full light")
 	await _close(table)
 
 
 ## Chosen cards lead on to their name: the words over the hand leave, the next ones are about the ranks.
 func test_chosen_cards_lead_to_their_name() -> void:
-	var steps := [{"text": "Раз", "light": "hand", "at": "hand"}, {"text": "Два", "light": "picker", "at": "picker"}, {"text": "Три", "light": "", "at": "aside"}]
+	var steps := [{"text": "Раз", "light": "hand", "at": "hand"}, {"text": "Два", "light": "picker", "at": "picker"}]
 	var table: Node = await _table_with_words("open", steps)
 	var cue: LessonCue = table.lesson_cue
 	expect_eq(cue._said.keys(), ["hand"], "choose first")
@@ -322,7 +325,7 @@ func test_chosen_cards_lead_to_their_name() -> void:
 	expect_eq([cue.light(), cue._said.keys()], ["picker", ["picker"]], "then name them")
 	table._claim = 11
 	table._render_controls()
-	expect_eq([cue.light(), cue._said.keys()], ["", ["aside"]], "nothing is left to tell")
+	expect_eq([cue.light(), cue._said.keys()], ["", []], "nothing is left to tell")
 	await _close(table)
 
 

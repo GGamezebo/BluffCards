@@ -6,7 +6,8 @@ extends SceneTree
 ## Shots of every plate, turn and answer → build/lesson-review/<nn>_<what>.png, the length of every
 ## deal in the output (opens a window). `-- --size=1920x1080` sets the window, `-- --out=<dir>` the
 ## folder, `-- --seed=8` the deal, `-- --thinking=2` the player's seconds per move, `-- --moves=2`
-## stops after the first moves of the player (Masha's phrases step by step).
+## stops after the first moves of the player (Masha's phrases step by step), `-- --web-font` = the font
+## a phone shows in the browser (no system serif there).
 ## A film: add `--write-movie build/lesson.avi --fixed-fps 30` before `--script`.
 ## Set BLUFF_NAKAMA_HOST=127.0.0.1 and BLUFF_NAKAMA_PORT=1 to be sure it runs offline.
 
@@ -33,6 +34,9 @@ func _initialize() -> void:
 			_size = Vector2i(int(wh[0]), int(wh[1]))
 		elif arg.begins_with("--thinking="):
 			_thinking = float(arg.trim_prefix("--thinking="))
+		elif arg == "--web-font":
+			var serif := (load("res://src/ui/theme/noir_theme.tres") as Theme).get_font("font", "NoirBubbleLabel") as SystemFont
+			serif.font_names = PackedStringArray()
 		elif arg.begins_with("--moves="):
 			_most_moves = int(arg.trim_prefix("--moves="))
 		elif arg.begins_with("--seed="):
@@ -85,7 +89,7 @@ func _run() -> void:
 		await create_timer(0.7).timeout
 		_shot("turn")
 		var cue: LessonCue = table.lesson_cue
-		while cue.current() != {} and cue._index < cue._steps.size() - 1:
+		while not cue.light().is_empty():
 			var shown := cue._index
 			await _until(func() -> bool: return cue._index != shown)
 			await create_timer(0.7).timeout

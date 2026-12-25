@@ -1127,15 +1127,10 @@ func _aim_lesson() -> void:
 			spot = _bounds(hand.fan.get_children().filter(func(face: CardFace) -> bool: return rank < 0 or Cards.rank_of(face.card) == rank))
 		"picker":
 			spot = Rect2(picker.global_position, picker.size * picker.get_global_transform().get_scale())
-	lesson_cue.light_up(spot, _speaker_rect())
-
-
-## Masha's portrait at the table of the mission.
-func _speaker_rect() -> Rect2:
-	var out := Rect2()
+	var speaker := Rect2()
 	for node: TableSeat in _seat_nodes.values():
-		out = node.portrait_rect_global()
-	return out
+		speaker = node.portrait_rect_global()
+	lesson_cue.light_up(spot, speaker)
 
 
 ## The box around these controls on screen, turned ones included.
@@ -1172,7 +1167,6 @@ func _place_hints() -> void:
 		FirstGames.PACKET: packet,
 		FirstGames.HAND: _bounds(hand.fan.get_children()),
 		FirstGames.PICKER: ranks,
-		LessonCue.SPEAKER: _speaker_rect(),
 	}
 	for words: Control in [first_games, lesson_cue]:
 		words.place(spots, low.end.y, _landscape(), room_area.get_global_rect().end.x)

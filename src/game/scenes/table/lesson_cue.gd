@@ -2,10 +2,9 @@ class_name LessonCue
 extends Control
 
 ## Masha's words over the cloth in the first mission. A single phrase is a speech bubble under her
-## nameplate, its tail up to her. While she explains something new (several steps), the phrases pop one
-## after another, each by what it is about, and stay: under the packet, over the hand, over the ranks,
-## the last one small beside her portrait. The table dims and a soft light slides to the newest one's
-## thing; with the last phrase it is bright again.
+## nameplate, its tail up to her. Her first explanations are two phrases like the hints of a real game:
+## each pops by the thing to tap (over the packet, the ranks, the hand) and stays till the move. The
+## table dims and a soft light slides to the newest one's thing; after the last one it is bright again.
 ## It never takes input: the player may move at any moment. The look is in the scene.
 
 ## The next phrase has come by itself (the first one and `settle` do not report).
@@ -19,8 +18,6 @@ signal ev_step
 @export var packet_cloud: HintCloud
 @export var hand_cloud: HintCloud
 @export var picker_cloud: HintCloud
-## Small, beside her portrait.
-@export var aside_cloud: HintCloud
 @export_group("Place")
 ## The bubble stands this far under the rail's top middle (design pixels of the seats' scale).
 @export var under_rail: float = 38.0
@@ -28,11 +25,8 @@ signal ev_step
 @export var side_gap: float = 12.0
 ## Free space between the tip of a tail and its thing.
 @export var tip_gap: float = 6.0
-## Landscape, and the packet's cloud where there is no room under it: the clouds of the packet and of
-## the ranks stand beside them, at this height of them.
+## Landscape: the clouds of the packet and of the ranks stand beside them, at this height of them.
 @export_range(0.0, 1.0) var beside_height: float = 0.5
-## The small cloud's tail comes to this height of her portrait.
-@export_range(0.0, 1.0) var aside_height: float = 0.5
 @export_group("Pace")
 ## A phrase stays this long…
 @export var phrase_sec: float = 0.9
@@ -50,8 +44,6 @@ signal ev_step
 const PACKET := "packet"
 const HAND := "hand"
 const PICKER := "picker"
-const ASIDE := "aside"
-const SPEAKER := "speaker"
 
 var _steps: Array = []
 var _index: int = 0
@@ -60,8 +52,7 @@ var _clouds: Dictionary = {}
 var _said: Dictionary = {}
 ## What the player has already dealt with in this move: its phrases are not needed any more.
 var _done: Array[String] = []
-## Places whose cloud stands beside its thing on this screen.
-var _beside: Array[String] = []
+var _wide: bool = false
 var _apex := Vector2.ZERO
 var _pace: Tween
 var _light: Tween
@@ -74,7 +65,7 @@ var _speaker_now := Vector3.ZERO
 
 
 func _ready() -> void:
-	_clouds = {"": plate, PACKET: packet_cloud, HAND: hand_cloud, PICKER: picker_cloud, ASIDE: aside_cloud}
+	_clouds = {"": plate, PACKET: packet_cloud, HAND: hand_cloud, PICKER: picker_cloud}
 	plate.resized.connect(_place)
 	dim.resized.connect(_fit_dim)
 	_fit_dim()
@@ -84,8 +75,8 @@ func _ready() -> void:
 
 
 ## Phrases in a row, each `{"text", "light", "at"}`: `light` names what it is about, "" = the whole
-## table; `at` = its place: "packet", "hand", "picker", "aside", "" = under her nameplate. A line break
-## in a phrase of the packet or the ranks works only beside them.
+## table; `at` = its place: "packet", "hand", "picker", "" = under her nameplate. A line break in a
+## phrase works only beside its thing (landscape).
 ## They stay until the next call; [] takes everything away.
 func tell(steps: Array) -> void:
 	if steps == _steps:
@@ -112,11 +103,10 @@ func settle(done: Array[String]) -> void:
 		_hush(at)
 	var next := _ahead(_index)
 	if next != _index:
-		_index = next
-		_say()
+		_go_to(next)
 
 
-## The newest phrase, {} without one.
+## The phrase that has the light now, {} without one.
 func current() -> Dictionary:
 	return _steps[_index] if _index < _steps.size() else {}
 
@@ -154,35 +144,21 @@ func place_at(rail: Vector2, k: float) -> void:
 	_place()
 
 
-## Where the things are on screen (global rects): the packet, the hand, the ranks and the speaker's
-## portrait; `floor_y` = the lowest edge of what lies over the hand. `wide` = a landscape screen;
-## `right` = its usable edge.
+## Where the things are on screen (global rects): the packet, the hand and the ranks; `floor_y` = the
+## lowest edge of what lies over the hand. `wide` = a landscape screen; `right` = its usable edge.
 func place(spots: Dictionary, floor_y: float, wide: bool, right: float) -> void:
-	var packet: Rect2 = spots.get(PACKET, Rect2())
-	var hand: Rect2 = spots.get(HAND, Rect2())
-	var line := hand_cloud.size.y + hand_cloud.tail_length + tip_gap
-	_beside.clear()
-	if wide:
-		_beside.append(PICKER)
-	if wide or hand.position.y - packet.end.y < line * 2.0:
-		_beside.append(PACKET)
+	_wide = wide
 	var end := right - global_position.x - side_gap
-	var low := floor_y - global_position.y
-	for at: String in [PACKET, PICKER, ASIDE, HAND]:
-		var spot: Rect2 = spots.get(SPEAKER if at == ASIDE else at, Rect2())
+	for at: String in [PACKET, PICKER, HAND]:
+		var spot: Rect2 = spots.get(at, Rect2())
 		if not _said.has(at) or not spot.has_area():
 			continue
 		spot.position -= global_position
 		var cloud: HintCloud = _clouds[at]
 		if at == HAND:
-			cloud.stand_over_hand(spot, low, tip_gap, side_gap, end)
-		elif at == ASIDE:
-			cloud.stand_beside(spot, aside_height, tip_gap, side_gap, end)
-		elif at in _beside:
+			cloud.stand_over_hand(spot, floor_y - global_position.y, tip_gap, side_gap, end)
+		elif wide:
 			cloud.stand_beside(spot, beside_height, tip_gap, side_gap, end)
-		elif at == PACKET:
-			cloud.stand_under(spot, tip_gap, side_gap, end)
-			low = maxf(low, cloud.position.y + cloud.size.y)
 		else:
 			cloud.stand_over(spot, tip_gap, side_gap, end)
 
@@ -195,30 +171,37 @@ func bottom() -> float:
 func _say() -> void:
 	var at := str(current().get("at", ""))
 	var text := str(current()["text"])
-	if at in [PACKET, PICKER] and not at in _beside:
-		text = text.replace("\n", " ")
 	_said[at] = true
 	show()
-	(_clouds[at] as HintCloud).say(text)
+	(_clouds[at] as HintCloud).say(text if _wide else text.replace("\n", " "))
 	_stop(_pace)
-	if _index < _steps.size() - 1:
+	# The light moves on after a phrase about something; a phrase about the whole table just stays.
+	if not light().is_empty():
 		_pace = create_tween()
 		_pace.tween_interval(phrase_sec + text.length() * letter_sec)
 		_pace.tween_callback(_next)
 
 
 func _next() -> void:
-	_index = _ahead(_index + 1)
-	_say()
+	_go_to(_ahead(_index + 1))
 	ev_step.emit()
 
 
-## The first step from this one on that is still of use; the last one always is.
+## On to this phrase; past the last one all of them just stay, in full light.
+func _go_to(index: int) -> void:
+	_index = index
+	if _index < _steps.size():
+		_say()
+	else:
+		_stop(_pace)
+
+
+## The first phrase from this one on that is still of use, or the end.
 func _ahead(from: int) -> int:
-	for i in range(from, _steps.size() - 1):
+	for i in range(from, _steps.size()):
 		if not str(_steps[i].get("light", "")) in _done:
 			return i
-	return _steps.size() - 1
+	return _steps.size()
 
 
 func _hush(at: String) -> void:
