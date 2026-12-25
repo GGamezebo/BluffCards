@@ -1,0 +1,228 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/cup/cup_row.gd" id="1_row"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/cups/club_awards.webp" id="3_awards"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4_chip"]
+[ext_resource type="Shader" path="res://src/game/scenes/lobby/cup/cup_metal.gdshader" id="5_shader"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="6_feedback"]
+
+[sub_resource type="AtlasTexture" id="gold_cup"]
+atlas = ExtResource("3_awards")
+region = Rect2(1020, 28, 504, 454)
+filter_clip = true
+
+[sub_resource type="Gradient" id="fade_down"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="top_to_bottom"]
+gradient = SubResource("fade_down")
+width = 8
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="spot"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="radial"]
+gradient = SubResource("spot")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="metal"]
+shader = ExtResource("5_shader")
+
+[node name="CupRow" type="Button" node_paths=PackedStringArray("shape", "gradient", "glow", "trophy", "frame", "name_label", "entry_label", "bank_label", "bank_caption", "go_button", "lack_label", "progress")]
+custom_minimum_size = Vector2(650, 196)
+custom_maximum_size = Vector2(740, -1)
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme = ExtResource("2_noir")
+theme_type_variation = &"NoirFlat"
+script = ExtResource("1_row")
+shape = NodePath("Shape")
+gradient = NodePath("Shape/Gradient")
+glow = NodePath("Shape/Glow")
+trophy = NodePath("Shape/Trophy")
+frame = NodePath("Frame")
+name_label = NodePath("Margin/Row/Info/Name")
+entry_label = NodePath("Margin/Row/Side/Entry")
+bank_label = NodePath("Margin/Row/Info/BankRow/Bank")
+bank_caption = NodePath("Margin/Row/Info/Caption")
+go_button = NodePath("Margin/Row/Side/Go")
+lack_label = NodePath("Margin/Row/Side/Lack")
+progress = NodePath("Progress")
+
+[node name="Shape" type="Panel" parent="."]
+self_modulate = Color(0.03, 0.09, 0.1, 1)
+clip_children = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFill"
+
+[node name="Gradient" type="TextureRect" parent="Shape"]
+self_modulate = Color(0.1, 0.26, 0.27, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("top_to_bottom")
+expand_mode = 1
+
+[node name="Glow" type="TextureRect" parent="Shape"]
+self_modulate = Color(0.93, 0.76, 0.38, 0.55)
+layout_mode = 1
+anchor_top = -0.1
+anchor_bottom = 1.1
+offset_left = -32.0
+offset_right = 260.0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("radial")
+expand_mode = 1
+
+[node name="Trophy" type="TextureRect" parent="Shape"]
+texture_filter = 4
+material = SubResource("metal")
+layout_mode = 1
+anchor_top = 0.06
+anchor_bottom = 0.94
+offset_left = 10.0
+offset_right = 208.0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("gold_cup")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Frame" type="Panel" parent="."]
+self_modulate = Color(0.93, 0.76, 0.38, 0.85)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirFrame"
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 216
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 18
+
+[node name="Row" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Info" type="VBoxContainer" parent="Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Margin/Row/Info"]
+layout_mode = 2
+theme_type_variation = &"NoirCupName"
+text = "Золото"
+text_overrun_behavior = 3
+
+[node name="BankRow" type="HBoxContainer" parent="Margin/Row/Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Chip" type="TextureRect" parent="Margin/Row/Info/BankRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Bank" type="Label" parent="Margin/Row/Info/BankRow"]
+layout_mode = 2
+theme_type_variation = &"NoirCupBank"
+text = "3 000"
+
+[node name="Caption" type="Label" parent="Margin/Row/Info"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "банк · 6 мест"
+text_overrun_behavior = 3
+
+[node name="Side" type="VBoxContainer" parent="Margin/Row"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Entry" type="Label" parent="Margin/Row/Side"]
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+text = "Взнос 500"
+horizontal_alignment = 1
+
+[node name="Go" type="Button" parent="Margin/Row/Side"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_type_variation = &"NoirGoldButton"
+text = "Войти"
+
+[node name="Lack" type="Label" parent="Margin/Row/Side"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirCupLack"
+text = "Не хватает
+1 500"
+horizontal_alignment = 1
+
+[node name="Progress" type="ProgressBar" parent="."]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 216.0
+offset_top = -24.0
+offset_right = -30.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"NoirProgress"
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("6_feedback")
+button = NodePath("..")

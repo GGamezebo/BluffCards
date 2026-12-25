@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="CupLookSet" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/cup/cup_look_set.gd" id="1_set"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/cup/cup_look.gd" id="2_look"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/cups/club_awards.webp" id="3_awards"]
+
+[sub_resource type="AtlasTexture" id="atlas_bronze"]
+atlas = ExtResource("3_awards")
+region = Rect2(17, 105, 495, 377)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="atlas_silver"]
+atlas = ExtResource("3_awards")
+region = Rect2(544, 4, 448, 478)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="atlas_gold"]
+atlas = ExtResource("3_awards")
+region = Rect2(1020, 28, 504, 454)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="atlas_platinum"]
+atlas = ExtResource("3_awards")
+region = Rect2(34, 484, 456, 531)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="atlas_crown"]
+atlas = ExtResource("3_awards")
+region = Rect2(544, 484, 450, 531)
+filter_clip = true
+
+[sub_resource type="Resource" id="bronze"]
+script = ExtResource("2_look")
+title = "Бронза"
+accent = Color(0.86, 0.56, 0.34, 1)
+bg_top = Color(0.11, 0.25, 0.25, 1)
+bg_bottom = Color(0.03, 0.09, 0.09, 1)
+texture = SubResource("atlas_bronze")
+
+[sub_resource type="Resource" id="silver"]
+script = ExtResource("2_look")
+title = "Серебро"
+accent = Color(0.78, 0.85, 0.9, 1)
+bg_top = Color(0.1, 0.26, 0.29, 1)
+bg_bottom = Color(0.03, 0.09, 0.11, 1)
+texture = SubResource("atlas_silver")
+metal_dark = Color(0.11, 0.135, 0.17, 1)
+metal_light = Color(0.95, 0.98, 1, 1)
+metal_mix = 0.65
+
+[sub_resource type="Resource" id="gold"]
+script = ExtResource("2_look")
+title = "Золото"
+accent = Color(0.93, 0.76, 0.38, 1)
+bg_top = Color(0.1, 0.27, 0.25, 1)
+bg_bottom = Color(0.04, 0.09, 0.08, 1)
+texture = SubResource("atlas_gold")
+
+[sub_resource type="Resource" id="platinum"]
+script = ExtResource("2_look")
+title = "Платина"
+accent = Color(0.72, 0.92, 1, 1)
+bg_top = Color(0.09, 0.28, 0.33, 1)
+bg_bottom = Color(0.02, 0.09, 0.13, 1)
+texture = SubResource("atlas_platinum")
+metal_dark = Color(0.03, 0.09, 0.11, 1)
+metal_light = Color(0.92, 1, 1, 1)
+metal_mix = 0.6
+
+[sub_resource type="Resource" id="crown"]
+script = ExtResource("2_look")
+title = "Корона"
+accent = Color(0.9, 0.42, 0.52, 1)
+bg_top = Color(0.1, 0.17, 0.2, 1)
+bg_bottom = Color(0.04, 0.03, 0.05, 1)
+texture = SubResource("atlas_crown")
+
+[resource]
+script = ExtResource("1_set")
+looks = Array[ExtResource("2_look")]([SubResource("bronze"), SubResource("silver"), SubResource("gold"), SubResource("platinum"), SubResource("crown")])

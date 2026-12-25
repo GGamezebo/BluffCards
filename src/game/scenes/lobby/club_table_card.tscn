@@ -29,6 +29,7 @@ fill_to = Vector2(0, 0)
 [node name="ClubTableCard" type="PanelContainer" node_paths=PackedStringArray("art_rect", "tinted", "title_label", "prize_label", "prize_row", "play_button")]
 custom_minimum_size = Vector2(0, 380)
 size_flags_horizontal = 3
+mouse_filter = 1
 theme = ExtResource("2_noir")
 theme_override_styles/panel = SubResource("none")
 script = ExtResource("1_card")
@@ -42,6 +43,7 @@ play_button = NodePath("Hit")
 
 [node name="Hit" type="Button" parent="."]
 focus_mode = 0
+mouse_filter = 1
 layout_mode = 2
 theme_type_variation = &"NoirFlat"
 

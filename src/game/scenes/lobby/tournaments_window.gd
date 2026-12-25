@@ -11,8 +11,17 @@ signal ev_fee_chosen(fee: int, seats: int)
 @export var free_cards: Array[TableCard] = []
 @export var seats_tabs: Segmented
 @export var note_label: Label
-@export var list: VBoxContainer
+## Scroll of the whole page; every opening of the window starts at its top.
+@export var scroll: ScrollContainer
+## Holds the trophy rows: one column on phones, two side by side where they fit.
+@export var list: Container
+## One `CupRow` per entry fee.
 @export var row_scene: PackedScene
+## Metal and colours of the trophies, cheapest to dearest.
+@export var looks: CupLookSet
+
+## Seconds between the opening sheens of two affordable trophies.
+@export_range(0.0, 1.0) var glint_stagger_sec: float = 0.18
 
 var _profile: PlayerProfile
 var _sizes: Array[int] = []
@@ -24,6 +33,22 @@ func _ready() -> void:
 	for card in free_cards:
 		card.ev_play.connect(func(mode: String, seats: int) -> void: ev_play.emit(mode, seats))
 	seats_tabs.ev_selected.connect(_on_seats_selected)
+	visibility_changed.connect(_on_visibility_changed)
+
+
+## The page opens at its top, and every trophy the player can enter glints once, one after another.
+func _on_visibility_changed() -> void:
+	if is_visible_in_tree():
+		scroll.scroll_vertical = 0
+		_glint_first_open()
+
+
+func _glint_first_open() -> void:
+	var step := 0
+	for row in list.get_children():
+		if row is CupRow and not (row as CupRow).disabled:
+			(row as CupRow).play_glint(float(step) * glint_stagger_sec)
+			step += 1
 
 
 func setup(profile: PlayerProfile) -> void:
@@ -49,27 +74,50 @@ func paid_seats() -> int:
 	return _seats
 
 
+## Name of the trophy listed for this entry fee, as its row shows it; "" when no row has it.
+func cup_title(fee: int) -> String:
+	for row in list.get_children():
+		if row is CupRow and (row as CupRow).fee == fee:
+			return (row as CupRow).name_label.text
+	return ""
+
+
 func _on_seats_selected(index: int) -> void:
 	if index < 0 or index >= _sizes.size():
 		return
 	_seats = _sizes[index]
+	# Setting the position ends the touch drag: without it a tap of a shaky finger lets the page drift on.
+	scroll.scroll_vertical = scroll.scroll_vertical
 	_fill()
 
 
+## Repaints the rows in place, so a profile update keeps the press, the glint and the scroll position.
 func _fill() -> void:
-	for child in list.get_children():
-		list.remove_child(child)
-		child.queue_free()
 	if _profile == null or _seats <= 0:
 		note_label.text = ""
+		_match_rows(0)
 		return
-	note_label.text = "Банк — все %s. Призы: %s. Отмена поиска возвращает взнос." % [
+	var note := "Банк — все %s. Призы: %s. Отмена поиска возвращает взнос." % [
 		Cards.fees_word(_seats), Cards.shares_text(_profile.paid_shares(_seats))]
-	for fee in _profile.fees:
-		var row := row_scene.instantiate() as Tile
+	note_label.text = note.replace(" %", "\u00a0%") # a line never breaks between a number and its %
+	var fees: Array[int] = _profile.fees.duplicate()
+	fees.sort()
+	_match_rows(fees.size())
+	var next_seen := false
+	for i in fees.size():
+		var next := not next_seen and _profile.balance < fees[i]
+		next_seen = next_seen or next
+		(list.get_child(i) as CupRow).setup(looks.look_for(i, fees.size()) if looks != null else CupLook.new(),
+			fees[i], _seats, _profile.balance, next)
+
+
+## Adds or drops rows at the end of the list; the ones already there stay.
+func _match_rows(count: int) -> void:
+	while list.get_child_count() > count:
+		var extra := list.get_child(-1)
+		list.remove_child(extra)
+		extra.queue_free()
+	while list.get_child_count() < count:
+		var row := row_scene.instantiate() as CupRow
 		list.add_child(row)
-		var enough := _profile.balance >= fee
-		row.setup(str(fee), "Взнос %s" % Cards.chips(fee), "Банк %s фишек · %s" % [Cards.chips(fee * _seats), Cards.seats_word(_seats)],
-			"Войти →" if enough else "Мало фишек")
-		row.disabled = not enough
-		row.ev_tile_pressed.connect(func(key: String) -> void: ev_fee_chosen.emit(int(key), _seats))
+		row.pressed.connect(func() -> void: ev_fee_chosen.emit(row.fee, _seats))

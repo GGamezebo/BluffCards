@@ -228,9 +228,14 @@ func _on_fee_chosen(fee: int, seats: int) -> void:
 		return
 	_pending_fee = fee
 	_pending_seats = seats
-	fee_dialog.open_dialog("Стол на вылет · %s" % Cards.seats_word(seats),
-		"Взнос %s фишек · призовой фонд %s фишек.\nПризы: %s. Отмена поиска возвращает взнос." % [
-			Cards.chips(fee), Cards.chips(fee * seats), Cards.shares_text(profile.paid_shares(seats))],
+	var cup := tournaments_window.cup_title(fee)
+	var prize_lines := ""
+	var shares := profile.paid_shares(seats)
+	for i in shares.size():
+		prize_lines += "\n%d место — %d %%" % [i + 1, int(shares[i])]
+	fee_dialog.open_dialog("%s · %s" % [cup if not cup.is_empty() else "Турнир", Cards.seats_word(seats)],
+		"Взнос: %s фишек\nБанк: %s фишек\n\nПризы:%s\n\nОтмена поиска возвращает взнос." % [
+			Cards.chips(fee), Cards.chips(fee * seats), prize_lines],
 		"Войти за %s" % Cards.chips(fee), "Отмена")
 
 
