@@ -94,6 +94,11 @@ static func players_word(count: int) -> String:
 	return _counted(count, "игрок", "игрока", "игроков")
 
 
+## «1 секунда», «20 секунд».
+static func seconds_word(count: int) -> String:
+	return _counted(count, "секунда", "секунды", "секунд")
+
+
 ## «4 взноса», «6 взносов».
 static func fees_word(count: int) -> String:
 	return _counted(count, "взнос", "взноса", "взносов")

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ComicPlateContent" format=3]
+
+[ext_resource type="Script" path="res://src/ui/overlays/comic_plate/comic_plate_content.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="2_hero"]
+
+[resource]
+script = ExtResource("1_s")
+art = ExtResource("2_hero")
+title = "Четыре? Минус!"
+text = "Собрал четыре — минус тебе"
+action = ""
+hold_sec = 2.8
+art_region = Rect2(740, 60, 700, 493)
+tail_x = 0.4
+mirrored = false
+burst = ""

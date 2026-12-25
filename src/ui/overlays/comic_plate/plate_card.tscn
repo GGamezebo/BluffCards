@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/game/scenes/lesson/plate_card.gd" id="1_s"]
+[ext_resource type="Script" path="res://src/ui/overlays/comic_plate/plate_card.gd" id="1_s"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="2_face"]
 [ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="3_back"]
 

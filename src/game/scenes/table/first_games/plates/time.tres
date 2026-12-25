@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ComicPlateContent" format=3]
+
+[ext_resource type="Script" path="res://src/ui/overlays/comic_plate/comic_plate_content.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="2_hero"]
+
+[resource]
+script = ExtResource("1_s")
+art = ExtResource("2_hero")
+title = "{time} на ход!"
+text = "Не успеешь — сходит бот"
+action = ""
+hold_sec = 3.4
+art_region = Rect2(600, 0, 860, 605)
+tail_x = 0.6
+mirrored = false
+burst = ""

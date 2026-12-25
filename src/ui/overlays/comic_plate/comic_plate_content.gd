@@ -1,7 +1,7 @@
-class_name LessonPlate
+class_name ComicPlateContent
 extends Resource
 
-## What one comic plate of the lesson says and shows (`ComicPlate`).
+## What one comic plate says and shows (`ComicPlate`).
 
 @export var title: String = ""
 @export_multiline var text: String = ""

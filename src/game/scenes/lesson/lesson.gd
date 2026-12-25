@@ -23,24 +23,24 @@ signal _ev_never
 @export var sfx: SfxPlayer
 @export var duel_config: LessonDuelConfig
 @export_group("Plates")
-@export var goal_plate: LessonPlate
-@export var win_plate: LessonPlate
-@export var lose_plate: LessonPlate
+@export var goal_plate: ComicPlateContent
+@export var win_plate: ComicPlateContent
+@export var lose_plate: ComicPlateContent
 @export_subgroup("First time")
 ## The player opened Masha's lie / a card of her honest packet / the honest card of a packet with a lie.
-@export var caught_her_plate: LessonPlate
-@export var she_was_honest_plate: LessonPlate
-@export var her_luck_plate: LessonPlate
+@export var caught_her_plate: ComicPlateContent
+@export var she_was_honest_plate: ComicPlateContent
+@export var her_luck_plate: ComicPlateContent
 ## Masha opened the player's false card / the honest one of a packet with a lie / a fully honest packet.
-@export var caught_you_plate: LessonPlate
-@export var lucky_plate: LessonPlate
-@export var you_were_honest_plate: LessonPlate
+@export var caught_you_plate: ComicPlateContent
+@export var lucky_plate: ComicPlateContent
+@export var you_were_honest_plate: ComicPlateContent
 ## Masha laid her cards over the player's lie.
-@export var bluff_passed_plate: LessonPlate
-@export var your_four_plate: LessonPlate
-@export var her_four_plate: LessonPlate
+@export var bluff_passed_plate: ComicPlateContent
+@export var your_four_plate: ComicPlateContent
+@export var her_four_plate: ComicPlateContent
 ## Somebody laid the last cards: they must be checked.
-@export var last_card_plate: LessonPlate
+@export var last_card_plate: ComicPlateContent
 @export_group("Sounds")
 @export var plate_cue: SfxCue
 @export_group("First deal")
@@ -248,13 +248,13 @@ func _check(seat: int, pick: int) -> void:
 # ------------------------------------------------------------------ directing
 
 ## A rule in Masha's words, only the first time it works.
-func _tell(content: LessonPlate, extras: Dictionary = {}) -> void:
+func _tell(content: ComicPlateContent, extras: Dictionary = {}) -> void:
 	if _first_times(content, 1):
 		await _speak(content, extras)
 
 
 ## Masha's comic plate (`extras`: see `ComicPlate.open`); returns the button (`ComicPlate.Choice`).
-func _speak(content: LessonPlate, extras: Dictionary = {}) -> int:
+func _speak(content: ComicPlateContent, extras: Dictionary = {}) -> int:
 	_log.info("plate", {"title": content.title})
 	plate.open(content, extras)
 	var choice: int = await plate.ev_closed

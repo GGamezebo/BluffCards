@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/first_games/turn_time_picture.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/pocket_watch.svg" id="2_watch"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hourglass.svg" id="3_hour"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/turn_glow.tscn" id="4_glow"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="5_th"]
+
+[node name="TurnTimePicture" type="Control" node_paths=PackedStringArray("hand", "seconds_label", "glow")]
+offset_transform_enabled = true
+offset_transform_pivot_ratio = Vector2(0.5, 1)
+custom_minimum_size = Vector2(500, 144)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 500.0
+offset_bottom = 144.0
+mouse_filter = 2
+theme = ExtResource("5_th")
+script = ExtResource("1_s")
+hand = NodePath("Watch/Hand")
+seconds_label = NodePath("Plate/Row/Seconds")
+glow = NodePath("TurnGlow")
+
+[node name="Watch" type="TextureRect" parent="."]
+layout_mode = 0
+offset_top = 2.0
+offset_right = 140.0
+offset_bottom = 142.0
+mouse_filter = 2
+texture = ExtResource("2_watch")
+expand_mode = 1
+
+[node name="Hand" type="Node2D" parent="Watch"]
+position = Vector2(70, 80.6)
+
+[node name="Needle" type="Polygon2D" parent="Watch/Hand"]
+color = Color(0.973, 0.91, 0.69, 1)
+antialiased = true
+polygon = PackedVector2Array(-3.6, 9, 3.6, 9, 1.6, -36, -1.6, -36)
+
+[node name="Pin" type="Polygon2D" parent="Watch/Hand"]
+color = Color(0.851, 0.702, 0.4, 1)
+antialiased = true
+polygon = PackedVector2Array(6, 0, 4.2, 4.2, 0, 6, -4.2, 4.2, -6, 0, -4.2, -4.2, 0, -6, 4.2, -4.2)
+
+[node name="Plate" type="PanelContainer" parent="."]
+editor_description = "The bottom turn plate of the table with its timer line."
+layout_mode = 0
+offset_left = 164.0
+offset_top = 24.0
+offset_right = 500.0
+offset_bottom = 132.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardMine"
+
+[node name="Row" type="HBoxContainer" parent="Plate"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Hourglass" type="TextureRect" parent="Plate/Row"]
+self_modulate = Color(0.973, 0.91, 0.69, 1)
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("3_hour")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Turn" type="Label" parent="Plate/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirTurnLabel"
+text = "Ваш ход"
+
+[node name="Seconds" type="Label" parent="Plate/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirTurnLabel"
+text = "· 20 с"
+
+[node name="TurnGlow" parent="." instance=ExtResource("4_glow")]
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 164.0
+offset_top = 24.0
+offset_right = 500.0
+offset_bottom = 132.0
+grow_horizontal = 1
+grow_vertical = 1
+inset = -1.5
+corner_top = 16.5
+corner_bottom = 16.5
+corner_steps = 1

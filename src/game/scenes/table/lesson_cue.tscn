@@ -3,13 +3,14 @@
 [ext_resource type="Script" path="res://src/game/scenes/table/lesson_cue.gd" id="1_s"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_th"]
 [ext_resource type="Shader" path="res://core/shaders/spotlight_dim.gdshader" id="3_dim"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/hint_cloud.tscn" id="4_cloud"]
 
 [sub_resource type="ShaderMaterial" id="dim"]
 resource_local_to_scene = true
 shader = ExtResource("3_dim")
 shader_parameter/softness = 0.55
 
-[node name="LessonCue" type="Control" node_paths=PackedStringArray("dim", "plate", "label", "tail")]
+[node name="LessonCue" type="Control" node_paths=PackedStringArray("dim", "plate")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,8 +22,6 @@ theme = ExtResource("2_th")
 script = ExtResource("1_s")
 dim = NodePath("Dim")
 plate = NodePath("Plate")
-label = NodePath("Plate/Line")
-tail = NodePath("Plate/Tail")
 
 [node name="Dim" type="ColorRect" parent="."]
 editor_description = "The table dims under it while Masha explains; the script moves its two holes."
@@ -36,30 +35,9 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.012, 0.024, 0.03, 0.72)
 
-[node name="Plate" type="PanelContainer" parent="."]
+[node name="Plate" parent="." instance=ExtResource("4_cloud")]
 layout_mode = 0
 offset_left = 80.0
 offset_top = 480.0
 offset_right = 640.0
 offset_bottom = 534.0
-mouse_filter = 2
-theme_type_variation = &"NoirBubble"
-
-[node name="Tail" type="Node2D" parent="Plate"]
-position = Vector2(280, 0)
-
-[node name="Fill" type="Polygon2D" parent="Plate/Tail"]
-color = Color(0.051, 0.122, 0.125, 1)
-polygon = PackedVector2Array(-11, 4, 7, -16, 11, 4)
-
-[node name="Edge" type="Line2D" parent="Plate/Tail"]
-points = PackedVector2Array(-11, 2, 7, -16, 11, 2)
-width = 3.0
-default_color = Color(0.851, 0.702, 0.4, 1)
-antialiased = true
-
-[node name="Line" type="Label" parent="Plate"]
-layout_mode = 2
-theme_type_variation = &"NoirBubbleGold"
-text = "Веришь, что там короли?"
-horizontal_alignment = 1

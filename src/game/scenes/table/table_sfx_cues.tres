@@ -308,6 +308,11 @@ script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("61_fournews")])
 volume_db = -7.0
 
+[sub_resource type="Resource" id="plate_shown"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("61_fournews")])
+volume_db = -4.0
+
 [sub_resource type="Resource" id="four_folded"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("11_fan1")])
@@ -416,6 +421,7 @@ truth = SubResource("truth")
 bluff = SubResource("bluff")
 last_cards = SubResource("last_cards")
 player_out = SubResource("player_out")
+plate_shown = SubResource("plate_shown")
 four_gathered = SubResource("four_gathered")
 four_news = SubResource("four_news")
 four_folded = SubResource("four_folded")

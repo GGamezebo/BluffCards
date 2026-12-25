@@ -222,7 +222,7 @@ func test_turn_change_puts_the_light_out() -> void:
 	expect(masha.penalty_light.visible, "the light burns after the take")
 	var next := _taken_view(scene, 3)
 	next["deal"]["actor"] = 2
-	scene._apply(next, [])
+	scene._apply(next)
 	expect(not masha.penalty_light.visible and not masha.penalty_light.is_shining(), "the new turn puts the light out")
 	await _wait_idle(scene)
 	expect(not scene.get("_busy"), "the queue is not left waiting on a dead light")

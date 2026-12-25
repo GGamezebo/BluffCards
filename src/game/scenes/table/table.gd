@@ -8,7 +8,6 @@ extends IScene
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
-const LessonCoach = preload("res://src/game/scenes/table/lesson_coach.gd")
 ## Button of a player who has nothing left to lose here: the result waits in «Игры».
 const LEAVE_FREE := "Выйти, результат позже"
 
@@ -34,9 +33,6 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var title_holder: Control
 ## Gap kept between the title plate and the gear / «…» on each side.
 @export var title_gap: float = 8.0
-## New players' hints (`LessonCoach`): on the first game the light of the action they should take
-## is this many times brighter.
-@export_range(1.0, 1.6) var coach_light_boost: float = 1.2
 ## Ranks of the deal. No strip on the table: it slides out under the title only while a collected
 ## four flies into its rank, then hides (`burn_strip`).
 @export var rank_strip: RankRow
@@ -123,6 +119,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var history_dialog: ModalDialog
 ## Caption of the first mission over the cloth.
 @export var lesson_cue: LessonCue
+## Help of the first two real games: hint clouds with a flare of the light, Masha's plates.
+@export var first_games: FirstGames
 @export var history_list: VBoxContainer
 @export var player_dialog: ModalDialog
 @export var player_avatar: Avatar
@@ -194,12 +192,6 @@ const LEAVE_FREE := "Выйти, результат позже"
 
 var _listener := EventListener.new()
 var _title_fit_queued := false
-## The table's own title (what the plate shows when no hint is on) and the hint state.
-var _base_title := ""
-var _coach_moved := false
-var _coach_note := ""
-var _coach_note_left := 0.0
-var _coach_started := false
 var _log: LogChannel
 var _view := TableView.new()
 var _queue: Array = []
@@ -220,6 +212,9 @@ const REVEAL_TEXT := "Вскрытие"
 @export_group("Lesson")
 ## A checker's doubt stays over the portrait this long before a card is opened.
 @export var doubt_sec: float = 1.3
+@export_group("First games")
+## A hint makes the light under its cards this bright (0.34 is the usual one).
+@export_range(0.0, 1.0) var hint_flare: float = 1.0
 @export_group("")
 ## Plate text while cards fly: kept for an opponent's turn, empty for ours, «Вскрытие» during a check.
 var _busy_text := ""
@@ -259,6 +254,12 @@ var _own_count_tween: Tween
 ## Ranks closed by fours as the table shows them (the strip closes a rank when its four lands).
 var _shown_dead: Dictionary = {}
 var _in_air: Array[Tween] = []
+## Fours of this batch for Masha's plate: whose, as `mine` → rank. Only if the game goes on.
+var _burned: Dictionary = {}
+var _game_goes_on: bool = false
+## Seconds since the table opened, and when Masha's plate last held the server's moves (from, to).
+var _clock: float = 0.0
+var _held := Vector2.ZERO
 var _deck_back: Texture2D
 ## The first view laid the room out (opponents' seats, «×» of the hand).
 var _room_open: bool = false
@@ -306,6 +307,8 @@ func initialize(data: Dictionary) -> void:
 	)
 	_listener.add(trick.ev_pick, _on_pick)
 	_listener.add(lesson_cue.ev_step, _render_controls)
+	_listener.add(first_games.ev_step, _render_controls)
+	_listener.add(first_games.ev_silent, _render_controls)
 	_listener.add(trick.ev_card_size_changed, hand.set_open_cards)
 	_connect_sounds()
 	_listener.add(check_button.pressed, _on_check_pressed)
@@ -358,7 +361,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(side_left.visibility_changed, _update_wide)
 	_update_wide()
 	_sync_presence(table_view.data)
-	_apply(table_view.data, [])
+	_apply(table_view.data)
 	if not table_view.entrance_events.is_empty():
 		var entrance := table_view.entrance_events.duplicate(true)
 		table_view.entrance_events.clear()
@@ -389,6 +392,7 @@ func _connect_sounds() -> void:
 	_listener.add(four_burst.ev_left, sfx.play.bind(cues.four_left))
 	_listener.add(four_burst.ev_stored, _close_four_rank)
 	_listener.add(four_burst.ev_penalty, _count_four_minus)
+	_listener.add(first_games.ev_spoke, sfx.play.bind(cues.plate_shown))
 	_listener.add(reaction_fx.ev_throw_left, func(_id: int) -> void: sfx.play(cues.throw_launch))
 	_listener.add(reaction_fx.ev_throw_hit, func(id: int, _target: int) -> void:
 		sfx.play(cues.throw_hits[id] if id >= 0 and id < cues.throw_hits.size() else cues.reaction))
@@ -400,6 +404,9 @@ func _deal_entrance(events: Array) -> void:
 	_busy = true
 	_busy_text = ""
 	_render_controls()
+	_game_goes_on = true
+	# Masha talks about the clock over the deal, so nobody waits for her.
+	first_games.tell_time(int(table_view.data.get("timer", 0)))
 	# The dealt view is already on screen: rewind to an empty table, shuffle, deal it out.
 	_begin_replay(events, table_view.data)
 	sfx.play(sfx.cues.shuffle)
@@ -409,6 +416,7 @@ func _deal_entrance(events: Array) -> void:
 	await _animate(events, true)
 	if not is_inside_tree():
 		return
+	await _hear_masha_out()
 	_busy = false
 	_render()
 	_pump()
@@ -434,10 +442,9 @@ func _default_data() -> Dictionary:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		for child in get_children():
-			if child is ModalDialog and child.visible:
-				get_viewport().set_input_as_handled()
-				return
+		if _dialog_open():
+			get_viewport().set_input_as_handled()
+			return
 		_open_menu()
 		get_viewport().set_input_as_handled()
 
@@ -465,11 +472,7 @@ func _fit_title() -> void:
 
 
 func _process(delta: float) -> void:
-	if _coach_note_left > 0.0 and not _busy:
-		_coach_note_left -= delta
-		if _coach_note_left <= 0.0:
-			_coach_note = ""
-			_render_controls()
+	_clock += delta
 	if _move_pending and not _busy and _wait_seconds < SLOW_REPLY_SEC:
 		_wait_seconds += delta
 		if _wait_seconds >= SLOW_REPLY_SEC:
@@ -490,7 +493,7 @@ func _on_view(view: Dictionary, events: Array) -> void:
 		_cancel_finish()
 	# Presence confirmations must not wait behind card animations.
 	_sync_presence(view)
-	_queue.append({"view": view, "events": events})
+	_queue.append({"view": view, "events": events, "at": _clock})
 	_pump()
 
 
@@ -518,13 +521,14 @@ func _pump() -> void:
 		if not _view.is_empty() and _has_motion(events):
 			_busy = true
 			_busy_text = "" if _move_pending or _view.is_my_turn() else _label_for(_view)
+			_game_goes_on = str(item["view"].get("phase", "")) == "playing"
 			_begin_replay(events, item["view"])
 			_render_controls()
 			await _animate(events)
 			_busy = false
 			if not is_inside_tree():
 				return
-		_apply(item["view"], events)
+		_apply(item["view"], maxf(0.0, _held.y - maxf(_held.x, item["at"])))
 	match_events.ev_table_idle.emit()
 	if _finish_requested:
 		_finish_when_idle()
@@ -556,7 +560,16 @@ func _has_motion(events: Array) -> bool:
 	return false
 
 
-func _apply(view: Dictionary, events: Array) -> void:
+## Waits until Masha's plate is gone; the moves that came meanwhile play after it, their clock runs on.
+func _hear_masha_out() -> void:
+	if first_games.is_talking():
+		var since := _clock
+		await first_games.ev_silent
+		_held = Vector2(since, _clock)
+
+
+## `late` = seconds this view has waited for Masha's plate: the turn's clock has run meanwhile.
+func _apply(view: Dictionary, late: float = 0.0) -> void:
 	_pending_pick = -1
 	_move_pending = false
 	_view.set_view(view)
@@ -577,20 +590,10 @@ func _apply(view: Dictionary, events: Array) -> void:
 		_turn_key = key
 		_claim = -1
 		_checking = false
-	var level := LessonCoach.level_for(view)
-	if level != LessonCoach.Level.NONE and _view.phase() == "playing":
-		if not _coach_started and level == LessonCoach.Level.FULL:
-			_coach_started = true
-			_coach_note = "goal"
-			_coach_note_left = 2.4
-		else:
-			for e in events:
-				if str(e.get("t", "")) == "four":
-					_coach_note = "four"
-					_coach_note_left = 1.8
+	first_games.set_view(view)
 	# BACK can restart the same player's timer without changing the turn key.
 	_turn_total = float(d.get("turn_total", 0))
-	_turn_left = float(d.get("turn_left", 0))
+	_turn_left = maxf(0.0, float(d.get("turn_left", 0)) - late)
 	_render()
 
 
@@ -607,7 +610,6 @@ func _render() -> void:
 	if v.is_lesson():
 		title_label.text = "Избавься от карт"
 	deal_label.text = "Раздача %d" % deal_no if v.mode() == "series" else ""
-	_base_title = title_label.text
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
@@ -855,6 +857,7 @@ func _place_room() -> void:
 	club_room.apply(main, apex, float(_rail["k"]), float(_rail["power"]))
 	lesson_cue.place_at(apex, float(_rail["k"]))
 	_aim_lesson.call_deferred()
+	_place_hints.call_deferred()
 	if _landscape():
 		trick.set_fan_slot(Rect2(), 0.0)
 		_picker_box = Rect2()
@@ -1060,11 +1063,7 @@ func _render_controls() -> void:
 	var replying := v.is_my_turn() and dphase == "reply"
 	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
-	if mine and (chosen > 0 or _claim >= 0):
-		_coach_note = ""
-		_coach_note_left = 0.0
-	var coach := _coach_hint()
-	var boost := coach_light_boost if LessonCoach.level_for(v.data) == LessonCoach.Level.FULL else 1.0
+	first_games.hint(_hint_kind(), _turn_key, chosen, _claim)
 	lesson_cue.tell([] if _busy or _move_pending else v.lesson_task().get("cue", []))
 	if chosen > 0 or _claim >= 0:
 		lesson_cue.settle()
@@ -1082,27 +1081,22 @@ func _render_controls() -> void:
 	transfer_badge.text = str(chosen)
 	back_button.visible = false
 	var ready_to_play := (declare_button.visible and not declare_button.disabled) or (transfer_button.visible and not transfer_button.disabled)
-	var action_boost := boost if coach["focus"] == LessonCoach.FOCUS_ACTION else 1.0
-	action_light.illuminate(0.64 * action_boost if ready_to_play else 0.0)
+	action_light.illuminate(0.64 if ready_to_play else 0.0)
 	turn_plate.visible = not (declare_button.visible or transfer_button.visible)
 	turn_plate.theme_type_variation = &"NoirBoardMine" if mine else &"NoirBoard"
 	var invite_hand := _can_select() and chosen == 0
 	hand.set_action_available(invite_hand)
-	var hand_boost := boost if coach["focus"] == LessonCoach.FOCUS_HAND else 1.0
-	hand_turn_light.illuminate(FeltLight.CARD_POWER * hand_boost if invite_hand and _lesson_lit("hand") else 0.0)
+	hand_turn_light.illuminate(maxf(FeltLight.CARD_POWER, _flare(FirstGames.HAND)) if invite_hand and _lesson_lit("hand") else 0.0)
 	hand.modulate = Color(0.74, 0.76, 0.77) if _move_pending or (_can_check() and mandatory) else Color.WHITE
-	var trick_boost := boost if coach["focus"] in [LessonCoach.FOCUS_CHECK, LessonCoach.FOCUS_PICKER] else 1.0
-	if not _lesson_lit("picker" if opening else "packet"):
-		trick_boost = 0.0
-	var explain_check := LessonCoach.level_for(v.data) == LessonCoach.Level.FULL and chosen == 0
-	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0, trick_boost, explain_check)
+	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0,
+		_lesson_lit("picker" if opening else "packet"), _flare(FirstGames.PICKER if opening else FirstGames.PACKET))
 	if not _busy:
 		_cancel_turn_fade()
 	_render_plate()
 	_update_timer()
 	_fit_picker()
 	_aim_lesson()
-	_show_coach(coach)
+	_place_hints()
 
 
 ## Masha's phrase lights only what it is about; between her phrases and on other tables all lights work.
@@ -1136,25 +1130,29 @@ static func _bounds(parts: Array) -> Rect2:
 	return out
 
 
-## The hint for the current moment (`LessonCoach`): only at a settled table of the local player.
-func _coach_hint() -> Dictionary:
-	var level := LessonCoach.level_for(_view.data)
-	if level == LessonCoach.Level.NONE or _view.phase() != "playing" or _busy or _move_pending or _away or _return_pending:
-		return LessonCoach.hint(LessonCoach.Level.NONE, {})
-	return LessonCoach.hint(level, {
-		"deal_phase": _view.deal_phase(), "my_turn": _my_turn(),
-		"mandatory": bool(_view.deal().get("mandatory", false)),
-		"selected": _selected.size(), "claim": _claim, "moved": _coach_moved, "note": _coach_note,
-	})
+## Which hint fits the local player's moment, "" = none.
+func _hint_kind() -> String:
+	if not _my_turn():
+		return ""
+	if _view.deal_phase() == "open":
+		return FirstGames.OPEN
+	return FirstGames.CHECK if bool(_view.deal().get("mandatory", false)) else FirstGames.REPLY
 
 
-## The hint takes the title's place on the plate; without one the table's own title returns.
-func _show_coach(coach: Dictionary) -> void:
-	var text := str(coach["text"])
-	var shown := text if not text.is_empty() else _base_title
-	if title_label.text != shown:
-		title_label.text = shown
-		_queue_fit_title()
+## Brightness a hint asks for under its cards, 0 = none now.
+func _flare(what: String) -> float:
+	return hint_flare if first_games.light() == what else 0.0
+
+
+## The hint clouds stand by the packet, the picker and the hand as they lie now.
+func _place_hints() -> void:
+	var ranks := Rect2(picker.global_position, picker.size * picker.get_global_transform().get_scale())
+	var low: Rect2 = ranks if picker.visible else _bounds([trick.pile_label])
+	first_games.place({
+		FirstGames.PACKET: _bounds(trick.backs.get_children()),
+		FirstGames.HAND: _bounds(hand.fan.get_children()),
+		FirstGames.PICKER: ranks,
+	}, low.end.y, _landscape(), room_area.get_global_rect().end.x)
 
 
 ## The turn plate alone (text, look, clock): the replay changes its caption without touching the hand.
@@ -1358,7 +1356,6 @@ func _on_pick(index: int) -> void:
 	if not _can_check():
 		return
 	_log.info("check", {"pick": index})
-	_coach_moved = true
 	_pending_pick = index
 	sfx.play(sfx.cues.card_picked)
 	_checking = false
@@ -1376,7 +1373,6 @@ func _submit_play() -> void:
 		return
 	var rank := _claim if opening else int(_view.deal().get("claim", -1))
 	_log.info("play", {"open": opening, "count": _selected.size()})
-	_coach_moved = true
 	# One shuffle of a copy: the order sent is the order of the packet's slots (a check opens one of
 	# them), so it is hidden from the pick order. The hand and the selection stay as they are.
 	var cards := PlayOrder.shuffled(_selected)
@@ -1705,11 +1701,31 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 	_four_sources.clear()
 	_four_seat = -1
 	_four_rank = -1
+	_burned[mine] = rank
 	if not is_inside_tree() or more:
 		return
 	await get_tree().create_timer(burn_hold_sec / _lesson_pace()).timeout
 	if is_inside_tree():
 		await _show_burn(false)
+	if is_inside_tree():
+		await _tell_burned()
+
+
+## Masha explains the fours that have just burned; the player's own minus matters more. Her word comes
+## only while the game goes on, and never over an open dialog.
+func _tell_burned() -> void:
+	await _hear_masha_out()
+	var burned := _burned
+	_burned = {}
+	if not _game_goes_on or _dialog_open():
+		return
+	var mine := burned.has(true)
+	first_games.tell_four(burned[mine], mine)
+	await _hear_masha_out()
+
+
+func _dialog_open() -> bool:
+	return get_children().any(func(child: Node) -> bool: return child is ModalDialog and child.visible)
 
 
 ## Keep the hand still until the last card lifts off, so the launch points stay valid.
@@ -1762,8 +1778,6 @@ func _hand_emptied(seat: int) -> bool:
 
 ## A check: the opened card turns over and lies in sight; the claimant's bubble still says the claim.
 func _animate_verdict(e: Dictionary) -> void:
-	if LessonCoach.level_for(_view.data) == LessonCoach.Level.FULL:
-		_show_coach({"text": LessonCoach.TEXT_REVEAL})
 	var truth := bool(e.get("truth", false))
 	_log.info("verdict", {"truth": truth, "checker": int(e.get("seat", -1)), "loser": int(e.get("loser", -1)), "count": int(e.get("count", 0))})
 	var checker := int(e.get("seat", -1))

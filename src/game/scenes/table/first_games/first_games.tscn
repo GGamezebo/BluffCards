@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/first_games/first_games.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/hint_cloud.tscn" id="2_cloud"]
+[ext_resource type="PackedScene" path="res://src/ui/overlays/comic_plate/comic_plate.tscn" id="3_plate"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/first_games/plates/time.tres" id="4_time"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/first_games/plates/own_four.tres" id="5_own"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/first_games/plates/their_four.tres" id="6_their"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/first_games/turn_time_picture.tscn" id="7_pic"]
+
+[node name="FirstGames" type="Control" node_paths=PackedStringArray("clouds", "plate")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_s")
+clouds = [NodePath("First"), NodePath("Second")]
+plate = NodePath("ComicPlate")
+time_plate = ExtResource("4_time")
+own_four_plate = ExtResource("5_own")
+their_four_plate = ExtResource("6_their")
+time_picture = ExtResource("7_pic")
+
+[node name="First" parent="." instance=ExtResource("2_cloud")]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 500.0
+offset_right = 520.0
+offset_bottom = 566.0
+
+[node name="Line" parent="First" index="1"]
+theme_type_variation = &"NoirBubbleGoldBig"
+text = "Проверь карту"
+
+[node name="Second" parent="." instance=ExtResource("2_cloud")]
+layout_mode = 0
+offset_left = 200.0
+offset_top = 940.0
+offset_right = 520.0
+offset_bottom = 1006.0
+
+[node name="Line" parent="Second" index="1"]
+theme_type_variation = &"NoirBubbleGoldBig"
+text = "или переведи"
+
+[node name="ComicPlate" parent="." instance=ExtResource("3_plate")]
+
+[editable path="First"]
+[editable path="Second"]

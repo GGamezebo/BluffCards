@@ -222,8 +222,8 @@ func _hear_first_phrases(lesson: Node, table: Node) -> void:
 	var cue: LessonCue = table.lesson_cue
 	var lights: Array[String] = []
 	for step: Dictionary in lesson.first_steps:
-		await _until(func() -> bool: return cue.label.text == step["text"])
-		expect_eq(cue.label.text, step["text"], "her phrases in turn")
+		await _until(func() -> bool: return cue.plate.label.text == step["text"])
+		expect_eq(cue.plate.label.text, step["text"], "her phrases in turn")
 		lights.append(cue.light())
 		expect(table._can_check() and table._can_select(), "no phrase holds the player back")
 		expect_eq(cue._dimmed, not cue.light().is_empty(), "the table is dim only around a lit thing")
@@ -244,13 +244,13 @@ func test_a_move_ends_the_phrases() -> void:
 	var data: Dictionary = table.demo_view.data.duplicate(true)
 	var steps := [{"text": "Раз", "light": "packet"}, {"text": "Два", "light": "hand"}, {"text": "Три", "light": ""}]
 	data.merge({"kind": "lesson", "hand": [36, 40, 44, 48], "lesson": {"ask": true, "cue": steps, "ranks": [9, 10, 11, 12]}}, true)
-	table._apply(data, [])
+	table._apply(data)
 	var cue: LessonCue = table.lesson_cue
-	expect_eq([cue.label.text, cue._dimmed], ["Раз", true], "the first phrase over a dimmed table")
+	expect_eq([cue.plate.label.text, cue._dimmed], ["Раз", true], "the first phrase over a dimmed table")
 	expect(table.trick.check_light.target > 0.0 and table.hand_turn_light.target == 0.0, "only the packet is lit")
 	table._selected.assign([44])
 	table._render_controls()
-	expect_eq([cue.label.text, cue._dimmed], ["Три", false], "straight to the last phrase in full light")
+	expect_eq([cue.plate.label.text, cue._dimmed], ["Три", false], "straight to the last phrase in full light")
 	table.deinit()
 	table.queue_free()
 	await tree.process_frame
@@ -258,7 +258,7 @@ func test_a_move_ends_the_phrases() -> void:
 
 ## A four is shown by its cards, and the last plate offers three ways on.
 func test_plates_draw_cards_and_offer_three_answers() -> void:
-	var plate: ComicPlate = load("res://src/game/scenes/lesson/comic_plate.tscn").instantiate()
+	var plate: ComicPlate = load("res://src/ui/overlays/comic_plate/comic_plate.tscn").instantiate()
 	tree.root.add_child(plate)
 	plate.open(load("res://src/game/scenes/lesson/plates/her_four.tres"), {"cards": [{"card": 44}, {"card": 45}, {"claim": KING}], "sum": "= −1"})
 	expect(plate.picture_row.visible and plate.sum_label.text == "= −1", "cards and their price")

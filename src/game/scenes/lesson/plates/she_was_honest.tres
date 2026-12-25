@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="LessonPlate" format=3]
+[gd_resource type="Resource" script_class="ComicPlateContent" format=3]
 
-[ext_resource type="Script" path="res://src/game/scenes/lesson/lesson_plate.gd" id="1_s"]
+[ext_resource type="Script" path="res://src/ui/overlays/comic_plate/comic_plate_content.gd" id="1_s"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="2_hero"]
 
 [resource]

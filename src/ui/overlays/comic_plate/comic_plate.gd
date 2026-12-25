@@ -3,7 +3,7 @@ extends CanvasLayer
 
 ## A big plate in the style of a classic comic: a slanted ink panel with Masha, her speech balloon
 ## with a picture made of cards, and the player's answers as speech clouds. It covers the table and takes all input while it is open. The look is
-## in the scene; the script fills it from a `LessonPlate` and plays the entrance: the panel slams in,
+## in the scene; the script fills it from a `ComicPlateContent` and plays the entrance: the panel slams in,
 ## the balloon, its cards and the star pop, then the answers come. A plate with `hold_sec` has no buttons: it is a
 ## quick splash that goes by itself.
 
@@ -58,7 +58,7 @@ enum Choice { MAIN, SECOND, THIRD }
 ## The tail keeps this far from the balloon's corners.
 @export var tail_inset: float = 60.0
 
-var _plate: LessonPlate
+var _plate: ComicPlateContent
 var _ready_to_close: bool = false
 var _tween: Tween
 
@@ -86,13 +86,14 @@ func is_open() -> bool:
 
 ## `extras` = what this moment adds to the plate: `burst` words in the star (a score), `text` instead of
 ## the plate's own under the title, `cards` a picture ({"card"} = a face, {"claim"} = a closed card with
-## its claimed rank), `sum` words after the cards.
-func open(content: LessonPlate, extras: Dictionary = {}) -> void:
+## its claimed rank), `picture` a ready Control instead of cards (the plate keeps and frees it), `sum`
+## words after them.
+func open(content: ComicPlateContent, extras: Dictionary = {}) -> void:
 	_plate = content
 	var shout := str(extras.get("burst", ""))
 	var text := str(extras.get("text", ""))
 	_fill(shout if not shout.is_empty() else content.burst, text if not text.is_empty() else content.text)
-	_draw_cards(extras.get("cards", []), str(extras.get("sum", "")))
+	_draw_picture(extras.get("cards", []), extras.get("picture"), str(extras.get("sum", "")))
 	_ready_to_close = false
 	for part: CanvasItem in [shade, lines, panel, balloon, burst, actions]:
 		part.modulate.a = 0.0
@@ -117,13 +118,15 @@ func _fill(shout: String, text: String) -> void:
 		picture.uv = _art_uv()
 
 
-func _draw_cards(cards: Array, sum: String) -> void:
+func _draw_picture(cards: Array, drawn: Control, sum: String) -> void:
 	for old in cards_box.get_children():
 		cards_box.remove_child(old)
 		old.queue_free()
-	picture_row.visible = not cards.is_empty()
+	picture_row.visible = drawn != null or not cards.is_empty()
 	sum_label.text = sum
 	sum_label.visible = not sum.is_empty()
+	if drawn != null:
+		cards_box.add_child(drawn)
 	for card: Dictionary in cards:
 		var node := card_scene.instantiate() as PlateCard
 		cards_box.add_child(node)

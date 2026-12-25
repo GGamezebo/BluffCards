@@ -11,9 +11,7 @@ signal ev_step
 
 @export_group("Nodes")
 @export var dim: ColorRect
-@export var plate: Control
-@export var label: Label
-@export var tail: Node2D
+@export var plate: HintCloud
 @export_group("Place")
 ## The bubble stands this far under the rail's top middle (design pixels of the seats' scale).
 @export var under_rail: float = 38.0
@@ -24,11 +22,6 @@ signal ev_step
 @export var phrase_sec: float = 0.9
 ## …and this much longer for each of its letters.
 @export var letter_sec: float = 0.05
-## A new phrase pops out of the tail within this time, from this share of its size.
-@export var pop_sec: float = 0.3
-@export var pop_from: float = 0.6
-## The bubble fades away.
-@export var fade_sec: float = 0.14
 @export_group("Light")
 ## The table dims, brightens and the light moves within this time.
 @export var light_sec: float = 0.55
@@ -40,7 +33,6 @@ signal ev_step
 var _steps: Array = []
 var _index: int = 0
 var _apex := Vector2.ZERO
-var _tween: Tween
 var _pace: Tween
 var _light: Tween
 var _dimmed: bool = false
@@ -57,7 +49,6 @@ func _ready() -> void:
 	_fit_dim()
 	_set_holes(1.0, Vector3.ZERO, Vector3.ZERO)
 	dim.modulate.a = 0.0
-	plate.modulate.a = 0.0
 	hide()
 
 
@@ -72,9 +63,7 @@ func tell(steps: Array) -> void:
 		_say()
 		return
 	_stop(_pace)
-	_stop(_tween)
-	_tween = create_tween()
-	_tween.tween_property(plate, "modulate:a", 0.0, fade_sec)
+	plate.fade()
 	_brighten()
 
 
@@ -129,20 +118,13 @@ func bottom() -> float:
 
 
 func _say() -> void:
-	label.text = str(current()["text"])
-	plate.reset_size()
+	var text := str(current()["text"])
 	show()
-	_place()
-	plate.modulate.a = 0.0
-	plate.scale = Vector2.ONE * _fit() * pop_from
-	_stop(_tween)
-	_tween = create_tween().set_parallel()
-	_tween.tween_property(plate, "modulate:a", 1.0, pop_sec * 0.4)
-	_tween.tween_property(plate, "scale", Vector2.ONE * _fit(), pop_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	plate.say(text)
 	_stop(_pace)
 	if _index < _steps.size() - 1:
 		_pace = create_tween()
-		_pace.tween_interval(phrase_sec + label.text.length() * letter_sec)
+		_pace.tween_interval(phrase_sec + text.length() * letter_sec)
 		_pace.tween_callback(_next)
 
 
@@ -178,13 +160,8 @@ func _fit_dim() -> void:
 	(dim.material as ShaderMaterial).set_shader_parameter("rect_size", dim.size)
 
 
-func _fit() -> float:
-	return minf(1.0, (size.x - side_gap * 2.0) / maxf(1.0, plate.size.x))
-
-
 func _place() -> void:
-	tail.position = Vector2(plate.size.x * 0.5, 0.0)
-	plate.pivot_offset = tail.position
+	plate.fit = minf(1.0, (size.x - side_gap * 2.0) / maxf(1.0, plate.size.x))
 	plate.position = _apex - global_position - plate.size * 0.5
 
 

@@ -46,6 +46,7 @@
 [ext_resource type="Resource" path="res://src/game/scenes/table/reaction_usage.tres" id="102_usage"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/rank_row.tscn" id="11_rank"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/lesson_cue.tscn" id="103_cue"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/first_games/first_games.tscn" id="104_first"]
 
 [sub_resource type="Gradient" id="night_g"]
 offsets = PackedFloat32Array(0, 0.3, 1)
@@ -58,7 +59,7 @@ height = 256
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
 
-[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "deck_label", "deck_stack", "deck_light", "trick", "own_plate", "own_penalty_light", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "history_scroll", "quick_side", "all_reactions_button", "motion", "four_burst", "reaction_fx", "reactions_sheet", "reaction_aim", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_cue", "settings_button", "settings_dialog")]
+[node name="Table" type="Control" node_paths=PackedStringArray("title_label", "deal_label", "menu_button", "title_plate", "title_holder", "rank_strip", "burn_strip", "seats_layer", "club_room", "room_area", "hand_frame", "club_pad_top", "club_pad_bottom", "bottom_bar", "cloth", "hand_area", "hand_turn_light", "deck_label", "deck_stack", "deck_light", "trick", "own_plate", "own_penalty_light", "hand_head_label", "own_minus_badge", "own_minus_label", "turn_plate", "turn_label", "turn_seconds", "turn_hourglass", "reactions_button", "hand", "picker", "check_button", "transfer_button", "declare_button", "transfer_badge", "declare_badge", "turn_glow", "action_light", "back_button", "side_left", "side_right", "history_side", "history_scroll", "quick_side", "all_reactions_button", "motion", "four_burst", "reaction_fx", "reactions_sheet", "reaction_aim", "sfx", "menu_dialog", "menu_history", "menu_reactions", "menu_leave", "history_dialog", "history_list", "player_dialog", "player_avatar", "player_cards", "player_minus", "player_respect", "mute_button", "friend_button", "report_button", "block_button", "report_dialog", "report_reasons", "leave_dialog", "away_dialog", "offline_dialog", "watch_dialog", "round_dialog", "round_list", "lesson_cue", "first_games", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -152,6 +153,7 @@ watch_dialog = NodePath("WatchDialog")
 round_dialog = NodePath("RoundDialog")
 round_list = NodePath("RoundDialog/Center/Panel/Box/Content/List")
 lesson_cue = NodePath("LessonCue")
+first_games = NodePath("FirstGames")
 settings_button = NodePath("Layout/Main/Column/Safe/Frame/GameBar/Settings")
 settings_dialog = NodePath("SettingsDialog")
 seat_scene = ExtResource("21_round")
@@ -834,6 +836,10 @@ visible = false
 layout_mode = 1
 
 [node name="LessonCue" parent="." instance=ExtResource("103_cue")]
+z_index = 56
+layout_mode = 1
+
+[node name="FirstGames" parent="." instance=ExtResource("104_first")]
 z_index = 56
 layout_mode = 1
 

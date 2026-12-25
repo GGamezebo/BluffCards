@@ -21,7 +21,7 @@
 
 ## Устройство
 - `lesson_duel.gd` (`LessonDuel`) — правила одной раздачи на двоих → вид и события в формате сервера. `masha_bot.gd` — её решения. `lesson_duel_config.gd` + `duel.tres` — все числа.
-- `lesson.gd` — цикл ходов, реплики, сплеши. `ComicPlate` умеет закрываться сам (`LessonPlate.hold_sec`).
+- `lesson.gd` — цикл ходов, реплики, сплеши. `ComicPlate` умеет закрываться сам (`ComicPlateContent.hold_sec`; табличка общая: `src/ui/overlays/comic_plate/`).
 - Стол: `view.lesson` = `cue` (фразы `{text, light}`, их проигрывает `LessonCue`), `ask` (игрок может ходить), `ranks` (номиналы колоды), `pace` (во сколько раз быстрее идут показы стола). Место одного соперника — посередине дуги.
 - Убрано: `LessonStage`, перемотка `TimeLapse`, старые таблички, часы.
 

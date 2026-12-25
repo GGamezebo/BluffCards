@@ -122,24 +122,24 @@ func test_lesson_table_waits_and_then_takes_any_move() -> void:
 	table.initialize(table._default_data())
 	var data: Dictionary = table.demo_view.data.duplicate(true)
 	data.merge({"kind": "lesson", "hand": [36, 40, 44, 48], "lesson": {"ask": false, "cue": [], "ranks": [9, 10, 11, 12]}}, true)
-	table._apply(data, [])
+	table._apply(data)
 	expect(not table._can_check() and not table._can_select(), "nothing to do while Masha speaks")
 	expect(not table.lesson_cue.visible, "and no caption")
 	data.lesson = {"ask": true, "cue": [{"text": "Веришь?", "light": ""}], "ranks": [9, 10, 11, 12]}
-	table._apply(data, [])
+	table._apply(data)
 	expect(table._can_check() and table._can_select(), "a check or a transfer")
 	expect(table.lesson_cue.visible, "the caption asks")
 	data.deal.phase = "open"
-	table._apply(data, [])
+	table._apply(data)
 	expect(table.picker.visible, "the ranks to name")
 	for row: RankRow in [table.picker, table.rank_strip]:
 		var shown := row._buttons.filter(func(button: Button) -> bool: return button.visible)
 		expect_eq(shown, row._buttons.slice(9), "only the ranks of the small deck")
 	data.lesson.ask = false
-	table._apply(data, [])
+	table._apply(data)
 	expect(not table.picker.visible, "not before Masha is silent")
 	data.kind = "public"
-	table._apply(data, [])
+	table._apply(data)
 	expect(table.picker._buttons.all(func(button: Button) -> bool: return button.visible), "all 13 at an ordinary table")
 	table.deinit()
 	table.queue_free()

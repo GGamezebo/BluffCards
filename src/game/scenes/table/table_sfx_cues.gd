@@ -46,6 +46,8 @@ extends Resource
 @export var last_cards: SfxCue
 ## A player without cards leaves the deal.
 @export var player_out: SfxCue
+## Masha's comic plate slams in (the first real game).
+@export var plate_shown: SfxCue
 
 @export_group("Four")
 ## The four cards arrive one after another (step = card).
