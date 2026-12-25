@@ -69,22 +69,80 @@ func test_source_reads_only_while_wanted() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	expect_eq([source.begun, source.frames], [0, 0], "nobody needs the lean: no sensor")
-	tilt.wanted = true
+	tilt.watch(self, true)
 	await tree.process_frame
 	await tree.process_frame
 	expect(source.begun == 1 and source.frames > 0, "a view needs it")
 	tilt.lean = Vector2.ONE
-	tilt.wanted = false
+	tilt.watch(self, false)
 	await tree.process_frame
 	await tree.process_frame
 	expect_eq([source.ended, tilt.lean], [1, Vector2.ZERO], "the sensor is off again")
-	tilt.wanted = true
+	tilt.watch(self, true)
 	await tree.process_frame
 	await tree.process_frame
 	source.stop()
 	var frames := source.frames
 	await tree.process_frame
 	expect_eq([source.ended, source.frames], [2, frames], "a stopped source is silent")
+
+
+func test_every_view_on_screen_keeps_the_sensor_on() -> void:
+	var tilt := _tilt()
+	var other := RefCounted.new()
+	tilt.watch(self, true)
+	tilt.watch(self, true)
+	tilt.watch(other, true)
+	tilt.watch(self, false)
+	expect(tilt.wanted, "one view is gone, the other one still needs the lean")
+	tilt.watch(other, false)
+	expect(not tilt.wanted, "nobody is left")
+
+
+## The pictures of the main menu's buttons: the farther a layer, the longer its path; the bright character
+## goes the other way; no edge of a layer shows inside the picture.
+func test_menu_pictures_lean_in_layers() -> void:
+	var lobby: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	var home := lobby.get_node("Column/Frame/Windows/Home/Scroll/Box")
+	var pictures: Array[TiltLayers] = [home.get_node("Quick/Row/Quick4/Hit/Shape/Art"), home.get_node("Quick/Row/Quick6/Hit/Shape/Art"),
+		home.get_node("Tournaments/Door/Shape/Art")]
+	var tilt := _tilt()
+	for picture in pictures:
+		expect_eq(picture.layers.size(), picture.depths.size(), "a depth for every layer")
+		picture.owner = null
+		picture.get_parent().remove_child(picture)
+		picture.tilt = tilt
+		picture.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		picture.size = Vector2(326, 240)
+		tree.root.add_child(picture)
+	lobby.free()
+	expect(tilt.wanted, "on screen they need the lean")
+	for lean: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		tilt.lean = lean
+		await tree.process_frame
+		await tree.process_frame
+		for picture in pictures:
+			var paths: Array[float] = []
+			for layer in picture.layers:
+				paths.append(layer.offset_transform_position.dot(-lean))
+			var sorted := paths.duplicate()
+			sorted.sort()
+			sorted.reverse()
+			expect_eq(paths, sorted, "from the farthest layer to the nearest")
+			expect(paths[0] > 0.0 and paths[-1] < 0.0, "the backdrop and the character part")
+			var far := picture.layers[0]
+			var seen := Rect2(far.position + far.offset_transform_position, far.size)
+			var star := picture.layers[-1]
+			var front := Rect2(star.position + star.offset_transform_position, star.size)
+			expect(seen.position.y <= 0.0 and seen.end.x >= 326.0 and seen.end.y >= 240.0, "no bare edge of the backdrop at %s" % lean)
+			expect(front.position.x <= 0.0 and front.end.y >= 240.0, "no bare edge of the character at %s" % lean)
+	pictures[0].hide()
+	expect(tilt.wanted, "one is hidden, the others still lean")
+	for picture in pictures:
+		picture.queue_free()
+	await tree.process_frame
+	await tree.process_frame
+	expect(not tilt.wanted, "left, nobody needs the sensor")
 
 
 func test_welcome_layers_follow_the_lean() -> void:

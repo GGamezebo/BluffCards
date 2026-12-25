@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://kxng8qpgbjup"
-path="res://.godot/imported/tournaments_door.webp-46c37b561cb85e656e61a82a377160a7.ctex"
+uid="uid://ctcpou6sr1yc4"
+path="res://.godot/imported/quick_4_star.webp-0a0aad9cebd7dacb11d557897a1e6ba7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/noir/tournaments_door.webp"
-dest_files=["res://.godot/imported/tournaments_door.webp-46c37b561cb85e656e61a82a377160a7.ctex"]
+source_file="res://assets/art/noir/menu/quick_4_star.webp"
+dest_files=["res://.godot/imported/quick_4_star.webp-0a0aad9cebd7dacb11d557897a1e6ba7.ctex"]
 
 [params]
 

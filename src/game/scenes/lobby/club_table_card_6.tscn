@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_table_card.tscn" id="1_card"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_6_sky.webp" id="2_sky"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_6_far.webp" id="3_far"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_6_near.webp" id="4_near"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_6_star.webp" id="5_star"]
+
+[node name="ClubTableCard6" instance=ExtResource("1_card")]
+seats = 6
+title = "6 игроков"
+tone = Color(0.141, 0.235, 0.376, 1)
+
+[node name="Sky" parent="Hit/Shape/Art" index="0"]
+texture = ExtResource("2_sky")
+
+[node name="Far" parent="Hit/Shape/Art" index="1"]
+texture = ExtResource("3_far")
+
+[node name="Near" parent="Hit/Shape/Art" index="2"]
+texture = ExtResource("4_near")
+
+[node name="Star" parent="Hit/Shape/Art" index="3"]
+texture = ExtResource("5_star")

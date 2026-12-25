@@ -3,7 +3,7 @@ extends Resource
 
 ## How far the device is leaned from the way it was held a moment ago: a live value for parallax. The
 ## lean gathers the turns of the device and slowly comes back to zero, so any way of holding it is the
-## middle. A `TiltSource` writes it, a view reads `lean` every frame and says when it needs it (`wanted`).
+## middle. A `TiltSource` writes it, a view reads `lean` every frame and says when it needs it (`watch`).
 
 @export_group("Feel")
 ## The lean is full after a turn of this many degrees.
@@ -16,9 +16,21 @@ extends Resource
 ## x: the right edge turned away from the viewer, y: the top turned towards the viewer; length ≤ 1.
 var lean: Vector2 = Vector2.ZERO
 ## A view on screen needs the lean; otherwise no sensor is read.
-var wanted: bool = false
+var wanted: bool:
+	get:
+		return not _viewers.is_empty()
 
 var _angle: Vector2 = Vector2.ZERO
+## Instance ids of the views on screen.
+var _viewers: Dictionary[int, bool] = {}
+
+
+## This view needs the lean from now on, or does not any more (hidden, left).
+func watch(viewer: Object, on: bool) -> void:
+	if on:
+		_viewers[viewer.get_instance_id()] = true
+	else:
+		_viewers.erase(viewer.get_instance_id())
 
 
 ## The device has turned by `turn` (radians around its own axes: x to the right, y up, z to the viewer).

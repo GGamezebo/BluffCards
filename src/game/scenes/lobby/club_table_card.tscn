@@ -2,7 +2,12 @@
 
 [ext_resource type="Script" path="res://src/game/scenes/lobby/table_card.gd" id="1_card"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/quick_4.webp" id="3_art"]
+[ext_resource type="Script" path="res://src/ui/components/tilt_layers/tilt_layers.gd" id="3_layers"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="3_tilt"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_4_sky.webp" id="3_sky"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_4_far.webp" id="3_far"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_4_near.webp" id="3_near"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/quick_4_star.webp" id="3_star"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4_chip"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="5_arrow"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
@@ -26,7 +31,7 @@ height = 64
 fill_from = Vector2(0, 1)
 fill_to = Vector2(0, 0)
 
-[node name="ClubTableCard" type="PanelContainer" node_paths=PackedStringArray("art_rect", "tinted", "title_label", "prize_label", "prize_row", "play_button")]
+[node name="ClubTableCard" type="PanelContainer" node_paths=PackedStringArray("tinted", "title_label", "prize_label", "prize_row", "play_button")]
 custom_minimum_size = Vector2(0, 380)
 size_flags_horizontal = 3
 mouse_filter = 1
@@ -34,7 +39,6 @@ theme = ExtResource("2_noir")
 theme_override_styles/panel = SubResource("none")
 script = ExtResource("1_card")
 tone = Color(0.11, 0.294, 0.294, 1)
-art_rect = NodePath("Hit/Shape/Art")
 tinted = [NodePath("Hit/Shape"), NodePath("Hit/Shape/FadeTop"), NodePath("Hit/Shape/FadeBottom")]
 title_label = NodePath("Hit/Box/Column/Title")
 prize_label = NodePath("Hit/Box/Column/Foot/Row/Prize/Value")
@@ -59,7 +63,8 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirFill"
 
-[node name="Art" type="TextureRect" parent="Hit/Shape"]
+[node name="Art" type="Control" parent="Hit/Shape" node_paths=PackedStringArray("layers")]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -69,7 +74,56 @@ offset_bottom = -40.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_art")
+script = ExtResource("3_layers")
+tilt = ExtResource("3_tilt")
+layers = [NodePath("Sky"), NodePath("Far"), NodePath("Near"), NodePath("Star")]
+depths = Array[float]([1.0, 0.65, 0.35, -0.2])
+
+[node name="Sky" type="TextureRect" parent="Hit/Shape/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_sky")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Far" type="TextureRect" parent="Hit/Shape/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_far")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Near" type="TextureRect" parent="Hit/Shape/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_near")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Star" type="TextureRect" parent="Hit/Shape/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_star")
 expand_mode = 1
 stretch_mode = 6
 

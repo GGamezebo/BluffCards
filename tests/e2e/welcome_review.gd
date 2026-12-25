@@ -3,7 +3,8 @@ extends SceneTree
 ## First launch (Masha's welcome over the lobby) for the eye, offline, no account:
 ## godot --path . --script res://tests/e2e/welcome_review.gd -- --out=build/welcome --sizes=390x844,1280x800
 ## Shots: the smoke creeping in, the full smoke, the phone leaned both ways, a card opened, the offer; then
-## the home window of a newcomer with Masha's block (`home`, `home-open` = a card opened).
+## the home window of a newcomer with Masha's block (`home`, `home-left/right/up` = the phone leaned,
+## `home-open` = a card opened).
 ## `--home` = only the home window, `--web-font` = the font of a phone's browser.
 
 func _initialize() -> void:
@@ -42,6 +43,11 @@ func _shoot(out: String, size: String) -> void:
 	profile.apply({"visited": true, "named": true})
 	await create_timer(0.8).timeout
 	await _save(out, "home", size)
+	for lean: Array in [[Vector2(-1, 0), "home-left"], [Vector2(1, 0), "home-right"], [Vector2(0, 1), "home-up"]]:
+		lobby._backdrop.tilt.lean = lean[0]
+		await create_timer(0.1).timeout
+		await _save(out, lean[1], size)
+	lobby._backdrop.tilt.lean = Vector2.ZERO
 	var intro: FirstIntro = lobby.home_window.intro
 	print("[home] %s: Masha's line %s, cloud %s, hero %s" % [size, intro.replica.get_global_rect(), intro.action_button.get_global_rect(), lobby.home_window.hero.get_global_rect()])
 	intro.backs[1].pressed.emit()

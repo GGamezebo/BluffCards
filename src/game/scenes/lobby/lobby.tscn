@@ -31,10 +31,11 @@
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="41_hero"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_table_card.tscn" id="42_club_card"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/quick_4.webp" id="43_quick4"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/quick_6.webp" id="44_quick6"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_table_card_6.tscn" id="43_club_card6"]
+[ext_resource type="Script" path="res://src/ui/components/tilt_layers/tilt_layers.gd" id="44_layers"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="44_tilt"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/skyline.webp" id="45_skyline"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/tournaments_door.webp" id="46_lady"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/door_star.webp" id="46_lady"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/cups/club_awards.webp" id="47_awards"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="48_arrow"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
@@ -66,11 +67,6 @@ width = 8
 height = 64
 fill_from = Vector2(0, 0)
 fill_to = Vector2(0, 1)
-
-[sub_resource type="GradientTexture2D" id="noir_fade_right"]
-gradient = SubResource("noir_fade")
-width = 64
-height = 8
 
 [sub_resource type="Gradient" id="noir_gold_in"]
 colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1)
@@ -435,19 +431,9 @@ theme_override_constants/separation = 16
 
 [node name="Quick4" parent="Column/Frame/Windows/Home/Scroll/Box/Quick/Row" instance=ExtResource("42_club_card")]
 layout_mode = 2
-mode = "quick"
-seats = 4
-title = "4 игрока"
-art = ExtResource("43_quick4")
-tone = Color(0.11, 0.294, 0.294, 1)
 
-[node name="Quick6" parent="Column/Frame/Windows/Home/Scroll/Box/Quick/Row" instance=ExtResource("42_club_card")]
+[node name="Quick6" parent="Column/Frame/Windows/Home/Scroll/Box/Quick/Row" instance=ExtResource("43_club_card6")]
 layout_mode = 2
-mode = "quick"
-seats = 6
-title = "6 игроков"
-art = ExtResource("44_quick6")
-tone = Color(0.141, 0.235, 0.376, 1)
 
 [node name="Tournaments" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
@@ -478,11 +464,25 @@ grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"NoirFill"
 
-[node name="Skyline" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape"]
+[node name="Art" type="Control" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape" node_paths=PackedStringArray("layers")]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("44_layers")
+tilt = ExtResource("44_tilt")
+layers = [NodePath("Skyline"), NodePath("Trophy"), NodePath("Lady")]
+depths = Array[float]([1.0, 0.35, -0.2])
+
+[node name="Skyline" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape/Art"]
 modulate = Color(0.75, 0.75, 0.75, 1)
 layout_mode = 1
 anchors_preset = 15
-anchor_left = 0.45
+anchor_left = 0.25
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
@@ -492,32 +492,7 @@ texture = ExtResource("45_skyline")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Lady" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 0.58
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("46_lady")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="LadyFade" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape"]
-self_modulate = Color(0.035, 0.063, 0.075, 1)
-layout_mode = 1
-anchors_preset = 15
-anchor_left = 0.4
-anchor_right = 0.6
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = SubResource("noir_fade_right")
-expand_mode = 1
-
-[node name="Trophy" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape"]
+[node name="Trophy" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape/Art"]
 texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
@@ -531,6 +506,18 @@ mouse_filter = 2
 texture = SubResource("door_gold_cup")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="Lady" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Shape/Art"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 0.58
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("46_lady")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Text" type="VBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door"]
 layout_mode = 1

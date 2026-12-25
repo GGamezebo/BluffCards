@@ -50,7 +50,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	tilt.wanted = false
+	tilt.watch(self, false)
 
 
 func _process(_delta: float) -> void:
@@ -103,8 +103,8 @@ func _fit() -> void:
 
 
 func _watch() -> void:
-	tilt.wanted = is_visible_in_tree()
-	set_process(tilt.wanted)
+	tilt.watch(self, is_visible_in_tree())
+	set_process(is_visible_in_tree())
 
 
 func _plume() -> ShaderMaterial:
