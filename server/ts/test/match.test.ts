@@ -259,7 +259,7 @@ test('completed_games migration: old profile takes finished free quick games fro
   expectEq(read('one'), 1, 'once saved, the migrated value no longer depends on the games list');
 });
 
-test('lesson done: the client reports its staged mission, the profile remembers it and nothing else changes', function () {
+test('lesson done: the client reports its finished mission, the profile remembers it and nothing else changes', function () {
   var server = new FakeServer();
   var ctx: any = {userId: 'me', env: {}};
   var before = readProfile(server.nk, 'me');

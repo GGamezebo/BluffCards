@@ -22,14 +22,14 @@ func kind() -> String:
 	return str(data.get("kind", "public"))
 
 
-## The staged first mission (App/Lesson plays it, not the server).
+## The first mission, a duel against Masha (App/Lesson plays it, not the server).
 func is_lesson() -> bool:
 	return kind() == "lesson"
 
 
-## What the lesson asks for right now, {} outside of it or while it only shows:
-## `cue` a caption over the cloth, `check` a card may be opened, `cards` exactly these are played,
-## `ranks` the only ranks to name, `rush` the game runs by in fast forward (no words, no panels).
+## What the lesson adds to the table, {} outside of it: `ask` the player may move now, `cue` a caption
+## over the cloth, `ranks` the ranks of its small deck, `pace` how much faster the
+## table's shows run.
 func lesson_task() -> Dictionary:
 	return data.get("lesson", {}) if is_lesson() else {}
 

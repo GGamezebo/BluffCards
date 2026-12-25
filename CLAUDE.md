@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## BluffCards
 Godot 4.8 card bluff game («Верю — не верю: Одна карта»): one card of the last packet is checked. Mobile first, then web/PC.
 Client: Godot (HFSM, isolated scenes, Resource events, editor-first UI — same approach as `GoofyBalls` / `GGamezebo/quizmatik`).
-Server: Nakama authoritative match in TypeScript (`server/`); the client holds no rules.
+Server: Nakama authoritative match in TypeScript (`server/`); the client holds no rules (but for the first mission's duel).
 Agent workspace `.claude/`:
 - `rules/` all coding rules: architecture, project layout (`project.md`), conventions (auto-loaded; path-scoped ones load only for matching files).
 - `roadmap/` development plan: `roadmap.md` (state, iteration list) + `i<N>-<slug>.md` per iteration · `plans/<feature>/` plan of a feature in progress, deleted when it is done (`planning.md`; the `new-feature` skill's `.claude/plan/` = `.claude/plans/` here).
@@ -16,7 +16,7 @@ Commands:
 - Windows: `godot` / `godot_console` are WinGet `.cmd` shims; call them from PowerShell (Git Bash doesn't resolve them).
 - server: `cd server/ts && npm install && npm run build && npm test` (`npm test`: rule scenarios + bot-vs-bot deals, seconds); `cd server && docker compose up -d` needs `server/.env` (copy `.env.example`). After a TS change: `npm run build` + `docker compose restart nakama`. Balance numbers: `server/ts/src/config.ts`; live ones (`TUNING`: search time, turn timer, bot delays…) change without a deploy: `.\tools\server_settings.ps1` (`-Target host`, `-Set key=value`, `-Reset`).
 - live smoke vs local server: `godot --path . --script res://tests/e2e/play_smoke.gd -- --shots=<dir>` (`--series`, `--skip-friends`); offline screenshots of every screen (lobby windows, search, room, table, result) at phone / tablet / PC sizes, no server: `res://tests/e2e/ui_layout_preview.gd` → `build/ui-layout/<screen>-<w>x<h>.png` (~30 s, opens a window); club room tables of 4 and 6 in every state to check (turn at the edge, picker, chosen cards, flight, reveal, 39 cards): `res://tests/e2e/club_table_review.gd` → `build/club-table-review/after/` (`-- --out=<dir>`, `--sizes=390x844,1920x1080`, `--states=base,take`).
-- first mission step by step (plates, tasks, fast forward), real taps, no server: `res://tests/e2e/lesson_review.gd` → `build/lesson-review/` (`-- --size=1920x1080 --out=<dir>`); set `BLUFF_NAKAMA_HOST=127.0.0.1`, `BLUFF_NAKAMA_PORT=1` to stay offline.
+- first mission (duel against Masha) played by a beginner bot with real taps, no server, prints the length of each deal: `res://tests/e2e/lesson_review.gd` → `build/lesson-review/` (`-- --size=1920x1080 --seed=5 --out=<dir>`); set `BLUFF_NAKAMA_HOST=127.0.0.1`, `BLUFF_NAKAMA_PORT=1` to stay offline.
 - animation bugs (blinks, jumps): `res://tests/e2e/table_motion_frames.gd -- --slow=4` records a table move frame by frame → `build/motion-frames/*.png` + `frames.log` (what is visible on the cloth per frame).
 - table sounds by ear (every table event in a row, offline): `res://tests/e2e/table_sound_demo.gd`; add `--write-movie build/table-sound.avi --fixed-fps 60` before `--script` to record picture + sound, `-- --music` with the music; `build/table-sound.log` = when each cue played.
 - several clients on separate guest accounts (to match against each other): `.\tools\run_clients.ps1 -Count N` (PowerShell; `-Server`/`-Port`/`-Ssl` override the server, `-Close` stops them).

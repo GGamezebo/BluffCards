@@ -1,11 +1,8 @@
 class_name LessonCue
 extends Control
 
-## Comic caption of the staged lesson over the cloth: one line that says what to do now. It pops in
+## Comic caption of the first mission over the cloth: one short line for the player's move. It pops in
 ## under the rail, stays until the line changes and never takes input. The look is in the scene.
-
-## A new line has popped in.
-signal ev_shown
 
 @export var plate: Control
 @export var label: Label
@@ -52,13 +49,17 @@ func say(line: String) -> void:
 	plate.scale = Vector2.ONE * _fit() * pop_from
 	_tween.tween_property(plate, "modulate:a", 1.0, pop_sec * 0.4)
 	_tween.tween_property(plate, "scale", Vector2.ONE * _fit(), pop_sec).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	ev_shown.emit()
 
 
 ## `rail` = the rail's top middle on screen, `k` = the scale of the seats.
 func place_at(rail: Vector2, k: float) -> void:
 	_apex = rail + Vector2.DOWN * under_rail * k
 	_place()
+
+
+## Lower edge of the caption on screen, 0 without one.
+func bottom() -> float:
+	return 0.0 if _line.is_empty() else global_position.y + plate.position.y + plate.size.y
 
 
 func _fit() -> float:

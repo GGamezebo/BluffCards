@@ -6,8 +6,11 @@
 [resource]
 script = ExtResource("1_s")
 art = ExtResource("2_hero")
-title = "Это финал!"
-text = "Колода пуста, добирать нечего. Блефуй и переводи ход дальше, пока рука не опустеет."
-action = "Играем!"
-art_region = Rect2(1040, 0, 1060, 746)
-tail_x = 0.26
+title = "Четыре? Минус!"
+text = "Он мой"
+action = ""
+hold_sec = 1.0
+art_region = Rect2(740, 60, 700, 493)
+tail_x = 0.6
+mirrored = true
+burst = "−1"

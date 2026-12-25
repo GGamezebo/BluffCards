@@ -6,8 +6,9 @@
 [resource]
 script = ExtResource("1_s")
 art = ExtResource("2_hero")
-title = "Ври по-крупному!"
-text = "Поймают на неправде? Не факт! Проверяют только одну карту. Подмешай настоящую — и шанс выкрутиться есть всегда."
-action = "Рискну!"
-art_region = Rect2(800, 60, 620, 436)
+title = "Ух, честно!"
+text = "Стопка моя"
+action = ""
+hold_sec = 1.0
+art_region = Rect2(690, 90, 800, 563)
 tail_x = 0.4

@@ -6,7 +6,7 @@ extends Control
 ## A first-time guest sees `intro` (`FirstIntro`) over the hero art instead of the tagline.
 
 signal ev_play(mode: String, seats: int)
-## The first acquaintance (intro) or the account's «Повторить» starts the staged mission.
+## The first acquaintance (intro) or the account's «Повторить» starts the first mission.
 signal ev_lesson
 
 @export var quick_cards: Array[TableCard] = []

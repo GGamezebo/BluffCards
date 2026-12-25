@@ -105,9 +105,8 @@ func test_turn_plate_words() -> void:
 	for case in [
 		["public", "reply", {}, "Ваш ход"],
 		["public", "open", {}, "Ваш ход"],
-		["lesson", "reply", {"check": true}, "Открой карту"],
-		["lesson", "reply", {"cards": [1, 2]}, "Выбери карты: 2"],
-		["lesson", "reply", {"cards": [48]}, "Выбери карту"],
+		["lesson", "reply", {"ask": true}, "Открой или клади"],
+		["lesson", "open", {"ask": true}, "Положи карты"],
 	]:
 		table._view.set_view({"kind": case[0], "phase": "playing", "me": 0, "lesson": case[2], "deal": {"phase": case[1], "actor": 0}})
 		expect_eq(table._label_for(table._view), case[3], "plate of %s %s %s" % [case[0], case[1], case[2]])
@@ -116,31 +115,32 @@ func test_turn_plate_words() -> void:
 	await tree.process_frame
 
 
-## The table of the staged mission allows only the move it asks for.
-func test_lesson_table_takes_only_the_asked_move() -> void:
+## The table of the first mission waits for Masha's words, then takes any move; its deck has few ranks.
+func test_lesson_table_waits_and_then_takes_any_move() -> void:
 	var table: Node = load("res://src/game/scenes/table/table.tscn").instantiate()
 	tree.root.add_child(table)
 	table.initialize(table._default_data())
 	var data: Dictionary = table.demo_view.data.duplicate(true)
-	data.merge({"kind": "lesson", "hand": [8, 9, 20, 48], "lesson": {}}, true)
+	data.merge({"kind": "lesson", "hand": [36, 40, 44, 48], "lesson": {"ask": false, "cue": "", "ranks": [9, 10, 11, 12]}}, true)
 	table._apply(data, [])
-	expect(not table._can_check() and not table._can_select(), "nothing to do while the play goes on")
+	expect(not table._can_check() and not table._can_select(), "nothing to do while Masha speaks")
 	expect(not table.lesson_cue.visible, "and no caption")
-	data.lesson = {"cue": "Открой карту!", "check": true}
+	data.lesson = {"ask": true, "cue": "Веришь?", "ranks": [9, 10, 11, 12]}
 	table._apply(data, [])
-	expect(table._can_check() and not table._can_select(), "only a check")
-	expect(table.lesson_cue.visible, "the caption says so")
-	data.lesson = {"cue": "Переводи!", "cards": [8, 9]}
+	expect(table._can_check() and table._can_select(), "a check or a transfer")
+	expect(table.lesson_cue.visible, "the caption asks")
+	data.deal.phase = "open"
 	table._apply(data, [])
-	expect(not table._can_check() and table._can_select(), "only a transfer")
-	for face: CardFace in table.hand.fan.get_children():
-		expect_eq(face.disabled, face.card > 9, "only the asked cards are active")
-	table._selected.assign([8])
-	table._render_controls()
-	expect(not table.transfer_button.visible, "one of two cards is not enough")
-	table._selected.assign([8, 9])
-	table._render_controls()
-	expect(table.transfer_button.visible, "both cards: go")
+	expect(table.picker.visible, "the ranks to name")
+	for row: RankRow in [table.picker, table.rank_strip]:
+		var shown := row._buttons.filter(func(button: Button) -> bool: return button.visible)
+		expect_eq(shown, row._buttons.slice(9), "only the ranks of the small deck")
+	data.lesson.ask = false
+	table._apply(data, [])
+	expect(not table.picker.visible, "not before Masha is silent")
+	data.kind = "public"
+	table._apply(data, [])
+	expect(table.picker._buttons.all(func(button: Button) -> bool: return button.visible), "all 13 at an ordinary table")
 	table.deinit()
 	table.queue_free()
 	await tree.process_frame

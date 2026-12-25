@@ -6,11 +6,9 @@
 [resource]
 script = ExtResource("1_s")
 art = ExtResource("2_hero")
-title = "Вот это удача!"
-text = "Тянут только одну карту. Настоящим был один валет из пяти — шанс 20 %. И вытянули именно его!"
-action = "Дальше"
+title = "Моя взяла!"
+text = "У кого меньше минусов, тот и победил."
+action = "Реванш!"
+second_action = "В клуб"
 art_region = Rect2(690, 90, 800, 563)
 tail_x = 0.4
-burst = "20 %"
-cards = Array[int]([6, 14, 36, 15, 29])
-star_card = 36

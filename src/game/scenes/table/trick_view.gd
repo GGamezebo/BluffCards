@@ -107,6 +107,7 @@ var _flip_strength := 0.0
 var _verdict_tween: Tween
 var _last_tween: Tween
 var _backs_key: String = ""
+## The caption of the first mission is over the cloth: its light is brighter.
 var _lesson := false
 var packet_count: int = 0
 ## Fan box centre and size in this control's space; card height of the fan.
@@ -124,7 +125,7 @@ func _ready() -> void:
 
 
 func render(view: TableView, checking: bool) -> void:
-	_lesson = view.is_lesson()
+	_lesson = not str(view.lesson_task().get("cue", "")).is_empty()
 	set_check_available(checking, bool(view.deal().get("mandatory", false)))
 	var deal := view.deal()
 	_local_seat = view.me()
@@ -279,9 +280,7 @@ func set_count_diameter(diameter: float) -> void:
 ## Update input and its light together, including the wait for an intent acknowledgement.
 ## This does not rebuild cards or disturb an ongoing flight/reveal animation.
 func set_check_available(available: bool, mandatory: bool = false, picking_rank: bool = false, boost: float = 1.0, coach_check: bool = false) -> void:
-	$LessonTaps.visible = (_lesson or coach_check) and available
-	# The lesson says it in its own caption.
-	$LessonTaps/Hint.visible = not _lesson
+	$LessonTaps.visible = coach_check and available
 	var power := 0.46 if mandatory and available else FeltLight.CARD_POWER
 	if _lesson and available:
 		power = FeltLight.LESSON_CARD_POWER

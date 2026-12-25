@@ -1,6 +1,6 @@
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
-// is staged on the client (src/game/scenes/lesson), no match runs for it.
+// is played on the client (src/game/scenes/lesson), no match runs for it.
 // Clients send intents only; every client gets its own view (own hand, public data of the rest).
 
 /** Client → server. */

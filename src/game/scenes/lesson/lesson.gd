@@ -1,15 +1,14 @@
 extends IScene
 
-## App/Lesson context, a branch of its own: the staged first mission (concept/formats.md «Учебная
-## миссия»). A fixed play, no server: it moves the puppets of `LessonStage`, sends the table of its
-## branch (App/Lesson/LessonTable, the ordinary table scene) their views and events through
-## `MatchEvents`, as the match context does for a server table, and waits for the player's one
-## expected move. Between the acts Masha speaks from comic plates, and the middle of the game
-## runs past in a real fast forward: hurried moves at the table under a racing clock.
-## The whole script is `_perform()`, top to bottom.
+## App/Lesson context, a branch of its own: the first mission (concept/formats.md «Учебная миссия»),
+## a short duel against Masha by the real rules with a small deck, no server. It deals (`LessonDuel`),
+## moves for Masha (`MashaBot`) and sends the table of its branch (App/Lesson/LessonTable, the
+## ordinary table scene) views and events through `MatchEvents`, as the match context does for a
+## server table. The player moves freely. Only the first deal and Masha's first lie are set up; the
+## rules are told by Masha's comic plates at the moment they first happen, in a couple of words.
 
-## The player's expected move has come (`{"index"}` or `{"cards", "rank"}`).
-signal ev_answered(payload: Dictionary)
+## The player has moved, and the rules allow it (`_answer`).
+signal ev_answered
 ## The table has played everything (own signal: a stopped script must not hang on a shared resource).
 signal _ev_idle
 ## Never emitted: a script that awaits it stops for good (the lesson was left).
@@ -20,66 +19,76 @@ signal _ev_never
 @export var table_view: TableView
 @export var log_settings: LogSettings
 @export var plate: ComicPlate
-@export var time_lapse: TimeLapse
 @export var sfx: SfxPlayer
-## Masha's plates in the order of the script.
+@export var duel_config: LessonDuelConfig
 @export_group("Plates")
 @export var goal_plate: LessonPlate
-@export var big_lie_plate: LessonPlate
-@export var luck_plate: LessonPlate
-@export var finale_plate: LessonPlate
-@export var taste_plate: LessonPlate
+@export var win_plate: LessonPlate
+@export var lose_plate: LessonPlate
+@export_subgroup("First time")
+## The player opened Masha's lie / a card of her honest packet / the honest card of a packet with a lie.
+@export var caught_her_plate: LessonPlate
+@export var she_was_honest_plate: LessonPlate
+@export var her_luck_plate: LessonPlate
+## Masha opened the player's false card / the honest one of a packet with a lie / a fully honest packet.
+@export var caught_you_plate: LessonPlate
+@export var lucky_plate: LessonPlate
+@export var you_were_honest_plate: LessonPlate
+## Masha laid her cards over the player's lie.
+@export var bluff_passed_plate: LessonPlate
+@export var your_four_plate: LessonPlate
+@export var her_four_plate: LessonPlate
+## Somebody laid the last cards: they must be checked.
+@export var last_card_plate: LessonPlate
 @export_group("Sounds")
 @export var plate_cue: SfxCue
-@export var tick_cue: SfxCue
-@export var arrival_cue: SfxCue
+@export_group("First deal")
+## The player surely gets these cards…
+@export var first_cards: Array[int] = [44, 45, 46]
+## …and Masha names this rank, for this many cards that are nothing of the kind.
+@export var first_lie_rank: int = 11
+@export var first_lie_count: int = 2
+@export var first_lie_line: String = "Два короля!"
+@export_group("Words")
+@export var first_cue: String = "У тебя три короля. Веришь?"
+@export var reply_cue: String = "Веришь?"
+@export var open_cue: String = "Можно соврать!"
+@export var mandatory_cue: String = "Последние проверяют!"
+## Each caption shows this many times in the mission.
+@export var cue_times: int = 2
+@export var doubt_line: String = "Не верю!"
+@export var her_lie_line: String = "Попалась!"
+@export var your_truth_line: String = "Правда?!"
+## Under the last plate when the minuses are equal.
+@export var win_tie_text: String = "Поровну! Но твои карты кончились раньше."
+@export var lose_tie_text: String = "Поровну! Но мои карты кончились раньше."
 @export_group("Pace")
 ## The first plate waits this long, so the loading screen is gone.
 @export var opening_pause_sec: float = 0.35
-## An opponent thinks this long before a move.
-@export var think_sec: float = 0.75
-## A rule in the caption (who takes the cards, the last card) stays readable this long.
-@export var rule_sec: float = 1.7
-## Seed of the hurried moves: the same fast forward every time.
-@export var rush_seed: int = 11
+## Masha thinks this long before a move.
+@export var think_sec: float = 0.45
+## The table's shows (a four, an opened card, a doubt) run this much faster than in a real game.
+@export var table_pace: float = 1.7
+## The end of the deal stays in sight before the last plate.
+@export var ending_sec: float = 0.5
+## Seed of the shuffles and of Masha's choices, 0 = a new one every time.
+@export var game_seed: int = 0
 
-const MASHA := 3
-const IRA := 1
-const KINGS := 11
-const ACES := 12
-const JACKS := 9
-
-## Act one. Masha's three «kings» hold no king: any opened card catches her.
-const FIRST_HANDS: Array = [
-	[36, 6, 14, 15, 29, 45, 48],
-	[0, 9, 18, 26, 33, 42, 47],
-	[2, 8, 21, 27, 35, 40, 51],
-	[1, 22, 30, 5, 17, 41, 50],
-]
-## Drawn from the end: the player refills with the last five.
-const FIRST_DECK: Array = [3, 4, 7, 11, 12, 13, 16, 20, 23, 25, 28, 31, 32, 37, 38, 39, 44, 46, 49, 24, 43, 34, 19, 10]
-const MASHA_KINGS: Array = [1, 22, 30]
-const REAL_JACK := 36
-const FIVE_JACKS: Array = [36, 6, 14, 15, 29]
-
-## The finale: no deck, six ranks burned, none of them by the player.
-const LAST_HANDS: Array = [
-	[8, 9, 23, 41, 46, 48],
-	[10, 37, 22, 19, 39],
-	[49, 17, 42, 11, 20, 43, 51],
-	[16, 36, 21, 40, 45, 18, 38, 44, 47, 50],
-]
-const LAST_MINUS: Array = [[], [0, 1], [3, 6], [7, 8]]
-const FIRST_BLUFF: Array = [8, 9]
-const SECOND_BLUFF: Array = [23, 41, 46]
-const TRUE_ACE: Array = [48]
+const PLAYER := LessonDuel.PLAYER
+const MASHA := LessonDuel.MASHA
 
 var _listener := EventListener.new()
 var _log: LogChannel
-var _stage := LessonStage.new()
+var _duel: LessonDuel
 var _rng := RandomNumberGenerator.new()
-## What the player is asked for now (`TableView.lesson`).
-var _task: Dictionary = {}
+## The player may move now.
+var _asking: bool = false
+## The move: `{"index"}` or `{"cards", "rank"}`.
+var _answer: Dictionary = {}
+## Masha opens with the prepared lie.
+var _staged: bool = false
+## Plates and captions already shown, with their counts.
+var _shown: Dictionary = {}
 var _table_idle: bool = false
 var _over: bool = false
 
@@ -90,13 +99,14 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(match_events.ev_intent, _on_intent)
 	_listener.add(match_events.ev_leave, _leave)
 	_listener.add(plate.ev_shown, sfx.play.bind(plate_cue))
-	_listener.add(time_lapse.ev_tick, func(step: int) -> void: sfx.play(tick_cue, step))
-	_listener.add(time_lapse.ev_arrived, sfx.play.bind(arrival_cue))
-	_rng.seed = rush_seed
-	_stage.place([[], [], [], []], [[], [], [], []], range(52), MASHA)
+	if game_seed == 0:
+		_rng.randomize()
+	else:
+		_rng.seed = game_seed
+	_duel = LessonDuel.new(duel_config)
 	table_view.entrance_events.clear()
-	table_view.set_view(_stage.view())
-	_log.info("open")
+	table_view.set_view(_view())
+	_log.info("open", {"seed": _rng.seed})
 	_perform()
 
 
@@ -112,115 +122,162 @@ func on_event(event_name: String, _data: Dictionary) -> void:
 	if event_name == "ev.join_match":
 		_over = true
 		_listener.deinit()
-		time_lapse.abort()
 
 
-# ------------------------------------------------------------------ the script
+# ------------------------------------------------------------------ the mission
 
 func _perform() -> void:
 	await _wait(opening_pause_sec)
 	await _table_ready()
 	await _speak(goal_plate)
+	_staged = true
+	var opens := MASHA
+	while true:
+		await _play_deal(opens)
+		online_events.ev_lesson_done.emit()
+		await _wait(ending_sec)
+		var won := _duel.winner() == PLAYER
+		var score := "%d : %d" % [_duel.minus[PLAYER].size(), _duel.minus[MASHA].size()]
+		var tie := _duel.minus[PLAYER].size() == _duel.minus[MASHA].size()
+		var why := (win_tie_text if won else lose_tie_text) if tie else ""
+		var main := await _speak(win_plate if won else lose_plate, score, why)
+		if won or not main:
+			_leave("lesson_quick" if main else "")
+			return
+		opens = LessonDuel.other(opens)
 
-	# Masha lies under the player's nose.
-	await _show(_stage.deal(FIRST_HANDS, FIRST_DECK, MASHA))
-	await _bot(MASHA_KINGS, "Три короля!", KINGS)
-	var pick := int((await _ask({"cue": "Три короля? Открой любую карту!", "check": true}))["index"])
-	await _show(_stage.check(LessonStage.PLAYER, pick, "", "Попалась!"), {"cue": "Соврала — забирай все карты!"})
-	await _wait(rule_sec)
-	await _show(_stage.settle())
 
-	# The big lie that turns out true.
-	await _speak(big_lie_plate)
-	var five: Array = (await _ask({"cue": "Клади пять карт: «Пять валетов!»", "cards": FIVE_JACKS, "ranks": [JACKS]}))["cards"]
-	await _show(_stage.play(LessonStage.PLAYER, five, JACKS))
-	await _show(_stage.check(IRA, _stage.packet.find(REAL_JACK), "Пять валетов? Такого не бывает!", "Валет?!"), {"cue": "Правда! Все карты забирает Ира"})
-	await _wait(rule_sec)
-	await _show(_stage.settle())
-	await _speak(luck_plate)
+func _play_deal(opens: int) -> void:
+	var sure: Array = first_cards if _staged else []
+	await _show(_duel.start(_duel.shuffled_deck(_rng, opens, sure), opens))
+	while not _duel.finished():
+		if _duel.actor == PLAYER:
+			await _player_move()
+		else:
+			await _masha_move()
+		_staged = false
+	_log.info("deal_over", {"winner": _duel.winner(), "minus": _duel.minus[PLAYER].size(), "her_minus": _duel.minus[MASHA].size()})
 
-	await _fast_forward()
-	await _speak(finale_plate)
 
-	# Two rounds of bluff, the pile grows.
-	await _bot([16, 36], "Два туза!", ACES)
-	await _transfer(FIRST_BLUFF, "Переводи! Клади два «туза»")
-	await _bot([10, 37], "Ещё два!")
-	await _bot([49], "И мой туз!")
-	await _bot([21, 40], "Ещё пара!")
-	await _transfer(SECOND_BLUFF, "Ещё круг! Клади три «туза»")
-	await _bot([22], "Допустим…")
-	await _bot([17, 42], "И я добавлю!")
-	await _bot([45], "Ну и стопка!")
+func _player_move() -> void:
+	var answer := await _ask(_cue())
+	if answer.has("index"):
+		await _check(PLAYER, int(answer["index"]))
+	else:
+		await _lay(PLAYER, _ints(answer["cards"]), int(answer.get("rank", -1)))
 
-	# The last card is honest, and it must be checked.
-	await _transfer(TRUE_ACE, "Последняя карта — честный туз!")
-	await _show([], {"cue": "Последнюю проверяют всегда!"})
-	await _wait(rule_sec)
-	await _show(_stage.check(IRA, 0, "Придётся открыть…", "Настоящий?!"))
-	await _show(_stage.settle(true))
-	_log.info("won")
-	online_events.ev_lesson_done.emit()
-	_leave("lesson_quick" if await _speak(taste_plate) else "")
+
+func _masha_move() -> void:
+	await _wait(think_sec)
+	var move := _staged_lie() if _staged else MashaBot.decide(_duel.seat_view(MASHA), duel_config, _rng)
+	if move.has("pick"):
+		await _check(MASHA, move["pick"])
+		return
+	var bluffed := _duel.phase == "reply" and _duel.packet_lies()
+	await _lay(MASHA, move["cards"], move["rank"], move.get("line", ""))
+	if bluffed:
+		await _tell(bluff_passed_plate)
+
+
+func _staged_lie() -> Dictionary:
+	var other_cards: Array = _duel.hands[MASHA].filter(func(card: int) -> bool: return Cards.rank_of(card) != first_lie_rank)
+	return {"cards": other_cards.slice(0, first_lie_count), "rank": first_lie_rank, "line": first_lie_line}
+
+
+func _lay(seat: int, cards: Array, rank: int, line: String = "") -> void:
+	_log.info("play", {"seat": seat, "count": cards.size(), "rank": rank, "phase": _duel.phase})
+	await _show(_duel.play(seat, cards, rank, line))
+	if _duel.mandatory():
+		await _tell(last_card_plate)
+
+
+## Opens a card, tells what it means the first time, and settles the round.
+func _check(seat: int, pick: int) -> void:
+	var lies := _duel.packet_lies()
+	var truth := Cards.rank_of(_duel.packet[pick]) == _duel.claim
+	var hers := seat == MASHA
+	var says := (your_truth_line if truth else "") if hers else ("" if truth else her_lie_line)
+	_log.info("check", {"seat": seat, "truth": truth, "pile": _duel.pile.size()})
+	await _show(_duel.check(seat, pick, doubt_line if hers else "", says))
+	if not hers:
+		await _tell(caught_her_plate if not truth else (her_luck_plate if lies else she_was_honest_plate))
+	elif not truth:
+		await _tell(caught_you_plate)
+	else:
+		await _tell(lucky_plate if lies else you_were_honest_plate)
+	var fours := [_duel.minus[PLAYER].size(), _duel.minus[MASHA].size()]
+	await _show(_duel.settle())
+	if _duel.finished():
+		return
+	var yours: int = _duel.minus[PLAYER].size() - fours[PLAYER]
+	var hers_now: int = _duel.minus[MASHA].size() - fours[MASHA]
+	if yours + hers_now > 0 and _first_times("four", 1):
+		await _speak(your_four_plate if yours > 0 else her_four_plate, "−%d" % (yours if yours > 0 else hers_now))
 
 
 # ------------------------------------------------------------------ directing
 
-func _bot(cards: Array, line: String, rank: int = -1) -> void:
-	await _wait(think_sec)
-	await _show(_stage.play(_stage.actor, cards, rank, line))
-
-
-func _transfer(cards: Array, cue: String) -> void:
-	var sent: Array = (await _ask({"cue": cue, "cards": cards}))["cards"]
-	await _show(_stage.play(LessonStage.PLAYER, sent))
+## A rule in Masha's words, only the first time it works.
+func _tell(content: LessonPlate) -> void:
+	if _first_times(content, 1):
+		await _speak(content)
 
 
 ## Masha's comic plate; true = its main button.
-func _speak(content: LessonPlate) -> bool:
+func _speak(content: LessonPlate, burst: String = "", text: String = "") -> bool:
 	_log.info("plate", {"title": content.title})
-	plate.open(content)
+	plate.open(content, burst, text)
 	var main: bool = await plate.ev_closed
 	await _still_on()
 	return main
 
 
-## The table plays `events` up to the new state of the stage; `task` = what it shows and allows then.
-func _show(events: Array, task: Dictionary = {}) -> void:
-	_task = task
-	var view := _stage.view()
-	view["lesson"] = task.duplicate()
+## A caption for the player's move while it is still new.
+func _cue() -> String:
+	if _staged_reply():
+		return first_cue
+	var cue := open_cue
+	if _duel.mandatory():
+		cue = mandatory_cue
+	elif _duel.phase == "reply":
+		cue = reply_cue
+	return cue if _first_times(cue, cue_times) else ""
+
+
+## The answer to the prepared lie: the very first move of the player.
+func _staged_reply() -> bool:
+	return _duel.said == first_lie_line and _first_times(first_cue, 1)
+
+
+func _first_times(what: Variant, times: int) -> bool:
+	_shown[what] = int(_shown.get(what, 0)) + 1
+	return _shown[what] <= times
+
+
+## The table plays `events` up to the new state of the deal.
+func _show(events: Array, cue: String = "") -> void:
+	var view := _view(cue)
 	_table_idle = false
 	table_view.set_view(view)
 	match_events.ev_view.emit(view, events)
 	await _table_ready()
 
 
-func _ask(task: Dictionary) -> Dictionary:
-	await _show([], task)
-	var answer: Dictionary = await ev_answered
+func _ask(cue: String) -> Dictionary:
+	_answer = {}
+	_asking = true
+	await _show([], cue)
+	# A quick player answers before the table reports that it is idle.
+	while _answer.is_empty():
+		await ev_answered
 	await _still_on()
-	return answer
+	return _answer
 
 
-## The rest of the evening: the game goes on by itself, faster and faster, while the clock runs to
-## midnight; the flash of the arrival hides the cut to the finale.
-func _fast_forward() -> void:
-	_log.info("fast_forward")
-	var rush := {"rush": true}
-	await _show([], rush)
-	time_lapse.play()
-	while time_lapse.feeding():
-		await _show(_stage.hurry(_rng), rush)
-	time_lapse.arrive()
-	await time_lapse.ev_cut
-	await _still_on()
-	_stage.place(LAST_HANDS, LAST_MINUS, [], MASHA)
-	await _show([], rush)
-	await time_lapse.ev_done
-	await _still_on()
-	# The bars are off the screen: the table's own panels come back.
-	await _show([])
+func _view(cue: String = "") -> Dictionary:
+	var view := _duel.view()
+	view["lesson"] = {"ask": _asking, "cue": cue, "ranks": duel_config.ranks.duplicate(), "pace": table_pace}
+	return view
 
 
 func _table_ready() -> void:
@@ -252,36 +309,32 @@ func _on_table_idle() -> void:
 # ------------------------------------------------------------------ the player
 
 func _on_intent(op: int, payload: Dictionary) -> void:
-	match op:
-		MatchOps.REACT:
-			match_events.ev_reaction.emit({"seat": LessonStage.PLAYER, "kind": payload.get("kind"), "id": payload.get("id"), "target": payload.get("target", -1)})
-		MatchOps.CHECK when _task.get("check", false):
-			_answer(payload)
-		MatchOps.PLAY when _fits(payload):
-			_answer(payload)
-		MatchOps.CHECK, MatchOps.PLAY:
-			_log.warn("unexpected_move", {"op": op})
-			match_events.ev_error.emit("lesson_move")
+	if op == MatchOps.REACT:
+		match_events.ev_reaction.emit({"seat": PLAYER, "kind": payload.get("kind"), "id": payload.get("id"), "target": payload.get("target", -1)})
+		return
+	if op != MatchOps.CHECK and op != MatchOps.PLAY:
+		return
+	var error := "not_your_turn"
+	if _asking:
+		if op == MatchOps.CHECK:
+			error = _duel.check_error(PLAYER, int(payload.get("index", -1)))
+		else:
+			error = _duel.play_error(PLAYER, _ints(payload.get("cards", [])), int(payload.get("rank", -1)))
+	if not error.is_empty():
+		_log.warn("refused", {"op": op, "error": error})
+		match_events.ev_error.emit(error)
+		return
+	_asking = false
+	_answer = payload
+	ev_answered.emit()
 
 
-func _answer(payload: Dictionary) -> void:
-	_log.info("answer", {"cards": (payload.get("cards", []) as Array).size(), "pick": payload.get("index", -1)})
-	_task = {}
-	ev_answered.emit(payload)
-
-
-## Exactly the cards of the script, and its rank when the player opens.
-func _fits(payload: Dictionary) -> bool:
-	var wanted: Array = _task.get("cards", [])
-	var sent: Array = payload.get("cards", [])
-	if wanted.is_empty() or sent.size() != wanted.size() or not wanted.all(sent.has):
-		return false
-	var ranks: Array = _task.get("ranks", [])
-	return ranks.is_empty() or ranks.has(int(payload.get("rank", -1)))
+static func _ints(values: Array) -> Array:
+	return values.map(func(value: Variant) -> int: return int(value))
 
 
 func _leave(window: String) -> void:
 	if _over:
 		return
-	_log.info("leave", {"window": window, "won": _stage.finished})
+	_log.info("leave", {"window": window, "finished": _duel.finished()})
 	add_event("ev.open_menu", {"window": window})

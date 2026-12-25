@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LessonPlate" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/lesson_plate.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="2_hero"]
+
+[resource]
+script = ExtResource("1_s")
+art = ExtResource("2_hero")
+title = "Последние карты!"
+text = "Их проверяют всегда"
+action = ""
+hold_sec = 1.0
+art_region = Rect2(800, 60, 620, 436)
+tail_x = 0.4

@@ -60,6 +60,12 @@ func set_state(dead: Dictionary, claim: int, enabled: bool = true) -> void:
 		button.modulate.a = dead_alpha if is_dead else 1.0
 
 
+## Only these ranks are in the deck, the others leave the row ([] = all 13).
+func show_ranks(ranks: Array) -> void:
+	for rank in _buttons.size():
+		_buttons[rank].visible = ranks.is_empty() or ranks.has(rank)
+
+
 func global_center(rank: int) -> Vector2:
 	if rank < 0 or rank >= _buttons.size():
 		return get_global_rect().get_center()
@@ -80,8 +86,9 @@ func fit(area: Rect2, valign: float = 0.5, avoid: Rect2 = Rect2()) -> void:
 	var keep_out := avoid.grow(-fit_avoid_slack)
 	var best: Dictionary = {}
 	for cols in fit_columns:
-		var gaps := cols == gap_columns
+		var gaps := cols == gap_columns and _buttons.all(func(button: Button) -> bool: return button.visible)
 		var cells := _cells(gaps)
+		cols = mini(cols, cells.size())
 		var rows := ceili(float(cells.size()) / cols)
 		var box := Vector2(cols * cell.x + (cols - 1) * sep.x, rows * cell.y + (rows - 1) * sep.y)
 		var k := minf(fit_max_scale, minf(area.size.x / box.x, area.size.y / box.y))
@@ -108,7 +115,7 @@ func fit(area: Rect2, valign: float = 0.5, avoid: Rect2 = Rect2()) -> void:
 func _cells(gaps: bool) -> Array[Control]:
 	var out: Array[Control] = []
 	for child in get_children():
-		if child is Button or (gaps and gap_cells.has(child)):
+		if (child is Button and child.visible) or (gaps and gap_cells.has(child)):
 			out.append(child)
 	return out
 

@@ -7,7 +7,7 @@ paths:
   - "src/common/table_view.gd"
 ---
 # Server / match (Nakama, authoritative)
-- All match rules run in a Nakama TypeScript match handler (`server/`). Client never computes outcomes, deals, or bot moves. The staged first mission is no match: it runs on the client, the server only marks it done (`bc_lesson_done`).
+- All match rules run in a Nakama TypeScript match handler (`server/`). Client never computes outcomes, deals, or bot moves. The first mission is no match: it runs on the client (`LessonDuel`, the same rules for two), the server only marks it done (`bc_lesson_done`).
 - Hidden info: each player gets only their own hand; others = card counts + minuses; pile = card counts per batch; revealed check card → everyone. Never send another player's cards, deck order, or seed to clients.
 - Client → server: intents only (`MatchOps`: `PLAY {cards, rank}` opens or transfers, `CHECK {index}`, `REACT {kind, id, target}`, room / series ops). Server validates every intent; invalid → `ERROR {error}` + log, never trust client.
 - Shuffle with a crypto RNG on the server; store the seed + move log per match for disputes.

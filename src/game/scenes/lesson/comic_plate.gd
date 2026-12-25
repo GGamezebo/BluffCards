@@ -4,7 +4,8 @@ extends CanvasLayer
 ## A big plate in the style of a classic comic: a slanted ink panel with Masha, her speech balloon
 ## and the button that goes on. It covers the table and takes all input while it is open. The look is
 ## in the scene; the script fills it from a `LessonPlate` and plays the entrance: the panel slams in,
-## the balloon and the star pop, then the buttons come.
+## the balloon and the star pop, then the buttons come. A plate with `hold_sec` has no buttons: it is a
+## quick splash that goes by itself.
 
 ## The panel hits the page.
 signal ev_shown
@@ -23,8 +24,6 @@ signal ev_closed(main: bool)
 @export var tail: Node2D
 @export var title_label: Label
 @export var text_label: Label
-@export var card_row: Control
-@export var card_faces: Array[CardFace] = []
 @export var actions: Control
 @export var action_button: Button
 @export var second_button: Button
@@ -74,9 +73,10 @@ func is_open() -> bool:
 	return visible
 
 
-func open(content: LessonPlate) -> void:
+## `shout` replaces the words in the star (a score), `text` the ones under the title.
+func open(content: LessonPlate, shout: String = "", text: String = "") -> void:
 	_plate = content
-	_fill()
+	_fill(shout if not shout.is_empty() else content.burst, text if not text.is_empty() else content.text)
 	_ready_to_close = false
 	for part: CanvasItem in [shade, lines, panel, balloon, burst, actions]:
 		part.modulate.a = 0.0
@@ -84,21 +84,16 @@ func open(content: LessonPlate) -> void:
 	_enter()
 
 
-func _fill() -> void:
+func _fill(shout: String, text: String) -> void:
 	title_label.text = _plate.title
-	text_label.text = _plate.text
+	text_label.text = text
+	text_label.visible = not text.is_empty()
+	actions.visible = not _brief()
 	action_button.text = _plate.action
 	second_button.text = _plate.second_action
 	second_button.visible = not _plate.second_action.is_empty()
-	burst.visible = not _plate.burst.is_empty()
-	burst_label.text = _plate.burst
-	card_row.visible = not _plate.cards.is_empty()
-	for i in card_faces.size():
-		var face := card_faces[i]
-		(face.get_parent() as Control).visible = i < _plate.cards.size()
-		if i < _plate.cards.size():
-			face.card = _plate.cards[i]
-			face.set_selected(_plate.cards[i] == _plate.star_card)
+	burst.visible = not shout.is_empty()
+	burst_label.text = shout
 	if _plate.art != null:
 		picture.texture = _plate.art
 		picture.uv = _art_uv()
@@ -137,6 +132,12 @@ func _enter() -> void:
 	var last := slam_sec + beat_sec * 3.0
 	_tween.tween_property(actions, "modulate:a", 1.0, actions_sec).set_delay(last)
 	_tween.tween_callback(func() -> void: _ready_to_close = true).set_delay(last)
+	if _brief():
+		_tween.tween_callback(_close.bind(true)).set_delay(last + _plate.hold_sec)
+
+
+func _brief() -> bool:
+	return _plate.hold_sec > 0.0
 
 
 func _pop(part: Control, delay: float) -> void:
@@ -160,7 +161,7 @@ func _close(main: bool) -> void:
 
 func _on_root_input(event: InputEvent) -> void:
 	var tap := event as InputEventMouseButton
-	if tap != null and tap.pressed and tap.button_index == MOUSE_BUTTON_LEFT and not second_button.visible:
+	if tap != null and tap.pressed and tap.button_index == MOUSE_BUTTON_LEFT and (_brief() or not second_button.visible):
 		_close(true)
 
 

@@ -190,7 +190,7 @@ var rpcJoinRoom: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   return ok({match_id: createRoomMatch(nk, logger, ctx.userId as string, code, String(value.company)), code: code});
 };
 
-/** The first mission is staged on the client; the server only remembers that it was played. */
+/** The first mission is played on the client; the server only remembers that it was played. */
 var rpcLessonDone: nkruntime.RpcFunction = function (ctx, logger, nk) {
   updateProfile(nk, ctx.userId as string, function (p) { p.lessonDone = true; p.visited = true; });
   logger.info('lesson done user=%s', ctx.userId);

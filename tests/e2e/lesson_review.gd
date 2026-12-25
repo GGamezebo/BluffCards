@@ -1,10 +1,11 @@
 extends SceneTree
 
-## The staged first mission played through in the whole app with real taps, no server needed:
+## The first mission (the duel against Masha) played through in the whole app with real taps, no
+## server needed:
 ##   godot --path . --script res://tests/e2e/lesson_review.gd
-## Shots of every plate, task and of the fast forward → build/lesson-review/<nn>_<what>.png (~70 s,
-## opens a window). `-- --size=1920x1080` sets the window, `-- --out=<dir>` the folder,
-## `-- --reading=1.5` how long a plate or a task stays before the tap (seconds).
+## Shots of every plate, turn and answer → build/lesson-review/<nn>_<what>.png, the length of every
+## deal in the output (opens a window). `-- --size=1920x1080` sets the window, `-- --out=<dir>` the
+## folder, `-- --seed=8` the deal, `-- --thinking=2` the player's seconds per move.
 ## A film: add `--write-movie build/lesson.avi --fixed-fps 30` before `--script`.
 ## Set BLUFF_NAKAMA_HOST=127.0.0.1 and BLUFF_NAKAMA_PORT=1 to be sure it runs offline.
 
@@ -12,7 +13,11 @@ const LIMIT_SEC := 240.0
 
 var _out := "res://build/lesson-review"
 var _size := Vector2i(390, 844)
-var _reading := 1.0
+var _thinking := 2.0
+var _seed := 3
+var _rng := RandomNumberGenerator.new()
+## The player of the review: lies and doubts a lot, lays as much as there is.
+var _beginner := LessonDuelConfig.new()
 var _shot_index := 0
 var _main: Node
 
@@ -24,8 +29,10 @@ func _initialize() -> void:
 		elif arg.begins_with("--size="):
 			var wh := arg.trim_prefix("--size=").split("x")
 			_size = Vector2i(int(wh[0]), int(wh[1]))
-		elif arg.begins_with("--reading="):
-			_reading = float(arg.trim_prefix("--reading="))
+		elif arg.begins_with("--thinking="):
+			_thinking = float(arg.trim_prefix("--thinking="))
+		elif arg.begins_with("--seed="):
+			_seed = int(arg.trim_prefix("--seed="))
 	_run.call_deferred()
 
 
@@ -43,83 +50,71 @@ func _run() -> void:
 	var lesson := _scene("Lesson")
 	var table := _scene("Table")
 	print("[lesson] table inside the branch: ", lesson.is_ancestor_of(table), ", lobby closed: ", _scene("Lobby") == null)
+	lesson._rng.seed = _seed
+	_rng.seed = _seed
+	_beginner.most_cards = LessonDuel.FOUR + 1
 	var plate: ComicPlate = lesson.plate
-	var lapse: TimeLapse = lesson.time_lapse
-	var last_cue := ""
 	var won := false
+	var started := Time.get_ticks_msec()
+	var moves := 0
 	while not won:
 		await process_frame
 		if plate.is_open():
 			await _until(func() -> bool: return plate._ready_to_close)
-			await create_timer(0.4).timeout
+			await create_timer(0.25).timeout
 			_shot("plate")
-			await create_timer(_reading).timeout
-			won = plate.second_button.visible
+			if not plate.actions.visible:
+				await _until(func() -> bool: return not plate.is_open())
+				continue
+			if plate.second_button.visible:
+				print("[lesson] deal over in %.0f s, %d moves of the player, «%s»" % [(Time.get_ticks_msec() - started) / 1000.0, moves, plate.title_label.text])
+				await create_timer(0.8).timeout
+			won = plate._plate == lesson.win_plate
 			await _tap(plate.second_button if won else plate.action_button)
+			started = Time.get_ticks_msec()
+			moves = 0
 			if not won:
 				await _until(func() -> bool: return not plate.is_open())
 			continue
-		if lapse.running():
-			await _film(lapse)
+		if not table._my_turn():
 			continue
-		var cue: String = table.lesson_cue.label.text if table.lesson_cue.visible else ""
-		if cue.is_empty() or cue == last_cue:
-			continue
-		last_cue = cue
-		await create_timer(0.5).timeout
-		_shot("task")
-		await create_timer(_reading).timeout
-		if table._can_check():
-			await _tap(table.trick.backs.get_child(1))
-			await create_timer(1.1, true, false, true).timeout
-			_shot("caught")
-		elif table._can_select():
-			for card in table._lesson_cards():
-				for face: CardFace in table.hand.fan.get_children():
-					if face.card == card:
-						await _tap(face)
-				await create_timer(0.15).timeout
-			if table.picker.is_visible_in_tree():
-				_shot("rank")
-				await _tap(_rank_button(table.picker, "В"))
-				await create_timer(0.3).timeout
-			_shot("chosen")
-			var button: Button = table.declare_button if table.declare_button.visible else table.transfer_button
-			await _tap(button)
-			for i in 14:
-				await create_timer(0.9).timeout
-				if plate.is_open() or lapse.running() or table._can_check() or table._can_select():
-					break
-				_shot("answer")
+		await create_timer(0.4).timeout
+		_shot("turn")
+		await create_timer(_thinking).timeout
+		moves += 1
+		await _move(lesson, table)
+		await create_timer(0.9).timeout
+		if not plate.is_open():
+			_shot("answer")
 	await _until(func() -> bool: return _scene("Lobby") != null)
 	await create_timer(0.8).timeout
 	_shot("lobby")
-	print("[lesson] done, branch closed: ", not is_instance_valid(lesson), ", speed ", Engine.time_scale)
+	print("[lesson] done, branch closed: ", not is_instance_valid(lesson))
 	quit()
 
 
-## Shots through the fast forward, in real time.
-func _film(lapse: TimeLapse) -> void:
-	for i in 40:
-		if not lapse.running():
-			break
-		_shot("lapse")
-		await create_timer(0.45, true, false, true).timeout
+## A beginner's move by taps: cards of the packet or of the hand (with a rank when it opens).
+func _move(lesson: Node, table: Node) -> void:
+	var duel: LessonDuel = lesson._duel
+	var move := MashaBot.decide(duel.seat_view(LessonDuel.PLAYER), _beginner, _rng)
+	if move.has("pick"):
+		await _tap(table.trick.backs.get_child(move["pick"]))
+		return
+	for card: int in move["cards"]:
+		for face: CardFace in table.hand.fan.get_children():
+			if face.card == card:
+				await _tap(face)
+		await create_timer(0.2).timeout
+	if table.picker.is_visible_in_tree():
+		await _tap(table.picker._buttons[move["rank"]])
+		await create_timer(0.3).timeout
+	_shot("chosen")
+	await _tap(table.declare_button if table.declare_button.visible else table.transfer_button)
 
 
 func _scene(scene_name: String) -> Node:
 	var found := _main.find_child(scene_name, true, false)
 	return found if found != null and not found.is_queued_for_deletion() else null
-
-
-func _rank_button(picker: Node, label: String) -> Control:
-	for button in picker.find_children("*", "BaseButton", true, false):
-		if button.get("text") == label:
-			return button
-		for child in button.find_children("*", "Label", true, false):
-			if (child as Label).text == label:
-				return button
-	return null
 
 
 func _until(ready: Callable) -> void:

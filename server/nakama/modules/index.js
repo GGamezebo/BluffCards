@@ -1053,7 +1053,7 @@ function loadTuning(ctx, nk, logger) {
 }
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
-// is staged on the client (src/game/scenes/lesson), no match runs for it.
+// is played on the client (src/game/scenes/lesson), no match runs for it.
 // Clients send intents only; every client gets its own view (own hand, public data of the rest).
 /** Client → server. */
 var OP_PLAY = 1;
@@ -2167,7 +2167,7 @@ var rpcJoinRoom = function (ctx, logger, nk, payload) {
         return fail('room_not_found');
     return ok({ match_id: createRoomMatch(nk, logger, ctx.userId, code, String(value.company)), code: code });
 };
-/** The first mission is staged on the client; the server only remembers that it was played. */
+/** The first mission is played on the client; the server only remembers that it was played. */
 var rpcLessonDone = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.lessonDone = true; p.visited = true; });
     logger.info('lesson done user=%s', ctx.userId);

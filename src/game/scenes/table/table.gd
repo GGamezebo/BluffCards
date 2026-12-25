@@ -121,7 +121,7 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var menu_reactions: Button
 @export var menu_leave: Button
 @export var history_dialog: ModalDialog
-## Caption of the staged lesson over the cloth: what to do now.
+## Caption of the first mission over the cloth.
 @export var lesson_cue: LessonCue
 @export var history_list: VBoxContainer
 @export var player_dialog: ModalDialog
@@ -218,8 +218,6 @@ const REVEAL_TEXT := "Вскрытие"
 ## Seconds the old plate caption takes to fade when the turn passes.
 @export var turn_label_fade_sec: float = 0.14
 @export_group("Lesson")
-## Cards the lesson does not ask for.
-@export var lesson_dim: Color = Color(0.56, 0.58, 0.6)
 ## A checker's doubt stays over the portrait this long before a card is opened.
 @export var doubt_sec: float = 1.3
 @export_group("")
@@ -372,7 +370,6 @@ func initialize(data: Dictionary) -> void:
 ## The table's parts say what happens; `TableSfx` decides how it sounds.
 func _connect_sounds() -> void:
 	var cues := sfx.cues
-	_listener.add(lesson_cue.ev_shown, sfx.play.bind(cues.my_turn))
 	_listener.add(hand.ev_card_flicked, sfx.card_flicked)
 	_listener.add(hand.ev_closed_up, sfx.play.bind(cues.hand_closed))
 	_listener.add(motion.ev_card_left, sfx.card_left)
@@ -613,6 +610,8 @@ func _render() -> void:
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
+	for row: RankRow in [rank_strip, picker]:
+		row.show_ranks(v.lesson_task().get("ranks", []))
 	rank_strip.set_state(v.dead_ranks(), -1)
 	_show_deck(int(d.get("deck", 0)))
 	_render_seats()
@@ -638,12 +637,9 @@ func _render_seats() -> void:
 	# lies on the cloth: the two side by side tell a bluff from the truth.
 	var claimed := dphase in ["reply", "reveal"]
 	var say := Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))) if claimed else ""
-	# The players of the staged lesson have lines of their own.
+	# Masha has a line of her own in the first mission.
 	if claimed and not str(d.get("line", "")).is_empty():
 		say = str(d["line"])
-	# The fast forward runs by without words.
-	if v.lesson_task().get("rush", false):
-		say = ""
 	var wanted := {}
 	for s in order:
 		wanted[int(s["seat"])] = true
@@ -670,7 +666,8 @@ func _render_seats() -> void:
 	_place_seats()
 
 
-## Opponents along the far rail as on the mocks (`club_layout`: 3 or 5 of them), the rail under them.
+## Opponents along the far rail as on the mocks (`club_layout`: 3 or 5 of them), the rail under them;
+## the only opponent of the first mission takes the middle place of three.
 func _place_seats() -> void:
 	var order := _opponents()
 	if order.is_empty() or seats_layer.size.x <= 0.0:
@@ -683,6 +680,8 @@ func _place_seats() -> void:
 	if seats.size() != order.size():
 		return
 	var three := order.size() <= 3
+	if seats.size() == 1:
+		seats = [null, seats[0], null]
 	if _landscape():
 		_set_club_pad(0.0)
 		_place_seats_club_wide(seats, three)
@@ -740,9 +739,10 @@ func _place_seats_club_phone(seats: Array[TableSeat], three: bool) -> void:
 	for j in seats.size():
 		var w := widths[mini(j, widths.size() - 1)]
 		var node := seats[j]
-		node.set_body_height(height)
-		node.size = Vector2(w * k, seat_top_room + height)
-		node.position = origin + Vector2(x, lay.seat_top(three) + drops[mini(j, drops.size() - 1)]) * k - Vector2(0.0, seat_top_room) - layer
+		if node != null:
+			node.set_body_height(height)
+			node.size = Vector2(w * k, seat_top_room + height)
+			node.position = origin + Vector2(x, lay.seat_top(three) + drops[mini(j, drops.size() - 1)]) * k - Vector2(0.0, seat_top_room) - layer
 		x += w + lay.seat_gap(three)
 	var apex := origin + Vector2(lay.width * 0.5, lay.rail_top) * k
 	seats_layer.custom_minimum_size.y = maxf(0.0, apex.y + club_room.rail_reach() * k - layer.y)
@@ -786,6 +786,8 @@ func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
 	seats_layer.custom_minimum_size.y = seat_top_room + h + maxf(lowest * k, lift + club_room.rail_reach() * k) + club_rail_gap
 	for j in n:
 		var node := seats[j]
+		if node == null:
+			continue
 		node.set_body_height(h)
 		node.size = Vector2(widths[mini(j, widths.size() - 1)] * k, seat_top_room + h)
 		node.position = Vector2(xs[j], drops[mini(j, drops.size() - 1)] * k)
@@ -987,7 +989,8 @@ func _fit_picker() -> void:
 		picker.fit(_picker_box, 0.5)
 	else:
 		var deck := deck_stack.get_parent() as Control
-		var area := Rect2(Vector2.ONE * picker_margin, trick.size - Vector2.ONE * picker_margin * 2.0)
+		var top := maxf(picker_margin, lesson_cue.bottom() - trick.global_position.y + picker_margin)
+		var area := Rect2(picker_margin, top, trick.size.x - picker_margin * 2.0, trick.size.y - picker_margin - top)
 		picker.fit(area, picker_valign, deck.get_rect())
 	var grid := picker.size * picker.scale
 	trick.check_light.material = null
@@ -1013,16 +1016,24 @@ func _opponents() -> Array:
 
 
 func _my_turn() -> bool:
-	return _view.is_my_turn() and not _busy and not _away and not _return_pending and not _move_pending
+	return _view.is_my_turn() and not _busy and not _away and not _return_pending and not _move_pending and _lesson_asks()
+
+
+## The lesson lets the player move only once it has said its words; any other table always does.
+func _lesson_asks() -> bool:
+	return not _view.is_lesson() or bool(_view.lesson_task().get("ask", false))
+
+
+## The first mission is short: the shows and pauses of the table run this much faster there.
+func _lesson_pace() -> float:
+	return maxf(1.0, float(_view.lesson_task().get("pace", 1.0)))
 
 
 func _can_check() -> bool:
-	return _my_turn() and _view.deal_phase() == "reply" and (not _view.is_lesson() or bool(_view.lesson_task().get("check", false)))
+	return _my_turn() and _view.deal_phase() == "reply"
 
 
 func _can_preselect() -> bool:
-	if _view.is_lesson():
-		return _can_select()
 	if (_busy and _hand_replay_busy) or _away or _return_pending or _move_pending:
 		return false
 	if _view.me() < 0 or _view.phase() != "playing":
@@ -1031,7 +1042,7 @@ func _can_preselect() -> bool:
 
 
 func _can_select() -> bool:
-	if not _my_turn() or (_view.is_lesson() and _lesson_cards().is_empty()):
+	if not _my_turn():
 		return false
 	var d := _view.deal()
 	return _view.deal_phase() == "open" or (_view.deal_phase() == "reply" and not bool(d.get("mandatory", false)))
@@ -1047,35 +1058,21 @@ func _render_controls() -> void:
 	var replying := v.is_my_turn() and dphase == "reply"
 	var chosen := _selected.size()
 	hand.set_selectable(_can_preselect())
-	var asked := _lesson_cards()
-	if v.is_lesson() and not _busy:
-		for face: CardFace in hand.fan.get_children():
-			var dim := mine and not asked.is_empty() and not asked.has(face.card)
-			if dim:
-				face.disabled = true
-			face.modulate = lesson_dim if dim else Color.WHITE
 	if mine and (chosen > 0 or _claim >= 0):
 		_coach_note = ""
 		_coach_note_left = 0.0
 	var coach := _coach_hint()
 	var boost := coach_light_boost if LessonCoach.level_for(v.data) == LessonCoach.Level.FULL else 1.0
 	# Leave the cloth clear until the deal, refill or four has finished.
-	_show_picker(opening and not _busy and not (v.is_lesson() and asked.is_empty()))
-	var dead := v.dead_ranks()
-	var ranks: Array = v.lesson_task().get("ranks", [])
-	if not ranks.is_empty():
-		for rank in Cards.RANK_COUNT:
-			if not ranks.has(rank):
-				dead[rank] = true
-	picker.set_state(dead, _claim, mine)
-	var ready := _lesson_ready()
+	_show_picker(opening and not _busy and _lesson_asks())
+	picker.set_state(v.dead_ranks(), _claim, mine)
 	# Keep the turn plate until the action is ready to submit.
-	declare_button.visible = opening and mine and chosen > 0 and _claim >= 0 and ready
+	declare_button.visible = opening and mine and chosen > 0 and _claim >= 0
 	declare_button.disabled = not mine or chosen == 0 or _claim < 0
 	declare_badge.text = str(chosen)
 	check_button.visible = false
 	check_button.disabled = not mine
-	transfer_button.visible = mine and replying and not mandatory and chosen > 0 and ready
+	transfer_button.visible = mine and replying and not mandatory and chosen > 0
 	transfer_button.disabled = not _can_select() or chosen == 0
 	transfer_badge.text = str(chosen)
 	back_button.visible = false
@@ -1096,31 +1093,9 @@ func _render_controls() -> void:
 		_cancel_turn_fade()
 	_render_plate()
 	_update_timer()
-	_fit_picker()
 	lesson_cue.say("" if _busy or _move_pending else str(v.lesson_task().get("cue", "")))
+	_fit_picker()
 	_show_coach(coach)
-
-
-## Cards of the move the lesson asks for ([] = no such move now, or no lesson).
-func _lesson_cards() -> Array:
-	return _view.lesson_task().get("cards", [])
-
-
-## Outside the lesson any move is ready; in it, only the asked one.
-func _lesson_ready() -> bool:
-	var asked := _lesson_cards()
-	if asked.is_empty():
-		return true
-	return asked.size() == _selected.size() and _selected.all(func(card: int) -> bool: return asked.has(card))
-
-
-func _lesson_label() -> String:
-	var left := _lesson_cards().size() - _selected.size()
-	if left > 0:
-		return "Выбери карту" if left == 1 else "Выбери карты: %d" % left
-	if not _selected.is_empty():
-		return "Назови ранг"
-	return "Открой карту" if _view.lesson_task().get("check", false) else "Твой ход"
 
 
 ## The hint for the current moment (`LessonCoach`): only at a settled table of the local player.
@@ -1172,7 +1147,8 @@ func _render_plate() -> void:
 		turn_hourglass.self_modulate.a = 0.0
 	else:
 		turn_hourglass.self_modulate.a = 1.0
-		turn_hourglass.visible = pending or (not _busy and not must_check and dphase != "reveal")
+		# Nobody hurries the player in the first mission.
+		turn_hourglass.visible = pending or (not (v.is_lesson() and v.is_my_turn()) and not _busy and not must_check and dphase != "reveal")
 	_set_wait_indicator(pending)
 
 
@@ -1191,7 +1167,7 @@ func _label_for(v: TableView) -> String:
 		return REVEAL_TEXT
 	if v.is_my_turn():
 		if v.is_lesson():
-			return _lesson_label()
+			return _lesson_label(dphase, bool(d.get("mandatory", false)))
 		return "Ваш ход"
 	var actor_name := v.seat_name(v.actor())
 	var text := "Ходит %s" % actor_name
@@ -1201,6 +1177,13 @@ func _label_for(v: TableView) -> String:
 	if v.is_watching() and dphase == "reply" and int(d.get("last", -1)) == v.own_seat():
 		text = "%s %s" % [Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))), text]
 	return text
+
+
+## The first mission says on the plate what the hands can do.
+static func _lesson_label(dphase: String, mandatory: bool) -> String:
+	if dphase == "open":
+		return "Положи карты"
+	return "Открой карту" if mandatory else "Открой или клади"
 
 
 func _set_busy_label(text: String) -> void:
@@ -1301,9 +1284,6 @@ func _render_overlays() -> void:
 	reactions_button.visible = not v.is_watching()
 	(quick_side.get_parent() as Control).visible = not v.is_watching()
 	side_right.self_modulate.a = 0.0 if v.is_watching() else 1.0
-	# Under the bars of the fast forward only the players, the cloth and the hand are left.
-	for panel: CanvasItem in [side_left, side_right, bottom_bar]:
-		panel.modulate.a = 0.0 if v.lesson_task().get("rush", false) else 1.0
 	var deal_no := int(v.data.get("deal_no", 0))
 	var away := _away and not _return_pending and v.phase() == "playing"
 	if away and not away_dialog.visible:
@@ -1351,7 +1331,7 @@ func _on_pick(index: int) -> void:
 
 
 func _submit_play() -> void:
-	if not _can_select() or _selected.is_empty() or not _lesson_ready():
+	if not _can_select() or _selected.is_empty():
 		return
 	var opening := _view.deal_phase() == "open"
 	if opening and _claim < 0:
@@ -1432,6 +1412,8 @@ func _animate(events: Array, entrance: bool = false) -> void:
 		match t:
 			"deal":
 				dealing = true
+				# «Раздача окончена» of the last deal must not stay over the new cards.
+				_set_busy_label("")
 				if not entrance:
 					sfx.play(sfx.cues.shuffle)
 			"play":
@@ -1456,7 +1438,7 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				var from := trick.center_global() if seat < 0 else _turn_anchor(seat, to)
 				_fade_turn_label()
 				await motion.pass_turn(from, _turn_anchor(to, seat))
-				if to == _view.me() and to >= 0 and is_inside_tree() and not _view.is_lesson():
+				if to == _view.me() and to >= 0 and is_inside_tree():
 					sfx.play(sfx.cues.my_turn)
 	await _land_all()
 
@@ -1680,13 +1662,14 @@ func _animate_four(e: Dictionary, seat: int, more: bool = false) -> void:
 		sources.append(target)
 	_four_seat = seat
 	_four_rank = rank
+	four_burst.speed = _lesson_pace()
 	await four_burst.play(cards, sources, mine and sources.size() == 4, rank_strip.global_center(rank), target, badge)
 	_four_sources.clear()
 	_four_seat = -1
 	_four_rank = -1
 	if not is_inside_tree() or more:
 		return
-	await get_tree().create_timer(burn_hold_sec).timeout
+	await get_tree().create_timer(burn_hold_sec / _lesson_pace()).timeout
 	if is_inside_tree():
 		await _show_burn(false)
 
@@ -1749,7 +1732,7 @@ func _animate_verdict(e: Dictionary) -> void:
 	_verdict_line = str(e.get("says", ""))
 	if not str(e.get("doubt", "")).is_empty():
 		_show_bubble(checker, str(e["doubt"]), null)
-		await get_tree().create_timer(doubt_sec).timeout
+		await get_tree().create_timer(doubt_sec / _lesson_pace()).timeout
 		if not is_inside_tree():
 			return
 	var draw_first := checker >= 0 and checker != _view.me() and trick.backs.get_child_count() > 1
@@ -1758,7 +1741,7 @@ func _animate_verdict(e: Dictionary) -> void:
 	await trick.show_check(e, _pending_pick if checker == _view.me() else -1, draw_first)
 	if is_inside_tree():
 		sfx.token_landed(&"reveal")
-		await get_tree().create_timer(verdict_hold_sec).timeout
+		await get_tree().create_timer(verdict_hold_sec / _lesson_pace()).timeout
 
 
 ## An empty hand forces a check. Only a later out event confirms the exit.
@@ -2091,7 +2074,7 @@ func _history_lines() -> PackedStringArray:
 			"four":
 				out.append("%s · четвёрка %s → −1" % [who, Cards.plural(int(e.get("rank", 0)))])
 			"out":
-				out.append(_deed(seat, "вышел из раздачи", "вышли из раздачи"))
+				out.append("%s · карт не осталось" % who)
 			"eliminated":
 				out.append(_deed(seat, "выбывает из серии", "выбываете из серии"))
 			"surrender":

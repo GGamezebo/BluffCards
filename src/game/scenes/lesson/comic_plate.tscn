@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="3_hero"]
 [ext_resource type="Shader" path="res://core/shaders/focus_lines.gdshader" id="4_lines"]
 [ext_resource type="Shader" path="res://core/shaders/halftone.gdshader" id="5_dots"]
-[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="6_card"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="7_safe"]
 
 [sub_resource type="ShaderMaterial" id="lines"]
@@ -18,7 +17,7 @@ shader_parameter/inner = 0.4
 [sub_resource type="ShaderMaterial" id="dots"]
 shader = ExtResource("5_dots")
 
-[node name="ComicPlate" type="CanvasLayer" node_paths=PackedStringArray("root", "shade", "lines", "panel", "picture", "burst", "burst_label", "balloon", "tail", "title_label", "text_label", "card_row", "card_faces", "actions", "action_button", "second_button")]
+[node name="ComicPlate" type="CanvasLayer" node_paths=PackedStringArray("root", "shade", "lines", "panel", "picture", "burst", "burst_label", "balloon", "tail", "title_label", "text_label", "actions", "action_button", "second_button")]
 layer = 40
 script = ExtResource("1_s")
 root = NodePath("Root")
@@ -32,8 +31,6 @@ balloon = NodePath("Root/Safe/Center/Column/Page/Balloon")
 tail = NodePath("Root/Safe/Center/Column/Page/Balloon/Tail")
 title_label = NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Title")
 text_label = NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Text")
-card_row = NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards")
-card_faces = [NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot0/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot1/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot2/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot3/Card"), NodePath("Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot4/Card")]
 actions = NodePath("Root/Safe/Center/Column/Actions")
 action_button = NodePath("Root/Safe/Center/Column/Actions/Main")
 second_button = NodePath("Root/Safe/Center/Column/Actions/Second")
@@ -182,7 +179,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"NoirComicBurst"
-text = "20 %"
+text = "−1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -199,97 +196,14 @@ theme_override_constants/separation = 14
 [node name="Title" type="Label" parent="Root/Safe/Center/Column/Page/Balloon/Box"]
 layout_mode = 2
 theme_type_variation = &"NoirComicTitle"
-text = "Избавься
-от всех карт!"
+text = "Обмани меня!"
 horizontal_alignment = 1
 autowrap_mode = 2
-
-[node name="Cards" type="HBoxContainer" parent="Root/Safe/Center/Column/Page/Balloon/Box"]
-custom_minimum_size = Vector2(0, 168)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="Slot0" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
-custom_minimum_size = Vector2(98, 140)
-layout_mode = 2
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot0" instance=ExtResource("6_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-mouse_filter = 2
-
-[node name="Slot1" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
-custom_minimum_size = Vector2(98, 140)
-layout_mode = 2
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot1" instance=ExtResource("6_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-mouse_filter = 2
-
-[node name="Slot2" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
-custom_minimum_size = Vector2(98, 140)
-layout_mode = 2
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot2" instance=ExtResource("6_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-mouse_filter = 2
-
-[node name="Slot3" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
-custom_minimum_size = Vector2(98, 140)
-layout_mode = 2
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot3" instance=ExtResource("6_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-mouse_filter = 2
-
-[node name="Slot4" type="Control" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards"]
-custom_minimum_size = Vector2(98, 140)
-layout_mode = 2
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="Card" parent="Root/Safe/Center/Column/Page/Balloon/Box/Cards/Slot4" instance=ExtResource("6_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-mouse_filter = 2
 
 [node name="Text" type="Label" parent="Root/Safe/Center/Column/Page/Balloon/Box"]
 layout_mode = 2
 theme_type_variation = &"NoirComicText"
-text = "Кладёшь карты рубашкой вверх и называешь их. Можно честно, можно соврать."
+text = "Сбрось все карты. Врать можно."
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -318,7 +232,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 theme_type_variation = &"NoirComicButton"
-text = "Начнём!"
+text = "Играть"
 
 [node name="Second" type="Button" parent="Root/Safe/Center/Column/Actions"]
 custom_minimum_size = Vector2(400, 88)
