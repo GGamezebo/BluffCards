@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button.tscn" id="1_cloud"]
+
+[node name="CloudButtonGold" instance=ExtResource("1_cloud")]
+custom_minimum_size = Vector2(420, 92)
+offset_right = 420.0
+theme_type_variation = &"NoirCloudButtonGold"
+text = "Играть"
+
+[node name="Fill" parent="Tail" index="0"]
+color = Color(0.851, 0.702, 0.4, 1)
+
+[node name="Edge" parent="Tail" index="1"]
+default_color = Color(0.973, 0.91, 0.69, 1)

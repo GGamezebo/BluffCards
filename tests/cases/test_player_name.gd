@@ -172,6 +172,11 @@ func test_spotlight_and_lesson_replay() -> void:
 	await tree.create_timer(challenge.flip_sec + 0.3).timeout
 	expect(challenge.faces[2].visible and not challenge.faces[0].visible, "only the first tap counts")
 	expect(scene._offer.visible and skip.visible and _lessons == 0, "one flip reveals both buttons")
+	var play: Button = scene._offer.get_node("Play")
+	expect_eq(play.text, "Поиграй со мной", "Masha's offer")
+	var caption: Rect2 = scene._invite_box.get_global_rect()
+	expect(caption.position.y >= challenge.cards_rect().end.y - 12.0 and caption.end.y < play.global_position.y, "her words stand between the cards and the buttons")
+	expect(scene.get_viewport_rect().encloses(caption), "whole on screen")
 	skip.pressed.emit()
 	profile.apply({"visited": true})
 	expect(not scene._welcome.visible and not scene.name_dialog.visible, "declining leaves the tables accessible")

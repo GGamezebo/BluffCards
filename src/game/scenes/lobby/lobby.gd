@@ -57,7 +57,7 @@ var _declined := false
 @onready var _challenge: FirstIntro = $Welcome/Box/Hero/Challenge
 @onready var _title_box: ComicBox = $Welcome/Box/Title
 @onready var _prompt_box: ComicBox = $Welcome/Box/Prompt/Box
-@onready var _invite_box: ComicBox = $Welcome/Box/Offer/Invite
+@onready var _invite_box: ComicBox = $Welcome/Box/Hero/Invite
 
 
 func initialize(data: Dictionary) -> void:
@@ -290,6 +290,7 @@ func _offer_lesson() -> void:
 	$Welcome/Box/Skip.show()
 	_offer.modulate.a = 0.0
 	create_tween().tween_property(_offer, "modulate:a", 1.0, offer_fade_sec)
+	_invite_box.show()
 	_invite_box.pop()
 
 

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="1_noir"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="2_lit"]
+
+[node name="CloudButton" type="Button"]
+custom_minimum_size = Vector2(280, 92)
+offset_right = 280.0
+offset_bottom = 92.0
+focus_mode = 0
+theme = ExtResource("1_noir")
+theme_type_variation = &"NoirCloudButton"
+text = "В меню"
+
+[node name="Tail" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.62
+anchor_top = 1.0
+anchor_right = 0.62
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Fill" type="Polygon2D" parent="Tail"]
+color = Color(0.051, 0.122, 0.125, 1)
+polygon = PackedVector2Array(-14, -5, 14, -5, 8, 20)
+
+[node name="Edge" type="Line2D" parent="Tail"]
+points = PackedVector2Array(-14, -1.5, 8, 20, 14, -1.5)
+width = 3.0
+default_color = Color(0.851, 0.702, 0.4, 1)
+antialiased = true
+
+[node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("2_lit")
+button = NodePath("..")
+lit_modulate = Color(1.16, 1.16, 1.16, 1)

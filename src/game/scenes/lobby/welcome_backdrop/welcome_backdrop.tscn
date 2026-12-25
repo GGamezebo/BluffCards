@@ -34,7 +34,7 @@ shader_parameter/spread = 1.0
 [sub_resource type="ShaderMaterial" id="smoke_mat"]
 resource_local_to_scene = true
 shader = ExtResource("5_smoke")
-shader_parameter/strength = 0.85
+shader_parameter/strength = 0.62
 shader_parameter/light = 1.0
 
 [node name="WelcomeBackdrop" type="Control" node_paths=PackedStringArray("band", "art", "plume", "plume_rect", "smoke")]
