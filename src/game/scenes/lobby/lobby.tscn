@@ -29,7 +29,10 @@
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="24_modal"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/home.svg" id="96_home"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/hero.webp" id="41_hero"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/masha_sky.webp" id="41_sky"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/masha_city.webp" id="41_city"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/masha_men.webp" id="41_men"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/menu/masha_star.webp" id="41_masha"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_table_card.tscn" id="42_club_card"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_table_card_6.tscn" id="43_club_card6"]
 [ext_resource type="Script" path="res://src/ui/components/tilt_layers/tilt_layers.gd" id="44_layers"]
@@ -187,7 +190,7 @@ mouse_filter = 2
 texture = SubResource("noir_night_glow")
 expand_mode = 1
 
-[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline")]
+[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -203,6 +206,8 @@ lesson_button = NodePath("Scroll/Box/Hint/Panel/Row/Lesson")
 intro = NodePath("Scroll/Box/Hero/Intro")
 hero = NodePath("Scroll/Box/Hero")
 tagline = NodePath("Scroll/Box/Hero/Tagline")
+masha = NodePath("Scroll/Box/Hero/Art/Masha")
+men = NodePath("Scroll/Box/Hero/Art/Men")
 
 [node name="Night" type="ColorRect" parent="Column/Frame/Windows/Home"]
 layout_mode = 1
@@ -238,7 +243,22 @@ custom_minimum_size = Vector2(0, 180)
 size_flags_vertical = 3
 size_flags_stretch_ratio = 3.0
 
-[node name="Art" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Hero"]
+[node name="Art" type="Control" parent="Column/Frame/Windows/Home/Scroll/Box/Hero" node_paths=PackedStringArray("layers")]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("44_layers")
+tilt = ExtResource("44_tilt")
+shift = Vector2(34, 20)
+layers = [NodePath("Sky"), NodePath("City"), NodePath("Men"), NodePath("Masha")]
+depths = Array[float]([1.0, 0.75, 0.4, -0.2])
+
+[node name="Sky" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Hero/Art"]
 texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
@@ -247,7 +267,46 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("41_hero")
+texture = ExtResource("41_sky")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="City" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Hero/Art"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("41_city")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Men" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Hero/Art"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("41_men")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Masha" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/Hero/Art"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("41_masha")
 expand_mode = 1
 stretch_mode = 6
 
@@ -258,6 +317,7 @@ anchors_preset = 15
 anchor_top = 0.55
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = 3.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2

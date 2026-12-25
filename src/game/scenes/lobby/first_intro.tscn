@@ -12,8 +12,8 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button_gold.tscn" id="6_cloud"]
 
 [sub_resource type="Gradient" id="shade_grad"]
-offsets = PackedFloat32Array(0, 0.32, 0.57, 1)
-colors = PackedColorArray(0.035, 0.1, 0.11, 0, 0.035, 0.1, 0.11, 0.05, 0.035, 0.1, 0.11, 1, 0.02, 0.06, 0.07, 1)
+offsets = PackedFloat32Array(0, 0.36, 0.62, 0.88, 1)
+colors = PackedColorArray(0.035, 0.1, 0.11, 0, 0.035, 0.1, 0.11, 0.04, 0.025, 0.075, 0.085, 0.6, 0.02, 0.06, 0.07, 0.48, 0.035, 0.063, 0.075, 0.9)
 
 [sub_resource type="GradientTexture2D" id="shade_tex"]
 gradient = SubResource("shade_grad")

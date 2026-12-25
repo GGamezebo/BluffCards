@@ -99,13 +99,13 @@ func test_every_view_on_screen_keeps_the_sensor_on() -> void:
 	expect(not tilt.wanted, "nobody is left")
 
 
-## The pictures of the main menu's buttons: the farther a layer, the longer its path; the bright character
+## The pictures of the main menu, the header with Masha and the buttons: the farther a layer, the longer its path; the bright character
 ## goes the other way; no edge of a layer shows inside the picture.
 func test_menu_pictures_lean_in_layers() -> void:
 	var lobby: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
 	var home := lobby.get_node("Column/Frame/Windows/Home/Scroll/Box")
 	var pictures: Array[TiltLayers] = [home.get_node("Quick/Row/Quick4/Hit/Shape/Art"), home.get_node("Quick/Row/Quick6/Hit/Shape/Art"),
-		home.get_node("Tournaments/Door/Shape/Art")]
+		home.get_node("Tournaments/Door/Shape/Art"), home.get_node("Hero/Art")]
 	var tilt := _tilt()
 	for picture in pictures:
 		expect_eq(picture.layers.size(), picture.depths.size(), "a depth for every layer")
@@ -143,6 +143,24 @@ func test_menu_pictures_lean_in_layers() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	expect(not tilt.wanted, "left, nobody needs the sensor")
+
+
+## A newcomer's header: Masha stands aside alone before the city, and her layer never cuts her picture off.
+func test_masha_stands_alone_for_a_newcomer() -> void:
+	var lobby: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	var home: HomeWindow = lobby.get_node("Column/Frame/Windows/Home")
+	var art: TiltLayers = home.hero.get_node("Art")
+	var picture := home.masha.texture.get_size()
+	home.set_first_visit(true)
+	expect(not home.men.visible, "the men are not behind the block")
+	for window: Vector2 in [Vector2(720, 495), Vector2(712, 372), Vector2(783, 1088)]:
+		var width := (home.masha.anchor_right - home.masha.anchor_left) * window.x
+		expect(width >= window.y * picture.x / picture.y, "room for the whole of her at %s" % window)
+	expect_eq([art.layers.front().anchor_left, art.layers.front().anchor_right], [0.0, 1.0], "the city fills the header")
+	home.set_first_visit(false)
+	expect(home.men.visible, "a player sees all three")
+	expect_eq([home.masha.anchor_left, home.masha.anchor_right], [0.0, 1.0], "she is in the middle again")
+	lobby.free()
 
 
 func test_welcome_layers_follow_the_lean() -> void:

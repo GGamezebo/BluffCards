@@ -3,7 +3,8 @@ extends Control
 
 ## Club hall (concept/design/noir-club «Главная»): the hero art, two free one-deal poster tables
 ## («Одна партия» on 4 or 6 seats) and the door to «Турниры». Friends and leaders live in the dock.
-## A first-time guest sees `intro` (`FirstIntro`) over the hero art instead of the tagline.
+## A first-time guest sees `intro` (`FirstIntro`) over the hero art instead of the tagline. The hero art is
+## layers that lean with the phone (`TiltLayers`).
 
 signal ev_play(mode: String, seats: int)
 ## The first acquaintance (intro) or the account's «Повторить» starts the first mission.
@@ -18,6 +19,14 @@ signal ev_lesson
 @export var intro: FirstIntro
 @export var hero: Control
 @export var tagline: Control
+## Masha and the men behind her: layers of the hero art, before the night city.
+@export var masha: TextureRect
+@export var men: Control
+## A first-time guest sees Masha alone, moved to the left by this share of the width: the block stands beside.
+@export_range(0.0, 0.5) var masha_aside: float = 0.30
+## Her layer is this many windows wide then: wider than her picture at any height, so her hair and shoulder
+## are not cut off beside the block.
+@export var masha_room: float = 6.0
 ## The hero gets this height for a first-time guest, so the block never covers the lady's eyes.
 @export var first_hero_height: float = 372.0
 
@@ -48,7 +57,10 @@ func set_status(text: String) -> void:
 func set_first_visit(first: bool) -> void:
 	first_visit_hint.visible = first
 	tagline.visible = not first
-	var art := hero.get_node("Art") as TextureRect
-	art.anchor_left = -0.30 if first else 0.0
-	art.anchor_right = 0.70 if first else 1.0
+	men.visible = not first
+	var middle := 0.5 - masha_aside if first else 0.5
+	var half := masha_room * 0.5 if first else 0.5
+	masha.anchor_left = middle - half
+	masha.anchor_right = middle + half
+	masha.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if first else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	hero.custom_minimum_size.y = first_hero_height if first else _base_hero_height
