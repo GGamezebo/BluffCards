@@ -89,7 +89,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add($Welcome/Box/Hero.item_rect_changed, _fit_backdrop)
 	_listener.add(_welcome.visibility_changed, _play_welcome)
 	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
-	_listener.add($Welcome/Box/Skip.pressed, _decline_lesson)
+	_listener.add($Welcome/Box/SkipSlot/Skip.pressed, _decline_lesson)
 	_listener.add(settings_dialog.ev_primary, func() -> void:
 		settings_dialog.close()
 		_start_lesson())
@@ -287,7 +287,7 @@ func _fit_backdrop() -> void:
 func _offer_lesson() -> void:
 	$Welcome/Box/Prompt.hide()
 	_offer.show()
-	$Welcome/Box/Skip.show()
+	$Welcome/Box/SkipSlot.show()
 	_offer.modulate.a = 0.0
 	create_tween().tween_property(_offer, "modulate:a", 1.0, offer_fade_sec)
 	_invite_box.show()

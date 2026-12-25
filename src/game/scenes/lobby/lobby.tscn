@@ -1562,10 +1562,21 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Поиграй со мной"
 
-[node name="Skip" parent="Welcome/Box" instance=ExtResource("100_cloud")]
+[node name="SkipSlot" type="Control" parent="Welcome/Box"]
 visible = false
+custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
-size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="Skip" parent="Welcome/Box/SkipSlot" instance=ExtResource("100_cloud")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 26.0
+offset_right = 10.0
+offset_bottom = 118.0
 text = "Пропустить"
 
 [node name="SettingsDialog" parent="." instance=ExtResource("61_settings")]
