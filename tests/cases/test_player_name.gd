@@ -280,6 +280,10 @@ func test_intro_lesson_button_starts_the_lesson_at_once() -> void:
 	expect(intro.action_button.visible and intro.action_button.text == "Обучение", "the lesson button sits under the cards")
 	expect_eq(intro.replica.text, "Я Маша.\nУчу играть!", "Masha's invitation")
 	expect(intro.replica.visible and not intro.balloon.visible and intro.shade.visible, "a plain line: no box, its own shade")
+	var tip: Vector2 = (intro.action_button.get_node("Tail/Edge") as Line2D).points[1]
+	expect(tip.x < -20.0 and tip.y < 0.0, "the button is Masha's cloud: its tail points left and up to her")
+	var hero: Rect2 = scene.home_window.hero.get_global_rect()
+	expect(hero.encloses(intro.replica.get_global_rect()) and hero.encloses(intro.action_button.get_global_rect()), "her line and her cloud fit the art")
 	intro.action_button.pressed.emit()
 	intro.action_button.pressed.emit()
 	expect_eq(_lessons, 1, "the lesson starts once without opening a card")

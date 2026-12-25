@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="light_tex"]
 
 [ext_resource type="Script" path="res://src/game/scenes/lobby/comic_box.gd" id="5_comic"]
+[ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button_gold.tscn" id="6_cloud"]
 
 [sub_resource type="Gradient" id="shade_grad"]
 offsets = PackedFloat32Array(0, 0.32, 0.57, 1)
@@ -20,15 +21,6 @@ width = 256
 height = 8
 fill_from = Vector2(0, 0)
 fill_to = Vector2(1, 0)
-
-[sub_resource type="Gradient" id="gold_grad"]
-offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1, 0.851, 0.702, 0.4, 0)
-
-[sub_resource type="GradientTexture2D" id="gold_line"]
-gradient = SubResource("gold_grad")
-width = 128
-height = 2
 
 [node name="FirstIntro" type="Control" node_paths=PackedStringArray("fan", "backs", "faces", "action_button", "replica", "balloon", "balloon_line", "shade")]
 layout_mode = 3
@@ -121,14 +113,6 @@ theme_type_variation = &"NoirBubbleGold"
 text = "Три короля.\nВеришь?"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="Line" type="TextureRect" parent="Content"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-texture = SubResource("gold_line")
-expand_mode = 1
 
 [node name="Fan" type="Control" parent="Content"]
 custom_minimum_size = Vector2(0, 142)
@@ -252,13 +236,25 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="Button" type="Button" parent="Content/Action"]
-custom_minimum_size = Vector2(0, 78)
+[node name="Button" parent="Content/Action" instance=ExtResource("6_cloud")]
+editor_description = "Masha says it: she stands on the left of the block, so the tail leaves the left end and points up to her."
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-focus_mode = 0
 mouse_filter = 1
-theme_type_variation = &"NoirGoldButton"
-theme_override_font_sizes/font_size = 32
 text = "Обучение"
+
+[node name="Tail" parent="Content/Action/Button" index="0"]
+anchor_left = 0.0
+anchor_top = 0.5
+anchor_right = 0.0
+anchor_bottom = 0.5
+
+[node name="Fill" parent="Content/Action/Button/Tail" index="0"]
+polygon = PackedVector2Array(9, -20, -34, -30, 6, 6)
+
+[node name="Edge" parent="Content/Action/Button/Tail" index="1"]
+points = PackedVector2Array(6, -20, -34, -30, 2, 6)
+
+[editable path="Content/Action/Button"]

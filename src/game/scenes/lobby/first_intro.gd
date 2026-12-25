@@ -7,7 +7,8 @@ signal ev_revealed
 signal ev_picked
 
 ## The welcome over the lobby: captions in comic boxes over `WelcomeBackdrop` (its smoke and light), no
-## button of its own (off = the inline block of the home window: a plain line, white light, the lesson button).
+## button of its own (off = the inline block of the home window: a plain line, white light, the lesson
+## button = a gold cloud with its tail to Masha).
 @export var spotlight: bool = false
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
@@ -40,7 +41,7 @@ const REVEALED_CARDS: Array[int] = [20, 31, 42]
 ## Masha's invitation while the cards are shut (two short lines).
 @export var invite_caption: String = "Я Маша.\nУчу играть!"
 @export var bluff_caption: String = "Блеф! Стопка моя."
-## The button right under the cards: starts the lesson at once.
+## Masha's cloud right under the cards, a button: starts the lesson at once.
 @export var lesson_action: String = "Обучение"
 ## The same button after a card was opened.
 @export var cards_action: String = "Начать урок"
