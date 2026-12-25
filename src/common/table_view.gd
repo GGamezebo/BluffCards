@@ -27,8 +27,8 @@ func is_lesson() -> bool:
 	return kind() == "lesson"
 
 
-## What the lesson adds to the table, {} outside of it: `ask` the player may move now, `cue` a caption
-## over the cloth, `ranks` the ranks of its small deck, `pace` how much faster the
+## What the lesson adds to the table, {} outside of it: `ask` the player may move now, `cue` Masha's
+## phrases over the cloth (`LessonCue.tell`), `ranks` the ranks of its small deck, `pace` how much faster the
 ## table's shows run.
 func lesson_task() -> Dictionary:
 	return data.get("lesson", {}) if is_lesson() else {}

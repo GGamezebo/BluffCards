@@ -7,8 +7,9 @@
 script = ExtResource("1_s")
 art = ExtResource("2_hero")
 title = "Моя взяла!"
-text = "У кого меньше минусов, тот и победил."
-action = "Реванш!"
-second_action = "В клуб"
+text = "У меня меньше минусов. Ещё партию?"
+action = "Ещё партию!"
+second_action = "За стол"
 art_region = Rect2(690, 90, 800, 563)
 tail_x = 0.4
+third_action = "В меню"

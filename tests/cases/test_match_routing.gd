@@ -121,11 +121,11 @@ func test_lesson_table_waits_and_then_takes_any_move() -> void:
 	tree.root.add_child(table)
 	table.initialize(table._default_data())
 	var data: Dictionary = table.demo_view.data.duplicate(true)
-	data.merge({"kind": "lesson", "hand": [36, 40, 44, 48], "lesson": {"ask": false, "cue": "", "ranks": [9, 10, 11, 12]}}, true)
+	data.merge({"kind": "lesson", "hand": [36, 40, 44, 48], "lesson": {"ask": false, "cue": [], "ranks": [9, 10, 11, 12]}}, true)
 	table._apply(data, [])
 	expect(not table._can_check() and not table._can_select(), "nothing to do while Masha speaks")
 	expect(not table.lesson_cue.visible, "and no caption")
-	data.lesson = {"ask": true, "cue": "Веришь?", "ranks": [9, 10, 11, 12]}
+	data.lesson = {"ask": true, "cue": [{"text": "Веришь?", "light": ""}], "ranks": [9, 10, 11, 12]}
 	table._apply(data, [])
 	expect(table._can_check() and table._can_select(), "a check or a transfer")
 	expect(table.lesson_cue.visible, "the caption asks")

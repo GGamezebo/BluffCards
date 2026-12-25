@@ -5,10 +5,11 @@ extends Resource
 
 @export var title: String = ""
 @export_multiline var text: String = ""
-## Main button; a tap anywhere does the same while there is no second one.
+## Main answer of the player; a tap anywhere does the same while it is the only one.
 @export var action: String = "Дальше"
-## The other way out under the main button ("" = none).
+## The other answers under the main one ("" = none).
 @export var second_action: String = ""
+@export var third_action: String = ""
 ## Above 0 the plate has no buttons and goes by itself after this long (or at a tap).
 @export var hold_sec: float = 0.0
 @export_group("Picture")

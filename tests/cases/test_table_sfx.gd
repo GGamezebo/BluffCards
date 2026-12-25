@@ -56,17 +56,17 @@ func test_lesson_caption_is_silent_and_allows_input() -> void:
 	var cue: LessonCue = scene.lesson_cue
 	expect(not cue.visible, "ordinary table has no lesson caption")
 	var data: Dictionary = scene.demo_view.data.duplicate(true)
-	data.merge({"kind": "lesson", "lesson": {"cue": "Веришь?", "ask": true}}, true)
+	data.merge({"kind": "lesson", "lesson": {"cue": [{"text": "Веришь?", "light": ""}], "ask": true}}, true)
 	_forget()
 	scene._apply(data, [])
 	expect(cue.visible, "the caption appears")
-	for part: Control in [cue, cue.plate]:
+	for part: Control in [cue, cue.plate, cue.dim]:
 		expect_eq(part.mouse_filter, Control.MOUSE_FILTER_IGNORE, "%s lets taps through" % part.name)
 	scene._render_controls()
 	_expect_heard(scene.sfx.cues.my_turn, "the turn itself sounds, not its caption", 0)
 	scene._on_pick(0)
 	await tree.create_timer(cue.fade_sec + 0.1).timeout
-	expect(not cue.visible, "clear before the reveal")
+	expect_eq(cue.plate.modulate.a, 0.0, "clear before the reveal")
 	await _close(scene)
 
 

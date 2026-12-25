@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lesson/plate_card.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_face/card_face.tscn" id="2_face"]
+[ext_resource type="PackedScene" path="res://src/ui/components/card_back/card_back.tscn" id="3_back"]
+
+[node name="PlateCard" type="Control" node_paths=PackedStringArray("face", "back")]
+offset_transform_enabled = true
+offset_transform_pivot_ratio = Vector2(0.5, 1)
+custom_minimum_size = Vector2(94, 132)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 94.0
+offset_bottom = 132.0
+mouse_filter = 2
+script = ExtResource("1_s")
+face = NodePath("Face")
+back = NodePath("Back")
+
+[node name="Face" parent="." instance=ExtResource("2_face")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Back" parent="." instance=ExtResource("3_back")]
+visible = false
+layout_mode = 0
+offset_right = 170.0
+offset_bottom = 239.0
+scale = Vector2(0.553, 0.553)
+mouse_filter = 2

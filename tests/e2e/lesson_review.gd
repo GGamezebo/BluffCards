@@ -70,7 +70,7 @@ func _run() -> void:
 				print("[lesson] deal over in %.0f s, %d moves of the player, «%s»" % [(Time.get_ticks_msec() - started) / 1000.0, moves, plate.title_label.text])
 				await create_timer(0.8).timeout
 			won = plate._plate == lesson.win_plate
-			await _tap(plate.second_button if won else plate.action_button)
+			await _tap(plate.third_button if won else plate.action_button)
 			started = Time.get_ticks_msec()
 			moves = 0
 			if not won:
@@ -78,8 +78,14 @@ func _run() -> void:
 			continue
 		if not table._my_turn():
 			continue
-		await create_timer(0.4).timeout
+		await create_timer(0.7).timeout
 		_shot("turn")
+		var cue: LessonCue = table.lesson_cue
+		while cue.current() != {} and cue._index < cue._steps.size() - 1:
+			var shown := cue._index
+			await _until(func() -> bool: return cue._index != shown)
+			await create_timer(0.7).timeout
+			_shot("phrase")
 		await create_timer(_thinking).timeout
 		moves += 1
 		await _move(lesson, table)

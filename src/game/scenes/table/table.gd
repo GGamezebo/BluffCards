@@ -305,6 +305,7 @@ func initialize(data: Dictionary) -> void:
 		_render_controls()
 	)
 	_listener.add(trick.ev_pick, _on_pick)
+	_listener.add(lesson_cue.ev_step, _render_controls)
 	_listener.add(trick.ev_card_size_changed, hand.set_open_cards)
 	_connect_sounds()
 	_listener.add(check_button.pressed, _on_check_pressed)
@@ -853,6 +854,7 @@ func _place_room() -> void:
 	var apex := origin + (_rail["apex"] as Vector2)
 	club_room.apply(main, apex, float(_rail["k"]), float(_rail["power"]))
 	lesson_cue.place_at(apex, float(_rail["k"]))
+	_aim_lesson.call_deferred()
 	if _landscape():
 		trick.set_fan_slot(Rect2(), 0.0)
 		_picker_box = Rect2()
@@ -1063,6 +1065,9 @@ func _render_controls() -> void:
 		_coach_note_left = 0.0
 	var coach := _coach_hint()
 	var boost := coach_light_boost if LessonCoach.level_for(v.data) == LessonCoach.Level.FULL else 1.0
+	lesson_cue.tell([] if _busy or _move_pending else v.lesson_task().get("cue", []))
+	if chosen > 0 or _claim >= 0:
+		lesson_cue.settle()
 	# Leave the cloth clear until the deal, refill or four has finished.
 	_show_picker(opening and not _busy and _lesson_asks())
 	picker.set_state(v.dead_ranks(), _claim, mine)
@@ -1084,18 +1089,51 @@ func _render_controls() -> void:
 	var invite_hand := _can_select() and chosen == 0
 	hand.set_action_available(invite_hand)
 	var hand_boost := boost if coach["focus"] == LessonCoach.FOCUS_HAND else 1.0
-	hand_turn_light.illuminate(FeltLight.CARD_POWER * hand_boost if invite_hand else 0.0)
+	hand_turn_light.illuminate(FeltLight.CARD_POWER * hand_boost if invite_hand and _lesson_lit("hand") else 0.0)
 	hand.modulate = Color(0.74, 0.76, 0.77) if _move_pending or (_can_check() and mandatory) else Color.WHITE
 	var trick_boost := boost if coach["focus"] in [LessonCoach.FOCUS_CHECK, LessonCoach.FOCUS_PICKER] else 1.0
+	if not _lesson_lit("picker" if opening else "packet"):
+		trick_boost = 0.0
 	var explain_check := LessonCoach.level_for(v.data) == LessonCoach.Level.FULL and chosen == 0
 	trick.set_check_available(_can_check(), mandatory, mine and picker.visible and _claim < 0, trick_boost, explain_check)
 	if not _busy:
 		_cancel_turn_fade()
 	_render_plate()
 	_update_timer()
-	lesson_cue.say("" if _busy or _move_pending else str(v.lesson_task().get("cue", "")))
 	_fit_picker()
+	_aim_lesson()
 	_show_coach(coach)
+
+
+## Masha's phrase lights only what it is about; between her phrases and on other tables all lights work.
+func _lesson_lit(what: String) -> bool:
+	return lesson_cue.light() in ["", what]
+
+
+## The light of the first mission goes to what Masha's phrase is about, and to her.
+func _aim_lesson() -> void:
+	var spot := Rect2()
+	match lesson_cue.light():
+		"packet":
+			spot = _bounds(trick.backs.get_children())
+		"hand":
+			var rank := int(lesson_cue.current().get("rank", -1))
+			spot = _bounds(hand.fan.get_children().filter(func(face: CardFace) -> bool: return rank < 0 or Cards.rank_of(face.card) == rank))
+		"picker":
+			spot = Rect2(picker.global_position, picker.size * picker.get_global_transform().get_scale())
+	var speaker := Rect2()
+	for node: TableSeat in _seat_nodes.values():
+		speaker = node.portrait_rect_global()
+	lesson_cue.light_up(spot, speaker)
+
+
+## The box around these controls on screen, turned ones included.
+static func _bounds(parts: Array) -> Rect2:
+	var out := Rect2()
+	for part: Control in parts:
+		var box := part.get_global_transform() * Rect2(Vector2.ZERO, part.size)
+		out = out.merge(box) if out.has_area() else box
+	return out
 
 
 ## The hint for the current moment (`LessonCoach`): only at a settled table of the local player.

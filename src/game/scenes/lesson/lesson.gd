@@ -5,7 +5,8 @@ extends IScene
 ## moves for Masha (`MashaBot`) and sends the table of its branch (App/Lesson/LessonTable, the
 ## ordinary table scene) views and events through `MatchEvents`, as the match context does for a
 ## server table. The player moves freely. Only the first deal and Masha's first lie are set up; the
-## rules are told by Masha's comic plates at the moment they first happen, in a couple of words.
+## rules are told by Masha: short phrases over the cloth say what the player can do, the first time one
+## by one with a light on what they are about, and comic plates tell what has just happened.
 
 ## The player has moved, and the rules allow it (`_answer`).
 signal ev_answered
@@ -50,18 +51,39 @@ signal _ev_never
 @export var first_lie_count: int = 2
 @export var first_lie_line: String = "Два короля!"
 @export_group("Words")
-@export var first_cue: String = "У тебя три короля. Веришь?"
-@export var reply_cue: String = "Веришь?"
-@export var open_cue: String = "Можно соврать!"
-@export var mandatory_cue: String = "Последние проверяют!"
-## Each caption shows this many times in the mission.
-@export var cue_times: int = 2
+## Masha's phrases over the cloth: `text`, and `light` = what it is about ("packet", "hand", "picker",
+## "" = the whole table). `{rank}` = the claimed rank («королей»).
+## The answer to the first lie, the very first choice of the player (the hand lights the kings).
+@export var first_steps: Array[Dictionary] = [
+	{"text": "Веришь, что там короли?", "light": "packet"},
+	{"text": "Не веришь? Открой карту — поймай меня!", "light": "packet"},
+	{"text": "Веришь? Подкинь сверху ещё королей!", "light": "hand"},
+	{"text": "Открой карту или подкинь королей", "light": ""},
+]
+## The first time the player opens a round.
+@export var open_steps: Array[Dictionary] = [
+	{"text": "Твой ход! Выбери одну карту или больше", "light": "hand"},
+	{"text": "И скажи, что это. Можно соврать!", "light": "picker"},
+	{"text": "Выбери карты и назови. Можно соврать!", "light": ""},
+]
+## Later turns, one phrase each, then silence.
+@export var open_cues: Array[String] = ["Выбери карты и назови. Можно соврать!"]
+@export var reply_cues: Array[String] = [
+	"Веришь? Подкинь {rank}. Нет? Открой!",
+	"Подкинуть можно что угодно. Соври!",
+	"Веришь — подкинь. Нет — открой карту!",
+]
+@export var mandatory_cues: Array[String] = ["Это мои последние карты. Открой одну!", "Последние карты. Открой одну!"]
 @export var doubt_line: String = "Не верю!"
 @export var her_lie_line: String = "Попалась!"
 @export var your_truth_line: String = "Правда?!"
+## What the player's lie went for, under the plate about it: `{rank}` = «король», «короли».
+@export var bluff_text: String = "А я поверила, что это {rank}"
+## On the plate about a four, after its cards.
+@export var four_sum: String = "= −1"
 ## Under the last plate when the minuses are equal.
-@export var win_tie_text: String = "Поровну! Но твои карты кончились раньше."
-@export var lose_tie_text: String = "Поровну! Но мои карты кончились раньше."
+@export var win_tie_text: String = "Поровну! Но твои карты кончились раньше. Ещё партию?"
+@export var lose_tie_text: String = "Поровну! Но мои карты кончились раньше. Ещё партию?"
 @export_group("Pace")
 ## The first plate waits this long, so the loading screen is gone.
 @export var opening_pause_sec: float = 0.35
@@ -71,6 +93,8 @@ signal _ev_never
 @export var table_pace: float = 1.7
 ## The end of the deal stays in sight before the last plate.
 @export var ending_sec: float = 0.5
+## A plate shows at most this many cards of a packet.
+@export var plate_cards: int = 5
 ## Seed of the shuffles and of Masha's choices, 0 = a new one every time.
 @export var game_seed: int = 0
 
@@ -87,7 +111,7 @@ var _asking: bool = false
 var _answer: Dictionary = {}
 ## Masha opens with the prepared lie.
 var _staged: bool = false
-## Plates and captions already shown, with their counts.
+## Plates and phrases already shown, with their counts.
 var _shown: Dictionary = {}
 var _table_idle: bool = false
 var _over: bool = false
@@ -140,10 +164,13 @@ func _perform() -> void:
 		var score := "%d : %d" % [_duel.minus[PLAYER].size(), _duel.minus[MASHA].size()]
 		var tie := _duel.minus[PLAYER].size() == _duel.minus[MASHA].size()
 		var why := (win_tie_text if won else lose_tie_text) if tie else ""
-		var main := await _speak(win_plate if won else lose_plate, score, why)
-		if won or not main:
-			_leave("lesson_quick" if main else "")
-			return
+		match await _speak(win_plate if won else lose_plate, {"burst": score, "text": why}):
+			ComicPlate.Choice.SECOND:
+				_leave("lesson_quick")
+				return
+			ComicPlate.Choice.THIRD:
+				_leave("")
+				return
 		opens = LessonDuel.other(opens)
 
 
@@ -160,7 +187,7 @@ func _play_deal(opens: int) -> void:
 
 
 func _player_move() -> void:
-	var answer := await _ask(_cue())
+	var answer := await _ask(_phrases())
 	if answer.has("index"):
 		await _check(PLAYER, int(answer["index"]))
 	else:
@@ -174,9 +201,10 @@ func _masha_move() -> void:
 		await _check(MASHA, move["pick"])
 		return
 	var bluffed := _duel.phase == "reply" and _duel.packet_lies()
+	var bluff := _bluff() if bluffed else {}
 	await _lay(MASHA, move["cards"], move["rank"], move.get("line", ""))
 	if bluffed:
-		await _tell(bluff_passed_plate)
+		await _tell(bluff_passed_plate, bluff)
 
 
 func _staged_lie() -> Dictionary:
@@ -188,7 +216,7 @@ func _lay(seat: int, cards: Array, rank: int, line: String = "") -> void:
 	_log.info("play", {"seat": seat, "count": cards.size(), "rank": rank, "phase": _duel.phase})
 	await _show(_duel.play(seat, cards, rank, line))
 	if _duel.mandatory():
-		await _tell(last_card_plate)
+		await _tell(last_card_plate, {"cards": _opened_packet(-1)})
 
 
 ## Opens a card, tells what it means the first time, and settles the round.
@@ -199,54 +227,77 @@ func _check(seat: int, pick: int) -> void:
 	var says := (your_truth_line if truth else "") if hers else ("" if truth else her_lie_line)
 	_log.info("check", {"seat": seat, "truth": truth, "pile": _duel.pile.size()})
 	await _show(_duel.check(seat, pick, doubt_line if hers else "", says))
+	var opened := {"cards": _opened_packet(pick)}
 	if not hers:
-		await _tell(caught_her_plate if not truth else (her_luck_plate if lies else she_was_honest_plate))
+		await _tell(caught_her_plate if not truth else (her_luck_plate if lies else she_was_honest_plate), opened)
 	elif not truth:
-		await _tell(caught_you_plate)
+		await _tell(caught_you_plate, opened)
 	else:
-		await _tell(lucky_plate if lies else you_were_honest_plate)
+		await _tell(lucky_plate if lies else you_were_honest_plate, opened)
 	var fours := [_duel.minus[PLAYER].size(), _duel.minus[MASHA].size()]
 	await _show(_duel.settle())
 	if _duel.finished():
 		return
-	var yours: int = _duel.minus[PLAYER].size() - fours[PLAYER]
-	var hers_now: int = _duel.minus[MASHA].size() - fours[MASHA]
-	if yours + hers_now > 0 and _first_times("four", 1):
-		await _speak(your_four_plate if yours > 0 else her_four_plate, "−%d" % (yours if yours > 0 else hers_now))
+	for taker: int in [PLAYER, MASHA]:
+		if _duel.minus[taker].size() > fours[taker] and _first_times("four", 1):
+			var rank: int = _duel.minus[taker].back()
+			await _speak(your_four_plate if taker == PLAYER else her_four_plate,
+				{"cards": _faces(range(rank * LessonDuel.FOUR, (rank + 1) * LessonDuel.FOUR)), "sum": four_sum})
 
 
 # ------------------------------------------------------------------ directing
 
 ## A rule in Masha's words, only the first time it works.
-func _tell(content: LessonPlate) -> void:
+func _tell(content: LessonPlate, extras: Dictionary = {}) -> void:
 	if _first_times(content, 1):
-		await _speak(content)
+		await _speak(content, extras)
 
 
-## Masha's comic plate; true = its main button.
-func _speak(content: LessonPlate, burst: String = "", text: String = "") -> bool:
+## Masha's comic plate (`extras`: see `ComicPlate.open`); returns the button (`ComicPlate.Choice`).
+func _speak(content: LessonPlate, extras: Dictionary = {}) -> int:
 	_log.info("plate", {"title": content.title})
-	plate.open(content, burst, text)
-	var main: bool = await plate.ev_closed
+	plate.open(content, extras)
+	var choice: int = await plate.ev_closed
 	await _still_on()
-	return main
+	return choice
 
 
-## A caption for the player's move while it is still new.
-func _cue() -> String:
-	if _staged_reply():
-		return first_cue
-	var cue := open_cue
+## The lie that Masha has just believed: what it really was and what the player called it.
+func _bluff() -> Dictionary:
+	var words: String = Cards.NOUNS[_duel.claim][0] if _duel.packet.size() == 1 else Cards.PLURALS[_duel.claim]
+	return {"cards": _faces(_duel.packet), "text": bluff_text.replace("{rank}", words)}
+
+
+## Cards of a plate, face up.
+func _faces(cards: Array) -> Array:
+	return cards.slice(0, plate_cards).map(func(card: int) -> Dictionary: return {"card": card})
+
+
+## The packet as it lies on the cloth: the opened card face up, the others with the claimed rank.
+func _opened_packet(pick: int) -> Array:
+	var out: Array = []
+	var from := clampi(pick - 2, 0, maxi(0, _duel.packet.size() - plate_cards))
+	for i in range(from, mini(_duel.packet.size(), from + plate_cards)):
+		out.append({"card": _duel.packet[i]} if i == pick else {"claim": _duel.claim})
+	return out
+
+
+## What Masha says over the cloth while the player may move: step by step the first time.
+func _phrases() -> Array:
+	if _duel.said == first_lie_line and _first_times("first", 1):
+		return first_steps.map(func(step: Dictionary) -> Dictionary: return step.merged({"rank": _duel.claim}))
 	if _duel.mandatory():
-		cue = mandatory_cue
-	elif _duel.phase == "reply":
-		cue = reply_cue
-	return cue if _first_times(cue, cue_times) else ""
+		return _next_cue("mandatory", mandatory_cues)
+	if _duel.phase == "reply":
+		return _next_cue("reply", reply_cues)
+	return open_steps if _first_times("open_steps", 1) else _next_cue("open", open_cues)
 
 
-## The answer to the prepared lie: the very first move of the player.
-func _staged_reply() -> bool:
-	return _duel.said == first_lie_line and _first_times(first_cue, 1)
+## The next of these phrases, [] once all are said.
+func _next_cue(key: String, cues: Array[String]) -> Array:
+	if not _first_times(key, cues.size()):
+		return []
+	return [{"text": cues[int(_shown[key]) - 1].replace("{rank}", Cards.plural(_duel.claim)), "light": ""}]
 
 
 func _first_times(what: Variant, times: int) -> bool:
@@ -255,7 +306,7 @@ func _first_times(what: Variant, times: int) -> bool:
 
 
 ## The table plays `events` up to the new state of the deal.
-func _show(events: Array, cue: String = "") -> void:
+func _show(events: Array, cue: Array = []) -> void:
 	var view := _view(cue)
 	_table_idle = false
 	table_view.set_view(view)
@@ -263,7 +314,7 @@ func _show(events: Array, cue: String = "") -> void:
 	await _table_ready()
 
 
-func _ask(cue: String) -> Dictionary:
+func _ask(cue: Array) -> Dictionary:
 	_answer = {}
 	_asking = true
 	await _show([], cue)
@@ -274,7 +325,7 @@ func _ask(cue: String) -> Dictionary:
 	return _answer
 
 
-func _view(cue: String = "") -> Dictionary:
+func _view(cue: Array = []) -> Dictionary:
 	var view := _duel.view()
 	view["lesson"] = {"ask": _asking, "cue": cue, "ranks": duel_config.ranks.duplicate(), "pace": table_pace}
 	return view

@@ -7,9 +7,9 @@
 script = ExtResource("1_s")
 art = ExtResource("2_hero")
 title = "Врёшь!"
-text = "Забирай стопку"
+text = "Попался обман. Забирай всю стопку"
 action = ""
-hold_sec = 1.0
+hold_sec = 2.2
 art_region = Rect2(800, 60, 620, 436)
 tail_x = 0.6
 mirrored = true

@@ -7,10 +7,10 @@
 script = ExtResource("1_s")
 art = ExtResource("2_hero")
 title = "Четыре? Минус!"
-text = "Он мой"
+text = "Четыре одинаковые — минус. Этот мой"
 action = ""
-hold_sec = 1.0
+hold_sec = 3.0
 art_region = Rect2(740, 60, 700, 493)
 tail_x = 0.6
 mirrored = true
-burst = "−1"
+burst = ""

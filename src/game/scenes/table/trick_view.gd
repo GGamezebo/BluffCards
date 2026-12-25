@@ -125,7 +125,7 @@ func _ready() -> void:
 
 
 func render(view: TableView, checking: bool) -> void:
-	_lesson = not str(view.lesson_task().get("cue", "")).is_empty()
+	_lesson = not (view.lesson_task().get("cue", []) as Array).is_empty()
 	set_check_available(checking, bool(view.deal().get("mandatory", false)))
 	var deal := view.deal()
 	_local_seat = view.me()

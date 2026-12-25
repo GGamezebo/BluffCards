@@ -9,6 +9,6 @@ art = ExtResource("2_hero")
 title = "Последние карты!"
 text = "Их проверяют всегда"
 action = ""
-hold_sec = 1.0
+hold_sec = 2.2
 art_region = Rect2(800, 60, 620, 436)
 tail_x = 0.4
