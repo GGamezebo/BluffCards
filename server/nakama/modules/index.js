@@ -16,6 +16,7 @@ var CONFIG = {
     recentSize: 20,
     gamesKept: 10,
     completedGamesCap: 2,
+    momentMinPacket: 2,
 };
 var TUNING = {
     searchSec: 20,
@@ -716,6 +717,85 @@ function placeOf(placements, seat) {
     }
     return 0;
 }
+// «Момент партии»: one public episode of a finished public quick game, shown under its result.
+// A check opened the only card of the claimed rank in a mixed packet. Pure logic over the deal;
+// the match keeps the biggest such episode and puts it into the final view of a participant only.
+/** The moment of the reveal now on the table, or null when it is no moment. */
+function momentOf(deal) {
+    var r = deal.reveal;
+    if (deal.phase !== 'reveal' || !r || deal.last < 0)
+        return null;
+    var packet = deal.packet;
+    if (packet.length < CONFIG.momentMinPacket)
+        return null;
+    var matches = 0;
+    for (var i = 0; i < packet.length; i++)
+        if (rankOf(packet[i]) === r.rank)
+            matches++;
+    if (matches !== 1 || rankOf(packet[r.pick]) !== r.rank)
+        return null;
+    return {
+        packet: packet.slice(), pick: r.pick, rank: r.rank, taken: r.count,
+        author: deal.players[deal.last].seat, checker: deal.players[r.checker].seat,
+    };
+}
+/** Public quick tables only: keep the biggest moment, a later one wins a tie. */
+function noteMoment(state) {
+    if (state.kind !== 'public' || state.mode !== 'quick' || !state.deal)
+        return;
+    var m = momentOf(state.deal);
+    if (!m)
+        return;
+    if (state.moment && m.taken < state.moment.taken)
+        return;
+    state.moment = m;
+}
+/** `result.moment` of the view: only the final result, only for someone who played at the table. */
+function momentForView(state, own) {
+    if (!state.moment || !state.result || !state.result.final || own < 0)
+        return null;
+    if (state.kind !== 'public' || state.mode !== 'quick')
+        return null;
+    return state.moment;
+}
+function statsAt(tracker, seat) {
+    if (!tracker.seats[seat])
+        tracker.seats[seat] = { passedBluffs: 0, catches: 0, maxPile: 0 };
+    return tracker.seats[seat];
+}
+// Called only after accepted actions. A timeout is automatic even before the seat is marked away.
+function notePersonalStats(state, events, manual) {
+    var deal = state.deal;
+    if (!deal || state.kind !== 'public' || state.mode !== 'quick')
+        return;
+    var tracker = state.personal;
+    for (var i = 0; i < events.length; i++) {
+        var e = events[i];
+        var prev = tracker.pending;
+        if (e.t === 'play') {
+            if (!e.open && prev && prev.bluff && prev.author >= 0 && prev.author !== e.seat) {
+                statsAt(tracker, prev.author).passedBluffs++;
+            }
+            // play() already replaced the packet. Capture its properties for the next response.
+            var rank = deal.rank;
+            tracker.pending = {
+                author: manual ? e.seat : -1,
+                bluff: deal.packet.some(function (card) { return rankOf(card) !== rank; }),
+                mandatory: deal.mandatory(),
+            };
+        }
+        else if (e.t === 'reveal' && prev) {
+            tracker.pending = null;
+            if (!e.truth && manual && !prev.mandatory)
+                statsAt(tracker, e.seat).catches++;
+            var winner = e.truth ? prev.author : (manual ? e.seat : -1);
+            if (winner >= 0 && winner !== e.loser) {
+                var stats = statsAt(tracker, winner);
+                stats.maxPile = Math.max(stats.maxPile, e.count || 0);
+            }
+        }
+    }
+}
 // «Игры»: the record of a game every player keeps (the last CONFIG.gamesKept ones). Pure data, no
 // Nakama calls: npm test runs this file in node. Written by match.ts at the start and at the end of
 // a game, read by RPC bc_games. Bots are not marked here either (concept/formats.md).
@@ -1244,6 +1324,14 @@ function viewFor(state, me, own) {
             coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
             place: own >= 0 ? placeOf(state.result.placements, own) : 0,
         };
+        var moment = momentForView(state, own);
+        if (moment)
+            res.moment = moment;
+        if (state.result.final && state.kind === 'public' && state.mode === 'quick' && own >= 0) {
+            var stats = state.personal.seats[own];
+            if (stats)
+                res.personalStats = { passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile };
+        }
     }
     return {
         kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
@@ -1310,6 +1398,8 @@ function startTable(state, nk, logger, dispatcher, ctx) {
         order.push(i);
     state.series = new Series(state.mode, order);
     state.result = null;
+    state.moment = null;
+    state.personal = { seats: {}, pending: null };
     state.history = [];
     state.gameId = nk.uuidv4();
     state.startedAt = Date.now();
@@ -1372,14 +1462,18 @@ function scheduleTurn(state) {
     }
     state.turnStarted = state.tick;
 }
-function afterAction(state, nk, logger, dispatcher, ctx) {
+function afterAction(state, nk, logger, dispatcher, ctx, manual) {
+    if (manual === void 0) { manual = false; }
     var deal = state.deal;
     if (deal.phase !== 'done' && deal.rounds > CONFIG.maxDealRounds) {
         logger.error('match deal_round_cap match=%s rounds=%d', ctx.matchId, deal.rounds);
         deal.phase = 'done';
     }
     var events = deal.takeEvents();
+    notePersonalStats(state, events, manual);
     recordHistory(state, events);
+    if (events.some(function (e) { return e.t === 'reveal'; }))
+        noteMoment(state);
     queueBotReactions(state, events);
     if (deal.phase === 'done') {
         events = events.concat(endDeal(state, nk, logger, dispatcher, ctx));
@@ -1624,7 +1718,7 @@ function handleMove(state, seat, m, data, nk, logger, dispatcher, ctx) {
     if (err)
         return sendError(dispatcher, m.sender, err);
     state.seats[seat].skips = 0;
-    afterAction(state, nk, logger, dispatcher, ctx);
+    afterAction(state, nk, logger, dispatcher, ctx, true);
 }
 function handleReact(state, seat, sender, data, dispatcher) {
     if (seat < 0)
@@ -1778,7 +1872,7 @@ var matchInit = function (ctx, logger, nk, params) {
         company: String(params.company || ''),
         searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
+        history: [], result: null, moment: null, personal: { seats: {}, pending: null }, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
     };
     state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
     logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));

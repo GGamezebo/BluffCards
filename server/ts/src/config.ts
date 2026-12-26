@@ -26,6 +26,8 @@ interface ServerConfig {
   gamesKept: number;
   /** `completed_games` stops counting here: from this many finished public quick games a player is no newcomer. */
   completedGamesCap: number;
+  /** «Момент партии»: the checked packet needs at least this many cards (one alone is no surprise). */
+  momentMinPacket: number;
 }
 
 var CONFIG: ServerConfig = {
@@ -42,6 +44,7 @@ var CONFIG: ServerConfig = {
   recentSize: 20,
   gamesKept: 10,
   completedGamesCap: 2,
+  momentMinPacket: 2,
 };
 
 /** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,

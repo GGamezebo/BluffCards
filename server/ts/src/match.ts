@@ -91,6 +91,9 @@ interface TableState {
   emptySince: number;
   history: any[];
   result: TableResult | null;
+  /** «Момент партии» of the running public quick game (moment.ts); reset at every start. */
+  moment: MatchMoment | null;
+  personal: PersonalTracker;
   reactQueue: {due: number; seat: number; kind: string; id: number; target: number}[];
   label: string;
   tick: number;
@@ -275,6 +278,12 @@ function viewFor(state: TableState, me: number, own: number): any {
       coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
       place: own >= 0 ? placeOf(state.result.placements, own) : 0,
     };
+    var moment = momentForView(state, own);
+    if (moment) res.moment = moment;
+    if (state.result.final && state.kind === 'public' && state.mode === 'quick' && own >= 0) {
+      var stats = state.personal.seats[own];
+      if (stats) res.personalStats = {passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile};
+    }
   }
   return {
     kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
@@ -337,6 +346,8 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   for (var i = 0; i < state.seats.length; i++) order.push(i);
   state.series = new Series(state.mode, order);
   state.result = null;
+  state.moment = null;
+  state.personal = {seats: {}, pending: null};
   state.history = [];
   state.gameId = nk.uuidv4();
   state.startedAt = Date.now();
@@ -397,14 +408,16 @@ function scheduleTurn(state: TableState): void {
   state.turnStarted = state.tick;
 }
 
-function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
+function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context, manual: boolean = false): void {
   var deal = state.deal as Deal;
   if (deal.phase !== 'done' && deal.rounds > CONFIG.maxDealRounds) {
     logger.error('match deal_round_cap match=%s rounds=%d', ctx.matchId, deal.rounds);
     deal.phase = 'done';
   }
   var events = deal.takeEvents();
+  notePersonalStats(state, events, manual);
   recordHistory(state, events);
+  if (events.some(function (e) { return e.t === 'reveal'; })) noteMoment(state);
   queueBotReactions(state, events);
   if (deal.phase === 'done') {
     events = events.concat(endDeal(state, nk, logger, dispatcher, ctx));
@@ -630,7 +643,7 @@ function handleMove(state: TableState, seat: number, m: nkruntime.MatchMessage, 
   }
   if (err) return sendError(dispatcher, m.sender, err);
   state.seats[seat].skips = 0;
-  afterAction(state, nk, logger, dispatcher, ctx);
+  afterAction(state, nk, logger, dispatcher, ctx, true);
 }
 
 function handleReact(state: TableState, seat: number, sender: nkruntime.Presence, data: any, dispatcher: nkruntime.MatchDispatcher): void {
@@ -775,7 +788,7 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
     company: String(params.company || ''),
     searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
+    history: [], result: null, moment: null, personal: {seats: {}, pending: null}, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
   };
   state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
   logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));

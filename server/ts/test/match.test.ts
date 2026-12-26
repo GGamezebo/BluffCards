@@ -259,6 +259,86 @@ test('completed_games migration: old profile takes finished free quick games fro
   expectEq(read('one'), 1, 'once saved, the migrated value no longer depends on the games list');
 });
 
+/** Seat 0 is to check the packet seat 1 has just put: `size` cards, the first `matches` of the
+ *  claimed rank, over `under` older cards. All of them come from the deck, so no card doubles. */
+function setUpCheck(t: FakeTable, size: number, matches: number, under: number): number {
+  var deal = t.state.deal as Deal;
+  var counts: number[] = [];
+  for (var r = 0; r < 13; r++) counts.push(deal.deck.filter(function (x) { return rankOf(x) === r; }).length);
+  var claim = counts.indexOf(Math.max.apply(null, counts));
+  var take = function (match: boolean): number {
+    for (var i = 0; i < deal.deck.length; i++) if ((rankOf(deal.deck[i]) === claim) === match) return deal.deck.splice(i, 1)[0];
+    throw new Error('the deck has no such card');
+  };
+  var packet: number[] = [];
+  for (var k = 0; k < size; k++) packet.push(take(k < matches));
+  var older: number[] = [];
+  for (var o = 0; o < under; o++) older.push(take(false));
+  deal.packet = packet;
+  deal.pile = older.concat(packet);
+  deal.packets = under > 0 ? [under, size] : [size];
+  deal.rank = claim;
+  deal.phase = 'reply';
+  deal.last = deal.indexOfSeat(1);
+  deal.opener = deal.last;
+  deal.actor = deal.indexOfSeat(0);
+  t.state.actDue = 0;
+  t.state.turnDeadline = 0;
+  return claim;
+}
+
+test('moment: a mixed packet whose only true card is opened; the biggest pile wins, a later one a tie', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me']);
+  var claim = setUpCheck(t, 3, 1, 2);
+  var packet = (t.state.deal as Deal).packet.slice();
+  t.send('me', OP_CHECK, {index: 0});
+  expectEq(t.state.moment, {packet: packet, pick: 0, rank: claim, taken: 5, author: 1, checker: 0}, 'the moment of this check');
+
+  var deal = t.state.deal as Deal;
+  deal.phase = 'reveal';
+  deal.reveal = {pick: 1, card: 0, truth: true, loser: 0, checker: 0, rank: claim, count: 5};
+  deal.packet = [packet[1], packet[0]];
+  deal.last = deal.indexOfSeat(2);
+  noteMoment(t.state);
+  expectEq([t.state.moment ? t.state.moment.author : -1, t.state.moment ? t.state.moment.pick : -1], [2, 1], 'an equal pile later replaces it');
+  deal.reveal.count = 4;
+  deal.last = deal.indexOfSeat(3);
+  noteMoment(t.state);
+  expectEq(t.state.moment ? t.state.moment.author : -1, 2, 'a smaller pile does not');
+});
+
+test('moment: no moment for a caught lie, a single card, two true cards, a tournament', function () {
+  var cases: any[] = [[3, 1, 1, 'a lie opened'], [1, 1, 0, 'one card alone'], [3, 2, 0, 'two cards of the claim']];
+  cases.forEach(function (k) {
+    var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me']);
+    setUpCheck(t, k[0], k[1], 0);
+    t.send('me', OP_CHECK, {index: k[2]});
+    expectEq((t.state.deal as Deal).phase, 'reveal', 'the check happened: ' + k[3]);
+    expectEq(t.state.moment, null, k[3]);
+  });
+  var series = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['me']);
+  setUpCheck(series, 3, 1, 0);
+  series.send('me', OP_CHECK, {index: 0});
+  expectEq(series.state.moment, null, 'tournaments keep no moment');
+});
+
+test('moment: only the final view of a participant carries it, never history, «Игры» or a rejoin with another one', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  setUpCheck(t, 3, 1, 10);
+  t.send('me', OP_CHECK, {index: 0});
+  expect(t.state.moment !== null, 'a moment is kept');
+  expect(!('moment' in (t.server.views['me'].result || {})), 'nothing while the game runs');
+  t.runToEnd();
+  var kept = t.state.moment;
+  expectEq(t.server.views['me'].result.moment, kept, 'the final view shows it');
+  expectEq(t.server.views['pal'].result.moment, kept, 'one moment for everyone at the table');
+  expectEq(viewFor(t.state, -1, -1).result.moment, undefined, 'not for someone who never played here');
+  sendViews(t.state, t.server.dispatcher, []);
+  expectEq(t.server.views['me'].result.moment, kept, 'a new snapshot (reconnect) gives the same moment');
+  expect(JSON.stringify(t.state.history).indexOf('packet') < 0, 'history keeps no packet');
+  expect(JSON.stringify(t.game('me')).indexOf('packet') < 0, '«Игры» keeps no moment');
+});
+
 test('lesson done: the client reports its finished mission, the profile remembers it and nothing else changes', function () {
   var server = new FakeServer();
   var ctx: any = {userId: 'me', env: {}};
@@ -291,4 +371,61 @@ test('friends room: only 4 or 6 seats, bots take the empty ones at the start', f
   expectEq(state.size, 6, 'six seats are taken');
   send(OP_START, {});
   expectEq([state.phase, state.seats.length, state.seats.filter(function (s) { return s.human; }).length], ['playing', 6, 2], 'bots fill the room');
+});
+
+test('personal stats: real moves, rejected command, private final snapshot, automatic play', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal', 'third']);
+  var d = t.state.deal as Deal;
+  d.actor = d.indexOfSeat(0);
+  t.state.actDue = t.state.turnDeadline = 0;
+  var a = d.players[d.actor].hand[0];
+  var b = d.players[d.indexOfSeat(1)].hand[0];
+  var rank = 0;
+  while (rank === rankOf(a) || rank === rankOf(b) || d.isDead(rank)) rank++;
+  t.send('me', OP_PLAY, {cards: [a], rank: rank});
+  t.send('pal', OP_PLAY, {cards: []});
+  expectEq(t.state.personal.seats, {}, 'rejected transfer gives no credit');
+  t.send('pal', OP_PLAY, {cards: [b]});
+  t.send('third', OP_CHECK, {index: 0});
+  expectEq(t.state.personal.seats[0].passedBluffs, 1, 'only the first packet passed');
+  expectEq(t.state.personal.seats[2], {passedBluffs: 0, catches: 1, maxPile: 2}, 'voluntary catch of second packet');
+  expect(JSON.stringify(t.server.views).indexOf('personalStats') < 0, 'no live scores');
+  t.runToEnd();
+  var mine = {passedBluffs: 1, catches: 0, maxPile: 0};
+  expectEq(t.server.views.me.result.personalStats, mine, 'timeouts do not inflate totals');
+  expectEq(t.server.views.pal.result.personalStats, undefined, 'no foreign scores');
+  expectEq(viewFor(t.state, -1, -1).result.personalStats, undefined, 'no spectator scores');
+  expectEq(viewFor(t.state, 0, 0).result.personalStats, mine, 'same totals after reconnect');
+  expect(JSON.stringify([t.game('me'), t.state.history]).indexOf('personalStats') < 0, 'no history');
+});
+
+test('personal stats: mandatory, bot response and largest pile', function () {
+  var s = new FakeTable({kind: 'public', mode: 'quick', size: 6}, ['me', 'pal']).state;
+  var d = s.deal as Deal;
+  d.rank = 1;
+  d.packet = [4, 8];
+  notePersonalStats(s, [{t: 'play', seat: 0, open: true}], true);
+  notePersonalStats(s, [{t: 'play', seat: 1, open: false}], false);
+  expectEq(s.personal.seats[0].passedBluffs, 1, 'manual packet passed by bot');
+  notePersonalStats(s, [{t: 'reveal', truth: true, seat: 2, loser: 2, count: 20}], true);
+  expectEq(s.personal.seats[1], undefined, 'bot packet earns nothing');
+  d.phase = 'reply';
+  d.last = d.indexOfSeat(0);
+  d.players[d.last].hand = [];
+  var play: DealEvent = {t: 'play', seat: 0, open: true};
+  notePersonalStats(s, [play], true);
+  notePersonalStats(s, [{t: 'reveal', truth: false, seat: 1, loser: 0, count: 9}], true);
+  expectEq(s.personal.seats[1], {passedBluffs: 0, catches: 0, maxPile: 9}, 'forced check only counts pile');
+  [15, 4].forEach(function (count) {
+    notePersonalStats(s, [play], true);
+    notePersonalStats(s, [{t: 'reveal', truth: true, seat: 1, loser: 1, count: count}], false);
+  });
+  expectEq(s.personal.seats[0].maxPile, 15, 'largest pile even when bot checked');
+  s.kind = 'friends';
+  notePersonalStats(s, [play], true);
+  expectEq(s.personal.pending, null, 'no friend stats');
+  s.kind = 'public';
+  s.mode = 'series';
+  notePersonalStats(s, [play], true);
+  expectEq(s.personal.pending, null, 'no series stats');
 });
