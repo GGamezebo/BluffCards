@@ -12,7 +12,10 @@ extends IScene
 @export var log_settings: LogSettings
 ## The addon's Nakama.gd node (no autoload).
 @export var nakama_node: Node
+## Opened results the server has not heard of yet, by account, on the device.
+@export var seen_path: String = "user://seen_games.cfg"
 
+const SEEN_SECTION := "unsent"
 ## Socket notification codes (server/ts/src/rpc.ts).
 const NOTE_ROOM_INVITE := 100
 const NOTE_GAME_RESULT := 101
@@ -22,8 +25,28 @@ var _log: LogChannel
 var _client := OnlineClient.new()
 ## The finished first mission is not on the server yet.
 var _lesson_unsent: bool = false
-## Opened results the server has not heard of yet (game ids).
+## Account the lobby data belongs to; "" until the first profile.
+var _account: String = ""
+## Grows with every change of account: an answer asked for before it is dropped.
+var _epoch: int = 0
+## Number of the last request; the `_*_at` below hold numbers of requests to tell old answers from new.
+var _request: int = 0
+var _profile_at: int = 0
+var _games_at: int = 0
+var _unseen_at: int = 0
+## The last start or end of a seen mark on its way: a count asked for before it is out of date.
+var _marks_at: int = 0
+## Opened results the server has not heard of yet (game ids), kept on the device.
 var _seen_unsent: Array[String] = []
+## Every result opened for this account, told to the server or not.
+var _seen: Dictionary[String, bool] = {}
+## Waiting results of the last list: opening one of them takes it off the badge at once.
+var _listed_unseen: Array[String] = []
+var _seen_sending: bool = false
+## A count was dropped as out of date: ask again when the marks are through.
+var _recount: bool = false
+## A table search waits for its answer.
+var _finding: bool = false
 var _connecting: bool = false
 var _retry_timer: Timer
 var _closing: bool = false
@@ -65,6 +88,7 @@ func initialize(_data: Dictionary) -> void:
 
 func deinit() -> void:
 	_closing = true
+	_epoch += 1
 	_listener.deinit()
 	if online_link.socket != null:
 		online_link.socket.close()
@@ -129,15 +153,82 @@ func _online_or_toast() -> bool:
 
 
 func _refresh_profile() -> void:
+	var epoch := _epoch
+	var request := _next_request()
 	var data := await _client.rpc_async("bc_profile")
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		_log.warn("profile_failed", {"error": data["error"]})
 		return
+	if request < _profile_at:
+		return
+	_profile_at = request
+	_use_account(str(data.get("user_id", "")))
+	if data.has("unseen_games"):
+		_apply_unseen(request, int(data["unseen_games"]) - _seen_unsent.size())
+		data.erase("unseen_games")
 	profile.apply(data)
 	if _lesson_unsent:
 		_on_lesson_done()
 	_send_seen()
 	_log.info("profile", {"balance": profile.balance, "provider": profile.provider})
+
+
+func _next_request() -> int:
+	_request += 1
+	return _request
+
+
+## The profile names the account: its unsent marks come from the device.
+func _use_account(user_id: String) -> void:
+	if user_id.is_empty() or user_id == _account:
+		return
+	if not _account.is_empty():
+		_log.info("account_changed")
+		_forget_session()
+	_account = user_id
+	var config := ConfigFile.new()
+	config.load(seen_path)
+	for id: String in config.get_value(SEEN_SECTION, _account, PackedStringArray()):
+		if not id in _seen_unsent:
+			_seen_unsent.append(id)
+		_seen[id] = true
+	_save_unsent()
+
+
+## Nothing of the previous account stays in memory or on screen, its late answers are dropped.
+func _forget_session() -> void:
+	_epoch += 1
+	_account = ""
+	_lesson_unsent = false
+	_seen_unsent.clear()
+	_seen.clear()
+	_listed_unseen.clear()
+	_seen_sending = false
+	_recount = false
+	profile.unseen_games = 0
+	profile.active_match = ""
+	online_events.ev_games.emit([])
+	if _finding:
+		_finding = false
+		online_events.ev_find_failed.emit()
+
+
+func _save_unsent() -> void:
+	if _account.is_empty():
+		return
+	var config := ConfigFile.new()
+	config.load(seen_path) # other accounts of this device stay
+	if not _seen_unsent.is_empty():
+		config.set_value(SEEN_SECTION, _account, PackedStringArray(_seen_unsent))
+	elif config.has_section_key(SEEN_SECTION, _account):
+		config.erase_section_key(SEEN_SECTION, _account)
+	else:
+		return
+	var error := config.save(seen_path)
+	if error != OK:
+		_log.warn("seen_save_failed", {"error": error})
 
 
 func _on_notification(note: NakamaAPI.ApiNotification) -> void:
@@ -168,12 +259,21 @@ func _open_match(data: Dictionary) -> void:
 # ------------------------------------------------------------- tables
 
 func _on_find_table(mode: String, size: int, fee: int) -> void:
+	if _finding:
+		return
 	if not _online_or_toast():
+		online_events.ev_find_failed.emit()
 		return
 	_log.info("find_table", {"mode": mode, "size": size, "fee": fee})
+	_finding = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_find_table", {"mode": mode, "size": size, "fee": fee})
+	if epoch != _epoch:
+		return
+	_finding = false
 	if data.has("error"):
 		online_events.ev_toast.emit(MatchOps.error_text(str(data["error"])) if data["error"] == "not_enough_chips" else "Не удалось найти стол")
+		online_events.ev_find_failed.emit()
 		return
 	_open_match({"match_id": str(data["match_id"]), "mode": mode, "size": size, "fee": fee})
 
@@ -234,54 +334,117 @@ func _on_lesson_done() -> void:
 		return
 	profile.lesson_done = true
 	profile.visited = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_lesson_done")
-	if data.has("error"):
+	if epoch == _epoch and data.has("error"):
 		_lesson_unsent = true
 		_log.warn("lesson_done_unsent", {"error": data["error"]})
 
 
 func _on_load_leaders(scope: String) -> void:
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_leaders", {"scope": scope})
-	online_events.ev_leaders.emit(data)
+	if epoch == _epoch:
+		online_events.ev_leaders.emit(data)
 
 
 func _on_load_social() -> void:
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_social")
-	online_events.ev_social.emit(data)
+	if epoch == _epoch:
+		online_events.ev_social.emit(data)
 
 
 func _on_load_games() -> void:
+	var epoch := _epoch
+	var request := _next_request()
 	var data := await _client.rpc_async("bc_games")
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		_log.warn("games_failed", {"error": data["error"]})
 		return
+	if request < _games_at:
+		return
+	_games_at = request
 	var games: Variant = data.get("games", [])
 	if not games is Array:
 		games = []
+	_listed_unseen.clear()
+	var pending_before := _seen_unsent.size()
 	for game: Dictionary in games:
-		if str(game.get("id", "")) in _seen_unsent:
+		var id := str(game.get("id", ""))
+		# The server may have saved a mark even if its reply was lost.
+		if id in _seen_unsent and game.get("seen", false) and game.get("state", "") == "done":
+			_seen_unsent.erase(id)
+		if _seen.has(id):
 			game["seen"] = true
+		if GameRecord.new(game).is_unseen():
+			_listed_unseen.append(id)
+	if pending_before != _seen_unsent.size():
+		_save_unsent()
 	online_events.ev_games.emit(games)
-
-
-## Without a connection the mark waits for the next profile refresh.
-func _on_game_seen(game_id: String) -> void:
-	if game_id.is_empty() or game_id in _seen_unsent:
-		return
-	_seen_unsent.append(game_id)
+	# Unlike an aggregate profile count, this list already excludes every local mark.
+	if request > _unseen_at:
+		_unseen_at = request
+		profile.unseen_games = _listed_unseen.size()
+	profile.emit_changed()
 	_send_seen()
 
 
+## The number on the badge from an answer to `request`. A count that crossed a seen mark on its way may
+## be from before it: dropped and asked for again.
+func _apply_unseen(request: int, count: int) -> void:
+	if _seen_sending or request < _marks_at:
+		_recount = true
+	elif request > _unseen_at:
+		_unseen_at = request
+		profile.unseen_games = maxi(0, count)
+
+
+## The badge and the list know at once, the server as soon as it can be reached.
+func _on_game_seen(game_id: String) -> void:
+	if game_id.is_empty() or _seen.has(game_id):
+		return
+	_seen[game_id] = true
+	_seen_unsent.append(game_id)
+	_save_unsent()
+	if game_id in _listed_unseen:
+		_listed_unseen.erase(game_id)
+		profile.unseen_games = maxi(0, profile.unseen_games - 1)
+		profile.emit_changed()
+	_send_seen()
+
+
+## One mark at a time. A failed one stays for the next refresh of the profile or the list.
 func _send_seen() -> void:
-	for id: String in _seen_unsent.duplicate():
+	if _seen_sending:
+		return
+	_seen_sending = true
+	var epoch := _epoch
+	while not _seen_unsent.is_empty():
+		var id := _seen_unsent[0]
+		_marks_at = _next_request()
 		var data := await _client.rpc_async("bc_game_seen", {"id": id})
+		if epoch != _epoch:
+			return
+		_marks_at = _next_request()
+		if id not in _seen_unsent:
+			continue # A newer list already confirmed this mark.
 		if data.has("error"):
+			_seen_sending = false
 			_log.warn("game_seen_unsent", {"error": data["error"], "waiting": _seen_unsent.size()})
 			return
+		_unseen_at = _marks_at
 		_seen_unsent.erase(id)
+		_save_unsent()
 		_log.info("game_seen", {"game": id, "unseen": data.get("unseen", 0)})
-		profile.unseen_games = int(data.get("unseen", 0))
+		profile.unseen_games = maxi(0, int(data.get("unseen", 0)) - _seen_unsent.size())
 		profile.emit_changed()
+	_seen_sending = false
+	if _recount:
+		_recount = false
+		_refresh_profile()
 
 
 func _on_add_friend(user_id: String) -> void:
@@ -329,7 +492,10 @@ func _on_set_name(player_name: String) -> void:
 	if not online_link.is_online():
 		online_events.ev_name_failed.emit("Нет связи с сервером")
 		return
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_set_name", {"name": player_name})
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		_log.info("name_refused", {"error": data["error"]})
 		online_events.ev_name_failed.emit(str(NAME_ERRORS.get(str(data["error"]), "Не удалось сохранить имя")))
@@ -344,8 +510,9 @@ func _on_set_name(player_name: String) -> void:
 func _on_suggest_name() -> void:
 	if not online_link.is_online():
 		return
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_suggest_name")
-	if data.has("name"):
+	if epoch == _epoch and data.has("name"):
 		online_events.ev_name_suggested.emit(str(data["name"]))
 
 
@@ -356,7 +523,10 @@ func _on_link_account(provider: String) -> void:
 
 
 func _on_delete_account() -> void:
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_delete_account")
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		online_events.ev_toast.emit("Не удалось удалить аккаунт")
 		return
@@ -365,9 +535,10 @@ func _on_delete_account() -> void:
 		online_link.socket.close()
 	online_link.set_socket(null)
 	_client.forget_device()
-	_lesson_unsent = false
 	_seen_unsent.clear()
-	profile.unseen_games = 0
+	_save_unsent()
+	_forget_session()
 	profile.signed_in = false
+	profile.emit_changed()
 	online_events.ev_account_deleted.emit()
 	_connect()

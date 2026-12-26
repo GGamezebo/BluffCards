@@ -286,6 +286,13 @@ func test_badge_counts_and_home_asks_to_exit() -> void:
 	var button := lobby.get_node("Column/Frame/Dock/Games") as Control
 	await _wait()
 	expect(button.get_global_rect().encloses(lobby.unseen_badge.get_global_rect()), "the badge stays inside its button")
+	var badge: Label = lobby.unseen_badge
+	var offset := badge.position.x
+	lobby.profile.unseen_games = 10
+	lobby.profile.emit_changed()
+	button.size.x += 200.0
+	expect_eq(badge.position.x, offset, "badge follows the left-aligned icon, not the middle of a wide tab")
+	expect_eq(badge.text, "10", "two-digit count")
 	lobby.profile.unseen_games = 0
 	lobby.profile.emit_changed()
 	expect(not lobby.unseen_badge.visible, "opened — gone")
@@ -300,14 +307,69 @@ func test_badge_counts_and_home_asks_to_exit() -> void:
 	await _shut(hfsm)
 
 
-func test_android_back_is_cancel() -> void:
-	var events := RootEvents.new()
-	var context := AndroidContext.new({"root_events": events})
-	var probe := Array()
-	tree.root.go_back_requested.connect(context._on_back)
-	context._on_back()
+func test_android_back_cancels_search_but_only_opens_table_menu() -> void:
+	var context := AndroidContext.new()
+	context._enter()
+	var leaves: Array = []
+	for kind in ["search", "table"]:
+		var screen: Node = load("res://src/game/scenes/%s/%s.tscn" % [kind, kind]).instantiate()
+		screen.match_events = MatchEvents.new()
+		screen.table_view = TableView.new()
+		screen.match_events.ev_leave.connect(func(window: String) -> void: leaves.append(window))
+		tree.root.add_child(screen)
+		screen.initialize(screen._default_data())
+		await _wait()
+		await _android_back()
+		if kind == "search":
+			expect_eq(leaves, [""], "cancel a free search once")
+		else:
+			expect(screen.menu_dialog.visible, "back at a table opens its menu")
+			await _android_back()
+			expect(not screen.menu_dialog.visible, "another back closes the table menu")
+			expect_eq(leaves, [""], "back never forfeits the game")
+		screen.deinit()
+		screen.queue_free()
+		await _wait()
+	context.deinit()
+
+
+func _android_back() -> void:
+	tree.root.go_back_requested.emit()
 	Input.flush_buffered_events()
-	probe.append(Input.is_action_pressed("ui_cancel"))
-	expect_eq(probe, [false], "a press and its release")
-	tree.root.go_back_requested.disconnect(context._on_back)
+	await _wait()
+	expect(not Input.is_action_pressed("ui_cancel"), "Android releases cancel")
+
+
+func test_android_back_is_cancel() -> void:
 	expect(not ProjectSettings.get_setting("application/config/quit_on_go_back", true), "the system «Назад» does not kill the app")
+	var hfsm := _boot()
+	hfsm.add_event("ev.open_menu")
+	await _wait()
+	var lobby: Node = hfsm.get_mounted_scene("Lobby")
+	# Wire the real platform input, but observe exit requests instead of quitting the test runner.
+	var context := AndroidContext.new()
+	context.sync_hfsm(hfsm)
+	var exits: Array = []
+	var note := func() -> void: exits.append(1)
+	lobby.root_events.ev_exit.connect(note)
+	lobby.window_stack.open_stacked_window(lobby.games_window)
+	lobby.games_window.setup([_record()])
+	lobby.games_window._tiles[0].pressed.emit()
+	await _wait()
+	expect(hfsm.get_mounted_scene("Record") != null, "archive opened")
+	await _android_back()
+	expect(hfsm.get_mounted_scene("Record") == null and lobby.games_window.is_visible_in_tree(), "back to games")
+	lobby.settings_button.pressed.emit()
+	await _wait()
+	expect(lobby.settings_dialog.visible, "dialog over games")
+	await _android_back()
+	expect(not lobby.settings_dialog.visible and lobby.games_window.is_visible_in_tree(), "back dismisses only the dialog")
+	await _android_back()
+	expect(lobby.home_window.is_visible_in_tree(), "back to home")
+	expect_eq(exits.size(), 0, "no premature exit")
+	await _android_back()
+	expect_eq(exits.size(), 1, "only home requests exit")
+	context.deinit()
+	expect(not tree.root.go_back_requested.is_connected(context._on_back), "Android input disconnected")
+	lobby.root_events.ev_exit.disconnect(note)
+	await _shut(hfsm)

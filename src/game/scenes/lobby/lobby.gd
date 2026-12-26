@@ -168,6 +168,8 @@ func on_event(event_name: String, data: Dictionary) -> void:
 	elif event_name == "ev.close_record":
 		_set_content_shown(true)
 		_on_record_closed(str(data.get("window", "")), int(data.get("fee", 0)), int(data.get("size", 0)))
+		# What the profile asked for meanwhile (the name question) waited for the result to close.
+		_on_profile_changed()
 
 
 ## Hidden windows must not take «Назад» from the result above them.
@@ -231,6 +233,9 @@ func _on_profile_changed() -> void:
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
+	# No question and no focus from under an open result, nor over the entry fee just asked.
+	if not content.visible or fee_dialog.visible:
+		return
 	# The first invitation comes first: the name is asked after the lesson or the first game.
 	if profile.signed_in and not profile.named and not _name_asked and not _declined and (not first or _autoplay_quick):
 		_name_asked = true

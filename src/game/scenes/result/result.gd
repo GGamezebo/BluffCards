@@ -65,6 +65,7 @@ func initialize(data: Dictionary) -> void:
 		_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
 	date_label.visible = _record != null
 	_listener.add(again_button.pressed, _on_again)
+	_listener.add(online_events.ev_find_failed, func() -> void: again_button.disabled = false)
 	_listener.add(home_button.pressed, _close)
 	_listener.add(profile.changed, func() -> void: app_bar.set_balance(profile.balance))
 	app_bar.set_balance(profile.balance)
@@ -304,6 +305,8 @@ func _mark_respected(button: Button) -> void:
 
 
 func _on_again() -> void:
+	if again_button.disabled:
+		return
 	var view := table_view
 	_log.info("again", {"kind": view.kind(), "mode": view.mode(), "size": view.size(), "fee": view.fee()})
 	if _record != null and view.kind() == "friends":
@@ -315,4 +318,6 @@ func _on_again() -> void:
 	elif view.fee() > 0:
 		match_events.ev_leave.emit("tournaments")
 	else:
+		# One search per press: back only if it fails (maybe at once, so it is locked before the request).
+		again_button.disabled = true
 		online_events.ev_find_table.emit(view.mode(), view.size(), 0)

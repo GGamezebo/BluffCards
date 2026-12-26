@@ -60,6 +60,9 @@ signal ev_link_account(provider: String)
 signal ev_delete_account
 
 # --- answers (online → screens) ---
+## `ev_find_table` led to no table: the player may ask again.
+@warning_ignore("unused_signal")
+signal ev_find_failed
 ## Progress / waiting line for the lobby ("" hides it).
 @warning_ignore("unused_signal")
 signal ev_status(text: String)

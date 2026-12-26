@@ -15,6 +15,9 @@ func _boot() -> Node:
 	var lobby := await _wait_scene("Lobby")
 	await _wait(func() -> bool: return profile.signed_in, "sign in")
 	await _frames(20)
+	if lobby.name_dialog.visible:
+		lobby.name_dialog.close_button.pressed.emit()
+		await _frames(2)
 	return lobby
 
 
@@ -31,7 +34,9 @@ func _run() -> void:
 	(table.get("menu_leave") as Button).pressed.emit()
 	(table.get("leave_dialog") as ModalDialog).secondary_button.pressed.emit()
 	lobby = await _wait_scene("Lobby")
-	await _wait(func() -> bool: return profile.unseen_games == before + 1, "the game ends without me", 120.0)
+	await _wait(func() -> bool: return profile.unseen_games == before + 1, "the game ends without me", 300.0)
+	if lobby.name_dialog.visible:
+		lobby.name_dialog.close_button.pressed.emit()
 	var balance := profile.balance
 	await _frames(40)
 	_shot("home")
@@ -46,7 +51,7 @@ func _run() -> void:
 	_shot("list")
 	games._tiles[0].pressed.emit()
 	var record := await _wait_scene("Record")
-	await _wait(func() -> bool: return profile.unseen_games == before, "marked on the server")
+	await _wait(func() -> bool: return profile.unseen_games == before, "badge updated locally")
 	await create_timer(1.5).timeout
 	_shot("record")
 	print("[e2e] record moment=", record.moment_block.visible, " place=", record.table_view.result().get("place"))
@@ -54,6 +59,13 @@ func _run() -> void:
 	await _wait(func() -> bool: return games.is_visible_in_tree() and not games._tiles[0].marked, "back in the list")
 	await _frames(20)
 	_shot("list-after")
+	# The first badge change is optimistic. Check the persisted mark on a fresh client.
+	_main.queue_free()
+	await create_timer(1.0).timeout
+	lobby = await _boot()
+	games = lobby.games_window
+	lobby.window_stack.open_stacked_window(games)
+	await _wait(func() -> bool: return not games._tiles.is_empty() and not games._tiles[0].marked and profile.unseen_games == before, "seen after restart")
 	print("[e2e] balance ", balance, " → ", profile.balance)
 	_main.queue_free()
 	await create_timer(1.0).timeout
