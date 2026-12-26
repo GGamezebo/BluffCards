@@ -12,7 +12,9 @@ data = {
 "phase": "finished",
 "result": {
 "coins": 15,
+"personalStats": {"passedBluffs": 7, "catches": 4, "maxPile": 18},
 "final": true,
+"moment": {"author": 0, "checker": 3, "pick": 1, "rank": 11, "taken": 12, "packet": [21, 45, 31]},
 "place": 2,
 "prizes": {"0": 15, "1": 5, "2": 5, "3": 30},
 "standings": [{"seat": 3, "minus": 1}, {"seat": 0, "minus": 2}, {"seat": 1, "minus": 4}, {"seat": 2, "minus": 6}],

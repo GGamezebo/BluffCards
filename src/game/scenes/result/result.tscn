@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="11_av"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/result_row.tscn" id="12_line"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/moment_block.tscn" id="13_moment"]
 [ext_resource type="Texture2D" uid="uid://cy7j58j5bosa5" path="res://assets/art/icons/crown.svg" id="14_crown"]
 [ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="40_noir"]
 [ext_resource type="Script" uid="uid://bsl77232yonri" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
@@ -59,7 +60,7 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_5_pour")])
 volume_db = 3.0
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("frame", "crown", "halo", "sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "headers", "award", "again_button", "home_button")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("frame", "crown", "halo", "sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "moment_block")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -87,6 +88,7 @@ award = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Payo
 headers = NodePath("Column/Frame/Paper/Scroll/Box/Headers")
 again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
 home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
+moment_block = NodePath("Column/Frame/Paper/Scroll/Box/Moment")
 avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
 sfx = NodePath("Sfx")
@@ -154,6 +156,7 @@ horizontal_alignment = 1
 
 [node name="Winners" type="PanelContainer" parent="Column/Frame/Paper/Scroll/Box" unique_id=1970245729]
 layout_mode = 2
+mouse_filter = 1
 theme_type_variation = &"NoirResultHero"
 
 [node name="Halo" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Winners"]
@@ -266,6 +269,11 @@ horizontal_alignment = 1
 [node name="Places" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box" unique_id=1993141897]
 layout_mode = 2
 theme_override_constants/separation = 0
+
+[node name="Moment" parent="Column/Frame/Paper/Scroll/Box" node_paths=PackedStringArray("watch_window") instance=ExtResource("13_moment")]
+visible = false
+layout_mode = 2
+watch_window = NodePath("../..")
 
 [node name="ActionDock" type="PanelContainer" parent="Column/Frame" unique_id=56757817]
 layout_mode = 2

@@ -32,6 +32,7 @@
   - Проверка: `godot --path . --script res://tests/e2e/card_backs_review.gd` → `build/card-backs-review/` (снимки стола, лист контуров, сравнение контура и тени лица и рубашек, кадры движения, `report.txt`; `-- --only=outline` — только сравнение контура).
 - `ivory_card.webp` — общая бумага для руки и заявки. В `CardBack` поверх неё рисуются объявленный ранг в противоположных углах и `claim_question.svg`. Шаблон `card_paper_plain.svg` — эталон контура лица карты для `prep_card_backs.py`.
 - `cards_icon.svg` — значок двух карт для числа карт в руке.
+- `stat_mask.svg`, `stat_lens.svg`, `stat_pile.svg` — значки личных чисел в итоге партии: блеф без проверки, пойманный блеф, самая большая стопка сопернику.
 - `gen_table_art.py` рисует `card_paper_plain.svg` и `cards_icon.svg`: `python gen_table_art.py` в этой папке.
 
 - `gear.svg` — шестерёнка настроек; `note.svg` / `note_off.svg`, `speaker.svg` / `speaker_off.svg` — значки музыки и звуков, перечёркнутые с вырезом под чертой (все белые, тонируются темой).

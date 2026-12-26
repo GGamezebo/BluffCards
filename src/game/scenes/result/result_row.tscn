@@ -1,48 +1,60 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/personal_stats.tscn" id="stats"]
+
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="avatar"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/respect_button.tscn" id="respect"]
 
 [node name="ResultRow" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 96)
+mouse_filter = 1
 theme_type_variation = &"NoirResultRow"
 
-[node name="Cells" type="HBoxContainer" parent="."]
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Cells" type="HBoxContainer" parent="Body"]
+size_flags_vertical = 3
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Rank" type="Label" parent="Cells"]
+[node name="Rank" type="Label" parent="Body/Cells"]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 theme_type_variation = &"NoirSeatName"
 horizontal_alignment = 1
 
-[node name="Avatar" parent="Cells" instance=ExtResource("avatar")]
+[node name="Avatar" parent="Body/Cells" instance=ExtResource("avatar")]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="Name" type="Label" parent="Cells"]
+[node name="Name" type="Label" parent="Body/Cells"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirValue"
 autowrap_mode = 3
 
-[node name="Minus" type="Label" parent="Cells"]
+[node name="Minus" type="Label" parent="Body/Cells"]
 custom_minimum_size = Vector2(104, 0)
 layout_mode = 2
 theme_type_variation = &"NoirValue"
 horizontal_alignment = 1
 
-[node name="Prize" type="Label" parent="Cells"]
+[node name="Prize" type="Label" parent="Body/Cells"]
 custom_minimum_size = Vector2(144, 0)
 layout_mode = 2
 theme_type_variation = &"NoirValue"
 horizontal_alignment = 1
 
-[node name="Respect" type="CenterContainer" parent="Cells"]
+[node name="Respect" type="CenterContainer" parent="Body/Cells"]
 custom_minimum_size = Vector2(114, 0)
 layout_mode = 2
 
-[node name="Button" parent="Cells/Respect" instance=ExtResource("respect")]
+[node name="Button" parent="Body/Cells/Respect" instance=ExtResource("respect")]
+layout_mode = 2
+
+[node name="PersonalStats" parent="Body" instance=ExtResource("stats")]
+visible = false
 layout_mode = 2

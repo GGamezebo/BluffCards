@@ -23,6 +23,8 @@ extends IScene
 @export var award: Label
 @export var again_button: Button
 @export var home_button: Button
+## «Момент партии» under the places: shown only when the final view carries `result.moment`.
+@export var moment_block: MomentBlock
 @export var avatar_scene: PackedScene
 @export var line_scene: PackedScene
 @export_group("Sound")
@@ -39,6 +41,7 @@ var _log: LogChannel
 var _respected: Array[int] = []
 var _arrival: Tween
 var _payout: Tween
+var _has_personal_stats := false
 
 
 func initialize(data: Dictionary) -> void:
@@ -59,7 +62,7 @@ func initialize(data: Dictionary) -> void:
 	var place := int(res.get("place", 0))
 	_arrive(place)
 	_play_outcome(place, int(res.get("coins", 0)) if table_view.kind() == "public" else 0)
-	_log.info("open", {"place": res.get("place", 0), "coins": res.get("coins", 0), "kind": table_view.kind()})
+	_log.info("open", {"place": res.get("place", 0), "coins": res.get("coins", 0), "kind": table_view.kind(), "moment": res.has("moment")})
 
 
 ## Only the first view stages the arrival. Presence updates can rebuild the rows underneath it.
@@ -111,6 +114,7 @@ func _default_data() -> Dictionary:
 
 
 func _render() -> void:
+	_has_personal_stats = false
 	var view := table_view
 	var res := view.result()
 	var placements: Array = res.get("placements", [])
@@ -163,9 +167,14 @@ func _render() -> void:
 			var own := seat == mine
 			var row := line_scene.instantiate() as PanelContainer
 			places_box.add_child(row)
-			var cells := row.get_node("Cells")
+			var cells := row.get_node("Body/Cells")
 			if own:
 				row.theme_type_variation = &"NoirResultMe"
+				var stats: Variant = res.get("personalStats")
+				if stats is Dictionary and res.get("final", false) and view.kind() == "public" and view.mode() == "quick":
+					var strip := row.get_node("Body/PersonalStats")
+					strip.setup(stats)
+					_has_personal_stats = strip.visible
 				cells.get_node("Name").theme_type_variation = &"NoirResultGold"
 			cells.get_node("Rank").text = str(start)
 			var info := view.seat(seat)
@@ -191,7 +200,21 @@ func _render() -> void:
 			button.pressed.connect(_on_respect.bind(seat, button))
 		start += (group as Array).size()
 	again_button.text = "В комнату" if view.kind() == "friends" else "Ещё раз"
+	_render_moment(res)
 	_fit_standings()
+
+
+## An older server sends no moment: the block simply stays hidden.
+func _render_moment(res: Dictionary) -> void:
+	var moment: Variant = res.get("moment", null)
+	if not (moment is Dictionary) or (moment as Dictionary).get("packet", []).is_empty():
+		moment_block.clear()
+		return
+	var people := {}
+	for role in ["author", "checker"]:
+		var seat := int(moment.get(role, -1))
+		people[role] = {"avatar": int(table_view.seat(seat).get("avatar", 0)), "name": _name_of(seat)}
+	moment_block.show_moment(moment, people)
 
 
 ## Keep full-size respect buttons. On short phones spend less height on the winner instead.
@@ -201,14 +224,19 @@ func _fit_standings() -> void:
 	var count := winner_faces.get_child_count()
 	var short := frame.size.y < 1320.0
 	var dense := places_box.get_child_count() > 4 and frame.size.y < 1500.0
+	# The moment scrolls with the places: spend less height on the winner so more of it fits.
+	var crowded := moment_block.visible and frame.size.y < 1700.0
 	var shared := count > 1
-	content.add_theme_constant_override("separation", 4 if short or dense else 12)
+	content.add_theme_constant_override("separation", 4 if short or dense or crowded else 12)
 	content.get_node("Title").visible = not dense or (not shared and winner_names.text.length() <= 12)
-	hero.vertical = not dense or shared
+	var compact := _has_personal_stats and (crowded or short)
+	hero.vertical = shared or not (dense or compact)
 	crown.get_parent().visible = not (dense and shared)
 	var diameter := minf(142.0, 564.0 / maxi(1, count))
 	if dense:
 		diameter = 72.0 if shared else 120.0
+	elif crowded:
+		diameter = minf(diameter, 120.0)
 	for avatar: Control in winner_faces.get_children():
 		avatar.custom_minimum_size = Vector2.ONE * diameter
 

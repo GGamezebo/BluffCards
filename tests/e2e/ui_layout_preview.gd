@@ -1,11 +1,11 @@
 extends SceneTree
 
 ## Offline visual review: godot --path . --script res://tests/e2e/ui_layout_preview.gd
-## Every screen (lobby and its windows, search, room, table, result) on its demo view at phone,
+## Every screen (lobby and its windows, search, room, table, result + its «Момент партии» variants) on its demo view at small phone, phone,
 ## tablet and PC sizes, plus the sound settings over the lobby and the table (music off at 40%,
 ## sounds on at 80%; the player's saved settings are not touched) → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
 ## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`).
-const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
+const SIZES: Array[Vector2i] = [Vector2i(320, 568), Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
 ## Lobby windows shot after home (home itself is the `lobby` shot).
 const LOBBY_WINDOWS: Array[String] = ["tournaments", "friends", "games", "join", "leaders", "account"]
@@ -40,6 +40,8 @@ func _run() -> void:
 				await create_timer(0.3).timeout
 				await _shot("table-open", dimensions)
 				await _shot_table_dialogs(scene, dimensions)
+			elif kind == "result":
+				await _shot_result_moments(scene, dimensions)
 			var demo: Dictionary = scene.demo_view.data if kind == "table" else {}
 			scene.deinit()
 			scene.queue_free()
@@ -89,6 +91,29 @@ func _shot_big_tables(demo: Dictionary, dimensions: Vector2i) -> void:
 	table.deinit()
 	table.queue_free()
 	await process_frame
+
+
+## «Момент партии» variants of the result (the plain `result` shot has the demo moment of 4 seats):
+## none, a tie, 6 seats with a long packet and long names.
+func _shot_result_moments(result: Node, dimensions: Vector2i) -> void:
+	var demo: Dictionary = result.demo_view.data
+	var none: Dictionary = demo.duplicate(true)
+	none.result.erase("moment")
+	var tie: Dictionary = demo.duplicate(true)
+	tie.result.merge({"placements": [[3, 0], [1], [2]], "place": 1}, true)
+	var six: Dictionary = table_with_seats(demo, 6)
+	six.seats[3].name = "Константин Длинноимённый"
+	six.seats[0].name = "Гость Очень Длинный"
+	six.result.merge({"placements": [[3], [0], [1], [2], [4], [5]], "standings": six.result.standings + [{"seat": 4, "minus": 0}, {"seat": 5, "minus": 0}]}, true)
+	six.result.moment = {"author": 3, "checker": 1, "pick": 6, "rank": 4, "taken": 31, "packet": [0, 4, 8, 12, 20, 24, 17, 28, 32]}
+	for step in [["result-none", none], ["result-tie", tie], ["result-6-long", six]]:
+		result.table_view.set_view((step[1] as Dictionary).duplicate(true))
+		result.match_events.ev_view.emit(result.table_view.data, [])
+		await create_timer(0.1).timeout
+		# Scrolled to the end: the moment sits under the places on a phone.
+		(result.get_node("Column/Frame/Paper/Scroll") as ScrollContainer).scroll_vertical = 100000
+		await create_timer(0.8).timeout
+		await _shot(step[0], dimensions)
 
 
 ## A table scene opened on `view` as its first view (the way a match of that size opens).

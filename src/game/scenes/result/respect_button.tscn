@@ -8,6 +8,7 @@ offset_right = 160.0
 offset_bottom = 56.0
 tooltip_text = "Уважение"
 focus_mode = 0
+mouse_filter = 1
 theme_type_variation = &"NoirIconButton"
 icon_alignment = 1
 icon = ExtResource("1_thumb")

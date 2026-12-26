@@ -176,23 +176,13 @@ func test_cup_row_texts_are_not_cut_off() -> void:
 	await _close(scene)
 
 
-## Controls under a scroll that would swallow a finger swipe (`mouse_filter` Stop).
-func _blockers(scroll: ScrollContainer) -> Array[String]:
-	var out: Array[String] = []
-	for node in scroll.get_child(0).find_children("*", "Control", true, false):
-		var control := node as Control
-		if control.is_visible_in_tree() and control.mouse_filter == Control.MOUSE_FILTER_STOP:
-			out.append(str(scroll.get_path_to(control)))
-	return out
-
-
 func test_nothing_in_the_scrolls_swallows_a_swipe() -> void:
 	var scene := await _open()
-	expect_eq(_blockers(scene.home_window.get_node("Scroll")), [] as Array[String], "the home page passes swipes on")
+	expect_eq(swipe_blockers(scene.home_window.get_node("Scroll")), [] as Array[String], "the home page passes swipes on")
 	var tournaments: TournamentsWindow = scene.tournaments_window
 	scene.window_stack.open_stacked_window(tournaments)
 	await tree.process_frame
-	expect_eq(_blockers(tournaments.scroll), [] as Array[String], "«Турниры» passes swipes on")
+	expect_eq(swipe_blockers(tournaments.scroll), [] as Array[String], "«Турниры» passes swipes on")
 	for card in tournaments.free_cards:
 		expect_eq(card.play_button.mouse_filter, Control.MOUSE_FILTER_PASS, "«Играть» still takes a tap")
 	for option in tournaments.seats_tabs.row.get_children():
@@ -201,46 +191,6 @@ func test_nothing_in_the_scrolls_swallows_a_swipe() -> void:
 		expect_eq((row as CupRow).mouse_filter, Control.MOUSE_FILTER_PASS, "a trophy row still takes a tap")
 		expect_eq((row as CupRow).go_button.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the gold plate leaves the tap to the row")
 	await _close(scene)
-
-
-## One finger on `control`, moved by `travel` px down the screen (0 = a tap): the touch events and the
-## mouse events the engine emulates from them on a phone.
-func _finger(control: Control, travel: float) -> void:
-	var viewport := control.get_viewport()
-	var at := control.get_global_rect().get_center()
-	_touch(viewport, at, true)
-	await tree.process_frame
-	var steps := 8
-	for i in (steps if travel != 0.0 else 0):
-		var by := Vector2(0.0, travel / steps)
-		at += by
-		var drag := InputEventScreenDrag.new()
-		drag.position = at
-		drag.relative = by
-		viewport.push_input(drag, true)
-		var motion := InputEventMouseMotion.new()
-		motion.device = InputEvent.DEVICE_ID_EMULATION
-		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
-		motion.position = at
-		motion.relative = by
-		viewport.push_input(motion, true)
-		await tree.process_frame
-	_touch(viewport, at, false)
-	await tree.process_frame
-
-
-func _touch(viewport: Viewport, at: Vector2, pressed: bool) -> void:
-	var touch := InputEventScreenTouch.new()
-	touch.position = at
-	touch.pressed = pressed
-	viewport.push_input(touch, true)
-	var button := InputEventMouseButton.new()
-	button.device = InputEvent.DEVICE_ID_EMULATION
-	button.button_index = MOUSE_BUTTON_LEFT
-	button.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-	button.position = at
-	button.pressed = pressed
-	viewport.push_input(button, true)
 
 
 func test_swipe_scrolls_and_tap_presses() -> void:
@@ -258,7 +208,7 @@ func test_swipe_scrolls_and_tap_presses() -> void:
 	for title: String in starts:
 		tournaments.scroll.scroll_vertical = 0
 		await tree.process_frame
-		await _finger(starts[title], -160.0)
+		await finger(starts[title], -160.0)
 		expect(tournaments.scroll.scroll_vertical > 0, "a swipe from %s scrolls the page" % title)
 		expect(not scene.fee_dialog.visible and _requests.is_empty() and tournaments.paid_seats() == 6,
 			"a swipe from %s presses nothing" % title)
@@ -268,16 +218,16 @@ func test_swipe_scrolls_and_tap_presses() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var before := tournaments.scroll.scroll_vertical
-	await _finger(locked, 160.0)
+	await finger(locked, 160.0)
 	expect(tournaments.scroll.scroll_vertical < before, "a swipe from a closed trophy scrolls the page")
 
 	tournaments.scroll.scroll_vertical = 0
 	await tree.process_frame
 	await tree.process_frame
-	await _finger(tournaments.list.get_child(0), 0.0)
+	await finger(tournaments.list.get_child(0), 0.0)
 	expect(scene.fee_dialog.visible, "a tap on an open trophy asks for confirmation")
 	scene.fee_dialog.close()
-	await _finger(tournaments.free_cards[0].play_button, 0.0)
+	await finger(tournaments.free_cards[0].play_button, 0.0)
 	expect_eq(_requests, [["series", 4, 0]], "a tap on «Играть» asks for one table")
 	await _close(scene)
 
