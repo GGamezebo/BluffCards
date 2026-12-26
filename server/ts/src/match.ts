@@ -278,15 +278,15 @@ function viewFor(state: TableState, me: number, own: number): any {
       coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
       place: own >= 0 ? placeOf(state.result.placements, own) : 0,
     };
-    var moment = momentForView(state, own);
-    if (moment) res.moment = moment;
-    if (state.result.final && state.kind === 'public' && state.mode === 'quick' && own >= 0) {
-      var stats = state.personal.seats[own];
-      if (stats) res.personalStats = {passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile};
+    if (state.result.final) {
+      var extra = resultExtra(state, own);
+      if (extra.moment) res.moment = extra.moment;
+      if (extra.personalStats) res.personalStats = extra.personalStats;
+      for (var f = 0; f < seats.length; f++) (seats[f] as any).forfeit = state.seats[f].forfeit;
     }
   }
   return {
-    kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
+    game: state.gameId, kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
     phase: state.phase, code: state.code, company: state.company, me: me, own: own,
     leave: leaveCost(state, me),
     completed_games: completedGamesFor(state, own),
@@ -442,6 +442,17 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   return [];
 }
 
+/** The moment and the player's own numbers, the same for the final view and for «Игры». Call it only
+ *  once the game is over: the moment holds cards nobody has seen. */
+function resultExtra(state: TableState, own: number): ResultExtra {
+  var extra: ResultExtra = {};
+  if (own < 0 || state.kind !== 'public' || state.mode !== 'quick') return extra;
+  if (state.moment) extra.moment = state.moment;
+  var stats = state.personal.seats[own];
+  if (stats) extra.personalStats = {passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile};
+  return extra;
+}
+
 /** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs.
  *  `prizes` = what each place pays (prizesFor); a forfeit burns it. */
 function gameRecord(state: TableState, matchId: string, me: number, placements: number[][] | null, prizes: {[seat: number]: number}): GameRecord {
@@ -451,7 +462,7 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
     return {
       name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
       minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
-      coins: s.forfeit ? 0 : prizes[i] || 0,
+      coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
     };
   });
   var coins = state.seats[me].forfeit ? 0 : prizes[me] || 0;
@@ -463,12 +474,14 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
   };
 }
 
-/** The result into everybody's «Игры»; who is not looking at the table also gets a message in the app. */
+/** The result into everybody's «Игры», unseen until the client opens it (bc_game_seen); who is not looking at the table also gets a message in the app. */
 function reportResults(state: TableState, placements: number[][], prizes: {[seat: number]: number}, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human) continue;
     var record = gameRecord(state, ctx.matchId as string, i, placements, prizes);
+    record.extra = resultExtra(state, i);
+    record.seen = false;
     saveGame(nk, logger, s.id, record);
     if (isAtTable(state, s)) continue;
     try {
@@ -487,15 +500,16 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   var series = state.series as Series;
   var placements = series.placements();
   var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
-  var paid: {[seat: number]: number} = {};
+  // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
+  var shown: {[seat: number]: number} = {};
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     var coins = prizes[i] || 0;
+    shown[i] = s.forfeit ? 0 : coins;
     if (!s.human || s.forfeit) {
       if (coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
       continue;
     }
-    paid[i] = coins;
     if (coins > 0) {
       try {
         changeChips(nk, logger, s.id, coins, 'table_prize', {match: ctx.matchId, place: placeOf(placements, i)});
@@ -523,9 +537,9 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
   var last = series.lastResult;
   state.result = {
-    standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: paid, final: true,
+    standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, final: true,
   };
-  logger.info('match finish match=%s placements=%s prizes=%s', ctx.matchId, JSON.stringify(placements), JSON.stringify(paid));
+  logger.info('match finish match=%s placements=%s prizes=%s', ctx.matchId, JSON.stringify(placements), JSON.stringify(shown));
   return [];
 }
 

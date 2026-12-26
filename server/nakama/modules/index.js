@@ -750,14 +750,6 @@ function noteMoment(state) {
         return;
     state.moment = m;
 }
-/** `result.moment` of the view: only the final result, only for someone who played at the table. */
-function momentForView(state, own) {
-    if (!state.moment || !state.result || !state.result.final || own < 0)
-        return null;
-    if (state.kind !== 'public' || state.mode !== 'quick')
-        return null;
-    return state.moment;
-}
 function statsAt(tracker, seat) {
     if (!tracker.seats[seat])
         tracker.seats[seat] = { passedBluffs: 0, catches: 0, maxPile: 0 };
@@ -804,6 +796,10 @@ function putGame(list, record, keep) {
     return [record].concat(list.filter(function (g) { return g.id !== record.id; }))
         .sort(function (a, b) { return b.started - a.started; })
         .slice(0, keep);
+}
+/** Finished games whose result the player has not opened yet. */
+function unseenGames(list) {
+    return list.filter(function (g) { return g.ended > 0 && g.seen === false; }).length;
 }
 // Server bots (concept/tech.md «Боты»): they see only what a human in their seat would see —
 // their own hand, packet / pile sizes, the claim, open minuses and the cards revealed so far.
@@ -1030,21 +1026,43 @@ function readGames(nk, userId) {
     var obj = readObject(nk, userId, 'games');
     return obj ? obj.value.games || [] : [];
 }
-/** Add or update a game in the player's last games. Optimistic locking: a player who left one
- *  table and sits at another gets writes from both. */
-function saveGame(nk, logger, userId, record) {
-    for (var attempt = 0; attempt < 3; attempt++) {
+/** Read-modify-write of the player's last games with optimistic locking: a player who left one table
+ *  and sits at another gets writes from both. `change` returns null when there is nothing to write.
+ *  Returns the list as stored, or null when every attempt met a newer version. */
+function updateGames(nk, userId, change) {
+    for (var attempt = 0; attempt < 5; attempt++) {
         var obj = readObject(nk, userId, 'games');
         var list = obj ? obj.value.games || [] : [];
+        var next = change(list);
+        if (next === null)
+            return list;
         try {
-            writeObject(nk, userId, 'games', { games: putGame(list, record, CONFIG.gamesKept) }, obj ? obj.version : '*');
-            return;
+            writeObject(nk, userId, 'games', { games: next }, obj ? obj.version : '*');
+            return next;
         }
         catch (e) {
             // Version conflict: retry with the fresh object.
         }
     }
-    logger.error('games save_failed user=%s game=%s', userId, record.id);
+    return null;
+}
+/** Add or update a game in the player's last games. */
+function saveGame(nk, logger, userId, record) {
+    var saved = updateGames(nk, userId, function (list) { return putGame(list, record, CONFIG.gamesKept); });
+    if (saved === null)
+        logger.error('games save_failed user=%s game=%s', userId, record.id);
+}
+/** The player opened the result of this game. Changes that one flag; an unknown id or a repeat writes
+ *  nothing. Returns the results still waiting, -1 when the write failed. */
+function markGameSeen(nk, userId, id) {
+    var list = updateGames(nk, userId, function (games) {
+        var found = games.filter(function (g) { return g.id === id && g.ended > 0 && g.seen === false; })[0];
+        if (!found)
+            return null;
+        found.seen = true;
+        return games;
+    });
+    return list === null ? -1 : unseenGames(list);
 }
 function readCompanies(nk, userId) {
     var obj = readObject(nk, userId, 'companies');
@@ -1324,17 +1342,18 @@ function viewFor(state, me, own) {
             coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
             place: own >= 0 ? placeOf(state.result.placements, own) : 0,
         };
-        var moment = momentForView(state, own);
-        if (moment)
-            res.moment = moment;
-        if (state.result.final && state.kind === 'public' && state.mode === 'quick' && own >= 0) {
-            var stats = state.personal.seats[own];
-            if (stats)
-                res.personalStats = { passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile };
+        if (state.result.final) {
+            var extra = resultExtra(state, own);
+            if (extra.moment)
+                res.moment = extra.moment;
+            if (extra.personalStats)
+                res.personalStats = extra.personalStats;
+            for (var f = 0; f < seats.length; f++)
+                seats[f].forfeit = state.seats[f].forfeit;
         }
     }
     return {
-        kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
+        game: state.gameId, kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
         phase: state.phase, code: state.code, company: state.company, me: me, own: own,
         leave: leaveCost(state, me),
         completed_games: completedGamesFor(state, own),
@@ -1499,6 +1518,19 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
         state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
     return [];
 }
+/** The moment and the player's own numbers, the same for the final view and for «Игры». Call it only
+ *  once the game is over: the moment holds cards nobody has seen. */
+function resultExtra(state, own) {
+    var extra = {};
+    if (own < 0 || state.kind !== 'public' || state.mode !== 'quick')
+        return extra;
+    if (state.moment)
+        extra.moment = state.moment;
+    var stats = state.personal.seats[own];
+    if (stats)
+        extra.personalStats = { passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile };
+    return extra;
+}
 /** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs.
  *  `prizes` = what each place pays (prizesFor); a forfeit burns it. */
 function gameRecord(state, matchId, me, placements, prizes) {
@@ -1508,7 +1540,7 @@ function gameRecord(state, matchId, me, placements, prizes) {
         return {
             name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
             minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
-            coins: s.forfeit ? 0 : prizes[i] || 0,
+            coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
         };
     });
     var coins = state.seats[me].forfeit ? 0 : prizes[me] || 0;
@@ -1519,13 +1551,15 @@ function gameRecord(state, matchId, me, placements, prizes) {
         place: placements ? placeOf(placements, me) : 0, coins: coins, forfeit: state.seats[me].forfeit, players: players,
     };
 }
-/** The result into everybody's «Игры»; who is not looking at the table also gets a message in the app. */
+/** The result into everybody's «Игры», unseen until the client opens it (bc_game_seen); who is not looking at the table also gets a message in the app. */
 function reportResults(state, placements, prizes, nk, logger, ctx) {
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         if (!s.human)
             continue;
         var record = gameRecord(state, ctx.matchId, i, placements, prizes);
+        record.extra = resultExtra(state, i);
+        record.seen = false;
         saveGame(nk, logger, s.id, record);
         if (isAtTable(state, s))
             continue;
@@ -1545,16 +1579,17 @@ function finishTable(state, nk, logger, ctx) {
     var series = state.series;
     var placements = series.placements();
     var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
-    var paid = {};
+    // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
+    var shown = {};
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         var coins = prizes[i] || 0;
+        shown[i] = s.forfeit ? 0 : coins;
         if (!s.human || s.forfeit) {
             if (coins > 0)
                 logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
             continue;
         }
-        paid[i] = coins;
         if (coins > 0) {
             try {
                 changeChips(nk, logger, s.id, coins, 'table_prize', { match: ctx.matchId, place: placeOf(placements, i) });
@@ -1585,9 +1620,9 @@ function finishTable(state, nk, logger, ctx) {
     state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
     var last = series.lastResult;
     state.result = {
-        standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: paid, final: true,
+        standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, final: true,
     };
-    logger.info('match finish match=%s placements=%s prizes=%s', ctx.matchId, JSON.stringify(placements), JSON.stringify(paid));
+    logger.info('match finish match=%s placements=%s prizes=%s', ctx.matchId, JSON.stringify(placements), JSON.stringify(shown));
     return [];
 }
 function queueBotReactions(state, events) {
@@ -2131,6 +2166,7 @@ var rpcProfile = function (ctx, logger, nk) {
         lesson_done: profile.lessonDone,
         named: profile.named,
         completed_games: profile.completedGames,
+        unseen_games: unseenGames(readGames(nk, userId)),
         respect: profile.respect,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
@@ -2163,6 +2199,17 @@ var rpcGames = function (ctx, logger, nk) {
         return row;
     });
     return ok({ games: games });
+};
+/** The result screen of a finished game opened (`id` of its record). Payload {id} → {unseen}. */
+var rpcGameSeen = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var id = String(parse(payload).id || '');
+    var unseen = markGameSeen(nk, userId, id);
+    if (unseen < 0) {
+        logger.warn('rpc game_seen_failed user=%s game=%s', userId, id);
+        return fail('busy');
+    }
+    return ok({ unseen: unseen });
 };
 var rpcMarkVisited = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.visited = true; });
@@ -2490,6 +2537,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     });
     initializer.registerRpc('bc_profile', rpcProfile);
     initializer.registerRpc('bc_games', rpcGames);
+    initializer.registerRpc('bc_game_seen', rpcGameSeen);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);

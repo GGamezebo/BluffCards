@@ -63,6 +63,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     lesson_done: profile.lessonDone,
     named: profile.named,
     completed_games: profile.completedGames,
+    unseen_games: unseenGames(readGames(nk, userId)),
     respect: profile.respect,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
@@ -94,6 +95,18 @@ var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
     return row;
   });
   return ok({games: games});
+};
+
+/** The result screen of a finished game opened (`id` of its record). Payload {id} → {unseen}. */
+var rpcGameSeen: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var id = String(parse(payload).id || '');
+  var unseen = markGameSeen(nk, userId, id);
+  if (unseen < 0) {
+    logger.warn('rpc game_seen_failed user=%s game=%s', userId, id);
+    return fail('busy');
+  }
+  return ok({unseen: unseen});
 };
 
 var rpcMarkVisited: nkruntime.RpcFunction = function (ctx, logger, nk) {

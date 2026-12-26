@@ -18,7 +18,7 @@ class FakeServer {
       binaryToString: function (data: any) { return data; },
       storageRead: function (reqs: any[]) {
         return reqs.filter(function (r) { return self.storage[r.userId + '/' + r.key]; })
-          .map(function (r) { return self.storage[r.userId + '/' + r.key]; });
+          .map(function (r) { return JSON.parse(JSON.stringify(self.storage[r.userId + '/' + r.key])); });
       },
       storageWrite: function (reqs: any[]) {
         reqs.forEach(function (r) {
@@ -322,12 +322,13 @@ test('moment: no moment for a caught lie, a single card, two true cards, a tourn
   expectEq(series.state.moment, null, 'tournaments keep no moment');
 });
 
-test('moment: only the final view of a participant carries it, never history, «Игры» or a rejoin with another one', function () {
+test('moment: only the final view and the finished record of a participant carry it', function () {
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
   setUpCheck(t, 3, 1, 10);
   t.send('me', OP_CHECK, {index: 0});
   expect(t.state.moment !== null, 'a moment is kept');
   expect(!('moment' in (t.server.views['me'].result || {})), 'nothing while the game runs');
+  expect(JSON.stringify(t.server.storage).indexOf('packet') < 0, 'nothing in storage either: the owner can read it');
   t.runToEnd();
   var kept = t.state.moment;
   expectEq(t.server.views['me'].result.moment, kept, 'the final view shows it');
@@ -336,7 +337,7 @@ test('moment: only the final view of a participant carries it, never history, «
   sendViews(t.state, t.server.dispatcher, []);
   expectEq(t.server.views['me'].result.moment, kept, 'a new snapshot (reconnect) gives the same moment');
   expect(JSON.stringify(t.state.history).indexOf('packet') < 0, 'history keeps no packet');
-  expect(JSON.stringify(t.game('me')).indexOf('packet') < 0, '«Игры» keeps no moment');
+  expectEq((t.game('me').extra as ResultExtra).moment, kept, '«Игры» keeps the same moment');
 });
 
 test('lesson done: the client reports its finished mission, the profile remembers it and nothing else changes', function () {
@@ -396,7 +397,9 @@ test('personal stats: real moves, rejected command, private final snapshot, auto
   expectEq(t.server.views.pal.result.personalStats, undefined, 'no foreign scores');
   expectEq(viewFor(t.state, -1, -1).result.personalStats, undefined, 'no spectator scores');
   expectEq(viewFor(t.state, 0, 0).result.personalStats, mine, 'same totals after reconnect');
-  expect(JSON.stringify([t.game('me'), t.state.history]).indexOf('personalStats') < 0, 'no history');
+  expect(JSON.stringify(t.state.history).indexOf('personalStats') < 0, 'not in the move log');
+  expectEq((t.game('me').extra as ResultExtra).personalStats, mine, '«Игры» keeps the own numbers');
+  expectEq((t.game('pal').extra as ResultExtra).personalStats, undefined, 'and never the ones of another player');
 });
 
 test('personal stats: mandatory, bot response and largest pile', function () {
@@ -428,4 +431,73 @@ test('personal stats: mandatory, bot response and largest pile', function () {
   s.mode = 'series';
   notePersonalStats(s, [play], true);
   expectEq(s.personal.pending, null, 'no series stats');
+});
+
+/** Calls an RPC of the lobby for this user on the table's fake server. */
+function callRpc(server: FakeServer, id: string, rpc: any, payload: any): any {
+  return JSON.parse(rpc({userId: id, env: {}}, server.logger, server.nk, JSON.stringify(payload)));
+}
+
+test('«Игры»: a finished game keeps seats, waits unseen and is marked by its id only', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 6}, ['me', 'pal']);
+  expectEq([t.game('me').seen, t.game('me').extra], [undefined, undefined], 'a running game has nothing to see');
+  expectEq(callRpc(t.server, 'me', rpcGameSeen, {id: t.state.gameId}).unseen, 0, 'a running game cannot be marked');
+  t.leave('me');
+  t.runToEnd();
+  var g = t.game('me');
+  expectEq(g.id, t.server.views['pal'].game, 'the view names the record');
+  expectEq(g.players.map(function (p) { return p.seat as number; }).sort(), [0, 1, 2, 3, 4, 5], 'every seat once');
+  g.players.forEach(function (p) {
+    var seat = p.seat as number;
+    expectEq([p.name, p.place, p.me], [t.state.seats[seat].name, placeOf((t.state.result as any).placements, seat), seat === 0], 'the row is about its seat');
+    expectEq(p.coins, (t.state.result as any).prizes[seat], 'the same prize as on the live result');
+  });
+  var shown = t.server.views['pal'];
+  expectEq([shown.seats[0].forfeit, shown.result.prizes[0]], [true, 0], 'who left early is marked, with no prize');
+  var first = shown.result.placements[0].filter(function (s: number) { return s > 0; });
+  first.forEach(function (s: number) { expect(shown.result.prizes[s] > 0, 'the winner has a prize, bot or not'); });
+  expectEq([callRpc(t.server, 'me', rpcGames, {}).games[0].seen, unseenGames(readGames(t.server.nk, 'pal'))], [false, 1], 'unseen for both, sending is not seeing');
+  var chips = JSON.stringify(t.server.chips);
+  var profile = JSON.stringify(readProfile(t.server.nk, 'me'));
+  expectEq(callRpc(t.server, 'me', rpcGameSeen, {id: 'other'}).unseen, 1, 'an unknown id changes nothing');
+  expectEq(callRpc(t.server, 'me', rpcGameSeen, {id: g.id}).unseen, 0, 'opened');
+  expectEq(callRpc(t.server, 'me', rpcGameSeen, {id: g.id}).unseen, 0, 'opened again');
+  expectEq(unseenGames(readGames(t.server.nk, 'pal')), 1, 'only the own copy');
+  expectEq([JSON.stringify(t.server.chips), JSON.stringify(readProfile(t.server.nk, 'me'))], [chips, profile], 'no chips, no statistics');
+});
+
+test('«Игры»: two games end at once, a version conflict loses neither the record nor the mark', function () {
+  var server = new FakeServer();
+  var record = function (id: string, started: number): GameRecord {
+    return {id: id, match: 'm', kind: 'public', mode: 'quick', size: 4, fee: 0, started: started, ended: started + 1, place: 1, coins: 0, forfeit: false, players: [], seen: false};
+  };
+  var write = server.nk.storageWrite;
+  var fails = 2;
+  server.nk.storageWrite = function (reqs: any[]) {
+    if (fails-- > 0) throw new Error('version');
+    write(reqs);
+  };
+  saveGame(server.nk, server.logger, 'me', record('a', 1));
+  saveGame(server.nk, server.logger, 'me', record('b', 2));
+  expectEq(unseenGames(readGames(server.nk, 'me')), 2, 'both wait');
+  fails = 2;
+  expectEq(markGameSeen(server.nk, 'me', 'a'), 1, 'one opened, one waits');
+  fails = 99;
+  expectEq(markGameSeen(server.nk, 'me', 'b'), -1, 'a failed write says so');
+  fails = 0;
+  var old = record('old', 3);
+  delete old.seen;
+  saveGame(server.nk, server.logger, 'me', old);
+  expectEq(unseenGames(readGames(server.nk, 'me')), 1, 'a record from before this feature counts as seen');
+});
+
+test('«Игры»: surrender, series and friends carry no moment or numbers and still wait to be seen', function () {
+  var series = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['me', 'pal']);
+  series.leave('me');
+  series.runToEnd();
+  var g = series.game('me');
+  expectEq([g.forfeit, g.coins, g.seen, JSON.stringify(g.extra)], [true, 0, false, '{}'], 'the surrendered tournament');
+  expectEq(series.server.chips['me'], 900, 'the fee is taken once');
+  callRpc(series.server, 'me', rpcGameSeen, {id: g.id});
+  expectEq(series.server.chips['me'], 900, 'and opening the result pays nothing');
 });

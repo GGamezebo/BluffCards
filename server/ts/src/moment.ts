@@ -41,10 +41,3 @@ function noteMoment(state: TableState): void {
   if (state.moment && m.taken < state.moment.taken) return;
   state.moment = m;
 }
-
-/** `result.moment` of the view: only the final result, only for someone who played at the table. */
-function momentForView(state: TableState, own: number): MatchMoment | null {
-  if (!state.moment || !state.result || !state.result.final || own < 0) return null;
-  if (state.kind !== 'public' || state.mode !== 'quick') return null;
-  return state.moment;
-}
