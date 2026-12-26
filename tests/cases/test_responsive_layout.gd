@@ -86,12 +86,12 @@ func test_account_actions_clear_the_dock() -> void:
 func test_lobby_navigation_survives_layout_changes() -> void:
 	var scene := await _open("lobby")
 	var dock := scene.get_node("Column/Frame/Dock") as BoxContainer
-	dock.get_child(1).pressed.emit()
+	dock.get_node("Friends").pressed.emit()
 	for dimensions in [Vector2i(1400, 1280), Vector2i(2048, 1280), Vector2i(720, 1560)]:
 		scene.get_parent().size = dimensions
 		await _settle()
 		expect(scene.friends_window.visible, "resize preserves current lobby destination")
-		expect((dock.get_child(1) as Button).button_pressed, "active navigation remains highlighted")
+		expect((dock.get_node("Friends") as Button).button_pressed, "active navigation remains highlighted")
 		var frame := scene.get_node("Column/Frame") as Control
 		var windows := scene.get_node("Column/Frame/Windows") as Control
 		expect(frame.get_global_rect().encloses(dock.get_global_rect()), "navigation fits frame")
@@ -102,5 +102,5 @@ func test_lobby_navigation_survives_layout_changes() -> void:
 		var play := scene.home_window.quick_cards[0] as Control
 		expect(not hero.get_global_rect().intersects(play.get_global_rect()), "play action is separate from illustration")
 		expect(windows.get_global_rect().encloses(play.get_global_rect()), "play action is visible without scrolling")
-		dock.get_child(1).pressed.emit()
+		dock.get_node("Friends").pressed.emit()
 	await _close(scene)

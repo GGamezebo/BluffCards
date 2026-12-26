@@ -102,7 +102,7 @@ func test_mute_keeps_level_and_slider_unmutes() -> void:
 
 func test_escape_closes_only_settings_in_child_window() -> void:
 	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
-	scene.get_node("Column/Frame/Dock").get_child(1).pressed.emit()
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
 	expect(scene.friends_window.visible, "in the friends window")
 	scene.settings_dialog.open_settings()
 	scene.window_stack._input(_escape())

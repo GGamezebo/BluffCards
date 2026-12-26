@@ -62,7 +62,7 @@ var _declined := false
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("lobby", log_settings)
-	var destinations: Array[Control] = [home_window, friends_window, games_window, leaders_window]
+	var destinations: Array[Control] = [home_window, games_window, friends_window, leaders_window]
 	var dock := get_node("Column/Frame/Dock")
 	for i in destinations.size():
 		var destination := destinations[i]

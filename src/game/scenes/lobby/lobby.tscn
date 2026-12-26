@@ -1323,17 +1323,6 @@ text = "Главная"
 icon = ExtResource("96_home")
 expand_icon = true
 
-[node name="Friends" type="Button" parent="Column/Frame/Dock"]
-focus_mode = 0
-layout_mode = 2
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(0, 88)
-theme_type_variation = &"NoirTab"
-toggle_mode = true
-text = "Друзья"
-icon = ExtResource("10_fr")
-expand_icon = true
-
 [node name="Games" type="Button" parent="Column/Frame/Dock"]
 focus_mode = 0
 layout_mode = 2
@@ -1343,6 +1332,17 @@ theme_type_variation = &"NoirTab"
 toggle_mode = true
 text = "Игры"
 icon = ExtResource("55_deck")
+expand_icon = true
+
+[node name="Friends" type="Button" parent="Column/Frame/Dock"]
+focus_mode = 0
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 88)
+theme_type_variation = &"NoirTab"
+toggle_mode = true
+text = "Друзья"
+icon = ExtResource("10_fr")
 expand_icon = true
 
 [node name="Leaders" type="Button" parent="Column/Frame/Dock"]
