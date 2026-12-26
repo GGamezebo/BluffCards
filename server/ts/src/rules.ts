@@ -69,7 +69,7 @@ type DealPhase = 'open' | 'reply' | 'reveal' | 'done';
 
 /** Public event of a deal. `cards` is private: only the owner's copy keeps it (match strips it). */
 interface DealEvent {
-  t: string; // draw | four | play | reveal | collect | turn | out | done
+  t: string; // draw | four | play | reveal | collect | turn | out | done; the match adds award (owner only)
   seat: number;
   count?: number;
   rank?: number;
@@ -80,6 +80,9 @@ interface DealEvent {
   to?: number;
   open?: boolean;
   cards?: number[];
+  /** award: number of the event in the game and what was given. */
+  no?: number;
+  awards?: AwardItem[];
 }
 
 interface DealPlayer {

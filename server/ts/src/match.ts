@@ -59,8 +59,24 @@ interface TableResult {
   standings: {seat: number; minus: number; exit: number}[];
   out: number[];
   placements: number[][];
+  /** Everything a seat got, bonuses included. */
   prizes: {[seat: number]: number};
+  /** «Бонусы мастерства» by seat, only seats that have some; only in the final result. */
+  awards?: {[seat: number]: AwardItem[]};
   final: boolean;
+}
+
+interface PendingPrize {
+  user: string;
+  /** Game id: a friends room may already play the next one. */
+  game: string;
+  record: GameRecord;
+  meta: {[k: string]: any};
+  /** Tick of the first failure and of the next try. */
+  since: number;
+  due: number;
+  /** Also kept in storage (PRIZE_PENDING): the table need not stay open for it. */
+  parked: boolean;
 }
 
 interface TableState {
@@ -94,7 +110,11 @@ interface TableState {
   /** «Момент партии» of the running public quick game (moment.ts); reset at every start. */
   moment: MatchMoment | null;
   personal: PersonalTracker;
+  /** «Бонусы мастерства» of the running game (awards.ts): each seat's part is told to its owner only. */
+  awards: AwardTracker;
   reactQueue: {due: number; seat: number; kind: string; id: number; target: number}[];
+  /** Prizes whose payment failed at the end; retried by retryPrizes, never told as paid before. */
+  payouts: PendingPrize[];
   label: string;
   tick: number;
   /** Live settings read when the table was created: a change applies to new tables only. */
@@ -108,6 +128,7 @@ function rehydrate(raw: TableState): TableState {
   Object.setPrototypeOf(state.rng, SeedRng.prototype);
   if (state.deal) Object.setPrototypeOf(state.deal, Deal.prototype);
   if (state.series) Object.setPrototypeOf(state.series, Series.prototype);
+  if (!state.payouts) state.payouts = [];
   return state;
 }
 
@@ -278,14 +299,33 @@ function viewFor(state: TableState, me: number, own: number): any {
       coins: own >= 0 ? state.result.prizes[own] || 0 : 0,
       place: own >= 0 ? placeOf(state.result.placements, own) : 0,
     };
+    // Not paid yet: the owner is not told of chips (others see the prize of the place, not a payment).
+    if (own >= 0 && state.result.final && prizeWaiting(state, state.seats[own].id)) {
+      var shownPrizes: {[seat: number]: number} = {};
+      for (var ps in state.result.prizes) shownPrizes[ps as any] = state.result.prizes[ps as any];
+      shownPrizes[own] = 0;
+      res.prizes = shownPrizes;
+      res.coins = 0;
+      res.prize_pending = true;
+    }
     if (state.result.final) {
       var extra = resultExtra(state, own);
       if (extra.moment) res.moment = extra.moment;
       if (extra.personalStats) res.personalStats = extra.personalStats;
+      if (state.result.awards) {
+        res.awards = {};
+        for (var key in state.result.awards) {
+          if (res.prize_pending && Number(key) === own) continue;
+          res.awards[key] = state.result.awards[key as any];
+        }
+      }
       for (var f = 0; f < seats.length; f++) (seats[f] as any).forfeit = state.seats[f].forfeit;
     }
   }
+  // Own bonuses so far, chips not paid yet: nobody else's view may even hint at them before the end.
+  var mine = state.phase === 'playing' && own >= 0 && !state.seats[own].forfeit ? state.awards.seats[own] : null;
   return {
+    bonus: mine ? awardTotal(mine.items) : 0,
     game: state.gameId, kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
     phase: state.phase, code: state.code, company: state.company, me: me, own: own,
     leave: leaveCost(state, me),
@@ -304,11 +344,11 @@ function sendViews(state: TableState, dispatcher: nkruntime.MatchDispatcher, eve
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human || s.presence === null) continue;
-    var mine = events.map(function (e) { return publicEvent(e, i); });
+    var mine = events.filter(function (e) { return e.t !== 'award' || e.seat === i; }).map(function (e) { return publicEvent(e, i); });
     dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({view: viewFor(state, i, i), events: mine}), [s.presence]);
   }
   if (state.watchers.length === 0) return;
-  var pub = events.map(function (e) { return publicEvent(e, -1); });
+  var pub = events.filter(function (e) { return e.t !== 'award'; }).map(function (e) { return publicEvent(e, -1); });
   for (var k = 0; k < state.watchers.length; k++) {
     var w = state.watchers[k];
     dispatcher.broadcastMessage(OP_VIEW, JSON.stringify({view: viewFor(state, -1, seatOfUser(state, w.id)), events: pub}), [w.presence]);
@@ -348,6 +388,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   state.result = null;
   state.moment = null;
   state.personal = {seats: {}, pending: null};
+  state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
   state.history = [];
   state.gameId = nk.uuidv4();
   state.startedAt = Date.now();
@@ -419,6 +460,10 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   recordHistory(state, events);
   if (events.some(function (e) { return e.t === 'reveal'; })) noteMoment(state);
   queueBotReactions(state, events);
+  // After the public log: an award is news for its owner only (sendViews).
+  events = events.concat(noteAwards(state.awards, deal, events, manual, CONFIG.awards).map(function (a): DealEvent {
+    return {t: 'award', seat: a.seat, no: a.no, awards: a.items};
+  }));
   if (deal.phase === 'done') {
     events = events.concat(endDeal(state, nk, logger, dispatcher, ctx));
   } else {
@@ -454,16 +499,18 @@ function resultExtra(state: TableState, own: number): ResultExtra {
 }
 
 /** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs.
- *  `prizes` = what each place pays (prizesFor); a forfeit burns it. */
-function gameRecord(state: TableState, matchId: string, me: number, placements: number[][] | null, prizes: {[seat: number]: number}): GameRecord {
+ *  `prizes` = what each seat gets, bonuses (`awards`) included; a forfeit burns it. */
+function gameRecord(state: TableState, matchId: string, me: number, placements: number[][] | null, prizes: {[seat: number]: number}, awards: {[seat: number]: AwardItem[]} = {}): GameRecord {
   var deal = state.deal;
   var players: GamePlayer[] = state.seats.map(function (s, i) {
     var index = placements && state.mode === 'quick' ? dealIndex(state, i) : -1;
-    return {
+    var player: GamePlayer = {
       name: s.name, avatar: s.avatar, place: placements ? placeOf(placements, i) : 0,
       minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
       coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
     };
+    if (awards[i]) player.awards = awards[i];
+    return player;
   });
   var coins = state.seats[me].forfeit ? 0 : prizes[me] || 0;
   players.sort(function (a, b) { return a.place - b.place; });
@@ -474,34 +521,111 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
   };
 }
 
-/** The result into everybody's «Игры», unseen until the client opens it (bc_game_seen); who is not looking at the table also gets a message in the app. */
-function reportResults(state: TableState, placements: number[][], prizes: {[seat: number]: number}, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+/** The chips and the result into everybody's «Игры», unseen until the client opens it (bc_game_seen); who is not looking at the table also gets a message in the app. */
+function reportResults(state: TableState, placements: number[][], prizes: {[seat: number]: number}, awards: {[seat: number]: AwardItem[]}, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human) continue;
-    var record = gameRecord(state, ctx.matchId as string, i, placements, prizes);
-    record.extra = resultExtra(state, i);
-    record.seen = false;
-    saveGame(nk, logger, s.id, record);
-    if (isAtTable(state, s)) continue;
+    // One player's storage failure never stops the others' results.
     try {
-      nk.notificationSend(s.id, 'game_result', {
-        kind: record.kind, mode: record.mode, fee: record.fee, place: record.place, coins: record.coins, forfeit: record.forfeit,
-      }, NOTIFY_GAME_RESULT, null, false);
+      var record = gameRecord(state, ctx.matchId as string, i, placements, prizes, awards);
+      record.extra = resultExtra(state, i);
+      record.seen = false;
+      if (record.coins > 0) {
+        var meta = {match: ctx.matchId, place: record.place, bonus: awardTotal(awards[i] || [])};
+        if (!payAndSaveGame(nk, logger, s.id, record, meta)) {
+          holdPrize(state, s.id, record, meta, logger, ctx);
+          continue; // Not paid: no message of a prize.
+        }
+      } else {
+        saveGame(nk, logger, s.id, record);
+      }
+      if (!isAtTable(state, s)) notifyResult(nk, logger, ctx, s.id, record);
     } catch (e) {
-      logger.error('match notify_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+      logger.error('match report_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
     }
   }
+}
+
+function notifyResult(nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context, userId: string, record: GameRecord): void {
+  try {
+    nk.notificationSend(userId, 'game_result', {
+      kind: record.kind, mode: record.mode, fee: record.fee, place: record.place, coins: record.coins, forfeit: record.forfeit,
+    }, NOTIFY_GAME_RESULT, null, false);
+  } catch (e) {
+    logger.error('match notify_failed match=%s user=%s error=%s', ctx.matchId, userId, String(e));
+  }
+}
+
+/** A prize the end could not pay: the table tries again (retryPrizes) and says nothing of it meanwhile. */
+function holdPrize(state: TableState, userId: string, record: GameRecord, meta: {[k: string]: any}, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+  state.payouts.push({user: userId, game: record.id, record: record, meta: meta, since: state.tick, due: state.tick + secTicks(CONFIG.prizeRetrySec), parked: false});
+  logger.warn('match prize_pending match=%s user=%s game=%s coins=%d', ctx.matchId, userId, record.id, record.coins);
+}
+
+/** Whether this user's prize of the game on the table still waits for its payment. */
+function prizeWaiting(state: TableState, userId: string): boolean {
+  return state.payouts.some(function (p) { return p.user === userId && p.game === state.gameId; });
+}
+
+/** A held prize not yet in storage: the table must not close and lose it. */
+function holdsPrizes(state: TableState): boolean {
+  return state.payouts.some(function (p) { return !p.parked; });
+}
+
+/** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
+ *  paid later even if the table closes. Told to the player only once paid. */
+function retryPrizes(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
+  if (state.payouts.length === 0) return;
+  var keep: PendingPrize[] = [];
+  var paid = false;
+  for (var i = 0; i < state.payouts.length; i++) {
+    var p = state.payouts[i];
+    if (state.tick < p.due) {
+      keep.push(p);
+      continue;
+    }
+    if (payAndSaveGame(nk, logger, p.user, p.record, p.meta)) {
+      logger.info('match prize_paid_late match=%s user=%s game=%s coins=%d', ctx.matchId, p.user, p.game, p.record.coins);
+      paid = true;
+      if (p.parked) {
+        try {
+          nk.storageDelete([{collection: PRIZE_PENDING, key: p.game, userId: p.user}]);
+        } catch (e) {
+          logger.warn('match prize_unpark_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
+        }
+      }
+      var seat = seatOfUser(state, p.user);
+      if (seat < 0 || !isAtTable(state, state.seats[seat])) notifyResult(nk, logger, ctx, p.user, p.record);
+      continue;
+    }
+    if (!p.parked) {
+      try {
+        parkPrize(nk, p.user, p.record, p.meta);
+        p.parked = true;
+        logger.warn('match prize_parked match=%s user=%s game=%s coins=%d', ctx.matchId, p.user, p.game, p.record.coins);
+      } catch (e) {
+        logger.error('match prize_park_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
+      }
+    }
+    var prolonged = state.tick - p.since > secTicks(CONFIG.prizeRetrySlowAfterSec);
+    p.due = state.tick + secTicks(prolonged ? 60 : CONFIG.prizeRetrySec);
+    keep.push(p);
+  }
+  state.payouts = keep;
+  if (paid) sendViews(state, dispatcher, []);
 }
 
 /** Placements, prizes (public tables only; bots and players who left a running game get nothing),
  *  records for «Игры», recent players. */
 function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): DealEvent[] {
+  if (state.phase === 'finished') return [];
   var series = state.series as Series;
   var placements = series.placements();
   var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
   // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
   var shown: {[seat: number]: number} = {};
+  var awards: {[seat: number]: AwardItem[]} = {};
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     var coins = prizes[i] || 0;
@@ -510,36 +634,48 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
       if (coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
       continue;
     }
-    if (coins > 0) {
-      try {
-        changeChips(nk, logger, s.id, coins, 'table_prize', {match: ctx.matchId, place: placeOf(placements, i)});
-      } catch (e) {
-        logger.error('match prize_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
-      }
+    finishAwards(state.awards, state.deal as Deal, i, CONFIG.awards);
+    var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
+    if (earned.length > 0) {
+      awards[i] = earned;
+      shown[i] += awardTotal(earned);
     }
-    clearActiveMatch(nk, s.id, ctx.matchId as string);
+    try {
+      clearActiveMatch(nk, s.id, ctx.matchId as string);
+    } catch (e) {
+      logger.error('match active_clear_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+    }
   }
   // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
   if (state.kind === 'public' && state.mode === 'quick' && state.fee === 0) {
     for (var c = 0; c < state.seats.length; c++) {
       var cs = state.seats[c];
-      if (cs.human && cs.presence !== null && !cs.left && !cs.forfeit) addCompletedGame(nk, cs.id);
+      if (!cs.human || cs.presence === null || cs.left || cs.forfeit) continue;
+      try {
+        addCompletedGame(nk, cs.id);
+      } catch (e) {
+        logger.error('match completed_failed match=%s user=%s error=%s', ctx.matchId, cs.id, String(e));
+      }
     }
   }
-  reportResults(state, placements, prizes, nk, logger, ctx);
+  reportResults(state, placements, shown, awards, nk, logger, ctx);
   var humans = humansSeated(state);
   for (var h = 0; h < humans.length; h++) {
     var others: RecentPlayer[] = humans.filter(function (o) { return o.id !== humans[h].id; })
       .map(function (o) { return {id: o.id, name: o.name, avatar: o.avatar, time: Date.now()}; });
-    if (others.length > 0) addRecent(nk, humans[h].id, others);
+    try {
+      if (others.length > 0) addRecent(nk, humans[h].id, others);
+    } catch (e) {
+      logger.error('match recent_failed match=%s user=%s error=%s', ctx.matchId, humans[h].id, String(e));
+    }
   }
   state.phase = 'finished';
   state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
   var last = series.lastResult;
   state.result = {
-    standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, final: true,
+    standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, awards: awards, final: true,
   };
-  logger.info('match finish match=%s placements=%s prizes=%s', ctx.matchId, JSON.stringify(placements), JSON.stringify(shown));
+  logger.info('match finish match=%s placements=%s prizes=%s awards=%s', ctx.matchId, JSON.stringify(placements), JSON.stringify(shown), JSON.stringify(awards));
   return [];
 }
 
@@ -802,7 +938,7 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
     company: String(params.company || ''),
     searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, moment: null, personal: {seats: {}, pending: null}, reactQueue: [], label: '', tick: 0, cfg: tuning.values,
+    history: [], result: null, moment: null, personal: {seats: {}, pending: null}, awards: newAwards(0), reactQueue: [], payouts: [], label: '', tick: 0, cfg: tuning.values,
   };
   state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
   logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
@@ -899,10 +1035,14 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   state.reactQueue = state.reactQueue.filter(function (r) { return r.due > tick; });
   for (var q = 0; q < due.length; q++) broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
 
+  retryPrizes(state, nk, logger, dispatcher, ctx);
+  // A prize not yet paid nor kept in storage lives only here: the table stays until it is one or the other.
+  var holding = holdsPrizes(state);
+
   switch (state.phase) {
     case 'waiting':
       // A new table waits for its first player; an abandoned lobby closes.
-      if (!anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
+      if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
       if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
         sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
         updateLabel(state, dispatcher);
@@ -919,6 +1059,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
       }
       break;
     case 'finished':
+      if (holding) break;
       if (state.kind === 'friends') {
         if (!anyone && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
       } else if (tick >= state.phaseDue || (!anyone && tick - state.emptySince > secTicks(2))) {

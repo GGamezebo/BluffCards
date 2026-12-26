@@ -86,6 +86,7 @@ func to_view() -> Dictionary:
 	var groups := {}
 	var standings: Array = []
 	var prizes := {}
+	var awards := {}
 	var own := -1
 	for i in players.size():
 		var player: Dictionary = players[i]
@@ -97,6 +98,8 @@ func to_view() -> Dictionary:
 			standings.append({"seat": seat, "minus": int(player["minus"])})
 		if player.has("coins"):
 			prizes[str(seat)] = int(player["coins"])
+		if player.get("awards") is Array:
+			awards[str(seat)] = player["awards"]
 		if bool(player.get("me", false)):
 			own = seat
 	var places := groups.keys()
@@ -105,6 +108,8 @@ func to_view() -> Dictionary:
 		"placements": places.map(func(p: int) -> Array: return groups[p])}
 	if prizes.size() == players.size():
 		result["prizes"] = prizes
+	if not awards.is_empty():
+		result["awards"] = awards
 	var extra: Variant = data.get("extra", null)
 	if extra is Dictionary:
 		if extra.has("personalStats"):

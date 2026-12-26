@@ -37,6 +37,7 @@
 
 - `gear.svg` — шестерёнка настроек; `note.svg` / `note_off.svg`, `speaker.svg` / `speaker_off.svg` — значки музыки и звуков, перечёркнутые с вырезом под чертой (все белые, тонируются темой).
 - `settings_panel.svg` — панель настроек: тёмно-бирюзовая заливка, четыре коротких среза, двойная тонкая золотая рамка (`NoirSettingsPanel`, 9-slice, поля 32); `corner_rays.svg` — веер золотых лучей из верхнего угла (правый — `flip_h`); `slider_knob.svg` / `slider_knob_muted.svg` — бегунок ползунка, золотой и серый.
+- `awards/*.svg` — шесть знаков «Бонусов мастерства» (лупа, три лупы, маска, стальная карта, веер с короной, щит); рисует `gen_award_art.py`, слова и связь с правилами — `src/common/awards/award_set.tres`.
 - `gen_settings_art.py` рисует арт настроек: `python -I gen_settings_art.py` в этой папке.
 - `pocket_watch.svg` — корпус карманных часов без стрелки для сплеша «20 секунд на ход!» (стрелка — узел сцены `table/first_games/turn_time_picture.tscn`).
 - Картинки комикс-табличек учебной миссии и первой игры — вырезы из `hero.webp` (области в `lesson/plates/*.tres`, `table/first_games/plates/*.tres`), растр поверх — `core/shaders/halftone.gdshader`.

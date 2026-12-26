@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c8"/><stop offset=".4" stop-color="#e6bd66"/><stop offset=".75" stop-color="#b98436"/><stop offset="1" stop-color="#7d5120"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79445"/><stop offset="1" stop-color="#6b4419"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6a62"/><stop offset="1" stop-color="#08231f"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#b9c7cc"/><stop offset=".55" stop-color="#6f8088"/><stop offset=".7" stop-color="#d5dfe2"/><stop offset="1" stop-color="#52636b"/></linearGradient>
+<linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff2c4"/><stop offset=".45" stop-color="#1c9a5f"/><stop offset="1" stop-color="#06402a"/></linearGradient>
+</defs><path d="M80 6Q108 24 144 24Q148 108 80 154Q12 108 16 24Q52 24 80 6Z" fill="url(#g)" stroke="#3a230c" stroke-width="4"/>
+<path d="M80 22Q104 36 131 37Q132 100 80 138Q28 100 29 37Q56 36 80 22Z" fill="url(#t)" stroke="#7d5120" stroke-width="3"/><path d="M80 24Q57 37 31 39Q31 100 80 136Z" fill="#fff" opacity=".1"/>
+<polygon points="80.0,43.0 88.8,65.8 113.3,67.2 94.3,82.7 100.6,106.3 80.0,93.0 59.4,106.3 65.7,82.7 46.7,67.2 71.2,65.8" fill="url(#g)" stroke="#3a230c" stroke-width="1.5"/></svg>

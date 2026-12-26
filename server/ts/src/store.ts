@@ -180,6 +180,102 @@ function saveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string
   if (saved === null) logger.error('games save_failed user=%s game=%s', userId, record.id);
 }
 
+/** Whether the prize of this game was already given to this user: the receipt object, kept apart from
+ *  «Игры» (only the last CONFIG.gamesKept games), so an old game finished late still finds it. */
+function prizeReceipted(nk: nkruntime.Nakama, userId: string, gameId: string): boolean {
+  var objects = nk.storageRead([{collection: PRIZE_RECEIPTS, key: gameId, userId: userId}]);
+  return !!objects && objects.length > 0;
+}
+
+/** The prize, the finished record and the receipt in one transaction, so none exists without the others.
+ *  The receipt is created only if absent (version '*'): two payments of one game can never both commit,
+ *  however many games came since. True = paid now or before; false = nothing was written, try again later. */
+function payAndSaveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, record: GameRecord, meta: {[k: string]: any}): boolean {
+  var problem = '';
+  for (var attempt = 0; attempt < 5; attempt++) {
+    var obj: {value: any; version: string} | null;
+    try {
+      if (prizeReceipted(nk, userId, record.id)) {
+        logger.warn('wallet repeat_skipped user=%s game=%s', userId, record.id);
+        return true;
+      }
+      obj = readObject(nk, userId, 'games');
+    } catch (e) {
+      problem = String(e); // Storage did not answer: nothing was written, read again.
+      continue;
+    }
+    var list: GameRecord[] = obj ? obj.value.games || [] : [];
+    // A finished record without a receipt: paid before receipts existed.
+    if (list.some(function (g) { return g.id === record.id && g.ended > 0; })) {
+      logger.warn('wallet repeat_skipped user=%s game=%s', userId, record.id);
+      return true;
+    }
+    var changeset: {[key: string]: number} = {};
+    changeset[WALLET_KEY] = record.coins;
+    var metadata: {[k: string]: any} = {reason: 'table_prize', game: record.id};
+    for (var k in meta) metadata[k] = meta[k];
+    try {
+      nk.multiUpdate([], [{
+        collection: COLLECTION, key: 'games', userId: userId, value: {games: putGame(list, record, CONFIG.gamesKept)},
+        permissionRead: 1, permissionWrite: 0, version: obj ? obj.version : '*',
+      }, {
+        collection: PRIZE_RECEIPTS, key: record.id, userId: userId, value: {coins: record.coins, match: record.match},
+        permissionRead: 0, permissionWrite: 0, version: '*',
+      }], [], [{userId: userId, changeset: changeset, metadata: metadata}], true);
+    } catch (e) {
+      // A newer list, an existing receipt, or a lost answer of a commit: the next read tells which.
+      problem = String(e);
+      continue;
+    }
+    // Committed: what follows only reports it, and its failure must neither pay again nor stop the caller.
+    try {
+      var balance = chipsOf(nk, userId);
+      logger.info('wallet change user=%s delta=%d balance=%d reason=table_prize', userId, record.coins, balance);
+      writeChipsRecord(nk, userId, balance);
+    } catch (e) {
+      logger.error('wallet leaderboard_failed user=%s error=%s', userId, String(e));
+    }
+    return true;
+  }
+  logger.error('wallet prize_failed user=%s game=%s coins=%d error=%s', userId, record.id, record.coins, problem);
+  return false;
+}
+
+/** Keep a prize the table could not pay, for settlePendingPrizes. Throws when storage refuses it. */
+function parkPrize(nk: nkruntime.Nakama, userId: string, record: GameRecord, meta: {[k: string]: any}): void {
+  nk.storageWrite([{
+    collection: PRIZE_PENDING, key: record.id, userId: userId, value: {record: record, meta: meta},
+    permissionRead: 0, permissionWrite: 0,
+  }]);
+}
+
+/** Pay the prizes kept by parkPrize (any table, any mode); a repeat pays nothing (receipt). Never throws.
+ *  Returns how many were settled now. */
+function settlePendingPrizes(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string): number {
+  var objects: nkruntime.StorageObject[];
+  try {
+    objects = nk.storageList(userId, PRIZE_PENDING, 100, '').objects || [];
+  } catch (e) {
+    logger.error('wallet pending_read_failed user=%s error=%s', userId, String(e));
+    return 0;
+  }
+  var settled = 0;
+  for (var i = 0; i < objects.length; i++) {
+    var value = objects[i].value || {};
+    var record = value.record as GameRecord;
+    if (!record || !record.id) continue;
+    if (!payAndSaveGame(nk, logger, userId, record, value.meta || {})) continue;
+    settled++;
+    logger.info('wallet pending_paid user=%s game=%s coins=%d', userId, record.id, record.coins);
+    try {
+      nk.storageDelete([{collection: PRIZE_PENDING, key: objects[i].key, userId: userId}]);
+    } catch (e) {
+      logger.warn('wallet pending_delete_failed user=%s game=%s error=%s', userId, record.id, String(e));
+    }
+  }
+  return settled;
+}
+
 /** The player opened the result of this game. Changes that one flag; an unknown id or a repeat writes
  *  nothing. Returns the results still waiting, -1 when the write failed. */
 function markGameSeen(nk: nkruntime.Nakama, userId: string, id: string): number {

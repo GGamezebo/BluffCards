@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/result/award_strip.gd" id="1"]
+[ext_resource type="Resource" path="res://src/common/awards/award_set.tres" id="2"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/award_badge.tscn" id="3"]
+
+[node name="AwardStrip" type="VBoxContainer" node_paths=PackedStringArray("split", "place_value", "bonus_value", "badges", "hint", "hide_timer")]
+theme_override_constants/separation = 2
+script = ExtResource("1")
+looks = ExtResource("2")
+badge_scene = ExtResource("3")
+split = NodePath("Split")
+place_value = NodePath("Split/Line/PlaceValue")
+bonus_value = NodePath("Split/Line/BonusValue")
+badges = NodePath("Badges")
+hint = NodePath("Hint")
+hide_timer = NodePath("Timer")
+
+[node name="Split" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Rule" type="ColorRect" parent="Split"]
+custom_minimum_size = Vector2(560, 2)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 0.45)
+
+[node name="Line" type="HBoxContainer" parent="Split"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="Place" type="Label" parent="Split/Line"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "За место"
+
+[node name="PlaceValue" type="Label" parent="Split/Line"]
+layout_mode = 2
+theme_type_variation = &"NoirResultGold"
+text = "+15"
+
+[node name="Gap" type="Control" parent="Split/Line"]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Bonus" type="Label" parent="Split/Line"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "Бонусы"
+
+[node name="BonusValue" type="Label" parent="Split/Line"]
+layout_mode = 2
+theme_type_variation = &"NoirResultGold"
+text = "+8"
+
+[node name="Badges" type="HFlowContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 0
+alignment = 1
+
+[node name="Hint" type="Label" parent="."]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirHintLabel"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Timer" type="Timer" parent="."]
+wait_time = 3.0
+one_shot = true

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c8"/><stop offset=".4" stop-color="#e6bd66"/><stop offset=".75" stop-color="#b98436"/><stop offset="1" stop-color="#7d5120"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79445"/><stop offset="1" stop-color="#6b4419"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6a62"/><stop offset="1" stop-color="#08231f"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#b9c7cc"/><stop offset=".55" stop-color="#6f8088"/><stop offset=".7" stop-color="#d5dfe2"/><stop offset="1" stop-color="#52636b"/></linearGradient>
+<linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff2c4"/><stop offset=".45" stop-color="#1c9a5f"/><stop offset="1" stop-color="#06402a"/></linearGradient>
+</defs><path d="M4 58Q34 40 66 60Q80 68 94 60Q126 40 156 58Q158 96 134 112Q108 124 92 104Q86 95 80 95Q74 95 68 104Q52 124 26 112Q2 96 4 58Z" fill="url(#g)" stroke="#3a230c" stroke-width="4"/>
+<path d="M13 65Q38 50 64 68Q80 77 96 68Q122 50 147 65" fill="none" stroke="#fff6d6" stroke-width="3" opacity=".8"/>
+<path d="M27 80Q46 64 67 87Q52 103 34 96Q27 91 27 80ZM133 80Q114 64 93 87Q108 103 126 96Q133 91 133 80Z" fill="#061513" stroke="#7d5120" stroke-width="4"/>
+<path d="M16 88Q22 108 44 109M144 88Q138 108 116 109M80 74V90" fill="none" stroke="#8a5a22" stroke-width="3" stroke-linecap="round"/>
+<path d="M58 50Q62 26 80 14Q98 26 102 50Q90 60 80 60Q70 60 58 50Z" fill="url(#d)" stroke="#3a230c" stroke-width="3"/><path d="M62 47Q48 32 34 38M98 47Q112 32 126 38" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
+<path d="M80 22L92 38L80 55L68 38Z" fill="url(#e)" stroke="#ffe9ae" stroke-width="3"/><path d="M80 25L74 38H86Z" fill="#fff" opacity=".45"/></svg>

@@ -103,6 +103,16 @@ func test_throw_sounds_on_leaving_and_landing() -> void:
 	await _close(scene)
 
 
+func test_own_bonus_chimes_and_its_chips_land() -> void:
+	var scene: Node = await _open()
+	var cues: TableSfxCues = scene.sfx.cues
+	await _play(scene, scene.demo_view.data, [{"t": "award", "seat": 0, "no": 1, "awards": [{"id": "lens", "count": 1, "coins": 1}]}])
+	await tree.create_timer(1.3).timeout
+	_expect_heard(cues.award, "the chime of a bonus", 1)
+	_expect_heard(cues.award_landed, "each of its chips", scene.award_fx.chips.size())
+	await _close(scene)
+
+
 func test_deal_shuffles_and_runs_up() -> void:
 	var scene := await _open([
 		{"t": "deal", "seat": -1, "count": 1},

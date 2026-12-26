@@ -163,6 +163,16 @@ func show_check(reveal: Dictionary, local_pick: int = -1, draw_first: bool = fal
 		await flip.finished
 
 
+## Where the packet, the pile and its count end (global y): free cloth starts below.
+func cards_bottom_global() -> float:
+	var bottom := global_position.y
+	for back: Control in backs.get_children():
+		bottom = maxf(bottom, (back.get_global_transform() * Rect2(Vector2.ZERO, back.size)).end.y)
+	if pile_label.visible:
+		bottom = maxf(bottom, pile_label.get_global_rect().end.y)
+	return bottom
+
+
 func center_global() -> Vector2:
 	return backs.get_global_transform() * _center
 

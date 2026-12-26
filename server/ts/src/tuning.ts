@@ -38,6 +38,7 @@ var TUNING_FIELDS: TuningField[] = [
   {key: 'reactWindowSec', group: 'Реакции', label: 'Реакции: окно подсчёта', unit: 'с', min: 1, max: 120, int: false},
   {key: 'reactMax', group: 'Реакции', label: 'Реакции: не больше за окно', unit: '', min: 1, max: 20, int: true},
   {key: 'startingChips', group: 'Экономика', label: 'Фишки нового игрока', unit: '', min: 0, max: 100000, int: true},
+  {key: 'awardCap', group: 'Экономика', label: 'Бонусы мастерства: не больше за партию (0 — выключены)', unit: '', min: 0, max: 20, int: true},
 ];
 
 /** Pairs [low, high]: the value tables get for low may not exceed high. */

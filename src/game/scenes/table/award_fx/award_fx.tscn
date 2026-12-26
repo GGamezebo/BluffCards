@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/award_fx/award_fx.gd" id="1"]
+[ext_resource type="Resource" path="res://src/common/awards/award_set.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/mask.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/sparkle.svg" id="5"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="6"]
+
+[sub_resource type="Gradient" id="g_glow"]
+interpolation_mode = 2
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.02, 0.05, 0.05, 0.86, 0.07, 0.07, 0.045, 0.66, 0.2, 0.15, 0.05, 0)
+
+[sub_resource type="GradientTexture2D" id="glow"]
+gradient = SubResource("g_glow")
+width = 256
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="g_line"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.973, 0.82, 0.5, 0, 0.973, 0.82, 0.5, 1)
+
+[sub_resource type="GradientTexture2D" id="line"]
+gradient = SubResource("g_line")
+width = 128
+height = 4
+
+[node name="AwardFx" type="Control" node_paths=PackedStringArray("burst", "icon", "amount", "glow", "sparks", "chips")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("6")
+script = ExtResource("1")
+looks = ExtResource("2")
+burst = NodePath("Burst")
+icon = NodePath("Burst/Row/Icon")
+amount = NodePath("Burst/Row/Amount")
+glow = NodePath("Burst/Glow")
+sparks = [NodePath("Burst/Spark1"), NodePath("Burst/Spark2"), NodePath("Burst/Spark3")]
+chips = [NodePath("Chip1"), NodePath("Chip2")]
+
+[node name="Burst" type="Control" parent="."]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 700.0
+offset_right = 640.0
+offset_bottom = 820.0
+mouse_filter = 2
+
+[node name="Glow" type="TextureRect" parent="Burst"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = -45.0
+offset_right = 570.0
+offset_bottom = 165.0
+mouse_filter = 2
+texture = SubResource("glow")
+expand_mode = 1
+
+[node name="LineLeft" type="TextureRect" parent="Burst"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 58.0
+offset_right = 126.0
+offset_bottom = 61.0
+mouse_filter = 2
+texture = SubResource("line")
+expand_mode = 1
+
+[node name="LineRight" type="TextureRect" parent="Burst"]
+layout_mode = 0
+offset_left = 434.0
+offset_top = 58.0
+offset_right = 550.0
+offset_bottom = 61.0
+mouse_filter = 2
+texture = SubResource("line")
+expand_mode = 1
+flip_h = true
+
+[node name="Row" type="HBoxContainer" parent="Burst"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Burst/Row"]
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="Burst/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirBonusSum"
+text = "+2"
+
+[node name="Chip" type="TextureRect" parent="Burst/Row"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Spark1" type="TextureRect" parent="Burst"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 6.0
+offset_right = 178.0
+offset_bottom = 44.0
+pivot_offset = Vector2(19, 19)
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+
+[node name="Spark2" type="TextureRect" parent="Burst"]
+layout_mode = 0
+offset_left = 258.0
+offset_top = -10.0
+offset_right = 288.0
+offset_bottom = 20.0
+pivot_offset = Vector2(15, 15)
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+
+[node name="Spark3" type="TextureRect" parent="Burst"]
+layout_mode = 0
+offset_left = 398.0
+offset_top = 82.0
+offset_right = 432.0
+offset_bottom = 116.0
+pivot_offset = Vector2(17, 17)
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+
+[node name="Chip1" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+pivot_offset = Vector2(22, 22)
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+
+[node name="Chip2" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+pivot_offset = Vector2(22, 22)
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1

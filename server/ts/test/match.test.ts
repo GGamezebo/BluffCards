@@ -6,6 +6,9 @@ class FakeServer {
   chips: {[userId: string]: number} = {};
   notes: {[userId: string]: any} = {};
   views: {[userId: string]: any} = {};
+  /** Everything a user was sent, as text. */
+  sent: {[userId: string]: string[]} = {};
+  ledger: any[] = [];
   private ids: number = 0;
   nk: any;
   dispatcher: any;
@@ -13,17 +16,37 @@ class FakeServer {
 
   constructor() {
     var self = this;
+    // As Nakama: collection + owner + key; version '*' = only if absent, another version = only if equal;
+    // a batch is written whole or not at all.
+    var path = function (r: any) { return (r.collection || COLLECTION) + '/' + r.userId + '/' + r.key; };
     this.nk = {
       uuidv4: function () { return ('0000000' + (++self.ids).toString(16)).slice(-8) + '-0000'; },
       binaryToString: function (data: any) { return data; },
       storageRead: function (reqs: any[]) {
-        return reqs.filter(function (r) { return self.storage[r.userId + '/' + r.key]; })
-          .map(function (r) { return JSON.parse(JSON.stringify(self.storage[r.userId + '/' + r.key])); });
+        return reqs.filter(function (r) { return self.storage[path(r)]; })
+          .map(function (r) { return JSON.parse(JSON.stringify(self.storage[path(r)])); });
       },
       storageWrite: function (reqs: any[]) {
         reqs.forEach(function (r) {
-          self.storage[r.userId + '/' + r.key] = {value: JSON.parse(JSON.stringify(r.value)), version: String(++self.ids)};
+          var old = self.storage[path(r)];
+          if (r.version === '*' ? old !== undefined : r.version !== undefined && (!old || old.version !== r.version)) {
+            throw new Error('version check failed: ' + path(r));
+          }
         });
+        reqs.forEach(function (r) {
+          self.storage[path(r)] = {value: JSON.parse(JSON.stringify(r.value)), version: String(++self.ids)};
+        });
+      },
+      storageList: function (userId: string, collection: string) {
+        var objects: any[] = [];
+        for (var k in self.storage) {
+          var parts = k.split('/');
+          if (parts[0] === collection && parts[1] === userId) objects.push({collection: collection, userId: userId, key: parts.slice(2).join('/'), value: JSON.parse(JSON.stringify(self.storage[k].value)), version: self.storage[k].version});
+        }
+        return {objects: objects, cursor: ''};
+      },
+      storageDelete: function (reqs: any[]) {
+        reqs.forEach(function (r) { delete self.storage[path(r)]; });
       },
       accountGetId: function (id: string) {
         return {user: {displayName: id, username: id}, wallet: {chips: self.chips[id]}};
@@ -32,12 +55,19 @@ class FakeServer {
         self.chips[id] += change.chips;
         return {updated: {chips: self.chips[id]}};
       },
+      multiUpdate: function (_a: any, writes: any[], _d: any, wallets: any[]) {
+        self.nk.storageWrite(writes); // throws first: then no wallet changes either
+        wallets.forEach(function (w) { self.ledger.push(w); self.nk.walletUpdate(w.userId, w.changeset); });
+      },
       leaderboardRecordWrite: function () { return {}; },
       notificationSend: function (id: string, subject: string, content: any) { self.notes[id] = content; },
     };
     this.dispatcher = {
       broadcastMessage: function (op: number, data: string, to: any[]) {
-        if (op === OP_VIEW) to.forEach(function (p) { self.views[p.userId] = JSON.parse(data).view; });
+        if (op === OP_VIEW) to.forEach(function (p) {
+          self.views[p.userId] = JSON.parse(data).view;
+          (self.sent[p.userId] = self.sent[p.userId] || []).push(data);
+        });
       },
       matchLabelUpdate: function () { return; },
       matchKick: function () { return; },
@@ -500,4 +530,137 @@ test('«Игры»: surrender, series and friends carry no moment or numbers and
   expectEq(series.server.chips['me'], 900, 'the fee is taken once');
   callRpc(series.server, 'me', rpcGameSeen, {id: g.id});
   expectEq(series.server.chips['me'], 900, 'and opening the result pays nothing');
+});
+
+/** A finished game's record for the payment tests. */
+function prizeRecord(id: string, started: number, coins: number, mode: string): GameRecord {
+  return {id: id, match: 'm', kind: 'public', mode: mode, size: 4, fee: mode === 'series' ? 100 : 0, started: started, ended: started + 1, place: 1, coins: coins, forfeit: false, players: [], seen: false};
+}
+
+/** Run one loop tick far after the last one; null = the table closed. */
+function loopLater(t: FakeTable, ticks: number): boolean {
+  t.tick += ticks;
+  var next = matchLoop(t.ctx, t.server.logger, t.server.nk, t.server.dispatcher, ++t.tick, t.state, []);
+  if (next) t.state = next.state;
+  return next !== null;
+}
+
+test('prizes: a payment that keeps failing is not told as paid, the table waits and pays it once', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['out', 'early']);
+  var deal = t.state.deal as Deal;
+  deal.deck = deal.players[0].hand.concat(deal.deck);
+  deal.players[0].hand = [];
+  deal.players[0].exit = 1;
+  t.leave('out');
+  t.leave('early');
+  var down = true;
+  var multi = t.server.nk.multiUpdate;
+  var write = t.server.nk.storageWrite;
+  t.server.nk.multiUpdate = function (a: any, w: any[], d: any, wallets: any[]) {
+    if (down && wallets[0].userId === 'out') throw new Error('db down');
+    multi(a, w, d, wallets);
+  };
+  t.server.nk.storageWrite = function (reqs: any[]) {
+    if (down && reqs.some(function (r) { return r.collection === PRIZE_PENDING; })) throw new Error('db down');
+    write(reqs);
+  };
+  var errors: string[] = [];
+  t.server.logger.error = function (text: string) { errors.push(text); };
+  t.runToEnd();
+  var prize = (t.state.result as TableResult).prizes[0];
+  expect(prize > 0, 'the first place has a prize');
+  expectEq([t.server.chips['out'], t.server.notes['out'], t.game('out').ended], [1000, undefined, 0], 'no chips, no message, the game still open');
+  expect(t.server.notes['early'] !== undefined, 'the other player still gets the result');
+  var mine = viewFor(t.state, -1, 0).result;
+  expectEq([mine.coins, mine.prizes[0], mine.prize_pending], [0, 0, true], 'the own result shows no payment');
+  expectEq(viewFor(t.state, -1, 1).result.prizes[0], prize, 'others see the prize of the place');
+  expect(loopLater(t, secTicks(t.state.cfg.finishedSec) + 10), 'the table stays open for an unstored prize');
+  expectEq([t.server.chips['out'], t.state.payouts.length], [1000, 1], 'still failing, still held');
+  expect(errors.some(function (e) { return e.indexOf('prize_failed') >= 0; }), 'the log says the payment failed');
+
+  expect(loopLater(t, secTicks(CONFIG.prizeRetrySlowAfterSec + 1)), 'long outage keeps the unpaid table alive');
+  expectEq(t.state.payouts.length, 1, 'unpersisted debt survives a long outage');
+  down = false;
+  // An empty match closes on the very tick that clears the last debt. Inspect
+  // the retry before matchLoop discards its final state.
+  t.state.tick = t.state.payouts[0].due;
+  t.tick = t.state.tick;
+  retryPrizes(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
+  expectEq([t.server.chips['out'], t.server.notes['out'].coins, t.game('out').coins, t.state.payouts.length], [1000 + prize, prize, prize, 0], 'paid and told once paid');
+  var paid = viewFor(t.state, -1, 0).result;
+  expectEq([paid.coins, paid.prize_pending], [prize, undefined], 'the result now shows the chips');
+  expect(!loopLater(t, 1), 'empty table can close after payment');
+  expect(payAndSaveGame(t.server.nk, t.server.logger, 'out', t.game('out'), {}), 'a repeat is fine');
+  expectEq(t.server.chips['out'], 1000 + prize, 'and pays nothing');
+  expect(!loopLater(t, secTicks(t.state.cfg.finishedSec) + 10), 'then the table closes');
+});
+
+test('prizes: a prize kept in storage is paid by a later call, in any mode, once', function () {
+  var server = new FakeServer();
+  server.chips['me'] = 900;
+  var record = prizeRecord('cup', 5, 300, 'series');
+  parkPrize(server.nk, 'me', record, {match: 'm'});
+  expectEq(settlePendingPrizes(server.nk, server.logger, 'me'), 1, 'settled');
+  expectEq([server.chips['me'], readGames(server.nk, 'me')[0].coins], [1200, 300], 'chips and the finished record');
+  expectEq(settlePendingPrizes(server.nk, server.logger, 'me'), 0, 'nothing waits any more');
+  parkPrize(server.nk, 'me', record, {match: 'm'}); // Kept again by a table that did not see the payment.
+  expectEq([settlePendingPrizes(server.nk, server.logger, 'me'), server.chips['me']], [1, 1200], 'a second copy pays nothing');
+  var read = server.nk.storageRead;
+  server.nk.storageRead = function () { throw new Error('db down'); };
+  var errors = 0;
+  server.logger.error = function () { errors++; };
+  server.nk.storageList = function () { throw new Error('db down'); };
+  expectEq(settlePendingPrizes(server.nk, server.logger, 'me'), 0, 'a storage failure throws nothing');
+  server.nk.storageRead = read;
+  expectEq(errors, 1, 'and is logged');
+});
+
+test('prizes: the receipt holds past ten newer games and a lost answer of a commit', function () {
+  var server = new FakeServer();
+  server.chips['me'] = 0;
+  var old = prizeRecord('old', 1, 40, 'quick');
+  expect(payAndSaveGame(server.nk, server.logger, 'me', old, {}), 'paid');
+  for (var i = 0; i < CONFIG.gamesKept; i++) saveGame(server.nk, server.logger, 'me', prizeRecord('g' + i, 10 + i, 0, 'quick'));
+  expect(readGames(server.nk, 'me').every(function (g) { return g.id !== 'old'; }), 'the old game left «Игры»');
+  expect(payAndSaveGame(server.nk, server.logger, 'me', old, {}), 'a late repeat is fine');
+  expectEq(server.chips['me'], 40, 'and pays nothing');
+
+  var late = prizeRecord('late', 2, 25, 'quick'); // Older than every kept game, finished last.
+  expect(payAndSaveGame(server.nk, server.logger, 'me', late, {}), 'a late first payment');
+  expect(payAndSaveGame(server.nk, server.logger, 'me', late, {}), 'its repeat');
+  expectEq(server.chips['me'], 65, 'paid once although «Игры» does not keep it');
+
+  var multi = server.nk.multiUpdate;
+  server.nk.multiUpdate = function (a: any, w: any[], d: any, wallets: any[]) {
+    multi(a, w, d, wallets);
+    throw new Error('connection lost'); // Committed, but the answer never came.
+  };
+  expect(payAndSaveGame(server.nk, server.logger, 'me', prizeRecord('lost', 30, 7, 'quick'), {}), 'the retry finds the receipt');
+  expectEq(server.chips['me'], 72, 'paid once');
+});
+
+test('prizes: one player\'s storage failure stops neither the others\' payment nor their result', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['a', 'b']);
+  var read = t.server.nk.storageRead;
+  t.server.nk.storageRead = function (reqs: any[]) {
+    if (reqs.some(function (r) { return r.userId === 'a'; })) throw new Error('db down');
+    return read(reqs);
+  };
+  var account = t.server.nk.accountGetId;
+  t.server.nk.accountGetId = function (id: string) {
+    if (id === 'b') throw new Error('db down'); // After b's commit: the balance cannot be read.
+    return account(id);
+  };
+  var errors: string[] = [];
+  t.server.logger.error = function (text: string) { errors.push(text); };
+  reportResults(t.state, (t.state.series as Series).placements(), {0: 10, 1: 10}, {}, t.server.nk, t.server.logger, t.ctx);
+  expectEq([t.server.chips['a'], t.server.chips['b']], [1000, 1010], 'b is paid, a is not');
+  expectEq([t.state.payouts.length, t.state.payouts[0].user], [1, 'a'], 'a waits for a retry');
+  t.server.nk.storageRead = read;
+  expectEq(readGames(t.server.nk, 'b')[0].coins, 10, 'b has the finished record');
+  expect(errors.some(function (e) { return e.indexOf('leaderboard_failed') >= 0; }), 'the failure after the commit is only logged');
+  t.server.nk.accountGetId = account;
+  t.state.payouts[0].due = t.tick;
+  retryPrizes(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
+  expectEq([t.server.chips['a'], t.state.payouts.length], [1010, 0], 'a is paid on the retry');
 });

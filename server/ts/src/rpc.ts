@@ -51,6 +51,7 @@ function liveActiveMatch(nk: nkruntime.Nakama, userId: string): string {
 
 var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
+  settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
   var account = nk.accountGetId(userId);
   var profile = readProfile(nk, userId);
   var catalog = tableCatalog(CONFIG.publicSizes);
@@ -88,6 +89,7 @@ function runningState(nk: nkruntime.Nakama, game: GameRecord, userId: string): s
 /** «Игры»: the player's last games with their results; `state` = done | watch | seated | playing | aborted. */
 var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
+  settlePendingPrizes(nk, logger, userId);
   var games = readGames(nk, userId).map(function (g) {
     var row: any = {};
     for (var key in g) row[key] = (g as any)[key];

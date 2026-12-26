@@ -28,6 +28,12 @@ interface ServerConfig {
   completedGamesCap: number;
   /** «Момент партии»: the checked packet needs at least this many cards (one alone is no surprise). */
   momentMinPacket: number;
+  /** A prize whose payment failed at the end: the table tries again this often, seconds. */
+  prizeRetrySec: number;
+  /** After this outage duration slow retries down, keeping unpersisted prizes alive. */
+  prizeRetrySlowAfterSec: number;
+  /** «Бонусы мастерства» (awards.ts). */
+  awards: AwardConfig;
 }
 
 var CONFIG: ServerConfig = {
@@ -45,6 +51,22 @@ var CONFIG: ServerConfig = {
   gamesKept: 10,
   completedGamesCap: 2,
   momentMinPacket: 2,
+  prizeRetrySec: 5,
+  prizeRetrySlowAfterSec: 600,
+  awards: {
+    rules: [
+      {id: 'series', coins: 3, limit: 1},
+      {id: 'fan', coins: 3, limit: 1},
+      {id: 'mask', coins: 2, limit: 1},
+      {id: 'nerves', coins: 2, limit: 1},
+      {id: 'lens', coins: 1, limit: 3},
+      {id: 'shield', coins: 5, limit: 1},
+    ],
+    seriesLength: 3,
+    maskPacket: 2,
+    nervesPacket: 4,
+    fanPile: 15,
+  },
 };
 
 /** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,
@@ -85,6 +107,8 @@ interface Tuning {
   reactMax: number;
   /** Chips of a new account. */
   startingChips: number;
+  /** «Бонусы мастерства»: most bonus chips of a player per free quick game; 0 switches them off. */
+  awardCap: number;
 }
 
 var TUNING: Tuning = {
@@ -107,6 +131,7 @@ var TUNING: Tuning = {
   reactWindowSec: 10,
   reactMax: 3,
   startingChips: 1000,
+  awardCap: 10,
 };
 
 /** local.yml `runtime.env` names of the live settings it may preset. */
@@ -132,6 +157,10 @@ var AVATAR_COUNT = 10;
 var WALLET_KEY = 'chips';
 var LEADERBOARD_CHIPS = 'chips';
 var COLLECTION = 'bluff';
+/** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
+var PRIZE_RECEIPTS = 'prize_receipts';
+/** Per user, key = game id: a prize the table could not pay, {record, meta}; paid by settlePendingPrizes. Server-only. */
+var PRIZE_PENDING = 'prize_pending';
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;

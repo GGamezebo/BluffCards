@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="TableSfxCues" format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/award.wav" id="aw_bell"]
 [ext_resource type="Script" path="res://src/game/scenes/table/table_sfx_cues.gd" id="1_tablesfxcues"]
 [ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="2_sfxcue"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/pick_1.wav" id="3_pick1"]
@@ -383,6 +384,17 @@ takes = Array[AudioStream]([ExtResource("76_hit_kiss")])
 volume_db = -5.0
 pitch_jitter = 0.05
 
+[sub_resource type="Resource" id="award"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("aw_bell")])
+volume_db = -7.0
+
+[sub_resource type="Resource" id="award_landed"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("42_lay1")])
+volume_db = -9.0
+step_semitones = 2.0
+
 [resource]
 script = ExtResource("1_tablesfxcues")
 card_chosen = SubResource("chosen")
@@ -422,6 +434,8 @@ bluff = SubResource("bluff")
 last_cards = SubResource("last_cards")
 player_out = SubResource("player_out")
 plate_shown = SubResource("plate_shown")
+award = SubResource("award")
+award_landed = SubResource("award_landed")
 four_gathered = SubResource("four_gathered")
 four_news = SubResource("four_news")
 four_folded = SubResource("four_folded")

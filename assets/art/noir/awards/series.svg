@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c8"/><stop offset=".4" stop-color="#e6bd66"/><stop offset=".75" stop-color="#b98436"/><stop offset="1" stop-color="#7d5120"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79445"/><stop offset="1" stop-color="#6b4419"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6a62"/><stop offset="1" stop-color="#08231f"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#b9c7cc"/><stop offset=".55" stop-color="#6f8088"/><stop offset=".7" stop-color="#d5dfe2"/><stop offset="1" stop-color="#52636b"/></linearGradient>
+<linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff2c4"/><stop offset=".45" stop-color="#1c9a5f"/><stop offset="1" stop-color="#06402a"/></linearGradient>
+</defs><circle cx="80" cy="92" r="57" fill="#3a230c"/><circle cx="80" cy="92" r="52" fill="url(#t)" stroke="url(#g)" stroke-width="8"/>
+<circle cx="80" cy="92" r="44" fill="none" stroke="#e6bd66" stroke-width="1.6" opacity=".6"/><g transform="translate(72 84) scale(0.55)">
+<path d="M30 30L62 62" stroke="#3a230c" stroke-width="21" stroke-linecap="round"/><path d="M33 33L61 61" stroke="url(#d)" stroke-width="16" stroke-linecap="round"/>
+<path d="M36 31L62 57" stroke="#ffe9ae" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M24 24L34 34" stroke="#e6bd66" stroke-width="13"/>
+<circle r="39" fill="#0d3f3b" stroke="#3a230c" stroke-width="13"/><circle r="39" fill="url(#t)" fill-opacity=".85" stroke="url(#g)" stroke-width="10"/>
+<circle r="32.5" fill="none" stroke="#6b4419" stroke-width="2"/><path d="M-24-6A25 25 0 0 1-4-25" fill="none" stroke="#e9fff8" stroke-width="6" stroke-linecap="round" opacity=".85"/>
+<path d="M22 10A24 24 0 0 1 10 22" fill="none" stroke="#e9fff8" stroke-width="3" stroke-linecap="round" opacity=".4"/></g><polygon points="36.0,15.0 39.8,24.8 50.3,25.4 42.1,32.0 44.8,42.1 36.0,36.5 27.2,42.1 29.9,32.0 21.7,25.4 32.2,24.8" fill="url(#g)" stroke="#3a230c" stroke-width="1.5"/><polygon points="80.0,0.0 84.5,11.7 97.1,12.4 87.4,20.4 90.6,32.6 80.0,25.7 69.4,32.6 72.6,20.4 62.9,12.4 75.5,11.7" fill="url(#g)" stroke="#3a230c" stroke-width="1.5"/><polygon points="124.0,15.0 127.8,24.8 138.3,25.4 130.1,32.0 132.8,42.1 124.0,36.5 115.2,42.1 117.9,32.0 109.7,25.4 120.2,24.8" fill="url(#g)" stroke="#3a230c" stroke-width="1.5"/></svg>

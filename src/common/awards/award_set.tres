@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="AwardSet" format=3]
+
+[ext_resource type="Script" path="res://src/common/awards/award_set.gd" id="set"]
+[ext_resource type="Script" path="res://src/common/awards/award_look.gd" id="look"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/series.svg" id="series"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/fan.svg" id="fan"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/mask.svg" id="mask"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/nerves.svg" id="nerves"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/lens.svg" id="lens"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/shield.svg" id="shield"]
+
+[sub_resource type="Resource" id="l_series"]
+script = ExtResource("look")
+id = "series"
+icon = ExtResource("series")
+title = "Серия"
+hint = "три раскрытых блефа подряд"
+share = 0.213
+
+[sub_resource type="Resource" id="l_fan"]
+script = ExtResource("look")
+id = "fan"
+icon = ExtResource("fan")
+title = "Подстава века"
+hint = "соперник забрал 15+ карт"
+share = 0.248
+
+[sub_resource type="Resource" id="l_mask"]
+script = ExtResource("look")
+id = "mask"
+icon = ExtResource("mask")
+title = "Аферист"
+hint = "открыли единственную правду"
+share = 0.193
+
+[sub_resource type="Resource" id="l_nerves"]
+script = ExtResource("look")
+id = "nerves"
+icon = ExtResource("nerves")
+title = "Стальные нервы"
+hint = "4+ карты лжи без проверки"
+share = 0.25
+
+[sub_resource type="Resource" id="l_lens"]
+script = ExtResource("look")
+id = "lens"
+icon = ExtResource("lens")
+title = "Детектив"
+hint = "поймал на лжи"
+share = 0.87
+
+[sub_resource type="Resource" id="l_shield"]
+script = ExtResource("look")
+id = "shield"
+icon = ExtResource("shield")
+title = "Безупречно"
+hint = "ни одного минуса"
+share = 0.2
+
+[sub_resource type="Resource" id="l_unknown"]
+script = ExtResource("look")
+icon = ExtResource("chip")
+title = "Бонус"
+hint = "за мастерство"
+
+[resource]
+script = ExtResource("set")
+looks = Array[ExtResource("look")]([SubResource("l_series"), SubResource("l_fan"), SubResource("l_mask"), SubResource("l_nerves"), SubResource("l_lens"), SubResource("l_shield")])
+unknown = SubResource("l_unknown")

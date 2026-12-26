@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": [
+      "es2015"
+    ],
+    "strict": true,
+    "outFile": "./build/balance.js",
+    "noEmitOnError": true,
+    "typeRoots": [
+      "./node_modules"
+    ],
+    "types": [
+      "nakama-runtime"
+    ]
+  },
+  "files": [
+    "./src/config.ts",
+    "./src/rules.ts",
+    "./src/awards.ts",
+    "./src/bot.ts",
+    "./test/awards_balance.ts"
+  ]
+}

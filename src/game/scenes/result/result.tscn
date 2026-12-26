@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cmxai151jj7db"]
 
+[ext_resource type="Resource" path="res://src/common/awards/award_set.tres" id="award_set"]
 [ext_resource type="Script" uid="uid://dygg4pqifs2aj" path="res://src/game/scenes/result/result.gd" id="1_s"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
 [ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="4_mev"]
@@ -90,6 +91,7 @@ again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
 home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
 date_label = NodePath("Column/Frame/Paper/Scroll/Box/Date")
 moment_block = NodePath("Column/Frame/Paper/Scroll/Box/Moment")
+award_set = ExtResource("award_set")
 avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
 sfx = NodePath("Sfx")

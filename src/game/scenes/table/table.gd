@@ -71,6 +71,10 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var own_penalty_light: PenaltyLight
 @export var own_minus_badge: Control
 @export var own_minus_label: Label
+## Own «Бонусы мастерства»: the flash of a new one and their sum so far on the own plate (not paid yet).
+@export var award_fx: AwardFx
+@export var own_bonus_badge: Control
+@export var own_bonus_label: Label
 ## Centre of the bottom bar: whose turn and the timer. It gives way
 ## to the gold «Перевести» / «Объявить» once cards are chosen.
 @export var turn_plate: PanelContainer
@@ -175,6 +179,11 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var reaction_face_gap: float = 10.0
 ## A reaction bubble that would cover a neighbour's claim rises above it, this far clear of it.
 @export var bubble_lane_gap: float = 6.0
+## Own bonus flash: at most this share of the hand's frame high. It stands in the middle of the free cloth
+## between the pile and the hand, smaller where there is less of it.
+@export_range(0.1, 1.0) var award_room: float = 0.4
+## Landscape: how far the flash stands from the middle of the board to its right edge.
+@export_range(0.0, 1.0) var award_side_wide: float = 0.68
 
 @export_group("Club room")
 ## Phone portrait: every seat, the board, the hand and the bar where the mocks have them (mock px).
@@ -243,6 +252,11 @@ var _eliminated_shown: bool = false
 var _shown_hand: Array[int] = []
 var _shown_cards: int = 0
 var _shown_minus: int = 0
+## The last bonus event played: game id and number, so none flashes twice.
+var _award_seen: Array = ["", 0]
+var _award_game: String = ""
+## Top of the hand's cards on screen (global), 0 = no cards yet.
+var _hand_top: float = 0.0
 var _shown_deck: int = 0
 ## Seat of the four in the air: its minus counts once the «−1» lands (`FourBurst.ev_penalty`).
 var _four_seat: int = -1
@@ -301,6 +315,7 @@ func initialize(data: Dictionary) -> void:
 		_render()
 	)
 	_listener.add(hand.ev_fan_fitted, hand_turn_light.fit_cards)
+	_listener.add(hand.ev_fan_fitted, func(bounds: Rect2, _height: float) -> void: _hand_top = bounds.position.y)
 	_listener.add(hand.ev_selection_changed, func(sel: Array) -> void:
 		_selected.assign(sel)
 		_render_controls()
@@ -392,6 +407,9 @@ func _connect_sounds() -> void:
 	_listener.add(four_burst.ev_left, sfx.play.bind(cues.four_left))
 	_listener.add(four_burst.ev_stored, _close_four_rank)
 	_listener.add(four_burst.ev_penalty, _count_four_minus)
+	_listener.add(award_fx.ev_shown, sfx.play.bind(cues.award))
+	_listener.add(award_fx.ev_chip_landed, _on_award_chip)
+	_listener.add(award_fx.ev_done, _show_own_bonus)
 	_listener.add(first_games.ev_spoke, sfx.play.bind(cues.plate_shown))
 	_listener.add(reaction_fx.ev_throw_left, func(_id: int) -> void: sfx.play(cues.throw_launch))
 	_listener.add(reaction_fx.ev_throw_hit, func(id: int, _target: int) -> void:
@@ -426,6 +444,7 @@ func deinit() -> void:
 	_cancel_turn_fade()
 	_cancel_finish()
 	_stop_penalty()
+	award_fx.stop()
 	_set_wait_indicator(false)
 	_listener.deinit()
 	_queue.clear()
@@ -523,6 +542,7 @@ func _pump() -> void:
 			_busy_text = "" if _move_pending or _view.is_my_turn() else _label_for(_view)
 			_game_goes_on = str(item["view"].get("phase", "")) == "playing"
 			_begin_replay(events, item["view"])
+			_award_game = str(item["view"].get("game", ""))
 			_render_controls()
 			await _animate(events)
 			_busy = false
@@ -555,7 +575,7 @@ func _cancel_finish() -> void:
 
 func _has_motion(events: Array) -> bool:
 	for e in events:
-		if str(e.get("t", "")) in ["play", "reveal", "collect", "draw", "four", "out", "turn"]:
+		if str(e.get("t", "")) in ["play", "reveal", "collect", "draw", "four", "out", "turn", "award"]:
 			return true
 	return false
 
@@ -625,6 +645,8 @@ func _render() -> void:
 	_show_own_minus(own_minus)
 	hand_head_label.text = "—"
 	_show_own_counts(v.hand().size() if v.me() >= 0 else int(own.get("cards", 0)), own_minus)
+	if not award_fx.is_playing():
+		_show_own_bonus()
 	hand.setup(v.hand(), _can_preselect(), _selected)
 	_render_controls()
 	_render_side()
@@ -1484,6 +1506,8 @@ func _animate(events: Array, entrance: bool = false) -> void:
 				await _animate_four(e, seat, index + 1 < events.size() and str(events[index + 1].get("t", "")) == "four")
 			"out":
 				await _animate_out(seat)
+			"award":
+				_show_award(e)
 			"turn":
 				var to := int(e.get("to", -1))
 				var from := trick.center_global() if seat < 0 else _turn_anchor(seat, to)
@@ -1921,6 +1945,42 @@ func _apply_deck_back() -> void:
 	trick.back_texture = _deck_back
 	motion.back_texture = _deck_back
 	four_burst.back_texture = _deck_back
+
+
+## The own bonus of the move just shown: a flash above the hand, never waited for.
+func _show_award(e: Dictionary) -> void:
+	var no := int(e.get("no", 0))
+	if _award_seen[0] == _award_game and no <= int(_award_seen[1]):
+		return
+	_award_seen = [_award_game, no]
+	var items := AwardSet.paid(e.get("awards"))
+	_log.info("award", {"no": no, "coins": AwardSet.total(items)})
+	var room := minf(award_fx.design_height, hand_frame.size.y * award_room)
+	var center := Vector2(hand_frame.get_global_rect().get_center().x, 0.0)
+	var hand_top := _hand_top if _hand_top > 0.0 else hand_frame.global_position.y
+	var free := hand_top - trick.cards_bottom_global()
+	if free > award_fx.least_height():
+		room = minf(room, free)
+		center.y = hand_top - free * 0.5
+	else:
+		center.y = hand_top - award_fx.least_height() * 0.5
+	if _landscape():
+		# The pile reaches down to the hand here: the free cloth is at its right.
+		var board := trick.get_global_rect()
+		center = Vector2(lerpf(board.get_center().x, board.end.x, award_side_wide), board.get_center().y)
+	award_fx.play(items, center, room, own_plate.get_global_rect().get_center())
+
+
+func _on_award_chip(index: int, last: bool) -> void:
+	sfx.play(sfx.cues.award_landed, index)
+	if last:
+		_show_own_bonus()
+
+
+func _show_own_bonus() -> void:
+	var bonus := int(_view.data.get("bonus", 0)) if _view.phase() == "playing" else 0
+	own_bonus_badge.visible = bonus > 0
+	own_bonus_label.text = "+%d" % bonus
 
 
 func _show_own_minus(minus: int) -> void:

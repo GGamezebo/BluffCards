@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/personal_stats.tscn" id="stats"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/award_strip.tscn" id="awards"]
 
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="avatar"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/respect_button.tscn" id="respect"]
@@ -56,5 +57,9 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="PersonalStats" parent="Body" instance=ExtResource("stats")]
+visible = false
+layout_mode = 2
+
+[node name="Awards" parent="Body" instance=ExtResource("awards")]
 visible = false
 layout_mode = 2

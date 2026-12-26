@@ -318,6 +318,9 @@ def accents() -> dict:
     out["accents/player_out"] = lambda: soft((0, bass("A2", 0.4), -5),
         (0, vibe("A4", 0.42, 0.13), -2), (0.24, vibe("F#4", 0.60, 0.11), -3),
         (0.24, vibe("D5", 0.71, 0.12), -3), (0.24, bass("D3", 0.54), -6))
+    # A bonus for a good move: two small bells high above the verdict's notes, for one pair of ears.
+    out["accents/award"] = lambda: finish(club(mix((0, vibe("A5", 0.7, 0.16), -2), (0.085, vibe("D6", 1.0, 0.14), 0),
+        (0.085, vibe("F#6", 0.8, 0.08), -9))), LOUD_ACCENT - 3, 120)
     # End of the table.
     out["accents/win"] = lambda: finish(club(mix(
         (0.00, bass("E2", 0.5), -3), *roll("G4 B4 D5 F#5", 0.03, 0.7, 0.0, -7), (0.15, brush(0.16, 12, (0.9, 0.9), 1), -14),

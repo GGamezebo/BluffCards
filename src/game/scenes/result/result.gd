@@ -30,6 +30,10 @@ extends IScene
 @export var date_label: Label
 ## «Момент партии» under the places: shown only when the final view carries `result.moment`.
 @export var moment_block: MomentBlock
+## Looks of «Бонусы мастерства»; every row shows what its player earned (`result.awards`).
+@export var award_set: AwardSet
+## The rarest award of a table that has just ended glints once, this long after the arrival.
+@export var rarest_delay_sec: float = 1.3
 @export var avatar_scene: PackedScene
 @export var line_scene: PackedScene
 @export_group("Sound")
@@ -46,6 +50,7 @@ var _log: LogChannel
 var _respected: Array[int] = []
 var _arrival: Tween
 var _payout: Tween
+var _glint: Tween
 var _has_personal_stats := false
 ## The game from «Игры» on screen, null for the table that has just ended.
 var _record: GameRecord
@@ -77,6 +82,8 @@ func initialize(data: Dictionary) -> void:
 	var res := table_view.result()
 	var place := int(res.get("place", 0))
 	_arrive(place)
+	if _record == null and res.get("final", false):
+		_glint_rarest(res)
 	if _record == null:
 		_play_outcome(place, int(res.get("coins", 0)) if table_view.kind() == "public" else 0)
 	elif _record.is_unseen():
@@ -121,6 +128,25 @@ func _play_outcome(place: int, coins: int) -> void:
 		_payout.tween_property(coins_line, "modulate", Color.WHITE, 0.32)
 
 
+## Presence updates may rebuild the rows meanwhile: the strip is looked up when its moment comes.
+func _glint_rarest(res: Dictionary) -> void:
+	var best := award_set.rarest(_awards_of(res), res.get("placements", []))
+	if best.is_empty():
+		return
+	_glint = create_tween()
+	_glint.tween_interval(rarest_delay_sec)
+	_glint.tween_callback(func() -> void:
+		for row in places_box.get_children():
+			if int(row.get_meta("seat", -1)) == int(best[0]):
+				(row.get_node("Body/Awards") as AwardStrip).glint(str(best[1])))
+
+
+## Seat (as text) → awards; {} for an older server or record.
+func _awards_of(res: Dictionary) -> Dictionary:
+	var awards: Variant = res.get("awards")
+	return awards if awards is Dictionary and res.get("final", false) else {}
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -140,6 +166,8 @@ func deinit() -> void:
 		_arrival.kill()
 	if _payout != null:
 		_payout.kill()
+	if _glint != null:
+		_glint.kill()
 	_listener.deinit()
 	super.deinit()
 
@@ -188,6 +216,7 @@ func _render() -> void:
 		for entry in res.get("standings", []):
 			penalties[int(entry["seat"])] = int(entry["minus"])
 	var prizes: Dictionary = res.get("prizes", {})
+	var awards := _awards_of(res)
 	var largest := coins
 	for amount in prizes.values():
 		largest = maxi(largest, int(amount))
@@ -204,6 +233,7 @@ func _render() -> void:
 			var own := seat == mine
 			var row := line_scene.instantiate() as PanelContainer
 			places_box.add_child(row)
+			row.set_meta("seat", seat)
 			var cells := row.get_node("Body/Cells")
 			if own:
 				row.theme_type_variation = &"NoirResultMe"
@@ -230,6 +260,8 @@ func _render() -> void:
 			prize.text = "+%s" % Cards.chips(amount) if amount > 0 else "—"
 			if amount > 0:
 				prize.theme_type_variation = &"NoirResultGold"
+			var earned := AwardSet.paid(awards.get(str(seat)))
+			(row.get_node("Body/Awards") as AwardStrip).setup(earned, amount if own else -1)
 			cells.get_node("Respect").visible = can_respect
 			var button := cells.get_node("Respect/Button") as Button
 			button.visible = can_respect and not own

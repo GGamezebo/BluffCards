@@ -49,6 +49,12 @@ extends Resource
 ## Masha's comic plate slams in (the first real game).
 @export var plate_shown: SfxCue
 
+@export_group("Bonus")
+## The own bonus for a good move flashes up.
+@export var award: SfxCue
+## Its chips land on the own plate (step = chip).
+@export var award_landed: SfxCue
+
 @export_group("Four")
 ## The four cards arrive one after another (step = card).
 @export var four_gathered: SfxCue
