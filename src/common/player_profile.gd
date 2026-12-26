@@ -13,6 +13,8 @@ extends Resource
 @export var avatar: int = 1
 @export var visited: bool = false
 @export_range(0, 2) var completed_games: int = 0
+## Finished games whose result the player has not opened yet (the badge on «Игры»).
+@export var unseen_games: int = 0
 @export var lesson_done: bool = false
 @export var respect: int = 0
 ## Club prestige: season points for prize places in paid tournaments only (concept/economy.md).
@@ -43,6 +45,7 @@ func apply(data: Dictionary) -> void:
 	avatar = int(data.get("avatar", avatar))
 	visited = bool(data.get("visited", visited))
 	completed_games = clampi(int(data.get("completed_games", completed_games)), 0, 2)
+	unseen_games = int(data.get("unseen_games", unseen_games))
 	lesson_done = bool(data.get("lesson_done", lesson_done))
 	respect = int(data.get("respect", respect))
 	prestige = int(data.get("prestige", prestige))

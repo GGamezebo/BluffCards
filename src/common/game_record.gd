@@ -2,7 +2,7 @@ class_name GameRecord
 extends RefCounted
 
 ## One of the player's last games as the server keeps it (server/ts/src/games.ts + RPC bc_games):
-## wording for the «Игры» window and for the message about a finished game. No rules here.
+## wording for the «Игры» window and the finished game as a view for the result screen. No rules here.
 
 const MONTHS: Array[String] = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
 const DAY_SEC := 86400
@@ -49,12 +49,13 @@ func subtitle() -> String:
 		parts.append("Друзья")
 	parts.append(Cards.players_word(int(data.get("size", 0))))
 	parts.append(when_text(int(data.get("started", 0))))
-	if int(data.get("coins", 0)) > 0:
+	if int(data.get("coins", 0)) > 0 and not is_unseen():
 		parts.append("+%s" % Cards.chips(int(data["coins"])))
 	return " · ".join(parts)
 
 
-## Right side of the row: the place, or what a running game offers.
+## Right side of the row: the place, or what a running game offers. A result nobody has opened yet
+## does not tell its place.
 func badge() -> String:
 	match state():
 		"watch":
@@ -65,17 +66,66 @@ func badge() -> String:
 			return "Идёт"
 		"aborted":
 			return "Прервана"
-	return "%d место" % place()
+	return "Итог" if is_unseen() else "%d место" % place()
 
 
-## «2 место · +15 фишек», «4 место · вы сдались».
-func outcome() -> String:
-	var parts: PackedStringArray = ["%d место" % place()]
-	if bool(data.get("forfeit", false)):
-		parts.append("вы сдались" if str(data.get("mode", "")) == "series" else "за вас доиграл бот")
-	elif int(data.get("coins", 0)) > 0:
-		parts.append("+%s фишек" % Cards.chips(int(data["coins"])))
-	return " · ".join(parts)
+## The game is over and its owner has not opened the result yet. Records from before the server kept
+## this say nothing: they count as opened.
+func is_unseen() -> bool:
+	return state() == "done" and not bool(data.get("seen", true))
+
+
+## The finished game in the shape of the server's final view (match.ts `viewFor`), for the same result
+## screen. `me` is -1: nobody sits at that table any more, the result is about `own`. What an older
+## record does not have stays out of the view, nothing is made up.
+func to_view() -> Dictionary:
+	var players: Array = data.get("players", [])
+	var by_seat := _seats_of(players)
+	var seats: Array = []
+	seats.resize(players.size())
+	var groups := {}
+	var standings: Array = []
+	var prizes := {}
+	var own := -1
+	for i in players.size():
+		var player: Dictionary = players[i]
+		var seat: int = by_seat[i] if not by_seat.is_empty() else i
+		seats[seat] = {"seat": seat, "name": str(player.get("name", "")), "avatar": int(player.get("avatar", 0)),
+			"forfeit": bool(player.get("forfeit", false))}
+		groups.get_or_add(int(player.get("place", 0)), []).append(seat)
+		if int(player.get("minus", -1)) >= 0:
+			standings.append({"seat": seat, "minus": int(player["minus"])})
+		if player.has("coins"):
+			prizes[str(seat)] = int(player["coins"])
+		if bool(player.get("me", false)):
+			own = seat
+	var places := groups.keys()
+	places.sort()
+	var result := {"final": true, "standings": standings, "place": place(), "coins": int(data.get("coins", 0)),
+		"placements": places.map(func(p: int) -> Array: return groups[p])}
+	if prizes.size() == players.size():
+		result["prizes"] = prizes
+	var extra: Variant = data.get("extra", null)
+	if extra is Dictionary:
+		if extra.has("personalStats"):
+			result["personalStats"] = extra["personalStats"]
+		# The moment names seats: without them its author and checker would be somebody else.
+		if extra.has("moment") and not by_seat.is_empty():
+			result["moment"] = extra["moment"]
+	return {"game": str(data.get("id", "")), "kind": str(data.get("kind", "public")), "mode": str(data.get("mode", "quick")),
+		"fee": int(data.get("fee", 0)), "size": int(data.get("size", players.size())), "phase": "finished",
+		"me": -1, "own": own, "leave": "free", "seats": seats, "result": result}
+
+
+## Seat of every player in list order; [] unless each seat of the table is named exactly once.
+static func _seats_of(players: Array) -> Array[int]:
+	var out: Array[int] = []
+	for player: Dictionary in players:
+		var seat := int(player.get("seat", -1))
+		if seat < 0 or seat >= players.size() or seat in out:
+			return []
+		out.append(seat)
+	return out
 
 
 ## Local day and time: «сегодня, 14:20», «вчера, 23:05», «12 дек, 09:00». `unix_ms` in UTC.

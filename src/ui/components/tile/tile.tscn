@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://8v33ge7auu8s" path="res://src/ui/components/tile/tile.gd" id="1_s"]
 
-[node name="Tile" type="Button" unique_id=839339166 node_paths=PackedStringArray("title_label", "subtitle_label", "badge_label", "selected_panel")]
+[node name="Tile" type="Button" unique_id=839339166 node_paths=PackedStringArray("title_label", "subtitle_label", "badge_label", "selected_panel", "mark")]
 custom_minimum_size = Vector2(0, 104)
 offset_right = 640.0
 offset_bottom = 104.0
@@ -14,6 +14,7 @@ title_label = NodePath("Margin/Row/Text/Title")
 subtitle_label = NodePath("Margin/Row/Text/Subtitle")
 badge_label = NodePath("Margin/Row/Badge")
 selected_panel = NodePath("Selected")
+mark = NodePath("Mark")
 
 [node name="Selected" type="Panel" parent="." unique_id=33548188]
 visible = false
@@ -67,3 +68,17 @@ text_overrun_behavior = 3
 layout_mode = 2
 theme_type_variation = &"NoirBadge"
 text = "→"
+
+[node name="Mark" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -7.0
+offset_right = 22.0
+offset_bottom = 7.0
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirUnseenDot"

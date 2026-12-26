@@ -22,6 +22,8 @@ var _log: LogChannel
 var _client := OnlineClient.new()
 ## The finished first mission is not on the server yet.
 var _lesson_unsent: bool = false
+## Opened results the server has not heard of yet (game ids).
+var _seen_unsent: Array[String] = []
 var _connecting: bool = false
 var _retry_timer: Timer
 var _closing: bool = false
@@ -47,6 +49,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_load_social, _on_load_social)
 	_listener.add(online_events.ev_load_games, _on_load_games)
 	_listener.add(online_events.ev_open_game, _on_open_game)
+	_listener.add(online_events.ev_game_seen, _on_game_seen)
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
 	_listener.add(online_events.ev_create_company, _on_create_company)
 	_listener.add(online_events.ev_invite, _on_invite)
@@ -133,6 +136,7 @@ func _refresh_profile() -> void:
 	profile.apply(data)
 	if _lesson_unsent:
 		_on_lesson_done()
+	_send_seen()
 	_log.info("profile", {"balance": profile.balance, "provider": profile.provider})
 
 
@@ -147,10 +151,10 @@ func _on_notification(note: NakamaAPI.ApiNotification) -> void:
 			_on_game_result(GameRecord.new(content))
 
 
-## A game the player had left is over: its place and chips.
+## A game the player had left is over. No message: the badge on «Игры» says that a result waits, and a
+## player at another table is not disturbed.
 func _on_game_result(record: GameRecord) -> void:
 	_log.info("game_result", {"place": record.place(), "coins": record.data.get("coins", 0)})
-	online_events.ev_toast.emit("%s: %s" % [record.title(), record.outcome()])
 	online_events.ev_game_finished.emit()
 	_refresh_profile()
 
@@ -252,7 +256,32 @@ func _on_load_games() -> void:
 		_log.warn("games_failed", {"error": data["error"]})
 		return
 	var games: Variant = data.get("games", [])
-	online_events.ev_games.emit(games if games is Array else [])
+	if not games is Array:
+		games = []
+	for game: Dictionary in games:
+		if str(game.get("id", "")) in _seen_unsent:
+			game["seen"] = true
+	online_events.ev_games.emit(games)
+
+
+## Without a connection the mark waits for the next profile refresh.
+func _on_game_seen(game_id: String) -> void:
+	if game_id.is_empty() or game_id in _seen_unsent:
+		return
+	_seen_unsent.append(game_id)
+	_send_seen()
+
+
+func _send_seen() -> void:
+	for id: String in _seen_unsent.duplicate():
+		var data := await _client.rpc_async("bc_game_seen", {"id": id})
+		if data.has("error"):
+			_log.warn("game_seen_unsent", {"error": data["error"], "waiting": _seen_unsent.size()})
+			return
+		_seen_unsent.erase(id)
+		_log.info("game_seen", {"game": id, "unseen": data.get("unseen", 0)})
+		profile.unseen_games = int(data.get("unseen", 0))
+		profile.emit_changed()
 
 
 func _on_add_friend(user_id: String) -> void:
@@ -337,6 +366,8 @@ func _on_delete_account() -> void:
 	online_link.set_socket(null)
 	_client.forget_device()
 	_lesson_unsent = false
+	_seen_unsent.clear()
+	profile.unseen_games = 0
 	profile.signed_in = false
 	online_events.ev_account_deleted.emit()
 	_connect()

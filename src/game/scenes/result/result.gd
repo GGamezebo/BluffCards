@@ -2,6 +2,9 @@ extends IScene
 
 ## «Итог стола» (concept/design «final»): winners, places, chips, «уважение» to the opponents,
 ## «Ещё раз» (same format again / back to the friends room) and «На главную».
+## The same screen shows a finished game from «Игры» (App/Lobby/Record): payload {"record": GameRecord.data}.
+## Then it draws its own copy of a view, never the shared live one, talks to no match, pays nothing
+## again and closes with `ev.close_record` {"window": "" back to the list | "home" | "tournaments" | "friends"}.
 
 @export var table_view: TableView
 @export var match_events: MatchEvents
@@ -23,6 +26,8 @@ extends IScene
 @export var award: Label
 @export var again_button: Button
 @export var home_button: Button
+## When the game ended; only for a game from «Игры».
+@export var date_label: Label
 ## «Момент партии» under the places: shown only when the final view carries `result.moment`.
 @export var moment_block: MomentBlock
 @export var avatar_scene: PackedScene
@@ -42,18 +47,28 @@ var _respected: Array[int] = []
 var _arrival: Tween
 var _payout: Tween
 var _has_personal_stats := false
+## The game from «Игры» on screen, null for the table that has just ended.
+var _record: GameRecord
 
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("result", log_settings)
 	if data.get("demo", false):
 		table_view.set_view(demo_view.data.duplicate(true))
-	_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
+	if data.has("record"):
+		_record = GameRecord.new(data["record"])
+		table_view = TableView.new()
+		table_view.set_view(_record.to_view())
+		home_button.text = "Назад"
+		date_label.text = GameRecord.when_text(int(_record.data.get("ended", 0)))
+	else:
+		_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
+	date_label.visible = _record != null
 	_listener.add(again_button.pressed, _on_again)
-	_listener.add(home_button.pressed, func() -> void: match_events.ev_leave.emit(""))
+	_listener.add(home_button.pressed, _close)
 	_listener.add(profile.changed, func() -> void: app_bar.set_balance(profile.balance))
 	app_bar.set_balance(profile.balance)
-	_listener.add(app_bar.ev_home, func() -> void: match_events.ev_leave.emit(""))
+	_listener.add(app_bar.ev_home, _close.bind("home"))
 	# No inactive account affordance after a match: return to the lobby first.
 	app_bar.account_button.hide()
 	_listener.add(frame.resized, _fit_standings)
@@ -61,8 +76,13 @@ func initialize(data: Dictionary) -> void:
 	var res := table_view.result()
 	var place := int(res.get("place", 0))
 	_arrive(place)
-	_play_outcome(place, int(res.get("coins", 0)) if table_view.kind() == "public" else 0)
-	_log.info("open", {"place": res.get("place", 0), "coins": res.get("coins", 0), "kind": table_view.kind(), "moment": res.has("moment")})
+	if _record == null:
+		_play_outcome(place, int(res.get("coins", 0)) if table_view.kind() == "public" else 0)
+	elif _record.is_unseen():
+		_play_outcome(place, 0)
+	if (_record == null or _record.is_unseen()) and table_view.own_seat() >= 0 and res.get("final", false):
+		online_events.ev_game_seen.emit(str(table_view.data.get("game", "")))
+	_log.info("open", {"record": _record != null, "place": res.get("place", 0), "coins": res.get("coins", 0), "kind": table_view.kind(), "moment": res.has("moment")})
 
 
 ## Only the first view stages the arrival. Presence updates can rebuild the rows underneath it.
@@ -98,6 +118,20 @@ func _play_outcome(place: int, coins: int) -> void:
 		_payout.tween_callback(sfx.play.bind(payout_cue))
 		_payout.tween_property(coins_line, "modulate", Color(1.35, 1.16, 0.68), 0.14)
 		_payout.tween_property(coins_line, "modulate", Color.WHITE, 0.32)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()
+
+
+## Out of the screen: "" = where it was opened from (the list of games, or home after a live table).
+func _close(window: String = "") -> void:
+	if _record != null:
+		add_event("ev.close_record", {"window": window})
+	else:
+		match_events.ev_leave.emit("")
 
 
 func deinit() -> void:
@@ -142,6 +176,8 @@ func _render() -> void:
 		child.queue_free()
 	var mine := view.own_seat()
 	var paid := view.kind() == "public"
+	# A record from before 17.12.2026 does not know what the others won.
+	var known := paid and res.has("prizes")
 	var coins := int(res.get("coins", 0))
 	coins_line.visible = paid and coins > 0 and place > 0
 	award.text = "+%s" % Cards.chips(coins)
@@ -158,7 +194,7 @@ func _render() -> void:
 	(headers.get_node("Prize") as Label).custom_minimum_size.x = prize_width
 	var can_respect := view.me() >= 0
 	headers.get_node("Minus").visible = not penalties.is_empty()
-	headers.get_node("Prize").visible = paid
+	headers.get_node("Prize").visible = known
 	headers.get_node("Respect").visible = can_respect
 	var start := 1
 	for group in placements:
@@ -178,7 +214,9 @@ func _render() -> void:
 				cells.get_node("Name").theme_type_variation = &"NoirResultGold"
 			cells.get_node("Rank").text = str(start)
 			var info := view.seat(seat)
-			(cells.get_node("Avatar") as Avatar).setup(int(info.get("avatar", 0)), view.seat_name(seat))
+			var face := cells.get_node("Avatar") as Avatar
+			face.setup(int(info.get("avatar", 0)), view.seat_name(seat))
+			face.dimmed = bool(info.get("forfeit", false))
 			cells.get_node("Name").text = _name_of(seat)
 			var minus := cells.get_node("Minus") as Label
 			minus.visible = not penalties.is_empty()
@@ -186,7 +224,7 @@ func _render() -> void:
 			minus.text = "−%d" % count if count > 0 else ("0" if penalties.has(seat) else "—")
 			var prize := cells.get_node("Prize") as Label
 			prize.custom_minimum_size.x = prize_width
-			prize.visible = paid
+			prize.visible = known
 			var amount := coins if own else int(prizes.get(str(seat), prizes.get(seat, 0)))
 			prize.text = "+%s" % Cards.chips(amount) if amount > 0 else "—"
 			if amount > 0:
@@ -199,7 +237,10 @@ func _render() -> void:
 				_mark_respected(button)
 			button.pressed.connect(_on_respect.bind(seat, button))
 		start += (group as Array).size()
-	again_button.text = "В комнату" if view.kind() == "friends" else "Ещё раз"
+	if view.kind() == "friends":
+		again_button.text = "В комнату" if _record == null else "Друзья"
+	else:
+		again_button.text = "Ещё раз"
 	_render_moment(res)
 	_fit_standings()
 
@@ -265,7 +306,11 @@ func _mark_respected(button: Button) -> void:
 func _on_again() -> void:
 	var view := table_view
 	_log.info("again", {"kind": view.kind(), "mode": view.mode(), "size": view.size(), "fee": view.fee()})
-	if view.kind() == "friends":
+	if _record != null and view.kind() == "friends":
+		_close("friends")
+	elif _record != null and view.fee() > 0:
+		add_event("ev.close_record", {"window": "tournaments", "fee": view.fee(), "size": view.size()})
+	elif view.kind() == "friends":
 		match_events.ev_intent.emit(MatchOps.AGAIN, {})
 	elif view.fee() > 0:
 		match_events.ev_leave.emit("tournaments")

@@ -1108,6 +1108,15 @@ shadow_color = Color(0.973, 0.91, 0.69, 0.4)
 shadow_size = 12
 anti_aliasing_size = 1.2
 
+[sub_resource type="StyleBoxFlat" id="t_unseen_dot"]
+bg_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+shadow_color = Color(0.851, 0.702, 0.4, 0.55)
+shadow_size = 8
+
 [sub_resource type="StyleBoxFlat" id="t_count_token"]
 bg_color = Color(0.035, 0.078, 0.082, 0.96)
 border_width_left = 2
@@ -1505,6 +1514,13 @@ NoirCodeField/base_type = &"LineEdit"
 NoirCodeField/colors/font_color = Color(0.973, 0.91, 0.69, 1)
 NoirCodeField/font_sizes/font_size = 72
 NoirCodeField/fonts/font = SubResource("serif_spaced")
+NoirDockCount/base_type = &"Label"
+NoirDockCount/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirDockCount/font_sizes/font_size = 24
+NoirDockCount/fonts/font = ExtResource("1_sans")
+NoirDockCount/styles/normal = SubResource("t_count_token")
+NoirUnseenDot/base_type = &"Panel"
+NoirUnseenDot/styles/panel = SubResource("t_unseen_dot")
 NoirCountToken/base_type = &"Label"
 NoirCountToken/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirCountToken/font_sizes/font_size = 32

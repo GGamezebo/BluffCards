@@ -60,7 +60,7 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_5_pour")])
 volume_db = 3.0
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("frame", "crown", "halo", "sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "moment_block")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("frame", "crown", "halo", "sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "date_label", "moment_block")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -88,6 +88,7 @@ award = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Box/Caption/Summary/Payo
 headers = NodePath("Column/Frame/Paper/Scroll/Box/Headers")
 again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
 home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
+date_label = NodePath("Column/Frame/Paper/Scroll/Box/Date")
 moment_block = NodePath("Column/Frame/Paper/Scroll/Box/Moment")
 avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
@@ -152,6 +153,13 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_type_variation = &"NoirWindowTitle"
 text = "Итог стола"
+horizontal_alignment = 1
+
+[node name="Date" type="Label" parent="Column/Frame/Paper/Scroll/Box"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "сегодня, 14:20"
 horizontal_alignment = 1
 
 [node name="Winners" type="PanelContainer" parent="Column/Frame/Paper/Scroll/Box" unique_id=1970245729]

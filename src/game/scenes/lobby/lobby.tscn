@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://src/game/scenes/lobby/lobby.gd" id="1_lobby"]
 [ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="3_oev"]
 [ext_resource type="Resource" path="res://src/common/player_profile.tres" id="4_prof"]
+[ext_resource type="Resource" path="res://src/game/scenes/app_root/root_events.tres" id="4_root"]
 [ext_resource type="Resource" path="res://src/common/log_settings.tres" id="5_log"]
 [ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="6_col"]
 [ext_resource type="PackedScene" path="res://src/ui/components/app_bar/app_bar.tscn" id="7_bar"]
@@ -21,7 +22,6 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/list_line/list_line.tscn" id="19_line"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="20_acc"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/games_window.gd" id="53_games"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/game_dialog.gd" id="54_game"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/deck.svg" id="55_deck"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/lobby_navigation.gd" id="21_wsm"]
 [ext_resource type="Script" path="res://core/lib/window_stack_manager/button_window_stack_transition.gd" id="22_fwd"]
@@ -49,7 +49,6 @@
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/settings_dialog/settings_dialog.tscn" id="61_settings"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/ko_4.webp" id="51_ko4"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/ko_6.webp" id="52_ko6"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/game_player_line.tscn" id="55_player"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/first_intro.tscn" id="56_intro"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/welcome_backdrop/welcome_backdrop.tscn" id="99_backdrop"]
 [ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button.tscn" id="100_cloud"]
@@ -97,7 +96,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "game_dialog", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -118,7 +117,9 @@ games_window = NodePath("Column/Frame/Windows/Games")
 join_window = NodePath("Column/Frame/Windows/Join")
 leaders_window = NodePath("Column/Frame/Windows/Leaders")
 account_window = NodePath("Column/Frame/Windows/Account")
-game_dialog = NodePath("GameDialog")
+root_events = ExtResource("4_root")
+content = NodePath("Column")
+unseen_badge = NodePath("Column/Frame/Dock/Games/Unseen")
 fee_dialog = NodePath("FeeDialog")
 company_dialog = NodePath("CompanyDialog")
 company_name_edit = NodePath("CompanyDialog/Center/Panel/Box/Content/Name")
@@ -1334,6 +1335,25 @@ text = "Игры"
 icon = ExtResource("55_deck")
 expand_icon = true
 
+[node name="Unseen" type="Label" parent="Column/Frame/Dock/Games"]
+visible = false
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -50.0
+offset_top = 3.0
+offset_right = -12.0
+offset_bottom = 41.0
+grow_horizontal = 2
+pivot_offset = Vector2(19, 19)
+mouse_filter = 2
+theme_type_variation = &"NoirDockCount"
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Friends" type="Button" parent="Column/Frame/Dock"]
 focus_mode = 0
 layout_mode = 2
@@ -1398,23 +1418,6 @@ button = NodePath("../../Column/Frame/Windows/Leaders/Margin/Box/Header/Back")
 [node name="BackAccount" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
 script = ExtResource("23_back")
 button = NodePath("../../Column/Frame/Windows/Account/Scroll/Margin/Box/Header/Back")
-
-[node name="GameDialog" parent="." node_paths=PackedStringArray("scroll", "list") instance=ExtResource("24_modal")]
-visible = false
-layout_mode = 1
-script = ExtResource("54_game")
-scroll = NodePath("Center/Panel/Box/Content/Scroll")
-list = NodePath("Center/Panel/Box/Content/Scroll/List")
-line_scene = ExtResource("55_player")
-
-[node name="Scroll" type="ScrollContainer" parent="GameDialog/Center/Panel/Box/Content"]
-layout_mode = 2
-horizontal_scroll_mode = 0
-
-[node name="List" type="VBoxContainer" parent="GameDialog/Center/Panel/Box/Content/Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 10
 
 [node name="FeeDialog" parent="." instance=ExtResource("24_modal")]
 visible = false

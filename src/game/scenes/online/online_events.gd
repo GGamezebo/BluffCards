@@ -32,6 +32,9 @@ signal ev_load_social
 ## The player's last games («Игры»).
 @warning_ignore("unused_signal")
 signal ev_load_games
+## The result screen of this game opened (id of its record), live or from «Игры».
+@warning_ignore("unused_signal")
+signal ev_game_seen(game_id: String)
 ## Back to a running game from the list: to the own seat or to watch, the server decides.
 @warning_ignore("unused_signal")
 signal ev_open_game(match_id: String)
@@ -70,7 +73,7 @@ signal ev_social(data: Dictionary)
 ## Rows of RPC bc_games (GameRecord reads them).
 @warning_ignore("unused_signal")
 signal ev_games(games: Array)
-## A game the player had left is over (its message is already shown).
+## A game the player had left is over: its result waits in «Игры».
 @warning_ignore("unused_signal")
 signal ev_game_finished
 @warning_ignore("unused_signal")

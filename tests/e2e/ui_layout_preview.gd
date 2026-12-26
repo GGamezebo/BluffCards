@@ -168,7 +168,7 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		table.reaction_aim.cancel()
 
 
-## «Игры» with a row of every state, then the result dialog of the finished one.
+## «Игры» with a row of every state and the badge, then finished games on the result screen.
 func _shot_games(lobby: Node, dimensions: Vector2i) -> void:
 	var now := int(Time.get_unix_time_from_system() * 1000.0)
 	var players: Array = [
@@ -181,22 +181,39 @@ func _shot_games(lobby: Node, dimensions: Vector2i) -> void:
 	var games: Array = [
 		base.merged({"state": "watch", "coins": 0}, true), base.merged({"state": "playing", "coins": 0, "mode": "series", "fee": 100}, true),
 		base.merged({"state": "seated", "coins": 0, "kind": "friends", "size": 6}, true),
-		base.merged({"state": "done"}, true), base.merged({"state": "done", "mode": "series", "fee": 100, "started": now - 90000000}, true),
+		base.merged({"state": "done", "seen": false}, true), base.merged({"state": "done"}, true), base.merged({"state": "done", "seen": false, "mode": "series", "fee": 100, "started": now - 90000000}, true),
 		base.merged({"state": "aborted", "coins": 0, "mode": "series", "started": now - 900000000}, true),
 	]
 	lobby.games_window.setup(games)
+	lobby._show_unseen(2)
 	await create_timer(0.3).timeout
 	await _shot("lobby-games-list", dimensions)
-	lobby.game_dialog.open_game(GameRecord.new(games[3]))
-	await create_timer(0.3).timeout
-	await _shot("lobby-games-result", dimensions)
+	await _shot_records(players, base, dimensions)
+
+
+## Finished games from «Игры» on the result screen: with the moment and own numbers, without them,
+## six players, a tie.
+func _shot_records(players: Array, base: Dictionary, dimensions: Vector2i) -> void:
+	for i in players.size():
+		players[i]["seat"] = i
+	var extra := {"moment": {"packet": [21, 45, 31], "pick": 1, "rank": 11, "taken": 12, "author": 0, "checker": 1},
+		"personalStats": {"passedBluffs": 7, "catches": 4, "maxPile": 18}}
 	var six: Array = players.duplicate(true)
-	six.append({"name": "Дмитрий", "place": 5, "minus": 5, "avatar": 20, "coins": 0})
-	six.append({"name": "Ира", "place": 6, "minus": 11, "avatar": 25, "coins": 0})
-	lobby.game_dialog.open_game(GameRecord.new(base.merged({"state": "done", "size": 6, "players": six}, true)))
-	await create_timer(0.3).timeout
-	await _shot("lobby-games-result-6", dimensions)
-	lobby.game_dialog.hide()
+	six.append({"name": "Дмитрий", "place": 5, "minus": 5, "avatar": 20, "coins": 0, "seat": 4})
+	six.append({"name": "Ира", "place": 6, "minus": 11, "avatar": 25, "coins": 0, "seat": 5})
+	var tie: Array = players.duplicate(true)
+	tie[1]["place"] = 1
+	var done := base.merged({"state": "done", "ended": base["started"]}, true)
+	for step in [["full", {"extra": extra}], ["plain", {}], ["six", {"size": 6, "players": six, "extra": extra}],
+			["tie", {"players": tie, "place": 1, "coins": 23}]]:
+		var scene: Node = load("res://src/game/scenes/result/result.tscn").instantiate()
+		root.add_child(scene)
+		scene.initialize({"record": done.merged(step[1], true)})
+		await create_timer(1.6).timeout
+		await _shot("record-%s" % step[0], dimensions)
+		scene.deinit()
+		scene.queue_free()
+		await process_frame
 
 
 ## The settings dialog as the right screen of the concept: music muted at 40%, sounds at 80%.

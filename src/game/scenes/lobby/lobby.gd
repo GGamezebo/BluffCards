@@ -8,6 +8,7 @@ extends IScene
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
 @export var log_settings: LogSettings
+@export var root_events: RootEvents
 @export var app_bar: AppBar
 @export var window_stack: WindowStackManager
 @export var home_window: HomeWindow
@@ -17,8 +18,13 @@ extends IScene
 @export var join_window: JoinWindow
 @export var leaders_window: LeadersWindow
 @export var account_window: AccountWindow
-## Result of one of the last games.
-@export var game_dialog: GameDialog
+## Everything of the lobby but its dialogs: hidden while a finished game is open over it.
+@export var content: Control
+## Results waiting in «Игры», on the button of the dock.
+@export var unseen_badge: Label
+## How much the badge swells when its number grows, and for how long.
+@export var badge_pop_scale: float = 1.3
+@export var badge_pop_sec: float = 0.36
 @export var fee_dialog: ModalDialog
 @export var company_dialog: ModalDialog
 @export var company_name_edit: LineEdit
@@ -48,6 +54,7 @@ var _autoplay_quick: bool = false
 var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
+var _badge_pop: Tween
 
 
 var _declined := false
@@ -107,7 +114,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(company_dialog.ev_secondary, company_dialog.close)
 	_listener.add(games_window.ev_refresh, func() -> void: online_events.ev_load_games.emit())
 	_listener.add(games_window.ev_open, func(id: String) -> void: online_events.ev_open_game.emit(id))
-	_listener.add(games_window.ev_result, game_dialog.open_game)
+	_listener.add(games_window.ev_result, _open_record)
 	_listener.add(online_events.ev_games, games_window.setup)
 	_listener.add(online_events.ev_game_finished, _on_game_finished)
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
@@ -149,6 +156,61 @@ func deinit() -> void:
 	super.deinit()
 
 
+## A finished game opens over the lobby (App/Lobby/Record): the list and its scroll stay as they are.
+func _open_record(record: GameRecord) -> void:
+	_log.info("record", {"game": record.data.get("id", ""), "unseen": record.is_unseen()})
+	add_event("ev.open_record", {"record": record.data.duplicate(true)})
+
+
+func on_event(event_name: String, data: Dictionary) -> void:
+	if event_name == "ev.open_record":
+		_set_content_shown(false)
+	elif event_name == "ev.close_record":
+		_set_content_shown(true)
+		_on_record_closed(str(data.get("window", "")), int(data.get("fee", 0)), int(data.get("size", 0)))
+
+
+## Hidden windows must not take «Назад» from the result above them.
+func _set_content_shown(shown: bool) -> void:
+	content.visible = shown
+	window_stack.set_process_input(shown)
+
+
+func _on_record_closed(window: String, fee: int, size: int) -> void:
+	if window.is_empty():
+		online_events.ev_load_games.emit()
+		return
+	window_stack.open_stacked_window(home_window)
+	if window == "friends":
+		window_stack.open_stacked_window(friends_window)
+	elif window == "tournaments":
+		window_stack.open_stacked_window(tournaments_window)
+		if fee in profile.fees and size in profile.paid_sizes():
+			_on_fee_chosen(fee, size)
+
+
+## Nothing left to go back to: only a platform with a system «Назад» leaves the app then.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and content.visible and not window_stack.can_go_back():
+		for child in get_children():
+			if child is ModalDialog and child.visible:
+				return
+		root_events.ev_exit.emit()
+
+
+func _show_unseen(count: int) -> void:
+	var grown := unseen_badge.visible and count > int(unseen_badge.text) or not unseen_badge.visible and count > 0
+	unseen_badge.visible = count > 0
+	unseen_badge.text = str(count)
+	if not grown or not is_inside_tree():
+		return
+	if _badge_pop != null:
+		_badge_pop.kill()
+	_badge_pop = create_tween().set_trans(Tween.TRANS_SINE)
+	_badge_pop.tween_property(unseen_badge, "scale", Vector2.ONE * badge_pop_scale, badge_pop_sec * 0.4)
+	_badge_pop.tween_property(unseen_badge, "scale", Vector2.ONE, badge_pop_sec * 0.6)
+
+
 func _open_settings() -> void:
 	settings_dialog.open_settings()
 	settings_dialog.primary_button.text = "Пройти обучение"
@@ -160,6 +222,7 @@ func _on_profile_changed() -> void:
 	app_bar.set_balance(profile.balance)
 	app_bar.set_prestige(profile.prestige)
 	app_bar.set_portrait(profile.avatar)
+	_show_unseen(profile.unseen_games)
 	var learning := profile.signed_in and profile.completed_games < 2
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
 	home_window.set_first_visit(learning)
@@ -310,7 +373,7 @@ func _start_lesson() -> void:
 	online_events.ev_start_lesson.emit()
 
 
-## The row of that game turns from «Смотреть» into its result.
+## The row of that game turns from «Идёт» into a result that waits.
 func _on_game_finished() -> void:
 	if games_window.visible:
 		online_events.ev_load_games.emit()

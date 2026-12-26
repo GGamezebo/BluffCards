@@ -29,10 +29,17 @@ signal ev_tile_pressed(key: String)
 		selected = value
 		if selected_panel != null:
 			selected_panel.visible = value
+## Gold marker at the left edge: something new waits behind this row.
+@export var marked: bool = false:
+	set(value):
+		marked = value
+		if mark != null:
+			mark.visible = value
 @export var title_label: Label
 @export var subtitle_label: Label
 @export var badge_label: Label
 @export var selected_panel: Control
+@export var mark: Control
 
 
 func _ready() -> void:
@@ -40,6 +47,7 @@ func _ready() -> void:
 	subtitle = subtitle
 	badge = badge
 	selected = selected
+	marked = marked
 	if not Engine.is_editor_hint():
 		pressed.connect(func() -> void: ev_tile_pressed.emit(key))
 
