@@ -6,3 +6,6 @@ extends Resource
 ## Back to the lobby. Payload: {"window": "tournaments" | "friends" | "" (home)}.
 @warning_ignore("unused_signal")
 signal ev_return_to_menu(data: Dictionary)
+## «Назад» on the home window: nowhere to go inside the app. Only the Android context answers.
+@warning_ignore("unused_signal")
+signal ev_exit
