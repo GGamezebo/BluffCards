@@ -1,6 +1,7 @@
 // «Бонусы мастерства»: chips for good decisions in a public free quick game. Pure logic over the deal;
-// prices, limits and thresholds are in CONFIG.awards. Only a person's own moves earn (`manual`), never
-// a bot's, a timeout's or an autopilot's. The balance run (test/awards_balance.ts) uses this same file.
+// prices, limits and thresholds are in CONFIG.awards. Only the seat's own player earns (`manual`): a person by
+// their own moves, a table's bot by its moves (shown like a player's, never paid); never a timeout, an
+// autopilot or a bot that plays for a person. The balance run (test/awards_balance.ts) uses this same file.
 
 interface AwardRule {
   id: string;
@@ -33,7 +34,7 @@ interface AwardItem {
 interface AwardSeat {
   /** Voluntary successful checks in a row. */
   streak: number;
-  /** Made at least one move in person. */
+  /** Made at least one own move. */
   moved: boolean;
   items: AwardItem[];
   /** Number of the last event told. Per seat: a gap would tell of somebody else's award. */
@@ -90,7 +91,7 @@ function giveAwards(who: AwardSeat, earned: string[], cap: number, cfg: AwardCon
   return given;
 }
 
-/** Events of one accepted action. `manual`: a person made it. Call before the deal moves on. */
+/** Events of one accepted action. `manual`: the seat's own player made it, nobody for them. Call before the deal moves on. */
 function noteAwards(tracker: AwardTracker, deal: Deal, events: DealEvent[], manual: boolean, cfg: AwardConfig): AwardEvent[] {
   var out: AwardEvent[] = [];
   function award(seat: number, earned: string[]): void {

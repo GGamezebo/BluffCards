@@ -145,9 +145,31 @@ function exploits(size: number, games: number, seed: number, cfg: AwardConfig): 
 }
 
 
+/** Signs of a table's bots beside those of the modelled people: too far apart = the result tells who is a bot. */
+function botsBesidePeople(size: number, games: number, seed: number, cfg: AwardConfig): void {
+  console.log('\n== bots beside people at one table, ' + size + ' seats, ' + games + ' games');
+  var rng = makeRng(seed + size);
+  var groups: {[who: string]: SimSeat[]} = {people: [], bots: []};
+  for (var g = 0; g < games; g++) {
+    var styles: SimStyle[] = [];
+    for (var i = 0; i < size; i++) {
+      var b = BOT_STYLES[randInt(rng, BOT_STYLES.length)];
+      styles.push(i < size / 2 ? CROWD[randInt(rng, CROWD.length)] : sim('bot', b.suspicion, b.padding, b.pureBluff, b.pileFear, 0));
+    }
+    playGame(styles, rng, cfg).seats.forEach(function (s, k) { groups[k < size / 2 ? 'people' : 'bots'].push(s); });
+  }
+  ['people', 'bots'].forEach(function (who) {
+    var all = groups[who];
+    function share(test: (s: SimSeat) => boolean): string { return pct(all.filter(test).length / all.length); }
+    console.log('  ' + who + ': bonus ' + mean(all.map(function (s) { return s.bonus; })).toFixed(2) + ', no signs ' + share(function (s) { return s.items.length === 0; }) +
+      cfg.rules.map(function (r) { return ', ' + r.id + ' ' + share(function (s) { return s.items.some(function (it) { return it.id === r.id; }); }); }).join(''));
+  });
+}
+
 var simGames = Number(process.argv[2]) || 5000;
 var simSeed = Number(process.argv[3]) || 20261226;
 CONFIG.publicSizes.forEach(function (size) {
   report(size, simGames, simSeed, CONFIG.awards, 'crowd');
   exploits(size, Math.min(simGames, 2000), simSeed, CONFIG.awards);
+  botsBesidePeople(size, simGames, simSeed, CONFIG.awards);
 });

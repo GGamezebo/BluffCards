@@ -811,8 +811,9 @@ function notePersonalStats(state, events, manual) {
     }
 }
 // «Бонусы мастерства»: chips for good decisions in a public free quick game. Pure logic over the deal;
-// prices, limits and thresholds are in CONFIG.awards. Only a person's own moves earn (`manual`), never
-// a bot's, a timeout's or an autopilot's. The balance run (test/awards_balance.ts) uses this same file.
+// prices, limits and thresholds are in CONFIG.awards. Only the seat's own player earns (`manual`): a person by
+// their own moves, a table's bot by its moves (shown like a player's, never paid); never a timeout, an
+// autopilot or a bot that plays for a person. The balance run (test/awards_balance.ts) uses this same file.
 function newAwards(cap) {
     return { cap: cap, seats: {}, pending: null };
 }
@@ -850,7 +851,7 @@ function giveAwards(who, earned, cap, cfg) {
     }
     return given;
 }
-/** Events of one accepted action. `manual`: a person made it. Call before the deal moves on. */
+/** Events of one accepted action. `manual`: the seat's own player made it, nobody for them. Call before the deal moves on. */
 function noteAwards(tracker, deal, events, manual, cfg) {
     var out = [];
     function award(seat, earned) {
@@ -1731,6 +1732,10 @@ function scheduleTurn(state) {
     }
     state.turnStarted = state.tick;
 }
+/** A bot of the table itself, not one playing for a person who left. */
+function isTableBot(s) {
+    return s.bot && !s.human;
+}
 function afterAction(state, nk, logger, dispatcher, ctx, manual) {
     if (manual === void 0) { manual = false; }
     var deal = state.deal;
@@ -1745,7 +1750,9 @@ function afterAction(state, nk, logger, dispatcher, ctx, manual) {
         noteMoment(state);
     queueBotReactions(state, events);
     // After the public log: an award is news for its owner only (sendViews).
-    events = events.concat(noteAwards(state.awards, deal, events, manual, CONFIG.awards).map(function (a) {
+    // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
+    var own = manual || events.some(function (e) { return (e.t === 'play' || e.t === 'reveal') && isTableBot(state.seats[e.seat]); });
+    events = events.concat(noteAwards(state.awards, deal, events, own, CONFIG.awards).map(function (a) {
         return { t: 'award', seat: a.seat, no: a.no, awards: a.items };
     }));
     if (deal.phase === 'done') {
@@ -1923,17 +1930,18 @@ function finishTable(state, nk, logger, ctx) {
         var s = state.seats[i];
         var coins = prizes[i] || 0;
         shown[i] = s.forfeit ? 0 : coins;
-        if (!s.human || s.forfeit) {
-            if (coins > 0)
-                logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
+        if ((!s.human || s.forfeit) && coins > 0)
+            logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
+        if (s.forfeit)
             continue;
-        }
         finishAwards(state.awards, state.deal, i, CONFIG.awards);
         var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
         if (earned.length > 0) {
             awards[i] = earned;
             shown[i] += awardTotal(earned);
         }
+        if (!s.human)
+            continue; // Shown only: reportResults pays people alone.
         try {
             clearActiveMatch(nk, s.id, ctx.matchId);
         }

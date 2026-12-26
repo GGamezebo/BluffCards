@@ -449,6 +449,11 @@ function scheduleTurn(state: TableState): void {
   state.turnStarted = state.tick;
 }
 
+/** A bot of the table itself, not one playing for a person who left. */
+function isTableBot(s: Seat): boolean {
+  return s.bot && !s.human;
+}
+
 function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context, manual: boolean = false): void {
   var deal = state.deal as Deal;
   if (deal.phase !== 'done' && deal.rounds > CONFIG.maxDealRounds) {
@@ -461,7 +466,9 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   if (events.some(function (e) { return e.t === 'reveal'; })) noteMoment(state);
   queueBotReactions(state, events);
   // After the public log: an award is news for its owner only (sendViews).
-  events = events.concat(noteAwards(state.awards, deal, events, manual, CONFIG.awards).map(function (a): DealEvent {
+  // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
+  var own = manual || events.some(function (e) { return (e.t === 'play' || e.t === 'reveal') && isTableBot(state.seats[e.seat]); });
+  events = events.concat(noteAwards(state.awards, deal, events, own, CONFIG.awards).map(function (a): DealEvent {
     return {t: 'award', seat: a.seat, no: a.no, awards: a.items};
   }));
   if (deal.phase === 'done') {
@@ -630,16 +637,15 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     var s = state.seats[i];
     var coins = prizes[i] || 0;
     shown[i] = s.forfeit ? 0 : coins;
-    if (!s.human || s.forfeit) {
-      if (coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
-      continue;
-    }
+    if ((!s.human || s.forfeit) && coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
+    if (s.forfeit) continue;
     finishAwards(state.awards, state.deal as Deal, i, CONFIG.awards);
     var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
     if (earned.length > 0) {
       awards[i] = earned;
       shown[i] += awardTotal(earned);
     }
+    if (!s.human) continue; // Shown only: reportResults pays people alone.
     try {
       clearActiveMatch(nk, s.id, ctx.matchId as string);
     } catch (e) {

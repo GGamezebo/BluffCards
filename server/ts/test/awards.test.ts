@@ -122,7 +122,6 @@ test('awards: each sees only their own before the end, all of them after it; chi
   t.runToEnd();
   var res = t.server.views['me'].result;
   expectEq(res.awards, t.server.views['pal'].result.awards, 'the same awards for both');
-  expectEq(Object.keys(res.awards).filter(function (s) { return Number(s) > 1; }), [], 'bots have none');
   var place = placeOf(res.placements, 0);
   var bonus = awardTotal(res.awards[0]);
   expect(bonus >= 4, 'the earned ones are there');
@@ -149,9 +148,34 @@ test('awards: an early quit burns them, a free exit keeps them', function () {
   t.leave('early');
   t.runToEnd();
   var res = t.state.result as TableResult;
-  expectEq(res.awards, {0: [{id: 'mask', count: 1, coins: 2}]}, 'only who left with nothing in hand; no shield without a move');
+  expectEq([(res.awards as any)[0], (res.awards as any)[1]], [[{id: 'mask', count: 1, coins: 2}], undefined], 'only who left with nothing in hand; no shield without a move');
   expectEq([t.game('out').coins, t.server.chips['out'] - 1000], [res.prizes[0], res.prizes[0]], 'paid later');
   expectEq([t.game('early').coins, t.server.chips['early']], [0, 1000], 'nothing');
+});
+
+test('awards: a bot of the table gets signs and a shown sum, never chips; its autoplay for a person earns nothing', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'gone']);
+  setUpCheck(t, 1, 0, 16);
+  t.state.awards.pending = {author: 1, manual: true, count: 1, truths: 0, mandatory: false};
+  t.server.sent = {};
+  var deal = t.state.deal as Deal;
+  deal.actor = deal.indexOfSeat(2);
+  expectEq(deal.check(deal.actor, 0), '', 'the bot checks');
+  afterAction(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
+  expectEq(t.state.awards.seats[2].items.map(function (it) { return it.id; }).sort(), ['fan', 'lens'], 'the bot has caught a lie');
+  expect(JSON.stringify(t.server.sent).indexOf('award') < 0, 'nobody hears of it before the end');
+  t.leave('gone');
+  t.state.seats[0].away = true;
+  t.runToEnd();
+  var res = t.state.result as TableResult;
+  var bot = (res.awards as any)[2] as AwardItem[];
+  expect(awardTotal(bot) >= 4, 'on the result like a player');
+  expectEq(res.prizes[2], FREE_PRIZES['quick'][4][placeOf(res.placements, 2) - 1] + awardTotal(bot), 'the shown sum has them');
+  expectEq(t.game('me').players.filter(function (p) { return p.seat === 2; })[0].awards, bot, 'and so has the record');
+  expectEq([(res.awards as any)[0], (res.awards as any)[1]], [undefined, undefined], 'moves made for people earn nothing');
+  var bots = t.state.seats.filter(function (s) { return !s.human; }).map(function (s) { return s.id; });
+  expectEq(t.server.ledger.filter(function (w) { return bots.indexOf(w.userId) >= 0; }), [], 'no payment to a bot');
+  expectEq(bots.filter(function (id) { return readGames(t.server.nk, id).length > 0; }), [], 'and nothing stored for it');
 });
 
 test('awards: the shield needs an own move and no minuses', function () {
