@@ -36,6 +36,10 @@ class FakeClient:
 				out.append(call)
 		return out
 
+	## All but «Контракты дня», which every fresh profile asks for.
+	func pending() -> int:
+		return calls.size() - waiting("bc_contracts").size()
+
 	## Answers the waiting request number `index` of this kind.
 	func answer(rpc_id: String, data: Dictionary, index: int = 0) -> void:
 		var call := waiting(rpc_id)[index]
@@ -66,6 +70,7 @@ func _online() -> Node:
 	online.online_events = OnlineEvents.new()
 	online.online_link = FakeLink.new()
 	online.profile = PlayerProfile.new()
+	online.contracts = DailyContracts.new()
 	online.seen_path = SEEN_PATH
 	online._log = LogChannel.new("online", load("res://src/common/log_settings.tres"))
 	online._client = FakeClient.new()
@@ -152,7 +157,7 @@ func test_marks_go_one_by_one() -> void:
 	expect_eq(online.profile.unseen_games, 1, "the answer about the first does not bring the second back")
 	expect_eq(online._client.waiting("bc_game_seen")[0].payload, {"id": "g2"}, "then the next one")
 	online._client.answer("bc_game_seen", {"unseen": 1})
-	expect_eq([online.profile.unseen_games, online._client.calls.size()], [1, 0], "all told, once each")
+	expect_eq([online.profile.unseen_games, online._client.pending()], [1, 0], "all told, once each")
 	online.free()
 	_forget_file()
 
@@ -170,7 +175,7 @@ func test_old_profile_does_not_bring_the_badge_back() -> void:
 	online._client.answer("bc_game_seen", {"unseen": 0})
 	expect_eq(online._client.waiting("bc_profile").size(), 1, "the dropped count is asked for again")
 	online._client.answer("bc_profile", _profile("u1", 1))
-	expect_eq([online.profile.unseen_games, online._client.calls.size()], [1, 0], "a game that ended meanwhile is counted")
+	expect_eq([online.profile.unseen_games, online._client.pending()], [1, 0], "a game that ended meanwhile is counted")
 	online._refresh_profile()
 	online._refresh_profile()
 	online._client.answer("bc_profile", _profile("u1", 0), 1)
@@ -200,7 +205,7 @@ func test_unsent_marks_survive_a_restart() -> void:
 	online.free()
 	online = _online()
 	_sign_in(online, "u1", 1)
-	expect_eq(online._client.calls.size(), 0, "a told mark is forgotten")
+	expect_eq(online._client.pending(), 0, "a told mark is forgotten")
 	online.free()
 	_forget_file()
 
@@ -260,7 +265,7 @@ func test_one_search_at_a_time() -> void:
 	expect_eq(_failed, 1, "a found table is no failure")
 	online.online_link.up = false
 	online._on_find_table("quick", 4, 0)
-	expect_eq([_failed, online._client.calls.size()], [2, 0], "offline fails at once")
+	expect_eq([_failed, online._client.pending()], [2, 0], "offline fails at once")
 	online.free()
 
 

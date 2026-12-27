@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/result/contract_strip.gd" id="s"]
+[ext_resource type="Resource" path="res://src/common/contracts/daily_contracts.tres" id="data"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/contract_cell.tscn" id="cell"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/envelope.webp" id="env"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/chevron.svg" id="chev"]
+
+[sub_resource type="Gradient" id="line"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 0.85, 0.851, 0.702, 0.4, 0)
+
+[sub_resource type="GradientTexture2D" id="line_down"]
+gradient = SubResource("line")
+width = 2
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="warm"]
+colors = PackedColorArray(1, 0.78, 0.38, 0.75, 1, 0.55, 0.14, 0)
+interpolation_mode = 2
+
+[sub_resource type="GradientTexture2D" id="warm_glow"]
+gradient = SubResource("warm")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.98, 0.5)
+
+[node name="ContractStrip" type="Button" node_paths=PackedStringArray("cells", "chevron", "glow")]
+custom_minimum_size = Vector2(0, 108)
+offset_right = 620.0
+offset_bottom = 108.0
+mouse_filter = 1
+theme_type_variation = &"NoirFlat"
+accessibility_name = "Контракты дня"
+script = ExtResource("s")
+contracts = ExtResource("data")
+cells = [NodePath("Row/Cell1"), NodePath("Row/Cell2"), NodePath("Row/Cell3")]
+chevron = NodePath("Row/Chevron")
+glow = NodePath("Row/Envelope/Glow")
+
+[node name="Rule" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = -12.0
+offset_bottom = 6.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 0.45)
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -10.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Envelope" type="Control" parent="Row"]
+custom_minimum_size = Vector2(90, 60)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+pivot_offset = Vector2(45.0, 30.0)
+
+[node name="Glow" type="TextureRect" parent="Row/Envelope"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = -26.0
+offset_top = -30.0
+offset_right = 26.0
+offset_bottom = 30.0
+mouse_filter = 2
+texture = SubResource("warm_glow")
+expand_mode = 1
+
+[node name="Picture" type="TextureRect" parent="Row/Envelope"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("env")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Line1" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(2, 60)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_down")
+expand_mode = 1
+
+[node name="Cell1" parent="Row" instance=ExtResource("cell")]
+layout_mode = 2
+
+[node name="Line2" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(2, 60)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_down")
+expand_mode = 1
+
+[node name="Cell2" parent="Row" instance=ExtResource("cell")]
+layout_mode = 2
+
+[node name="Line3" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(2, 60)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_down")
+expand_mode = 1
+
+[node name="Cell3" parent="Row" instance=ExtResource("cell")]
+layout_mode = 2
+
+[node name="Chevron" type="TextureRect" parent="Row"]
+custom_minimum_size = Vector2(22, 38)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("chev")
+expand_mode = 1
+stretch_mode = 5

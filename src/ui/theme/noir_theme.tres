@@ -8,6 +8,9 @@
 [ext_resource type="Texture2D" uid="uid://bt8gfrcwxercy" path="res://assets/art/noir/settings_panel.svg" id="11_settings"]
 [ext_resource type="Texture2D" uid="uid://ileyrdvhy4b8" path="res://assets/art/noir/slider_knob.svg" id="12_knob"]
 [ext_resource type="Texture2D" uid="uid://c21ia84vhk6mm" path="res://assets/art/noir/slider_knob_muted.svg" id="13_knob_muted"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket.svg" id="14_ticket"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket_done.svg" id="15_ticket_done"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket_chest.svg" id="16_ticket_chest"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -1383,6 +1386,84 @@ corner_radius_top_right = 38
 corner_radius_bottom_right = 38
 corner_radius_bottom_left = 38
 
+[sub_resource type="StyleBoxTexture" id="ticket"]
+texture = ExtResource("14_ticket")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
+
+[sub_resource type="StyleBoxTexture" id="ticket_done"]
+texture = ExtResource("15_ticket_done")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
+
+[sub_resource type="StyleBoxTexture" id="ticket_chest"]
+texture = ExtResource("16_ticket_chest")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
+
+[sub_resource type="StyleBoxTexture" id="ticket_focus"]
+texture = ExtResource("14_ticket")
+texture_margin_left = 30.0
+texture_margin_top = 30.0
+texture_margin_right = 30.0
+texture_margin_bottom = 30.0
+draw_center = false
+modulate_color = Color(1.6, 1.45, 1.1, 1)
+[sub_resource type="StyleBoxFlat" id="goal_bg"]
+bg_color = Color(0.012, 0.031, 0.035, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.72)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="goal_fill"]
+bg_color = Color(0.941, 0.757, 0.4, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.012, 0.031, 0.035, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="goal_bg_done"]
+bg_color = Color(0.012, 0.09, 0.055, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.37, 0.88, 0.56, 0.75)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="goal_fill_done"]
+bg_color = Color(0.33, 0.83, 0.5, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.012, 0.09, 0.055, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -2048,3 +2129,22 @@ NoirCloudButtonGold/styles/pressed = SubResource("cloud_gold")
 NoirComicSum/base_type = &"NoirComicTitle"
 NoirComicSum/colors/font_color = Color(0.62, 0.13, 0.13, 1)
 NoirComicSum/font_sizes/font_size = 58
+NoirTicket/base_type = &"Panel"
+NoirTicket/styles/panel = SubResource("ticket")
+NoirTicketDone/base_type = &"Panel"
+NoirTicketDone/styles/panel = SubResource("ticket_done")
+NoirTicketChest/base_type = &"Panel"
+NoirTicketChest/styles/panel = SubResource("ticket_chest")
+NoirTicketButton/base_type = &"NoirFlat"
+NoirTicketButton/styles/focus = SubResource("ticket_focus")
+NoirGoalCell/base_type = &"ProgressBar"
+NoirGoalCell/styles/background = SubResource("goal_bg")
+NoirGoalCell/styles/fill = SubResource("goal_fill")
+NoirGoalCellDone/base_type = &"ProgressBar"
+NoirGoalCellDone/styles/background = SubResource("goal_bg_done")
+NoirGoalCellDone/styles/fill = SubResource("goal_fill_done")
+NoirGoalCount/base_type = &"NoirValue"
+NoirGoalCount/font_sizes/font_size = 26
+NoirMainButton/base_type = &"NoirGoldButton"
+NoirMainButton/font_sizes/font_size = 38
+NoirMainButton/fonts/font = SubResource("serif")

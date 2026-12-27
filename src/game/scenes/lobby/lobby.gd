@@ -37,6 +37,8 @@ extends IScene
 ## Sound settings: the gear first in the top bar opens the shared dialog (not on the window stack).
 @export var settings_button: SettingsButton
 @export var settings_dialog: SettingsDialog
+## What this device has already shown of «Контракты дня» (`ContractMarks`).
+@export var marks_path: String = "user://contracts.cfg"
 @export_group("Welcome")
 ## Seconds between Masha's greeting and her question over the cards.
 @export var question_delay: float = 0.45
@@ -84,10 +86,12 @@ func initialize(data: Dictionary) -> void:
 		)
 		button.set_pressed_no_signal(destination.visible)
 	_listener.add(profile.changed, _on_profile_changed)
+	_listener.add(home_window.contracts_row.contracts.changed, _greet_contracts)
 	_listener.add(settings_button.pressed, _open_settings)
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
+	_listener.add(home_window.ev_contracts, func() -> void: add_event("ev.open_contracts", {"from": "lobby"}))
 	_listener.add(_challenge.ev_revealed, _offer_lesson)
 	_listener.add(_challenge.ev_picked, _prompt_box.drop)
 	_listener.add(_challenge.ev_picked, _backdrop.calm)
@@ -170,6 +174,13 @@ func on_event(event_name: String, data: Dictionary) -> void:
 		_on_record_closed(str(data.get("window", "")), int(data.get("fee", 0)), int(data.get("size", 0)))
 		# What the profile asked for meanwhile (the name question) waited for the result to close.
 		_on_profile_changed()
+	elif event_name == "ev.open_contracts":
+		_set_content_shown(false)
+	elif event_name == "ev.close_contracts":
+		_set_content_shown(true)
+		if data.get("play", false):
+			home_window.point_at_tables()
+		_on_profile_changed()
 
 
 ## Hidden windows must not take «Назад» from the result above them.
@@ -227,7 +238,10 @@ func _on_profile_changed() -> void:
 	_show_unseen(profile.unseen_games)
 	var learning := profile.signed_in and profile.completed_games < 2
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
-	home_window.set_first_visit(learning)
+	# After the lesson the invitation to it gives its place to «Контракты дня».
+	home_window.set_first_visit(learning and not profile.lesson_done)
+	home_window.set_lesson_done(profile.lesson_done)
+	_greet_contracts()
 	_welcome.visible = first
 	home_window.hero.modulate.a = 0.0 if first else 1.0
 	home_window.set_prizes(profile)
@@ -243,6 +257,13 @@ func _on_profile_changed() -> void:
 	elif _autoplay_quick and profile.signed_in and profile.named and not name_dialog.visible:
 		_autoplay_quick = false
 		_on_play("quick", 4)
+
+
+## The row comes in once per account on this device, when it can be seen.
+func _greet_contracts() -> void:
+	if content.visible and home_window.contracts_row.is_visible_in_tree() \
+			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
+		home_window.contracts_row.arrive()
 
 
 func _open_name_dialog(first: bool) -> void:

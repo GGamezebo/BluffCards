@@ -9,6 +9,8 @@ extends Control
 signal ev_play(mode: String, seats: int)
 ## The first acquaintance (intro) or the account's «Повторить» starts the first mission.
 signal ev_lesson
+## The row «Контракты дня».
+signal ev_contracts
 
 @export var quick_cards: Array[TableCard] = []
 @export var status_label: Label
@@ -19,6 +21,12 @@ signal ev_lesson
 @export var intro: FirstIntro
 @export var hero: Control
 @export var tagline: Control
+## Stands in the place of the tagline once the lesson is done and the server has sent the contracts.
+@export var contracts_row: ContractsRow
+@export var scroll: ScrollContainer
+## «Играть» of the contracts window: the two free tables swell in turn, this much and for this long.
+@export var point_scale: float = 1.05
+@export var point_sec: float = 0.5
 ## Masha and the men behind her: layers of the hero art, before the night city.
 @export var masha: TextureRect
 @export var men: Control
@@ -31,12 +39,17 @@ signal ev_lesson
 @export var first_hero_height: float = 372.0
 
 var _base_hero_height: float = 0.0
+var _newcomer: bool = false
+var _lesson_done: bool = false
+var _pointing: Tween
 
 
 func _ready() -> void:
 	_base_hero_height = hero.custom_minimum_size.y
 	lesson_button.pressed.connect(func() -> void: ev_lesson.emit())
 	intro.ev_lesson.connect(func() -> void: ev_lesson.emit())
+	contracts_row.pressed.connect(ev_contracts.emit)
+	contracts_row.contracts.changed.connect(_show_foot)
 	for card in quick_cards:
 		card.ev_play.connect(func(mode: String, seats: int) -> void: ev_play.emit(mode, seats))
 
@@ -56,7 +69,8 @@ func set_status(text: String) -> void:
 ## Only toggles what is shown: called on every profile update, it never resets the intro.
 func set_first_visit(first: bool) -> void:
 	first_visit_hint.visible = first
-	tagline.visible = not first
+	_newcomer = first
+	_show_foot()
 	men.visible = not first
 	var middle := 0.5 - masha_aside if first else 0.5
 	var half := masha_room * 0.5 if first else 0.5
@@ -64,3 +78,36 @@ func set_first_visit(first: bool) -> void:
 	masha.anchor_right = middle + half
 	masha.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if first else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	hero.custom_minimum_size.y = first_hero_height if first else _base_hero_height
+
+
+func _exit_tree() -> void:
+	contracts_row.contracts.changed.disconnect(_show_foot)
+
+
+## «Контракты дня» come into the menu when the lesson with Masha is over (the server counts them always).
+func set_lesson_done(done: bool) -> void:
+	_lesson_done = done
+	_show_foot()
+
+
+## The intro block of a newcomer covers this place: neither line would be read.
+func _show_foot() -> void:
+	contracts_row.visible = _lesson_done and not _newcomer and contracts_row.contracts.is_ready()
+	tagline.visible = not _newcomer and not contracts_row.visible
+
+
+## Here are the tables: the choice between 4 and 6 stays with the player.
+func point_at_tables() -> void:
+	if quick_cards.is_empty() or not is_inside_tree():
+		return
+	await get_tree().process_frame # the layout of a window that was hidden
+	scroll.ensure_control_visible(quick_cards[0])
+	if _pointing != null:
+		_pointing.kill()
+	_pointing = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for card in quick_cards:
+		card.pivot_offset = card.size * 0.5
+		_pointing.tween_property(card, "scale", Vector2.ONE * point_scale, point_sec * 0.4)
+		_pointing.parallel().tween_property(card, "modulate", Color(1.25, 1.2, 1.1), point_sec * 0.4)
+		_pointing.tween_property(card, "scale", Vector2.ONE, point_sec * 0.6)
+		_pointing.parallel().tween_property(card, "modulate", Color.WHITE, point_sec * 0.6)

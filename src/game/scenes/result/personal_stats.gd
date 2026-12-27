@@ -5,7 +5,7 @@ extends VBoxContainer
 ## counters take no space; a tap or focus explains an icon in a couple of words.
 
 @export var counters: Array[Button]
-@export var hint: Label
+@export var hint: ResultHint
 @export var hide_timer: Timer
 
 const KEYS := ["passedBluffs", "catches", "maxPile"]
@@ -43,5 +43,5 @@ func _on_focus(index: int) -> void:
 
 func _explain(index: int) -> void:
 	hint.text = tr(HINTS[index])
-	hint.show()
+	hint.present(counters[index])
 	hide_timer.start()

@@ -24,7 +24,10 @@ class FakeServer {
       binaryToString: function (data: any) { return data; },
       storageRead: function (reqs: any[]) {
         return reqs.filter(function (r) { return self.storage[path(r)]; })
-          .map(function (r) { return JSON.parse(JSON.stringify(self.storage[path(r)])); });
+          .map(function (r) {
+            var o = JSON.parse(JSON.stringify(self.storage[path(r)]));
+            return {collection: r.collection, key: r.key, userId: r.userId, value: o.value, version: o.version};
+          });
       },
       storageWrite: function (reqs: any[]) {
         reqs.forEach(function (r) {

@@ -85,10 +85,11 @@ func _result(players: int, dimensions: Vector2i) -> void:
 		await create_timer(1.65).timeout
 		await _shot("%s-%d" % [kind, players], dimensions)
 		var scroll := scene.get_node("Column/Frame/Paper/Scroll") as ScrollContainer
-		(scene.places_box.get_child(1).get_node("Body/Awards/Badges").get_child(0) as Button).pressed.emit()
-		# The hint makes the page longer on the next frame.
+		(scene.personal_awards.badges.get_child(0) as Button).pressed.emit()
+		var before: Vector2 = scene.places_box.global_position
 		await process_frame
 		await process_frame
+		assert(scene.places_box.global_position.is_equal_approx(before))
 		scroll.scroll_vertical = 100000
 		await create_timer(0.8).timeout
 		await _shot("%s-%d-end" % [kind, players], dimensions)

@@ -24,7 +24,7 @@ func test_shared_result_and_refresh() -> void:
 	await tree.create_timer(0.8).timeout
 	expect_eq(heard.count(scene.win_cue), 1, "one victory sound")
 	expect_eq(heard.count(scene.payout_cue), 1, "one payout")
-	expect_eq(scene.winner_faces.get_child_count(), 6, "all shared winners")
+	expect_eq(scene.winner_faces.get_child_count(), 1, "only my avatar in the header")
 	expect_eq(scene.winner_names.text, "Общая победа", "shared title")
 	expect_eq(scene.places_box.get_child_count(), 6, "one row per tied player")
 	for row in scene.places_box.get_children():
@@ -107,16 +107,20 @@ func test_personal_stats_are_private_optional_and_independent_of_moment() -> voi
 	scene.initialize(scene._default_data())
 	await tree.process_frame
 	var rows: VBoxContainer = scene.places_box
-	var strip := rows.get_child(1).get_node("Body/PersonalStats")
+	var strip: Node = scene.personal_stats
 	expect(strip.visible and not scene.moment_block.visible, "personal stats without a shared moment")
-	expect(not rows.get_child(0).get_node("Body/PersonalStats").visible, "not on winner row")
+	expect(not rows.get_child(0).has_node("Body/PersonalStats"), "not on winner row")
 	expect_eq(strip.counters.map(func(b: Button) -> String: return b.get_node("Pair/Count").text), ["7", "4", "18"], "demo counters")
 	expect_eq(strip.counters.map(func(b: Button) -> bool: return b.get_node("Divider").visible), [false, true, true], "lines only between counters")
 	strip.counters[0].grab_focus()
 	await tree.process_frame
 	expect(strip.hint.visible and not strip.hint.text.is_empty(), "keyboard focus explains the icon")
 	var first_hint: String = strip.hint.text
+	var before := rows.get_global_rect()
 	strip.counters[2].pressed.emit()
+	await tree.process_frame
+	await tree.process_frame
+	expect_eq(rows.get_global_rect(), before, "a stat bubble never moves the standings")
 	expect(strip.hint.visible and strip.hint.text != first_hint, "tap explains another counter")
 	expect(not scene.again_button.disabled, "no modal")
 	for stats in [{"catches": 123, "maxPile": 0}, {"catches": 0}, {}]:
@@ -124,7 +128,7 @@ func test_personal_stats_are_private_optional_and_independent_of_moment() -> voi
 		scene.table_view.set_view(data)
 		scene.match_events.ev_view.emit(data, [])
 		await tree.process_frame
-		strip = rows.get_child(1).get_node("Body/PersonalStats")
+		strip = scene.personal_stats
 		expect_eq(rows.get_child_count(), 4, "refresh keeps one row per seat")
 		expect_eq(strip.visible, stats.get("catches", 0) > 0, "hide zero totals")
 		if strip.visible:

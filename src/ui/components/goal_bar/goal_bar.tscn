@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/components/goal_bar/goal_bar.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/ui/components/goal_bar/goal_cell.tscn" id="2"]
+
+[node name="GoalBar" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 22)
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("1")
+cell_scene = ExtResource("2")

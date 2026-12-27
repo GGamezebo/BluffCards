@@ -1,0 +1,400 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://src/game/scenes/contracts/contracts.gd" id="s"]
+[ext_resource type="Resource" path="res://src/common/contracts/daily_contracts.tres" id="data"]
+[ext_resource type="Resource" path="res://src/game/scenes/contracts/demo_contracts.tres" id="demo"]
+[ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="oev"]
+[ext_resource type="Resource" path="res://src/common/player_profile.tres" id="prof"]
+[ext_resource type="Resource" path="res://src/common/log_settings.tres" id="log"]
+[ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="col"]
+[ext_resource type="PackedScene" path="res://src/ui/components/app_bar/app_bar.tscn" id="bar"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/contracts/contract_letter.tscn" id="letter"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/contracts/contract_ticket.tscn" id="ticket"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/contracts/contract_chest.tscn" id="chest"]
+[ext_resource type="PackedScene" path="res://src/ui/components/result_hint/result_hint.tscn" id="hint"]
+[ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="motion"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/cross.svg" id="cross"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/clock.svg" id="clock"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="player"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/seal.wav" id="a1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/stamp.wav" id="a2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/locked.wav" id="a3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/chest.wav" id="a4"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/pour.wav" id="a5"]
+
+[sub_resource type="Gradient" id="noir_glow"]
+colors = PackedColorArray(0.11, 0.294, 0.294, 0.4, 0.11, 0.294, 0.294, 0)
+
+[sub_resource type="GradientTexture2D" id="noir_night_glow"]
+gradient = SubResource("noir_glow")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.24)
+fill_to = Vector2(1.1, 0.9)
+
+[sub_resource type="Gradient" id="gold_in"]
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1)
+
+[sub_resource type="GradientTexture2D" id="line_in"]
+gradient = SubResource("gold_in")
+width = 64
+height = 2
+
+[sub_resource type="GradientTexture2D" id="line_out"]
+gradient = SubResource("gold_in")
+width = 64
+height = 2
+fill_from = Vector2(1, 0)
+fill_to = Vector2(0, 0)
+
+[sub_resource type="Resource" id="c_seal"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("a1")])
+volume_db = -1.0
+
+[sub_resource type="Resource" id="c_stamp"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("a2")])
+volume_db = -3.0
+min_gap_sec = 0.1
+
+[sub_resource type="Resource" id="c_lock"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("a3")])
+volume_db = -3.0
+
+[sub_resource type="Resource" id="c_chest"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("a4")])
+volume_db = -1.0
+
+[sub_resource type="Resource" id="c_chips"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("a5")])
+volume_db = 0.0
+
+[node name="Contracts" type="Control" node_paths=PackedStringArray("app_bar", "close_button", "letter", "clock", "clock_line", "tickets", "chest", "board", "message", "main_button", "hint", "hint_timer", "flying", "sfx")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("s")
+contracts = ExtResource("data")
+online_events = ExtResource("oev")
+profile = ExtResource("prof")
+log_settings = ExtResource("log")
+demo_contracts = ExtResource("demo")
+app_bar = NodePath("Column/Frame/AppBar")
+close_button = NodePath("Column/Frame/Paper/Scroll/Box/Head/Close")
+letter = NodePath("Column/Frame/Paper/Scroll/Box/Letter")
+clock = NodePath("Column/Frame/Paper/Scroll/Box/Clock/Time")
+clock_line = NodePath("Column/Frame/Paper/Scroll/Box/Clock")
+tickets = [NodePath("Column/Frame/Paper/Scroll/Box/Board/Ticket1"), NodePath("Column/Frame/Paper/Scroll/Box/Board/Ticket2"), NodePath("Column/Frame/Paper/Scroll/Box/Board/Ticket3")]
+chest = NodePath("Column/Frame/Paper/Scroll/Box/Board/Chest")
+board = NodePath("Column/Frame/Paper/Scroll/Box/Board")
+message = NodePath("Column/Frame/Paper/Scroll/Box/Message")
+main_button = NodePath("Column/Frame/ActionDock/Main")
+hint = NodePath("Overlay/Hint")
+hint_timer = NodePath("HintTimer")
+flying = [NodePath("Flight/Chip1"), NodePath("Flight/Chip2"), NodePath("Flight/Chip3"), NodePath("Flight/Chip4"), NodePath("Flight/Chip5"), NodePath("Flight/Chip6"), NodePath("Flight/Chip7")]
+sfx = NodePath("Sfx")
+seal_cue = SubResource("c_seal")
+stamp_cue = SubResource("c_stamp")
+locked_cue = SubResource("c_lock")
+chest_cue = SubResource("c_chest")
+chips_cue = SubResource("c_chips")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.031, 0.039, 1)
+
+[node name="Glow" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("noir_night_glow")
+expand_mode = 1
+
+[node name="Column" type="Container" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("col")
+
+[node name="Frame" type="VBoxContainer" parent="Column"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="AppBar" parent="Column/Frame" instance=ExtResource("bar")]
+layout_mode = 2
+
+[node name="Paper" type="PanelContainer" parent="Column/Frame"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"NoirScreen"
+
+[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Paper"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Box" type="VBoxContainer" parent="Column/Frame/Paper/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Head" type="Control" parent="Column/Frame/Paper/Scroll/Box"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Column/Frame/Paper/Scroll/Box/Head"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirTitle"
+text = "Контракты дня"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Close" type="Button" parent="Column/Frame/Paper/Scroll/Box/Head"]
+z_index = 1
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -88.0
+offset_top = -4.0
+offset_bottom = 84.0
+grow_horizontal = 0
+focus_mode = 0
+mouse_filter = 1
+tooltip_text = "Закрыть"
+accessibility_name = "Закрыть"
+theme_type_variation = &"NoirCloseButton"
+icon = ExtResource("cross")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Letter" parent="Column/Frame/Paper/Scroll/Box" instance=ExtResource("letter")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Clock" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+tooltip_text = "Новые контракты"
+
+[node name="LineIn" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Clock"]
+custom_minimum_size = Vector2(150, 2)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="Icon" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Clock"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("clock")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Time" type="Label" parent="Column/Frame/Paper/Scroll/Box/Clock"]
+custom_minimum_size = Vector2(118, 0)
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "08:42:16"
+horizontal_alignment = 1
+
+[node name="LineOut" type="TextureRect" parent="Column/Frame/Paper/Scroll/Box/Clock"]
+custom_minimum_size = Vector2(150, 2)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="Board" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.55
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Ticket1" parent="Column/Frame/Paper/Scroll/Box/Board" instance=ExtResource("ticket")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Ticket2" parent="Column/Frame/Paper/Scroll/Box/Board" instance=ExtResource("ticket")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Ticket3" parent="Column/Frame/Paper/Scroll/Box/Board" instance=ExtResource("ticket")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Chest" parent="Column/Frame/Paper/Scroll/Box/Board" instance=ExtResource("chest")]
+layout_mode = 2
+
+[node name="Message" type="Label" parent="Column/Frame/Paper/Scroll/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 280)
+layout_mode = 2
+theme_type_variation = &"NoirNote"
+text = "Ждём сервер…"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ActionDock" type="PanelContainer" parent="Column/Frame"]
+layout_mode = 2
+theme_type_variation = &"NoirDock"
+
+[node name="Main" type="Button" parent="Column/Frame/ActionDock"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirMainButton"
+text = "Играть"
+
+[node name="Flight" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Chip1" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chip2" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chip3" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chip4" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chip5" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chip6" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Chip7" type="TextureRect" parent="Flight"]
+visible = false
+layout_mode = 0
+offset_left = 300
+offset_top = 900
+offset_right = 348
+offset_bottom = 948
+pivot_offset = Vector2(24, 24)
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Overlay" parent="." instance=ExtResource("hint")]
+
+
+[node name="HintTimer" type="Timer" parent="."]
+wait_time = 3.0
+one_shot = true
+
+[node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]
+script = ExtResource("motion")
+safe_column = NodePath("../Column")
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("player")
+voice_count = 6

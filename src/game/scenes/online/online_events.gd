@@ -59,7 +59,20 @@ signal ev_link_account(provider: String)
 @warning_ignore("unused_signal")
 signal ev_delete_account
 
+## «Контракты дня» (`DailyContracts` gets the answer).
+@warning_ignore("unused_signal")
+signal ev_load_contracts
+## Open the chest of this server day. Answered by `ev_contracts_claimed` or `ev_contracts_failed`.
+@warning_ignore("unused_signal")
+signal ev_claim_contracts(day: String)
+
 # --- answers (online → screens) ---
+## The chest is open and paid; 0 = it had been opened before.
+@warning_ignore("unused_signal")
+signal ev_contracts_claimed(coins: int)
+## The chest did not open: the contracts are read again already.
+@warning_ignore("unused_signal")
+signal ev_contracts_failed
 ## `ev_find_table` led to no table: the player may ask again.
 @warning_ignore("unused_signal")
 signal ev_find_failed

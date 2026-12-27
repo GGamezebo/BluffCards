@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="ContractSet" format=3]
+
+[ext_resource type="Script" path="res://src/common/contracts/contract_set.gd" id="set"]
+[ext_resource type="Script" path="res://src/common/contracts/contract_look.gd" id="look"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/mask.svg" id="bluff"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/lens.svg" id="catch"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/pile.svg" id="pile"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/top.svg" id="top"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/crown.svg" id="win"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/shield.svg" id="clean"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/awards/series.svg" id="streak"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/trick.svg" id="mask"]
+
+[sub_resource type="Resource" id="l_bluff"]
+script = ExtResource("look")
+kind = "bluff"
+icon = ExtResource("bluff")
+title = "Блеф"
+hint = "Блеф без проверки · {need}"
+
+[sub_resource type="Resource" id="l_catch"]
+script = ExtResource("look")
+kind = "catch"
+icon = ExtResource("catch")
+title = "Поймать блеф"
+hint = "Раскрыть чужой блеф · {need}"
+
+[sub_resource type="Resource" id="l_pile"]
+script = ExtResource("look")
+kind = "pile"
+icon = ExtResource("pile")
+title = "Стопка {min}+"
+hint = "Соперник забирает {min}+ карт"
+
+[sub_resource type="Resource" id="l_top"]
+script = ExtResource("look")
+kind = "top"
+icon = ExtResource("top")
+title = "Верх стола"
+hint = "Верхняя половина стола · {need}"
+
+[sub_resource type="Resource" id="l_win"]
+script = ExtResource("look")
+kind = "win"
+icon = ExtResource("win")
+title = "Победа"
+hint = "Первое место"
+
+[sub_resource type="Resource" id="l_clean"]
+script = ExtResource("look")
+kind = "clean"
+icon = ExtResource("clean")
+title = "Без минусов"
+hint = "Партия без минусов"
+
+[sub_resource type="Resource" id="l_streak"]
+script = ExtResource("look")
+kind = "streak"
+icon = ExtResource("streak")
+title = "Серия"
+hint = "{min} раскрытых блефа подряд"
+
+[sub_resource type="Resource" id="l_mask"]
+script = ExtResource("look")
+kind = "mask"
+icon = ExtResource("mask")
+title = "Аферист"
+hint = "Открыли единственную правду"
+
+[sub_resource type="Resource" id="l_unknown"]
+script = ExtResource("look")
+icon = ExtResource("chip")
+title = "Контракт"
+hint = "Контракт дня"
+
+[resource]
+script = ExtResource("set")
+looks = Array[ExtResource("look")]([SubResource("l_bluff"), SubResource("l_catch"), SubResource("l_pile"), SubResource("l_top"), SubResource("l_win"), SubResource("l_clean"), SubResource("l_streak"), SubResource("l_mask")])
+unknown = SubResource("l_unknown")

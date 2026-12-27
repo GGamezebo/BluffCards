@@ -132,7 +132,7 @@ func test_result_of_a_record_is_complete_and_apart_from_the_live_table() -> void
 	expect_eq(scene.places_box.get_child_count(), 4, "a live view does not redraw the archive")
 	expect(scene.moment_block.visible, "the moment is here")
 	var mine: Node = scene.places_box.get_child(1)
-	expect(mine.get_node("Body/PersonalStats").visible, "own numbers in the own row")
+	expect(scene.personal_stats.visible, "own numbers in the header")
 	expect_eq(mine.get_node("Body/Cells/Name").text, "Вы", "the own row")
 	expect_eq(scene.places_box.get_child(0).get_node("Body/Cells/Prize").text, "+30", "prize of the winner")
 	expect(scene.places_box.get_child(3).get_node("Body/Cells/Avatar").dimmed, "who left is dimmed")
@@ -149,7 +149,7 @@ func test_result_of_a_record_is_complete_and_apart_from_the_live_table() -> void
 	await _close_result(scene)
 	scene = await _open_result(_record({"seen": true, "extra": {}}))
 	expect(not scene.moment_block.visible, "no moment — no block")
-	expect(not scene.places_box.get_child(1).get_node("Body/PersonalStats").visible, "no numbers — no strip")
+	expect(not scene.personal_stats.visible, "no numbers — no strip")
 	await _close_result(scene)
 	online.ev_game_seen.disconnect(note)
 	live.data = kept

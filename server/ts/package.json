@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "tsc -p tsconfig.test.json && node build/test.js",
-    "balance": "tsc -p tsconfig.balance.json && node build/balance.js"
+    "balance": "tsc -p tsconfig.balance.json && node build/balance.js",
+    "balance:contracts": "tsc -p tsconfig.contracts.json && node build/contracts_balance.js"
   },
   "devDependencies": {
     "nakama-runtime": "github:heroiclabs/nakama-common",

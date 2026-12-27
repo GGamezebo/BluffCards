@@ -114,6 +114,8 @@ func to_view() -> Dictionary:
 	if extra is Dictionary:
 		if extra.has("personalStats"):
 			result["personalStats"] = extra["personalStats"]
+		if extra.has("contracts"):
+			result["contracts"] = extra["contracts"]
 		# The moment names seats: without them its author and checker would be somebody else.
 		if extra.has("moment") and not by_seat.is_empty():
 			result["moment"] = extra["moment"]

@@ -39,6 +39,11 @@ var TUNING_FIELDS: TuningField[] = [
   {key: 'reactMax', group: 'Реакции', label: 'Реакции: не больше за окно', unit: '', min: 1, max: 20, int: true},
   {key: 'startingChips', group: 'Экономика', label: 'Фишки нового игрока', unit: '', min: 0, max: 100000, int: true},
   {key: 'awardCap', group: 'Экономика', label: 'Бонусы мастерства: не больше за партию (0 — выключены)', unit: '', min: 0, max: 20, int: true},
+  {key: 'contracts', group: 'Контракты дня', label: 'Включены (1) или выключены (0)', unit: '', min: 0, max: 1, int: true},
+  {key: 'contractEasy', group: 'Контракты дня', label: 'Лёгкая цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
+  {key: 'contractMid', group: 'Контракты дня', label: 'Средняя цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
+  {key: 'contractHard', group: 'Контракты дня', label: 'Сложная цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
+  {key: 'contractChest', group: 'Контракты дня', label: 'Сундук за все три, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
 ];
 
 /** Pairs [low, high]: the value tables get for low may not exceed high. */

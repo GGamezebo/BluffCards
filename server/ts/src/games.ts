@@ -27,6 +27,8 @@ interface ResultExtra {
   moment?: MatchMoment;
   /** Numbers of the owner only. */
   personalStats?: PersonalStats;
+  /** What the game gave to the owner's «Контракты дня»; missing = none, or not counted yet (bc_games adds it). */
+  contracts?: ContractShot;
 }
 
 interface GameRecord {

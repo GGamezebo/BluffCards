@@ -34,6 +34,10 @@ interface ServerConfig {
   prizeRetrySlowAfterSec: number;
   /** «Бонусы мастерства» (awards.ts). */
   awards: AwardConfig;
+  /** «Контракты дня» (contracts.ts): the pool a day's three goals are taken from, one of each tier. */
+  contracts: ContractRule[];
+  /** Ids of the three goals of a player's very first day. */
+  contractsFirstDay: string[];
 }
 
 var CONFIG: ServerConfig = {
@@ -67,6 +71,23 @@ var CONFIG: ServerConfig = {
     nervesPacket: 4,
     fanPile: 15,
   },
+  // npm run balance:contracts: one finished game is no goal at all, two wins a day are out of reach for most.
+  contracts: [
+    {id: 'bluff5', tier: 0, kind: 'bluff', need: 5, min: 0},
+    {id: 'catch1', tier: 0, kind: 'catch', need: 1, min: 0},
+    {id: 'pile5', tier: 0, kind: 'pile', need: 1, min: 5},
+    {id: 'top1', tier: 0, kind: 'top', need: 1, min: 0},
+    {id: 'catch3', tier: 1, kind: 'catch', need: 3, min: 0},
+    {id: 'top2', tier: 1, kind: 'top', need: 2, min: 0},
+    {id: 'bluff10', tier: 1, kind: 'bluff', need: 10, min: 0},
+    {id: 'pile10', tier: 1, kind: 'pile', need: 1, min: 10},
+    {id: 'win1', tier: 2, kind: 'win', need: 1, min: 0},
+    {id: 'clean1', tier: 2, kind: 'clean', need: 1, min: 0},
+    {id: 'streak3', tier: 2, kind: 'streak', need: 1, min: 3},
+    {id: 'pile15', tier: 2, kind: 'pile', need: 1, min: 15},
+    {id: 'mask1', tier: 2, kind: 'mask', need: 1, min: 0},
+  ],
+  contractsFirstDay: ['bluff5', 'catch3', 'win1'],
 };
 
 /** Live settings: an admin changes them without a deploy (RPC bc_admin_tuning, manager panel,
@@ -109,6 +130,13 @@ interface Tuning {
   startingChips: number;
   /** «Бонусы мастерства»: most bonus chips of a player per free quick game; 0 switches them off. */
   awardCap: number;
+  /** «Контракты дня»: 1 = on, 0 = off (no new progress, the client hides them). */
+  contracts: number;
+  /** Chips for the easy, the middle and the hard goal and for the chest; a day keeps the prices it began with. */
+  contractEasy: number;
+  contractMid: number;
+  contractHard: number;
+  contractChest: number;
 }
 
 var TUNING: Tuning = {
@@ -132,6 +160,11 @@ var TUNING: Tuning = {
   reactMax: 3,
   startingChips: 1000,
   awardCap: 10,
+  contracts: 1,
+  contractEasy: 5,
+  contractMid: 10,
+  contractHard: 15,
+  contractChest: 10,
 };
 
 /** local.yml `runtime.env` names of the live settings it may preset. */
@@ -161,6 +194,12 @@ var COLLECTION = 'bluff';
 var PRIZE_RECEIPTS = 'prize_receipts';
 /** Per user, key = game id: a prize the table could not pay, {record, meta}; paid by settlePendingPrizes. Server-only. */
 var PRIZE_PENDING = 'prize_pending';
+/** Per user: key = day (UTC, `2026-12-27`) → ContractDay; key `latest` → ContractPointer. Server-only. */
+var CONTRACTS = 'contracts';
+/** Per user, key = game id: what this game gave to the contracts (create-only, whatever it gave). Server-only. */
+var CONTRACT_RECEIPTS = 'contract_receipts';
+/** Per user, key = game id: a game whose contracts could not be counted yet, {facts, ended}. Server-only. */
+var CONTRACT_PENDING = 'contract_pending';
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;

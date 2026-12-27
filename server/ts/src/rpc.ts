@@ -52,6 +52,7 @@ function liveActiveMatch(nk: nkruntime.Nakama, userId: string): string {
 var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
+  settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
   var account = nk.accountGetId(userId);
   var profile = readProfile(nk, userId);
   var catalog = tableCatalog(CONFIG.publicSizes);
@@ -90,7 +91,8 @@ function runningState(nk: nkruntime.Nakama, game: GameRecord, userId: string): s
 var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   settlePendingPrizes(nk, logger, userId);
-  var games = readGames(nk, userId).map(function (g) {
+  settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
+  var games = withContracts(nk, logger, userId, readGames(nk, userId)).map(function (g) {
     var row: any = {};
     for (var key in g) row[key] = (g as any)[key];
     row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
@@ -109,6 +111,46 @@ var rpcGameSeen: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
     return fail('busy');
   }
   return ok({unseen: unseen});
+};
+
+/** «Контракты дня» of today as the client shows them. `now` and `ends` are server time, unix ms. */
+function contractsAnswer(nk: nkruntime.Nakama, userId: string, today: ContractDay, now: number, more: {[k: string]: any}): string {
+  var answer: {[k: string]: any} = {
+    day: today.day, rev: today.rev, now: now, ends: contractDayStart(today.day) + DAY_MS, goals: today.goals,
+    chest: {coins: today.chest.coins, state: today.chest.claimed ? 'claimed' : contractsDone(today) ? 'ready' : 'closed'},
+    balance: chipsOf(nk, userId),
+  };
+  for (var k in more) answer[k] = more[k];
+  return ok(answer);
+}
+
+/** Today's goals of the caller. The first call of a day makes them and pays a chest left ready the day before
+ *  (`late` = its chips). {error: 'off' | 'busy'}. */
+var rpcContracts: nkruntime.RpcFunction = function (ctx, logger, nk) {
+  var userId = ctx.userId as string;
+  var cfg = loadTuning(ctx, nk, logger).values;
+  if (!cfg.contracts) return fail('off');
+  settlePendingContracts(nk, logger, userId, cfg);
+  var now = Date.now();
+  var opened = openContracts(nk, logger, userId, now, contractPrices(cfg));
+  if (!opened) return fail('busy');
+  return contractsAnswer(nk, userId, opened.today, now, {late: opened.late});
+};
+
+/** The chest. Payload {day}: only the day the player saw, so a late press never opens another one's.
+ *  {coins} = given now, 0 when it was open already. {error: 'off' | 'busy' | 'old_day' | 'not_ready'}. */
+var rpcContractsClaim: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var cfg = loadTuning(ctx, nk, logger).values;
+  if (!cfg.contracts) return fail('off');
+  var now = Date.now();
+  var opened = openContracts(nk, logger, userId, now, contractPrices(cfg));
+  if (!opened) return fail('busy');
+  if (String(parse(payload).day || '') !== opened.today.day) return fail('old_day');
+  if (!contractsDone(opened.today)) return fail('not_ready');
+  var claim = claimChest(nk, logger, userId, opened.today.day);
+  if (!claim) return fail('busy');
+  return contractsAnswer(nk, userId, claim.day, now, {coins: claim.coins});
 };
 
 var rpcMarkVisited: nkruntime.RpcFunction = function (ctx, logger, nk) {

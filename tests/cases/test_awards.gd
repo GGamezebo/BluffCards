@@ -42,9 +42,11 @@ func _items(raw: Array) -> Array:
 
 
 func _strip(scene: Node, seat: int) -> AwardStrip:
+	if seat == scene.table_view.own_seat():
+		return scene.personal_awards
 	for row in scene.places_box.get_children():
 		if int(row.get_meta("seat", -1)) == seat:
-			return row.get_node("Body/Awards")
+			return row.awards
 	return null
 
 
@@ -62,11 +64,53 @@ func test_everybodys_awards_and_the_own_split() -> void:
 	expect_eq([own.place_value.text, own.bonus_value.text], ["+15", "+8"], "place and bonuses add up to the row's chips")
 	expect_eq(own.badges.get_child_count(), 3, "a sign per kind")
 	var other := _strip(scene, 1)
+	expect(not other.visible, "the others' signs wait in the closed row")
+	await _toggle(scene, 1)
 	expect(other.visible and not other.split.visible, "others show signs only")
 	expect(not _strip(scene, 2).visible, "no empty strip")
 	(own.badges.get_child(0) as Button).pressed.emit()
 	expect(own.hint.visible and own.hint.text.contains("×3") and own.hint.text.contains("+3"), "a tap explains: count and sum")
 	expect(scene.moment_block.visible, "the moment stays")
+	await _close(scene)
+
+
+func _row(scene: Node, seat: int) -> ResultRow:
+	for row: ResultRow in scene.places_box.get_children():
+		if int(row.get_meta("seat", -1)) == seat:
+			return row
+	return null
+
+
+func _toggle(scene: Node, seat: int) -> void:
+	_row(scene, seat).toggle.pressed.emit()
+	await tree.create_timer(0.45).timeout
+
+
+func test_rows_are_one_line_and_open_by_a_tap() -> void:
+	var data := _demo(RESULT)
+	data["result"].merge({"prizes": {"0": 23, "1": 31}, "coins": 23, "final": true,
+		"awards": {"0": _items([["lens", 3, 3]]), "1": _items([["lens", 1, 1], ["shield", 1, 5]])}}, true)
+	var scene := await _open(RESULT, data)
+	await tree.create_timer(0.5).timeout
+	var heights: Array = scene.places_box.get_children().map(func(r: Control) -> float: return r.size.y)
+	expect_eq(heights.min(), heights.max(), "every row is one line high")
+	var row := _row(scene, 1)
+	expect(row.mark.visible and not _row(scene, 2).mark.visible, "only a row with bonuses is marked")
+	expect(_row(scene, 2).toggle.disabled, "a plain row does not open")
+	var line := row.size.y
+	await finger(row, 0.0)
+	await tree.create_timer(0.12).timeout
+	expect(row.size.y > line and row.size.y < line + row.awards.size.y, "it grows smoothly")
+	await tree.create_timer(0.4).timeout
+	expect_eq(row.size.y, line + row.awards.size.y, "open to the whole height of the signs")
+	scene.table_view.set_view(scene.table_view.data)
+	scene._render()
+	await tree.process_frame
+	await tree.process_frame
+	row = _row(scene, 1)
+	expect(row.is_open and row.awards.visible, "a repeated view keeps it open")
+	await _toggle(scene, 1)
+	expect(not row.awards.visible and row.size.y == line, "the second tap takes the signs back")
 	await _close(scene)
 
 
@@ -92,6 +136,7 @@ func test_record_keeps_awards_and_old_records_stay_plain() -> void:
 	players[2]["awards"] = _items([["shield", 1, 5], ["later_kind", 1, 1]])
 	scene = await _open(RESULT, {}, record)
 	var strip := _strip(scene, 2)
+	await _toggle(scene, 2)
 	expect(strip.visible, "another player's awards in the archive")
 	expect_eq(strip.badges.get_child_count(), 2, "an unknown kind still shows its chips")
 	expect(scene._glint == null, "the archive does not replay the glint")

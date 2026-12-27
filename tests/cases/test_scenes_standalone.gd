@@ -85,7 +85,7 @@ func test_lobby_search_room_result() -> void:
 	expect((room.get("start_button") as Button).visible, "host sees «Начать»")
 	await _close(room)
 	var result := await _run_scene("res://src/game/scenes/result/result.tscn")
-	expect_eq((result.get("winner_names") as Label).text, "Маша", "winner name")
+	expect_eq((result.get("winner_names") as Label).text, "Вы", "personal result")
 	await _close(result)
 
 

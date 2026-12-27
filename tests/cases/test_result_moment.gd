@@ -93,7 +93,7 @@ func test_swipe_scrolls_the_result_from_any_place() -> void:
 	var bar := scroll.get_v_scroll_bar()
 	expect(bar.max_value > bar.page, "the short phone has something to scroll")
 	var rows: VBoxContainer = scene.places_box
-	var strip := rows.get_child(1).get_node("Body/PersonalStats")
+	var strip: Node = scene.personal_stats
 	var starts: Dictionary = {
 		"the winner": scene.winner_names,
 		"a player's row": rows.get_child(0).get_node("Body/Cells/Name"),

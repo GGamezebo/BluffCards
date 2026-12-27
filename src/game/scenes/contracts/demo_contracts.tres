@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DailyContracts" format=3]
+
+[ext_resource type="Script" path="res://src/common/contracts/daily_contracts.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+state = 1
+day = "2026-12-27"
+rev = 3
+goals = Array[Dictionary]([{"id": "bluff5", "kind": "bluff", "need": 5, "min": 0, "coins": 5, "have": 5}, {"id": "catch3", "kind": "catch", "need": 3, "min": 0, "coins": 10, "have": 2}, {"id": "win1", "kind": "win", "need": 1, "min": 0, "coins": 15, "have": 0}])
+chest_coins = 10

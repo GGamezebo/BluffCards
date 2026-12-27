@@ -103,6 +103,7 @@ test('awards: numbers of the events run per seat, so a gap never tells of anothe
 
 test('awards: each sees only their own before the end, all of them after it; chips, record and view agree', function () {
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  t.state.cfg.contracts = 0; // Their chips have their own tests.
   setUpCheck(t, 1, 0, 16);
   t.state.personal.pending = null;
   t.state.awards.pending = {author: 1, manual: true, count: 1, truths: 0, mandatory: false};

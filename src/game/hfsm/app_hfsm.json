@@ -31,6 +31,11 @@
 						"scene": { "id": "result", "async_loading": false, "keep_loaded": true },
 						"enter": ["ev.open_record"],
 						"leave": ["ev.close_record"]
+					},
+					"Contracts": {
+						"scene": { "id": "contracts", "async_loading": false },
+						"enter": ["ev.open_contracts"],
+						"leave": ["ev.close_contracts"]
 					}
 				}
 			},
@@ -68,7 +73,14 @@
 			"Result": {
 				"scene": { "id": "result", "async_loading": false, "keep_loaded": true },
 				"enter": ["ev.open_result"],
-				"leave": ["ev.open_menu", "ev.open_search", "ev.open_room", "ev.open_table", "ev.open_watch"]
+				"leave": ["ev.open_menu", "ev.open_search", "ev.open_room", "ev.open_table", "ev.open_watch"],
+				"states": {
+					"ResultContracts": {
+						"scene": { "id": "contracts", "async_loading": false },
+						"enter": ["ev.open_contracts"],
+						"leave": ["ev.close_contracts"]
+					}
+				}
 			}
 		}
 	}

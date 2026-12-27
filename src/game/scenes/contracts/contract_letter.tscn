@@ -1,0 +1,214 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/contracts/contract_letter.gd" id="s"]
+[ext_resource type="Script" path="res://src/ui/components/tilt_layers/tilt_layers.gd" id="t"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/letter_back.webp" id="b"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/letter_cards.webp" id="c"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/letter_envelope.webp" id="e"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/letter_pen.webp" id="p"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/seal_left.webp" id="sl"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/seal_right.webp" id="sr"]
+
+[sub_resource type="Gradient" id="warm"]
+colors = PackedColorArray(1, 0.78, 0.38, 0.75, 1, 0.55, 0.14, 0)
+interpolation_mode = 2
+
+[sub_resource type="GradientTexture2D" id="warm_glow"]
+gradient = SubResource("warm")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.98, 0.5)
+
+[node name="ContractLetter" type="Control" node_paths=PackedStringArray("picture", "seal_left", "seal_right", "flash", "flame")]
+custom_minimum_size = Vector2(0, 190)
+offset_right = 720.0
+offset_bottom = 360.0
+mouse_filter = 2
+script = ExtResource("s")
+picture = NodePath("Picture")
+seal_left = NodePath("Picture/Layers/Letter/Art/SealLeft")
+seal_right = NodePath("Picture/Layers/Letter/Art/SealRight")
+flash = NodePath("Picture/Layers/Letter/Art/Flash")
+flame = NodePath("Picture/Layers/Back/Art/Flame")
+
+[node name="Picture" type="Control" parent="."]
+layout_mode = 0
+offset_right = 720.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Layers" type="Control" parent="Picture" node_paths=PackedStringArray("layers")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("t")
+tilt = ExtResource("tilt")
+shift = Vector2(30, 16)
+layers = [NodePath("Back"), NodePath("Cards"), NodePath("Letter"), NodePath("Pen")]
+depths = Array[float]([1.0, 0.6, 0.12, -0.4])
+
+[node name="Back" type="Control" parent="Picture/Layers"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Picture/Layers/Back"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -180.0
+offset_right = 360.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("b")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Flame" type="TextureRect" parent="Picture/Layers/Back/Art"]
+layout_mode = 0
+offset_left = -8
+offset_top = 46
+offset_right = 138
+offset_bottom = 192
+mouse_filter = 2
+texture = SubResource("warm_glow")
+expand_mode = 1
+
+[node name="Cards" type="Control" parent="Picture/Layers"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Picture/Layers/Cards"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -180.0
+offset_right = 360.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("c")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Letter" type="Control" parent="Picture/Layers"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Picture/Layers/Letter"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -180.0
+offset_right = 360.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("e")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SealLeft" type="TextureRect" parent="Picture/Layers/Letter/Art"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 287
+offset_top = 98
+offset_right = 401
+offset_bottom = 209
+pivot_offset = Vector2(57, 55)
+mouse_filter = 2
+texture = ExtResource("sl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SealRight" type="TextureRect" parent="Picture/Layers/Letter/Art"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 287
+offset_top = 98
+offset_right = 401
+offset_bottom = 209
+pivot_offset = Vector2(57, 55)
+mouse_filter = 2
+texture = ExtResource("sr")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Flash" type="TextureRect" parent="Picture/Layers/Letter/Art"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_left = 224
+offset_top = 33
+offset_right = 464
+offset_bottom = 273
+mouse_filter = 2
+texture = SubResource("warm_glow")
+expand_mode = 1
+
+[node name="Pen" type="Control" parent="Picture/Layers"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Art" type="TextureRect" parent="Picture/Layers/Pen"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -180.0
+offset_right = 360.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("p")
+expand_mode = 1
+stretch_mode = 5

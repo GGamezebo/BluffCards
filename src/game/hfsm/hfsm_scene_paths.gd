@@ -13,6 +13,7 @@ extends Node
 @export_file("*.tscn") var room: String = "res://src/game/scenes/room/room.tscn"
 @export_file("*.tscn") var table: String = "res://src/game/scenes/table/table.tscn"
 @export_file("*.tscn") var result: String = "res://src/game/scenes/result/result.tscn"
+@export_file("*.tscn") var contracts: String = "res://src/game/scenes/contracts/contracts.tscn"
 
 var SCENES: Dictionary = {}
 

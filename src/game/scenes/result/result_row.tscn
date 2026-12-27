@@ -1,21 +1,39 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://src/game/scenes/result/personal_stats.tscn" id="stats"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="crown"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/award_strip.tscn" id="awards"]
 
+[ext_resource type="Script" path="res://src/game/scenes/result/result_row.gd" id="row"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/row_toggle.svg" id="mark"]
 [ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="avatar"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/respect_button.tscn" id="respect"]
 
-[node name="ResultRow" type="PanelContainer"]
+[node name="ResultRow" type="PanelContainer" node_paths=PackedStringArray("toggle", "mark", "mark_icon", "drawer", "awards")]
 custom_minimum_size = Vector2(0, 96)
 mouse_filter = 1
 theme_type_variation = &"NoirResultRow"
+script = ExtResource("row")
+toggle = NodePath("Toggle")
+mark = NodePath("Body/Cells/Mark")
+mark_icon = NodePath("Body/Cells/Mark/Icon")
+drawer = NodePath("Body/Drawer")
+awards = NodePath("Body/Drawer/Awards")
+
+[node name="Toggle" type="Button" parent="."]
+layout_mode = 2
+disabled = true
+mouse_filter = 2
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
 
 [node name="Body" type="VBoxContainer" parent="."]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 0
 
 [node name="Cells" type="HBoxContainer" parent="Body"]
+custom_minimum_size = Vector2(0, 95)
+mouse_filter = 2
 size_flags_vertical = 3
 layout_mode = 2
 theme_override_constants/separation = 8
@@ -26,7 +44,18 @@ layout_mode = 2
 theme_type_variation = &"NoirSeatName"
 horizontal_alignment = 1
 
+[node name="Crown" type="TextureRect" parent="Body/Cells"]
+visible = false
+custom_minimum_size = Vector2(48, 44)
+mouse_filter = 2
+layout_mode = 2
+texture = ExtResource("crown")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+
 [node name="Avatar" parent="Body/Cells" instance=ExtResource("avatar")]
+mouse_filter = 2
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_vertical = 4
@@ -36,6 +65,25 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirValue"
 autowrap_mode = 3
+
+[node name="Mark" type="Control" parent="Body/Cells"]
+visible = false
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="Body/Cells/Mark"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("mark")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Minus" type="Label" parent="Body/Cells"]
 custom_minimum_size = Vector2(104, 0)
@@ -50,16 +98,19 @@ theme_type_variation = &"NoirValue"
 horizontal_alignment = 1
 
 [node name="Respect" type="CenterContainer" parent="Body/Cells"]
+mouse_filter = 2
 custom_minimum_size = Vector2(114, 0)
 layout_mode = 2
 
 [node name="Button" parent="Body/Cells/Respect" instance=ExtResource("respect")]
 layout_mode = 2
 
-[node name="PersonalStats" parent="Body" instance=ExtResource("stats")]
+[node name="Drawer" type="Control" parent="Body"]
 visible = false
+clip_contents = true
 layout_mode = 2
+mouse_filter = 2
 
-[node name="Awards" parent="Body" instance=ExtResource("awards")]
+[node name="Awards" parent="Body/Drawer" instance=ExtResource("awards")]
 visible = false
-layout_mode = 2
+layout_mode = 0

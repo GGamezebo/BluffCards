@@ -11,7 +11,7 @@ extends VBoxContainer
 @export var place_value: Label
 @export var bonus_value: Label
 @export var badges: Container
-@export var hint: Label
+@export var hint: ResultHint
 @export var hide_timer: Timer
 @export_group("Feel")
 @export var glint_scale: float = 1.22
@@ -49,6 +49,10 @@ func setup(items: Array[Dictionary], total: int) -> void:
 		badge.focus_exited.connect(hint.hide)
 
 
+func is_empty() -> bool:
+	return _items.is_empty()
+
+
 ## One soft flash of this kind's sign.
 func glint(id: String) -> void:
 	for i in _items.size():
@@ -79,5 +83,5 @@ func _on_focus(index: int) -> void:
 
 func _explain(index: int) -> void:
 	hint.text = _words(index)
-	hint.show()
+	hint.present(badges.get_child(index))
 	hide_timer.start()

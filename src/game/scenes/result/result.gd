@@ -44,14 +44,32 @@ extends IScene
 ## Won chips pour out this long after the first note.
 @export var payout_cue: SfxCue
 @export var payout_delay_sec: float = 0.95
+## A contract of the day is done: once per result, however many it has finished.
+@export var contract_cue: SfxCue
+@export_group("Contracts")
+@export var contracts: DailyContracts
+## Everything over the background: hidden while «Контракты дня» are open over it.
+@export var content: Control
+## The bars move after the place and the bonuses have been read.
+@export var contracts_delay_sec: float = 0.85
+## Results whose progress has been played on this device (`ContractMarks`).
+@export var marks_path: String = "user://contracts.cfg"
 
 var _listener := EventListener.new()
 var _log: LogChannel
 var _respected: Array[int] = []
+## Rows opened by the player (seats): a repeated view rebuilds the rows as they were.
+var _open_rows: Dictionary[int, bool] = {}
 var _arrival: Tween
 var _payout: Tween
 var _glint: Tween
-var _has_personal_stats := false
+@onready var scroll: ScrollContainer = $Column/Frame/Paper/Scroll
+@onready var personal_stats := $Column/Frame/Paper/Scroll/Box/Winners/Details/PersonalStats
+@onready var personal_awards: AwardStrip = $Column/Frame/Paper/Scroll/Box/Winners/Details/Awards
+@onready var contract_strip: ContractStrip = $Column/Frame/Paper/Scroll/Box/Winners/Details/Contracts
+var _contracts_waited: bool = false
+var _contract_heard: bool = false
+var _opened_at: int = 0
 ## The game from «Игры» on screen, null for the table that has just ended.
 var _record: GameRecord
 
@@ -69,6 +87,10 @@ func initialize(data: Dictionary) -> void:
 	else:
 		_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
 	date_label.visible = _record != null
+	_opened_at = Time.get_ticks_msec()
+	_listener.add(contracts.changed, contract_strip.show_glow)
+	_listener.add(contract_strip.ev_done, _on_contract_done)
+	_listener.add(contract_strip.pressed, func() -> void: add_event("ev.open_contracts", {"from": "result"}))
 	_listener.add(again_button.pressed, _on_again)
 	_listener.add(online_events.ev_find_failed, func() -> void: again_button.disabled = false)
 	_listener.add(home_button.pressed, _close)
@@ -136,9 +158,12 @@ func _glint_rarest(res: Dictionary) -> void:
 	_glint = create_tween()
 	_glint.tween_interval(rarest_delay_sec)
 	_glint.tween_callback(func() -> void:
+		if int(best[0]) == table_view.own_seat():
+			personal_awards.glint(str(best[1]))
+			return
 		for row in places_box.get_children():
 			if int(row.get_meta("seat", -1)) == int(best[0]):
-				(row.get_node("Body/Awards") as AwardStrip).glint(str(best[1])))
+				(row as ResultRow).glint(str(best[1])))
 
 
 ## Seat (as text) → awards; {} for an older server or record.
@@ -147,8 +172,38 @@ func _awards_of(res: Dictionary) -> Dictionary:
 	return awards if awards is Dictionary and res.get("final", false) else {}
 
 
+func on_event(event_name: String, data: Dictionary) -> void:
+	if event_name == "ev.open_contracts":
+		content.hide()
+	elif event_name == "ev.close_contracts":
+		content.show()
+		if data.get("play", false):
+			_on_again()
+
+
+func _on_contract_done() -> void:
+	if not _contract_heard:
+		_contract_heard = true
+		sfx.play(contract_cue)
+
+
+func _render_contracts(res: Dictionary) -> void:
+	# Nobody hears of contracts before the lesson is done, though the server counts them always.
+	var shown: bool = res.get("final", false) and table_view.own_seat() >= 0 and profile.lesson_done
+	var passed := (Time.get_ticks_msec() - _opened_at) / 1000.0
+	contract_strip.setup(res if shown else {}, _record == null, _is_first_showing, contracts_delay_sec - passed)
+	# The late count has just paid: the chips are in the wallet now.
+	if _contracts_waited and res.has("contracts"):
+		online_events.ev_refresh_profile.emit()
+	_contracts_waited = res.has("contracts_pending")
+
+
+func _is_first_showing() -> bool:
+	return ContractMarks.new(marks_path).first_time(ContractMarks.PLAYED, profile.user_id, str(table_view.data.get("game", "")))
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") and content.visible:
 		get_viewport().set_input_as_handled()
 		_close()
 
@@ -177,33 +232,39 @@ func _default_data() -> Dictionary:
 
 
 func _render() -> void:
-	_has_personal_stats = false
+	personal_stats.hide()
+	personal_awards.hide()
 	var view := table_view
 	var res := view.result()
 	var placements: Array = res.get("placements", [])
 	for child in winner_faces.get_children():
 		winner_faces.remove_child(child)
 		child.queue_free()
+	var mine := view.own_seat()
 	var names: PackedStringArray = []
 	if not placements.is_empty():
-		for seat in placements[0]:
+		var featured: Array = [mine] if mine >= 0 else placements[0]
+		for seat in featured:
 			var avatar := avatar_scene.instantiate() as Avatar
 			winner_faces.add_child(avatar)
 			var s := view.seat(int(seat))
 			avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
+			avatar.dimmed = bool(s.get("forfeit", false))
 			names.append(_name_of(int(seat)))
 	var place := int(res.get("place", 0))
-	var shared := names.size() > 1
+	var shared: bool = not placements.is_empty() and placements[0].size() > 1
 	if place == 1:
 		winner_names.text = "Общая победа" if shared else "Победа!"
-		winner_sub.text = "Вы разделили первое место" if shared else "Первое место"
+		winner_sub.text = "Первое место"
+	elif mine >= 0:
+		winner_names.text = "Вы"
+		winner_sub.text = "Ваше место · %d" % place if place > 0 else "Стол завершён"
 	else:
 		winner_names.text = "Общая победа" if shared else (names[0] if not names.is_empty() else "Стол завершён")
 		winner_sub.text = "Ваше место · %d" % place if place > 0 else ("Победители стола" if shared else "Победитель стола")
 	for child in places_box.get_children():
 		places_box.remove_child(child)
 		child.queue_free()
-	var mine := view.own_seat()
 	var paid := view.kind() == "public"
 	# A record from before 17.12.2026 does not know what the others won.
 	var known := paid and res.has("prizes")
@@ -231,7 +292,7 @@ func _render() -> void:
 		for id in group:
 			var seat := int(id)
 			var own := seat == mine
-			var row := line_scene.instantiate() as PanelContainer
+			var row := line_scene.instantiate() as ResultRow
 			places_box.add_child(row)
 			row.set_meta("seat", seat)
 			var cells := row.get_node("Body/Cells")
@@ -239,11 +300,11 @@ func _render() -> void:
 				row.theme_type_variation = &"NoirResultMe"
 				var stats: Variant = res.get("personalStats")
 				if stats is Dictionary and res.get("final", false) and view.kind() == "public" and view.mode() == "quick":
-					var strip := row.get_node("Body/PersonalStats")
-					strip.setup(stats)
-					_has_personal_stats = strip.visible
+					personal_stats.setup(stats)
 				cells.get_node("Name").theme_type_variation = &"NoirResultGold"
 			cells.get_node("Rank").text = str(start)
+			cells.get_node("Rank").visible = start != 1
+			cells.get_node("Crown").visible = start == 1
 			var info := view.seat(seat)
 			var face := cells.get_node("Avatar") as Avatar
 			face.setup(int(info.get("avatar", 0)), view.seat_name(seat))
@@ -261,7 +322,11 @@ func _render() -> void:
 			if amount > 0:
 				prize.theme_type_variation = &"NoirResultGold"
 			var earned := AwardSet.paid(awards.get(str(seat)))
-			(row.get_node("Body/Awards") as AwardStrip).setup(earned, amount if own else -1)
+			var badges := personal_awards if own else row.awards
+			badges.setup(earned, amount if own else -1)
+			row.setup(_open_rows.has(seat), _name_of(seat))
+			row.ev_toggled.connect(_on_row_toggled.bind(seat))
+			row.ev_grown.connect(func() -> void: scroll.ensure_control_visible(row))
 			cells.get_node("Respect").visible = can_respect
 			var button := cells.get_node("Respect/Button") as Button
 			button.visible = can_respect and not own
@@ -274,6 +339,7 @@ func _render() -> void:
 		again_button.text = "В комнату" if _record == null else "Друзья"
 	else:
 		again_button.text = "Ещё раз"
+	_render_contracts(res)
 	_render_moment(res)
 	_fit_standings()
 
@@ -303,9 +369,9 @@ func _fit_standings() -> void:
 	var shared := count > 1
 	content.add_theme_constant_override("separation", 4 if short or dense or crowded else 12)
 	content.get_node("Title").visible = not dense or (not shared and winner_names.text.length() <= 12)
-	var compact := _has_personal_stats and (crowded or short)
+	var compact: bool = personal_stats.visible or personal_awards.visible or contract_strip.visible
 	hero.vertical = shared or not (dense or compact)
-	crown.get_parent().visible = not (dense and shared)
+	crown.get_parent().visible = (table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1) and not (dense and shared)
 	var diameter := minf(142.0, 564.0 / maxi(1, count))
 	if dense:
 		diameter = 72.0 if shared else 120.0
@@ -326,6 +392,13 @@ func _on_respect(seat: int, button: Button) -> void:
 	_respected.append(seat)
 	_mark_respected(button)
 	match_events.ev_intent.emit(MatchOps.RESPECT, {"seat": seat})
+
+
+func _on_row_toggled(open: bool, seat: int) -> void:
+	if open:
+		_open_rows[seat] = true
+	else:
+		_open_rows.erase(seat)
 
 
 func _mark_respected(button: Button) -> void:

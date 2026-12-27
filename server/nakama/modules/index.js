@@ -33,6 +33,23 @@ var CONFIG = {
         nervesPacket: 4,
         fanPile: 15,
     },
+    // npm run balance:contracts: one finished game is no goal at all, two wins a day are out of reach for most.
+    contracts: [
+        { id: 'bluff5', tier: 0, kind: 'bluff', need: 5, min: 0 },
+        { id: 'catch1', tier: 0, kind: 'catch', need: 1, min: 0 },
+        { id: 'pile5', tier: 0, kind: 'pile', need: 1, min: 5 },
+        { id: 'top1', tier: 0, kind: 'top', need: 1, min: 0 },
+        { id: 'catch3', tier: 1, kind: 'catch', need: 3, min: 0 },
+        { id: 'top2', tier: 1, kind: 'top', need: 2, min: 0 },
+        { id: 'bluff10', tier: 1, kind: 'bluff', need: 10, min: 0 },
+        { id: 'pile10', tier: 1, kind: 'pile', need: 1, min: 10 },
+        { id: 'win1', tier: 2, kind: 'win', need: 1, min: 0 },
+        { id: 'clean1', tier: 2, kind: 'clean', need: 1, min: 0 },
+        { id: 'streak3', tier: 2, kind: 'streak', need: 1, min: 3 },
+        { id: 'pile15', tier: 2, kind: 'pile', need: 1, min: 15 },
+        { id: 'mask1', tier: 2, kind: 'mask', need: 1, min: 0 },
+    ],
+    contractsFirstDay: ['bluff5', 'catch3', 'win1'],
 };
 var TUNING = {
     searchSec: 20,
@@ -55,6 +72,11 @@ var TUNING = {
     reactMax: 3,
     startingChips: 1000,
     awardCap: 10,
+    contracts: 1,
+    contractEasy: 5,
+    contractMid: 10,
+    contractHard: 15,
+    contractChest: 10,
 };
 /** local.yml `runtime.env` names of the live settings it may preset. */
 var TUNING_ENV = {
@@ -81,6 +103,12 @@ var COLLECTION = 'bluff';
 var PRIZE_RECEIPTS = 'prize_receipts';
 /** Per user, key = game id: a prize the table could not pay, {record, meta}; paid by settlePendingPrizes. Server-only. */
 var PRIZE_PENDING = 'prize_pending';
+/** Per user: key = day (UTC, `2026-12-27`) → ContractDay; key `latest` → ContractPointer. Server-only. */
+var CONTRACTS = 'contracts';
+/** Per user, key = game id: what this game gave to the contracts (create-only, whatever it gave). Server-only. */
+var CONTRACT_RECEIPTS = 'contract_receipts';
+/** Per user, key = game id: a game whose contracts could not be counted yet, {facts, ended}. Server-only. */
+var CONTRACT_PENDING = 'contract_pending';
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;
@@ -114,6 +142,11 @@ var TUNING_FIELDS = [
     { key: 'reactMax', group: 'Реакции', label: 'Реакции: не больше за окно', unit: '', min: 1, max: 20, int: true },
     { key: 'startingChips', group: 'Экономика', label: 'Фишки нового игрока', unit: '', min: 0, max: 100000, int: true },
     { key: 'awardCap', group: 'Экономика', label: 'Бонусы мастерства: не больше за партию (0 — выключены)', unit: '', min: 0, max: 20, int: true },
+    { key: 'contracts', group: 'Контракты дня', label: 'Включены (1) или выключены (0)', unit: '', min: 0, max: 1, int: true },
+    { key: 'contractEasy', group: 'Контракты дня', label: 'Лёгкая цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
+    { key: 'contractMid', group: 'Контракты дня', label: 'Средняя цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
+    { key: 'contractHard', group: 'Контракты дня', label: 'Сложная цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
+    { key: 'contractChest', group: 'Контракты дня', label: 'Сундук за все три, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
 ];
 /** Pairs [low, high]: the value tables get for low may not exceed high. */
 var TUNING_ORDER = [['botMinSec', 'botMaxSec'], ['autoMinSec', 'autoMaxSec'], ['reactGapSec', 'reactWindowSec']];
@@ -772,10 +805,18 @@ function noteMoment(state) {
         return;
     state.moment = m;
 }
+function newPersonal() {
+    return { seats: {}, deeds: {}, pending: null };
+}
 function statsAt(tracker, seat) {
     if (!tracker.seats[seat])
         tracker.seats[seat] = { passedBluffs: 0, catches: 0, maxPile: 0 };
     return tracker.seats[seat];
+}
+function deedsAt(tracker, seat) {
+    if (!tracker.deeds[seat])
+        tracker.deeds[seat] = { moved: false, streak: 0, bestStreak: 0, masks: 0 };
+    return tracker.deeds[seat];
 }
 // Called only after accepted actions. A timeout is automatic even before the seat is marked away.
 function notePersonalStats(state, events, manual) {
@@ -786,22 +827,32 @@ function notePersonalStats(state, events, manual) {
     for (var i = 0; i < events.length; i++) {
         var e = events[i];
         var prev = tracker.pending;
+        if (manual && (e.t === 'play' || e.t === 'reveal'))
+            deedsAt(tracker, e.seat).moved = true;
         if (e.t === 'play') {
             if (!e.open && prev && prev.bluff && prev.author >= 0 && prev.author !== e.seat) {
                 statsAt(tracker, prev.author).passedBluffs++;
             }
             // play() already replaced the packet. Capture its properties for the next response.
             var rank = deal.rank;
+            var truths = deal.packet.filter(function (card) { return rankOf(card) === rank; }).length;
             tracker.pending = {
-                author: manual ? e.seat : -1,
-                bluff: deal.packet.some(function (card) { return rankOf(card) !== rank; }),
-                mandatory: deal.mandatory(),
+                author: manual ? e.seat : -1, bluff: truths < deal.packet.length, mandatory: deal.mandatory(),
+                count: deal.packet.length, truths: truths,
             };
         }
         else if (e.t === 'reveal' && prev) {
             tracker.pending = null;
             if (!e.truth && manual && !prev.mandatory)
                 statsAt(tracker, e.seat).catches++;
+            if (manual && !prev.mandatory) {
+                var checker = deedsAt(tracker, e.seat);
+                checker.streak = e.truth ? 0 : checker.streak + 1;
+                checker.bestStreak = Math.max(checker.bestStreak, checker.streak);
+            }
+            if (e.truth && prev.author >= 0 && prev.author !== e.seat && prev.truths === 1 && prev.count >= CONFIG.awards.maskPacket) {
+                deedsAt(tracker, prev.author).masks++;
+            }
             var winner = e.truth ? prev.author : (manual ? e.seat : -1);
             if (winner >= 0 && winner !== e.loser) {
                 var stats = statsAt(tracker, winner);
@@ -914,6 +965,111 @@ function finishAwards(tracker, deal, seat, cfg) {
     var index = deal.indexOfSeat(seat);
     if (who && who.moved && index >= 0 && deal.players[index].minus.length === 0)
         giveAwards(who, ['shield'], tracker.cap, cfg);
+}
+// «Контракты дня»: three goals a day on free public quick tables and a chest for all three. Pure logic,
+// no Nakama calls: the day of a player, what one finished game adds to it, what it pays. Storage and money
+// are in contracts_store.ts, prices in TUNING, the pool in CONFIG.contracts. The balance run
+// (test/contracts_balance.ts) uses this same file.
+var DAY_MS = 86400000;
+/** Goals of one word: two of them never meet in one day. A win is a top place and a finished game, a run
+ *  of catches is catches: one would do the other by itself. */
+var CONTRACT_WORDS = {
+    bluff: ['bluff'], 'catch': ['catch'], streak: ['catch'], pile: ['pile'], mask: ['mask'],
+    finish: ['place', 'clean'], top: ['place'], win: ['place'], clean: ['clean'],
+};
+function noFacts() {
+    return { bluff: 0, 'catch': 0, streak: 0, pile: 0, mask: 0, finish: 0, top: 0, clean: 0, win: 0 };
+}
+/** `place` as placeOf gives it (shared places are equal), `clean` = no minuses. No own move = nothing at all. */
+function contractFacts(tracker, seat, place, size, clean) {
+    var facts = noFacts();
+    var deeds = tracker.deeds[seat];
+    if (!deeds || !deeds.moved)
+        return facts;
+    var stats = tracker.seats[seat];
+    if (stats) {
+        facts.bluff = stats.passedBluffs;
+        facts['catch'] = stats.catches;
+        facts.pile = stats.maxPile;
+    }
+    facts.streak = deeds.bestStreak;
+    facts.mask = deeds.masks;
+    facts.finish = 1;
+    facts.top = place >= 1 && place <= size / 2 ? 1 : 0;
+    facts.win = place === 1 ? 1 : 0;
+    facts.clean = clean ? 1 : 0;
+    return facts;
+}
+/** Day of a moment (unix ms), UTC. */
+function contractDayOf(ms) {
+    return new Date(ms).toISOString().slice(0, 10);
+}
+function contractDayStart(day) {
+    return Date.parse(day + 'T00:00:00.000Z');
+}
+function contractPrices(cfg) {
+    return { tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest };
+}
+function goalsMeet(a, b) {
+    return CONTRACT_WORDS[a.kind].some(function (w) { return CONTRACT_WORDS[b.kind].indexOf(w) >= 0; });
+}
+/** Every three goals (easy, middle, hard) that may meet in one day. */
+function contractTriples(pool) {
+    var out = [];
+    var tier = function (n) { return pool.filter(function (r) { return r.tier === n; }); };
+    tier(0).forEach(function (a) {
+        tier(1).forEach(function (b) {
+            if (goalsMeet(a, b))
+                return;
+            tier(2).forEach(function (c) {
+                if (!goalsMeet(a, c) && !goalsMeet(b, c))
+                    out.push([a, b, c]);
+            });
+        });
+    });
+    return out;
+}
+/** A player's goals for a day. The same on every device: it follows from the player and the day. `last` = ids
+ *  of the day before (null = the very first day): at most one of them comes back. */
+function pickContracts(pool, first, userId, day, last) {
+    if (last === null) {
+        var known = first.map(function (id) { return pool.filter(function (r) { return r.id === id; })[0]; });
+        if (known.length === 3 && known.every(function (r) { return !!r; }))
+            return known;
+    }
+    var all = contractTriples(pool);
+    var fresh = all.filter(function (t) {
+        return t.filter(function (r) { return (last || []).indexOf(r.id) >= 0; }).length < 2;
+    });
+    var from = fresh.length > 0 ? fresh : all;
+    return from[hashString(day + '/' + userId) % from.length];
+}
+function newContractDay(day, rules, prices) {
+    return {
+        day: day, rev: 1, chest: { coins: prices.chest, claimed: false },
+        goals: rules.map(function (r) {
+            return { id: r.id, kind: r.kind, need: r.need, min: r.min, coins: prices.tiers[r.tier], have: 0 };
+        }),
+    };
+}
+function goalDone(goal) {
+    return goal.have >= goal.need;
+}
+function contractsDone(day) {
+    return day.goals.every(goalDone);
+}
+/** Adds one game to the day. `coins` = what the goals closed by it pay. */
+function playContracts(day, facts) {
+    var coins = 0;
+    var steps = day.goals.map(function (goal) {
+        var before = goal.have;
+        var number = Number(facts[goal.kind]) || 0;
+        goal.have = Math.min(goal.need, before + (goal.min > 0 ? (number >= goal.min ? 1 : 0) : number));
+        if (before < goal.need && goalDone(goal))
+            coins += goal.coins;
+        return { id: goal.id, kind: goal.kind, need: goal.need, min: goal.min, coins: goal.coins, before: before, after: goal.have };
+    });
+    return { shot: { day: day.day, steps: steps }, coins: coins };
 }
 // «Игры»: the record of a game every player keeps (the last CONFIG.gamesKept ones). Pure data, no
 // Nakama calls: npm test runs this file in node. Written by match.ts at the start and at the end of
@@ -1376,6 +1532,214 @@ function loadTuning(ctx, nk, logger) {
         logger.warn('tuning ignored keys=%s', problems.join(','));
     return { values: mergeTuning(base, clean.overrides), overrides: clean.overrides };
 }
+// Storage and money of «Контракты дня». Every change of a day goes with its chips in one nk.multiUpdate:
+// the day object is version-checked, the game receipt is create-only, so whatever repeats or meets (two
+// tables ending together, a double tap, a lost answer) counts a game once and pays a goal or a chest once.
+function readContracts(nk, userId, keys) {
+    var out = {};
+    var objects = nk.storageRead(keys.filter(function (k) { return k !== ''; }).map(function (k) {
+        return { collection: CONTRACTS, key: k, userId: userId };
+    })) || [];
+    for (var i = 0; i < objects.length; i++)
+        out[objects[i].key] = { value: objects[i].value, version: objects[i].version };
+    return out;
+}
+function contractWrite(userId, collection, key, value, version) {
+    return { collection: collection, key: key, userId: userId, value: value, permissionRead: 0, permissionWrite: 0, version: version };
+}
+/** Writes and chips together or not at all; throws when something is newer than what was read. */
+function commitContracts(nk, logger, userId, writes, coins, meta) {
+    var changeset = {};
+    changeset[WALLET_KEY] = coins;
+    nk.multiUpdate([], writes, [], coins > 0 ? [{ userId: userId, changeset: changeset, metadata: meta }] : [], true);
+    if (coins <= 0)
+        return;
+    // Committed: a failure of the report below must not look like a failure of the payment.
+    try {
+        var balance = chipsOf(nk, userId);
+        logger.info('wallet change user=%s delta=%d balance=%d reason=%s', userId, coins, balance, meta.reason);
+        writeChipsRecord(nk, userId, balance);
+    }
+    catch (e) {
+        logger.error('wallet leaderboard_failed user=%s error=%s', userId, String(e));
+    }
+}
+/** The day `key` as stored, or a new one with the write that names it the player's newest (`pointer`). */
+function dayOrNew(nk, userId, key, prices) {
+    var got = readContracts(nk, userId, [key, 'latest']);
+    if (got[key])
+        return { day: got[key].value, version: got[key].version, writes: [] };
+    var pointer = got['latest'] ? got['latest'].value : null;
+    var last = null;
+    if (pointer) {
+        var before = readContracts(nk, userId, [pointer.day])[pointer.day];
+        last = before ? before.value.goals.map(function (g) { return g.id; }) : [];
+    }
+    var writes = [];
+    // A game counted late may belong to a day before the newest one: the pointer never goes back.
+    if (!pointer || pointer.day < key) {
+        writes.push(contractWrite(userId, CONTRACTS, 'latest', { day: key, prev: pointer ? pointer.day : '' }, got['latest'] ? got['latest'].version : '*'));
+    }
+    return { day: newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key, last), prices), version: '*', writes: writes };
+}
+/** Adds a finished game to the day it ended in and pays the goals it closed. Once per game: a repeat returns
+ *  what the first time gave. The chest of a day already over opens by itself. null = nothing was written. */
+function applyContracts(nk, logger, userId, gameId, ended, facts, prices) {
+    var problem = '';
+    for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+            var receipt = nk.storageRead([{ collection: CONTRACT_RECEIPTS, key: gameId, userId: userId }]);
+            if (receipt && receipt.length > 0)
+                return receipt[0].value.shot;
+            var key = contractDayOf(ended);
+            var found = dayOrNew(nk, userId, key, prices);
+            var day = found.day;
+            var played = playContracts(day, facts);
+            var coins = played.coins;
+            var chest = contractsDone(day) && !day.chest.claimed && key < contractDayOf(Date.now()) ? day.chest.coins : 0;
+            if (chest > 0)
+                day.chest.claimed = true;
+            if (found.version !== '*')
+                day.rev++;
+            commitContracts(nk, logger, userId, found.writes.concat([
+                contractWrite(userId, CONTRACTS, key, day, found.version),
+                contractWrite(userId, CONTRACT_RECEIPTS, gameId, { shot: played.shot, coins: coins, chest: chest }, '*'),
+            ]), coins + chest, { reason: 'contracts', game: gameId, day: key, chest: chest });
+            logger.info('contracts game user=%s game=%s day=%s coins=%d chest=%d done=%s', userId, gameId, key, coins, chest, String(contractsDone(day)));
+            if (found.writes.length > 0) {
+                try {
+                    claimDayBefore(nk, logger, userId); // This game began a new day before the lobby did.
+                }
+                catch (e) {
+                    logger.warn('contracts day_before_failed user=%s error=%s', userId, String(e)); // The lobby asks again.
+                }
+            }
+            return played.shot;
+        }
+        catch (e) {
+            problem = String(e); // A newer day, an existing receipt or a lost answer: the next read tells which.
+        }
+    }
+    logger.error('contracts game_failed user=%s game=%s error=%s', userId, gameId, problem);
+    return null;
+}
+/** Opens the chest of a stored day; `coins` 0 = it was open. null = storage failed, or the goals are not done. */
+function claimChest(nk, logger, userId, key) {
+    var problem = '';
+    for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+            var got = readContracts(nk, userId, [key])[key];
+            if (!got)
+                return null;
+            var day = got.value;
+            if (!contractsDone(day))
+                return null;
+            if (day.chest.claimed)
+                return { day: day, coins: 0 };
+            day.chest.claimed = true;
+            day.rev++;
+            commitContracts(nk, logger, userId, [contractWrite(userId, CONTRACTS, key, day, got.version)], day.chest.coins, { reason: 'contracts_chest', day: key });
+            logger.info('contracts chest user=%s day=%s coins=%d', userId, key, day.chest.coins);
+            return { day: day, coins: day.chest.coins };
+        }
+        catch (e) {
+            problem = String(e);
+        }
+    }
+    logger.error('contracts chest_failed user=%s day=%s error=%s', userId, key, problem);
+    return null;
+}
+/** The day before the player's newest one ended with its chest ready and shut: give it. Returns the chips. */
+function claimDayBefore(nk, logger, userId) {
+    var latest = readContracts(nk, userId, ['latest'])['latest'];
+    var prev = latest ? String(latest.value.prev || '') : '';
+    var old = prev ? readContracts(nk, userId, [prev])[prev] : null;
+    if (!old || !contractsDone(old.value) || old.value.chest.claimed)
+        return 0;
+    var claim = claimChest(nk, logger, userId, prev);
+    return claim ? claim.coins : 0;
+}
+/** Today's goals, made on the first call of the day. A chest left ready on the day before is given at once. */
+function openContracts(nk, logger, userId, now, prices) {
+    var key = contractDayOf(now);
+    var problem = '';
+    for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+            var found = dayOrNew(nk, userId, key, prices);
+            if (found.version === '*') {
+                commitContracts(nk, logger, userId, found.writes.concat([contractWrite(userId, CONTRACTS, key, found.day, '*')]), 0, {});
+                logger.info('contracts day user=%s day=%s goals=%s', userId, key, found.day.goals.map(function (g) { return g.id; }).join(','));
+            }
+            return { today: found.day, late: claimDayBefore(nk, logger, userId) };
+        }
+        catch (e) {
+            problem = String(e);
+        }
+    }
+    logger.error('contracts open_failed user=%s error=%s', userId, problem);
+    return null;
+}
+function parkContracts(nk, logger, userId, gameId, ended, facts) {
+    try {
+        nk.storageWrite([{ collection: CONTRACT_PENDING, key: gameId, userId: userId, value: { facts: facts, ended: ended }, permissionRead: 0, permissionWrite: 0 }]);
+        return true;
+    }
+    catch (e) {
+        logger.error('contracts park_failed user=%s game=%s error=%s', userId, gameId, String(e));
+        return false;
+    }
+}
+function dropParkedContracts(nk, logger, userId, gameId) {
+    try {
+        nk.storageDelete([{ collection: CONTRACT_PENDING, key: gameId, userId: userId }]);
+    }
+    catch (e) {
+        logger.warn('contracts unpark_failed user=%s game=%s error=%s', userId, gameId, String(e));
+    }
+}
+/** Count the games kept by parkContracts, by the day they ended in. Never throws. */
+function settlePendingContracts(nk, logger, userId, cfg) {
+    var objects = [];
+    try {
+        objects = nk.storageList(userId, CONTRACT_PENDING, 100, '').objects || [];
+    }
+    catch (e) {
+        logger.error('contracts pending_read_failed user=%s error=%s', userId, String(e));
+    }
+    for (var i = 0; i < objects.length; i++) {
+        var value = objects[i].value || {};
+        if (!value.facts || !value.ended)
+            continue;
+        if (applyContracts(nk, logger, userId, objects[i].key, Number(value.ended), value.facts, contractPrices(cfg))) {
+            dropParkedContracts(nk, logger, userId, objects[i].key);
+        }
+    }
+}
+/** «Игры» with what each finished game gave: a record written before its contracts were counted takes it
+ *  from the receipt. */
+function withContracts(nk, logger, userId, games) {
+    var bare = games.filter(function (g) { return countsForContracts(g) && !(g.extra && g.extra.contracts); });
+    if (bare.length === 0)
+        return games;
+    try {
+        var shots = {};
+        nk.storageRead(bare.map(function (g) { return { collection: CONTRACT_RECEIPTS, key: g.id, userId: userId }; }))
+            .forEach(function (o) { shots[o.key] = o.value.shot; });
+        bare.forEach(function (g) {
+            if (!shots[g.id])
+                return;
+            g.extra = g.extra || {};
+            g.extra.contracts = shots[g.id];
+        });
+    }
+    catch (e) {
+        logger.warn('contracts receipts_read_failed user=%s error=%s', userId, String(e));
+    }
+    return games;
+}
+function countsForContracts(g) {
+    return g.kind === 'public' && g.mode === 'quick' && !(g.fee > 0) && g.ended > 0;
+}
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
 // is played on the client (src/game/scenes/lesson), no match runs for it.
@@ -1587,6 +1951,10 @@ function viewFor(state, me, own) {
                 res.moment = extra.moment;
             if (extra.personalStats)
                 res.personalStats = extra.personalStats;
+            if (extra.contracts)
+                res.contracts = extra.contracts;
+            else if (own >= 0 && state.contracts.some(function (c) { return c.game === state.gameId && c.seat === own; }))
+                res.contracts_pending = true;
             if (state.result.awards) {
                 res.awards = {};
                 for (var key in state.result.awards) {
@@ -1668,7 +2036,9 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     state.series = new Series(state.mode, order);
     state.result = null;
     state.moment = null;
-    state.personal = { seats: {}, pending: null };
+    state.personal = newPersonal();
+    state.shots = {};
+    state.endedAt = 0;
     state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
     state.history = [];
     state.gameId = nk.uuidv4();
@@ -1790,6 +2160,8 @@ function resultExtra(state, own) {
     var stats = state.personal.seats[own];
     if (stats)
         extra.personalStats = { passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile };
+    if (state.shots[own])
+        extra.contracts = state.shots[own];
     return extra;
 }
 /** What the player of seat `me` keeps about this game in «Игры»; `placements` null while it runs.
@@ -1812,7 +2184,7 @@ function gameRecord(state, matchId, me, placements, prizes, awards) {
     players.sort(function (a, b) { return a.place - b.place; });
     return {
         id: state.gameId, match: matchId, kind: state.kind, mode: state.mode, size: state.seats.length, fee: state.fee,
-        started: state.startedAt, ended: placements ? Date.now() : 0,
+        started: state.startedAt, ended: placements ? state.endedAt || Date.now() : 0,
         place: placements ? placeOf(placements, me) : 0, coins: coins, forfeit: state.seats[me].forfeit, players: players,
     };
 }
@@ -1860,13 +2232,59 @@ function holdPrize(state, userId, record, meta, logger, ctx) {
     state.payouts.push({ user: userId, game: record.id, record: record, meta: meta, since: state.tick, due: state.tick + secTicks(CONFIG.prizeRetrySec), parked: false });
     logger.warn('match prize_pending match=%s user=%s game=%s coins=%d', ctx.matchId, userId, record.id, record.coins);
 }
+/** «Контракты дня» of everybody at a finished free quick table, apart from the prizes: neither stops the other. */
+function countContracts(state, placements, nk, logger, ctx) {
+    if (state.kind !== 'public' || state.mode !== 'quick' || state.fee > 0 || !state.cfg.contracts)
+        return;
+    var deal = state.deal;
+    for (var i = 0; i < state.seats.length; i++) {
+        var s = state.seats[i];
+        if (!s.human)
+            continue;
+        var facts = s.forfeit ? noFacts()
+            : contractFacts(state.personal, i, placeOf(placements, i), state.seats.length, deal.players[deal.indexOfSeat(i)].minus.length === 0);
+        var shot = applyContracts(nk, logger, s.id, state.gameId, state.endedAt, facts, contractPrices(state.cfg));
+        if (shot) {
+            state.shots[i] = shot;
+            continue;
+        }
+        state.contracts.push({ user: s.id, game: state.gameId, seat: i, facts: facts, due: state.tick + secTicks(CONFIG.prizeRetrySec), parked: false });
+        logger.warn('match contracts_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
+    }
+}
+/** Contracts the end could not count: again (a repeat adds nothing: receipt), and into storage when it fails. */
+function retryContracts(state, nk, logger, dispatcher, ctx) {
+    if (state.contracts.length === 0)
+        return;
+    var counted = false;
+    state.contracts = state.contracts.filter(function (c) {
+        if (state.tick < c.due)
+            return true;
+        var shot = applyContracts(nk, logger, c.user, c.game, state.endedAt, c.facts, contractPrices(state.cfg));
+        if (shot) {
+            logger.info('match contracts_late match=%s user=%s game=%s', ctx.matchId, c.user, c.game);
+            if (c.game === state.gameId)
+                state.shots[c.seat] = shot;
+            counted = true;
+            if (c.parked)
+                dropParkedContracts(nk, logger, c.user, c.game);
+            return false;
+        }
+        if (!c.parked)
+            c.parked = parkContracts(nk, logger, c.user, c.game, state.endedAt, c.facts);
+        c.due = state.tick + secTicks(CONFIG.prizeRetrySec);
+        return true;
+    });
+    if (counted)
+        sendViews(state, dispatcher, []);
+}
 /** Whether this user's prize of the game on the table still waits for its payment. */
 function prizeWaiting(state, userId) {
     return state.payouts.some(function (p) { return p.user === userId && p.game === state.gameId; });
 }
-/** A held prize not yet in storage: the table must not close and lose it. */
+/** A held prize or uncounted contracts not yet in storage: the table must not close and lose it. */
 function holdsPrizes(state) {
-    return state.payouts.some(function (p) { return !p.parked; });
+    return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; });
 }
 /** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
  *  paid later even if the table closes. Told to the player only once paid. */
@@ -1920,6 +2338,7 @@ function retryPrizes(state, nk, logger, dispatcher, ctx) {
 function finishTable(state, nk, logger, ctx) {
     if (state.phase === 'finished')
         return [];
+    state.endedAt = Date.now();
     var series = state.series;
     var placements = series.placements();
     var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
@@ -1963,6 +2382,7 @@ function finishTable(state, nk, logger, ctx) {
             }
         }
     }
+    countContracts(state, placements, nk, logger, ctx); // First: the records keep what it gave. It never throws.
     reportResults(state, placements, shown, awards, nk, logger, ctx);
     var humans = humansSeated(state);
     for (var h = 0; h < humans.length; h++) {
@@ -2265,9 +2685,9 @@ var matchInit = function (ctx, logger, nk, params) {
         timer: kind === 'public' ? tuning.values.turnSec : CONFIG.roomTimers[0],
         phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
         company: String(params.company || ''),
-        searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0,
+        searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, moment: null, personal: { seats: {}, pending: null }, awards: newAwards(0), reactQueue: [], payouts: [], label: '', tick: 0, cfg: tuning.values,
+        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], label: '', tick: 0, cfg: tuning.values,
     };
     state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
     logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
@@ -2369,6 +2789,7 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     for (var q = 0; q < due.length; q++)
         broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
     retryPrizes(state, nk, logger, dispatcher, ctx);
+    retryContracts(state, nk, logger, dispatcher, ctx);
     // A prize not yet paid nor kept in storage lives only here: the table stays until it is one or the other.
     var holding = holdsPrizes(state);
     switch (state.phase) {
@@ -2520,6 +2941,7 @@ function liveActiveMatch(nk, userId) {
 var rpcProfile = function (ctx, logger, nk) {
     var userId = ctx.userId;
     settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
+    settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
     var account = nk.accountGetId(userId);
     var profile = readProfile(nk, userId);
     var catalog = tableCatalog(CONFIG.publicSizes);
@@ -2558,7 +2980,8 @@ function runningState(nk, game, userId) {
 var rpcGames = function (ctx, logger, nk) {
     var userId = ctx.userId;
     settlePendingPrizes(nk, logger, userId);
-    var games = readGames(nk, userId).map(function (g) {
+    settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
+    var games = withContracts(nk, logger, userId, readGames(nk, userId)).map(function (g) {
         var row = {};
         for (var key in g)
             row[key] = g[key];
@@ -2577,6 +3000,51 @@ var rpcGameSeen = function (ctx, logger, nk, payload) {
         return fail('busy');
     }
     return ok({ unseen: unseen });
+};
+/** «Контракты дня» of today as the client shows them. `now` and `ends` are server time, unix ms. */
+function contractsAnswer(nk, userId, today, now, more) {
+    var answer = {
+        day: today.day, rev: today.rev, now: now, ends: contractDayStart(today.day) + DAY_MS, goals: today.goals,
+        chest: { coins: today.chest.coins, state: today.chest.claimed ? 'claimed' : contractsDone(today) ? 'ready' : 'closed' },
+        balance: chipsOf(nk, userId),
+    };
+    for (var k in more)
+        answer[k] = more[k];
+    return ok(answer);
+}
+/** Today's goals of the caller. The first call of a day makes them and pays a chest left ready the day before
+ *  (`late` = its chips). {error: 'off' | 'busy'}. */
+var rpcContracts = function (ctx, logger, nk) {
+    var userId = ctx.userId;
+    var cfg = loadTuning(ctx, nk, logger).values;
+    if (!cfg.contracts)
+        return fail('off');
+    settlePendingContracts(nk, logger, userId, cfg);
+    var now = Date.now();
+    var opened = openContracts(nk, logger, userId, now, contractPrices(cfg));
+    if (!opened)
+        return fail('busy');
+    return contractsAnswer(nk, userId, opened.today, now, { late: opened.late });
+};
+/** The chest. Payload {day}: only the day the player saw, so a late press never opens another one's.
+ *  {coins} = given now, 0 when it was open already. {error: 'off' | 'busy' | 'old_day' | 'not_ready'}. */
+var rpcContractsClaim = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var cfg = loadTuning(ctx, nk, logger).values;
+    if (!cfg.contracts)
+        return fail('off');
+    var now = Date.now();
+    var opened = openContracts(nk, logger, userId, now, contractPrices(cfg));
+    if (!opened)
+        return fail('busy');
+    if (String(parse(payload).day || '') !== opened.today.day)
+        return fail('old_day');
+    if (!contractsDone(opened.today))
+        return fail('not_ready');
+    var claim = claimChest(nk, logger, userId, opened.today.day);
+    if (!claim)
+        return fail('busy');
+    return contractsAnswer(nk, userId, claim.day, now, { coins: claim.coins });
 };
 var rpcMarkVisited = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.visited = true; });
@@ -2905,6 +3373,8 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_profile', rpcProfile);
     initializer.registerRpc('bc_games', rpcGames);
     initializer.registerRpc('bc_game_seen', rpcGameSeen);
+    initializer.registerRpc('bc_contracts', rpcContracts);
+    initializer.registerRpc('bc_contracts_claim', rpcContractsClaim);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);

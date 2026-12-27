@@ -6,6 +6,7 @@ Needs numpy, scipy and ffmpeg (imageio-ffmpeg brings one). Then let Godot import
 - cards/, chips/, ui/: recordings of the Kenney «Casino Audio» pack (CC0, `source/kenney_casino/`),
   trimmed to the attack, warmed (less hiss and click, more body), set in one small room.
 - accents/: own synthesis, no samples: vibraphone, double bass, brushes, a felt table.
+- contracts/: own synthesis: the seal, the bars, the stamp and the chest of «Контракты дня».
 - throws/: own synthesis: a thrown thing leaving the hand and landing on a player (one hit per throw).
 Everything is baked in because the web build plays samples without bus effects. Files of one family
 have one loudness; how loud and how high each use plays lives in the cues
@@ -597,9 +598,69 @@ def throws() -> dict:
     return out
 
 
+# ------------------------------------------------------------------ contracts of the day
+
+LOUD_CONTRACT = -13.0
+
+
+def contracts() -> dict:
+    """«Контракты дня»: a wax seal, a bar that fills, a stamp, a chest. Own synthesis over the club's room."""
+    club = lambda x: room(x, **CLUB)
+    small = lambda x: room(x, sec=0.32, wet=0.16, dark=3300.0, seed=7)
+
+    def snap(seed: int, freq: float, tau: float, sec: float = 0.16) -> np.ndarray:
+        n = int(sec * SR)
+        t = np.arange(n) / SR
+        g = rng(800 + seed)
+        dry = filt(g.standard_normal(n), "bandpass", (freq * 0.6, freq * 1.8)) * np.exp(-t / tau)
+        return stereo(dry + 0.5 * np.sin(2 * np.pi * freq * 0.5 * t) * np.exp(-t / (tau * 2)))
+
+    def paper(sec: float, seed: int) -> np.ndarray:
+        n = int(sec * SR)
+        t = np.arange(n) / SR
+        g = rng(820 + seed)
+        crackle = np.convolve(np.abs(g.standard_normal(n)) ** 6, np.ones(90) / 90, mode="same")
+        x = filt(g.standard_normal(n), "bandpass", (1400.0, 5200.0)) * (0.25 + crackle / crackle.max())
+        return stereo(x * np.sin(np.pi * np.clip(t / sec, 0, 1)) ** 0.8)
+
+    def latch(seed: int) -> np.ndarray:
+        n = int(0.3 * SR)
+        t = np.arange(n) / SR
+        g = rng(840 + seed)
+        out = filt(g.standard_normal(n), "bandpass", (900.0, 3600.0)) * np.exp(-t / 0.006)
+        for f, amp, tau in ((410.0, 0.8, 0.03), (1130.0, 0.5, 0.045), (1890.0, 0.3, 0.05), (2710.0, 0.16, 0.04)):
+            out += amp * np.sin(2 * np.pi * f * t) * np.exp(-t / tau)
+        return stereo(out)
+
+    def lid() -> np.ndarray:
+        """A heavy wooden lid on brass hinges: a slow low creak, no squeal."""
+        n = int(0.42 * SR)
+        t = np.arange(n) / SR
+        g = rng(860)
+        rate = 34 + 40 * np.clip(t / 0.42, 0, 1)
+        grain = np.maximum(0, np.sin(2 * np.pi * np.cumsum(rate) / SR)) ** 9
+        wood = filt(g.standard_normal(n), "bandpass", (240.0, 900.0)) + 0.5 * np.sin(2 * np.pi * 310 * t)
+        return stereo(wood * grain * np.sin(np.pi * t / 0.42))
+
+    out = {}
+    # The seal cracks, the paper gives way, one warm note under it.
+    out["contracts/seal"] = lambda: finish(small(mix((0, snap(1, 950.0, 0.012), 0), (0.028, snap(2, 1500.0, 0.007), -5),
+        (0, thump(90, 180, 0.03, 0.16), -6), (0.09, paper(0.42, 1), -12), (0.12, vibe("D5", 0.8, 0.1), -9), (0.2, vibe("A5", 0.9, 0.08), -12))), LOUD_CONTRACT, 90)
+    # The stamp of a done contract: felt, ink, a bright third.
+    out["contracts/stamp"] = lambda: finish(club(mix((0, thump(78, 190, 0.05, 0.25), 0), (0, snap(4, 700.0, 0.01, 0.08), -7),
+        (0.05, vibe("F#5", 0.7, 0.13), -5), (0.12, vibe("A5", 0.8, 0.12), -6), (0.19, vibe("D6", 0.9, 0.1), -8))), LOUD_CONTRACT + 1, 110)
+    # A shut chest: the lock holds.
+    out["contracts/locked"] = lambda: finish(small(mix((0, latch(1), -3), (0.075, latch(2), -6), (0, thump(110, 200, 0.03, 0.14), -8))), LOUD_CONTRACT - 3, 60)
+    # The chest: latch, lid, a wide major chord with the chips' glitter on top.
+    out["contracts/chest"] = lambda: finish(club(mix((0, latch(1), -4), (0.06, latch(3), -6), (0.12, lid(), -7), (0.1, thump(64, 130, 0.07, 0.3), -6),
+        (0.4, bass("D2", 1.4), -3), *roll("D4 A4 D5 F#5 A5 D6", 0.055, 1.9, 0.4, -5, 0.3),
+        (0.46, cymbal(1.5, 0.05, 3), -21), *roll("A6 F#6 D7 A6", 0.09, 0.5, 0.78, -17, 0.12))), LOUD_CONTRACT + 3, 260)
+    return out
+
+
 if __name__ == "__main__":
     parts = sys.argv[1:]
-    jobs = cards() | chips() | accents() | percussion() | throws()
+    jobs = cards() | chips() | accents() | percussion() | throws() | contracts()
     for name, make in jobs.items():
         if not parts or any(name.startswith(p) for p in parts):
             write(name, make())

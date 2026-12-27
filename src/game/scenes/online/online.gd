@@ -9,11 +9,20 @@ extends IScene
 @export var online_config: OnlineConfig
 @export var online_link: OnlineLink
 @export var profile: PlayerProfile
+@export var contracts: DailyContracts
 @export var log_settings: LogSettings
 ## The addon's Nakama.gd node (no autoload).
 @export var nakama_node: Node
 ## Opened results the server has not heard of yet, by account, on the device.
 @export var seen_path: String = "user://seen_games.cfg"
+
+@export_group("Contracts")
+## The new day is asked for this long after the old one ends, seconds: not every client at one moment.
+@export var day_jitter_sec: Vector2 = Vector2(1.0, 6.0)
+## A failed answer is asked for again after this long.
+@export var contracts_retry_sec: float = 20.0
+## Coming back to the app asks again, but not more often than this.
+@export var resume_gap_sec: float = 15.0
 
 const SEEN_SECTION := "unsent"
 ## Socket notification codes (server/ts/src/rpc.ts).
@@ -34,6 +43,11 @@ var _request: int = 0
 var _profile_at: int = 0
 var _games_at: int = 0
 var _unseen_at: int = 0
+var _balance_at: int = 0
+## When the contracts were last asked for, `Time.get_ticks_msec()`.
+var _contracts_asked: int = 0
+var _claiming: bool = false
+var _day_timer: Timer
 ## The last start or end of a seen mark on its way: a count asked for before it is out of date.
 var _marks_at: int = 0
 ## Opened results the server has not heard of yet (game ids), kept on the device.
@@ -61,6 +75,13 @@ func initialize(_data: Dictionary) -> void:
 	_retry_timer.one_shot = true
 	_retry_timer.timeout.connect(_connect)
 	add_child(_retry_timer)
+	_day_timer = Timer.new()
+	_day_timer.one_shot = true
+	_day_timer.timeout.connect(_load_contracts)
+	add_child(_day_timer)
+	contracts.reset()
+	_listener.add(online_events.ev_load_contracts, _load_contracts)
+	_listener.add(online_events.ev_claim_contracts, _on_claim_contracts)
 	_listener.add(online_events.ev_find_table, _on_find_table)
 	_listener.add(online_events.ev_create_room, _on_create_room)
 	_listener.add(online_events.ev_join_room, _on_join_room)
@@ -168,7 +189,10 @@ func _refresh_profile() -> void:
 	if data.has("unseen_games"):
 		_apply_unseen(request, int(data["unseen_games"]) - _seen_unsent.size())
 		data.erase("unseen_games")
+	if request < _balance_at:
+		data["balance"] = profile.balance
 	profile.apply(data)
+	_load_contracts()
 	if _lesson_unsent:
 		_on_lesson_done()
 	_send_seen()
@@ -209,6 +233,12 @@ func _forget_session() -> void:
 	_recount = false
 	profile.unseen_games = 0
 	profile.active_match = ""
+	if _day_timer != null:
+		_day_timer.stop()
+	contracts.reset()
+	if _claiming:
+		_claiming = false
+		online_events.ev_contracts_failed.emit()
 	online_events.ev_games.emit([])
 	if _finding:
 		_finding = false
@@ -445,6 +475,93 @@ func _send_seen() -> void:
 	if _recount:
 		_recount = false
 		_refresh_profile()
+
+
+# ------------------------------------------------------------- «Контракты дня»
+
+## The day may have changed while the app slept, and its clock may have stood still.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_RESUMED and what != NOTIFICATION_APPLICATION_FOCUS_IN:
+		return
+	if online_link != null and online_link.is_online() and Time.get_ticks_msec() - _contracts_asked >= resume_gap_sec * 1000.0:
+		_load_contracts()
+
+
+func _load_contracts() -> void:
+	if not online_link.is_online():
+		return # A new connection refreshes the profile and asks by itself.
+	_contracts_asked = Time.get_ticks_msec()
+	var epoch := _epoch
+	var request := _next_request()
+	var data := await _client.rpc_async("bc_contracts")
+	if epoch == _epoch and not _closing:
+		_take_contracts(request, data)
+
+
+## False = the server gave no contracts.
+func _take_contracts(request: int, data: Dictionary) -> bool:
+	if data.has("error"):
+		# An older server does not know the RPC at all.
+		if data["error"] == "off" or _client.last_error.to_lower().contains("not found"):
+			contracts.reset(DailyContracts.State.OFF)
+		else:
+			_log.warn("contracts_failed", {"error": data["error"]})
+			_ask_contracts_in(contracts_retry_sec)
+		return false
+	_take_balance(request, data)
+	if contracts.apply(data):
+		_ask_contracts_in(contracts.seconds_left() + randf_range(day_jitter_sec.x, day_jitter_sec.y))
+		_log.info("contracts", {"day": contracts.day, "rev": contracts.rev, "done": contracts.done().count(true), "chest": contracts.chest})
+	var late := int(data.get("late", 0))
+	if late > 0:
+		online_events.ev_toast.emit("Вчерашний сундук · +%d" % late)
+	return true
+
+
+func _ask_contracts_in(sec: float) -> void:
+	if _day_timer != null:
+		_day_timer.start(sec)
+
+
+func _take_balance(request: int, data: Dictionary) -> void:
+	if not data.has("balance") or request < _balance_at or request < _profile_at:
+		return
+	_balance_at = request
+	if profile.balance != int(data["balance"]):
+		profile.balance = int(data["balance"])
+		profile.emit_changed()
+
+
+## One claim at a time. A lost answer proves nothing: the state is read again, and a chest that turns out
+## to be open counts as opened. The server pays it once whatever comes from here.
+func _on_claim_contracts(day: String) -> void:
+	if _claiming:
+		return
+	if not _online_or_toast():
+		online_events.ev_contracts_failed.emit()
+		return
+	_claiming = true
+	var epoch := _epoch
+	_log.info("claim_contracts", {"day": day})
+	var data := await _client.rpc_async("bc_contracts_claim", {"day": day})
+	if epoch != _epoch or _closing:
+		return
+	var coins := int(data.get("coins", 0))
+	if data.has("error"):
+		_log.warn("claim_failed", {"error": data["error"], "day": day})
+		data = await _client.rpc_async("bc_contracts")
+		if epoch != _epoch or _closing:
+			return
+	# Asked for before the payment, an answer still on its way knows an older balance.
+	_take_contracts(_next_request(), data)
+	_claiming = false
+	if contracts.is_ready() and contracts.day == day and contracts.chest == "claimed":
+		_log.info("claimed", {"day": day, "coins": coins})
+		online_events.ev_contracts_claimed.emit(coins)
+		return
+	if contracts.day == day:
+		online_events.ev_toast.emit("Не удалось открыть сундук")
+	online_events.ev_contracts_failed.emit()
 
 
 func _on_add_friend(user_id: String) -> void:
