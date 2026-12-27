@@ -8,6 +8,34 @@ const Demo := preload("res://tests/e2e/leaders_demo.gd")
 var _requests: Array = []
 
 
+func test_account_progress() -> void:
+	var scene := await _open()
+	var account: AccountWindow = scene.account_window
+	var player := PlayerProfile.new()
+	player.apply({"user_id":"a", "level_items":[
+		{"level":10, "kind":"title", "id":"sharper"},
+		{"level":15, "kind":"title", "id":"future"},
+		{"level":2, "kind":"title", "id":"guest"}]})
+	player.level = 90
+	player.level_xp = 1075
+	player.level_xp_need = 1075
+	player.level_prestige_need = 50
+	player.prestige = 20
+	account.setup(player)
+	expect_eq(account.club_title.value_text, "Шулер", "highest supported title")
+	player.apply({"user_id":"a", "level_items":null})
+	expect_eq(player.club_title(), "Шулер", "temporary read failure keeps the title")
+	player.apply({"user_id":"b"})
+	expect_eq(player.club_title(), "", "items never follow a different account")
+	expect_eq(account.experience.value, 1075.0, "experience stays full while waiting for prestige")
+	expect_eq(account.prestige_need.value_text, "20 / 50", "lifetime prestige required")
+	player.level = 100
+	player.level_xp_need = 0
+	account.setup(player)
+	expect(not account.experience.visible and not account.prestige_need.visible, "no next level at max")
+	await _close(scene)
+
+
 func _open(viewport_size := Vector2i(720, 1558)) -> Node:
 	var viewport := SubViewport.new()
 	viewport.size = viewport_size

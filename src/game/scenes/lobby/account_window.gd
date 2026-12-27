@@ -17,6 +17,10 @@ signal ev_delete
 @export var telegram_button: Button
 @export var lesson_button: Button
 @export var delete_button: Button
+@onready var level_line: ListLine = %Level
+@onready var experience: GoalBar = %Experience
+@onready var prestige_need: ListLine = %PrestigeNeed
+@onready var club_title: ListLine = %ClubTitle
 
 
 func _ready() -> void:
@@ -36,6 +40,18 @@ func _fit_spacing() -> void:
 
 
 func setup(profile: PlayerProfile) -> void:
+	var title := profile.club_title()
+	club_title.visible = not title.is_empty()
+	club_title.setup("Титул", title)
+	var need := profile.level_xp_need
+	var value := "%d / %d XP" % [profile.level_xp, need] if need > 0 else tr("Максимум")
+	level_line.setup(tr("Уровень %d") % profile.level, value)
+	experience.visible = need > 0
+	if experience.visible:
+		experience.setup(need, profile.level_xp)
+	prestige_need.visible = need > 0 and profile.level_prestige_need > profile.prestige
+	if prestige_need.visible:
+		prestige_need.setup("Престиж", "%d / %d" % [profile.prestige, profile.level_prestige_need])
 	name_line.setup("Имя", profile.display_name)
 	provider_line.setup("Вход", profile.provider_title())
 	respect_line.setup("Уважение соперников", str(profile.respect))

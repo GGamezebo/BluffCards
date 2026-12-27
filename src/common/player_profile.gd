@@ -28,6 +28,10 @@ extends Resource
 @export var level_xp_need: int = 100
 ## Lifetime prestige the next level asks for, 0 = none.
 @export var level_prestige_need: int = 0
+var level_rewards: Array[Dictionary] = []
+var level_items: Array[Dictionary] = []
+
+const TITLES := {"guest": "Званый гость", "regular": "Завсегдатай", "sharper": "Шулер", "virtuoso": "Виртуоз"}
 ## "guest" | "Google" | "Apple" | "Telegram"
 @export var provider: String = "guest"
 ## Table the player still sits at (rejoin after a restart), "" = none.
@@ -46,6 +50,11 @@ extends Resource
 
 
 func apply(data: Dictionary) -> void:
+	if str(data.get("user_id", user_id)) != user_id:
+		level_items.clear()
+	level_rewards = _dicts(data.get("level_rewards"), [])
+	if data.get("level_items") is Array:
+		level_items = _dicts(data["level_items"], [])
 	signed_in = true
 	user_id = str(data.get("user_id", user_id))
 	display_name = str(data.get("name", display_name))
@@ -108,6 +117,18 @@ static func _dicts(value: Variant, fallback: Array[Dictionary]) -> Array[Diction
 		if entry is Dictionary:
 			out.append(entry)
 	return out if not out.is_empty() else fallback
+
+
+func club_title() -> String:
+	var best := 0
+	var title := ""
+	for item in level_items:
+		var id := str(item.get("id", ""))
+		var rank := int(item.get("level", 0))
+		if item.get("kind") == "title" and TITLES.has(id) and rank > best:
+			best = rank
+			title = tr(TITLES[id])
+	return title
 
 
 func provider_title() -> String:
