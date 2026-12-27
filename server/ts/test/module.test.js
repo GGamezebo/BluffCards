@@ -479,12 +479,19 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   expectEq([full.chest.state, full.rev > start.rev, full.balance], ['ready', true, start.goals.reduce((s, g) => s + g.coins, 0)], 'goals reached and paid');
   dev('contracts_done');
   expectEq(day().balance, full.balance, 'reached goals are not paid again');
+  call('bc_contracts_claim', 'dev', {day: full.day});
+  dev('contracts_reset');
+  expectEq([day().chest.state, day().goals.map((g) => [g.id, g.have]), day().rev > full.rev], ['closed', start.goals.map((g) => [g.id, 0]), true], 'the same goals from zero, the chest closed');
   dev('contracts_new');
   expectEq([day().chest.state, day().goals.every((g) => g.have === 0), day().rev > full.rev], ['closed', true, true], 'new goals of the same day');
   expect(JSON.stringify(day().goals.map((g) => g.id)) !== JSON.stringify(start.goals.map((g) => g.id)), 'other goals');
   call('bc_lesson_done', 'dev');
   dev('newcomer');
   expectEq([profile().lesson_done, profile().visited, profile().named, profile().completed_games], [false, false, false, 0], 'a newcomer again');
+  dev('games_add', 1);
+  expectEq(profile().completed_games, 1, 'one game with hints less');
+  dev('games_add', 2);
+  expectEq([profile().completed_games, profile().lesson_done], [2, false], 'both skipped, never more; the lesson is not touched');
   nk.leaderboardRecordDelete('prestige_all', 'dev');
 }
 

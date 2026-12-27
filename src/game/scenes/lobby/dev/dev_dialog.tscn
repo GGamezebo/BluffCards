@@ -289,6 +289,50 @@ text = "Новые"
 script = ExtResource("action")
 op = "contracts_new"
 
+[node name="B3" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Contracts"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "Сбросить"
+script = ExtResource("action")
+op = "contracts_reset"
+
+[node name="GamesTitle" type="Label" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "Первые бои с подсказками"
+
+[node name="Games" type="HBoxContainer" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="B1" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Games"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "+1 бой"
+script = ExtResource("action")
+op = "games_add"
+value = 1
+
+[node name="B2" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Games"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "Пропустить оба"
+script = ExtResource("action")
+op = "games_add"
+value = 2
+
 [node name="PlayerTitle" type="Label" parent="Center/Panel/Box/Content/Scroll/Actions"]
 layout_mode = 2
 theme_type_variation = &"NoirCaption"

@@ -50,8 +50,9 @@ function toLevel(p: Progress, level: number): void {
   p.prestige = Math.max(p.prestige, prestigeForLevel(to));
 }
 
-/** `fill` = every goal reached (paid as in a game, the chest is ready), else other goals from zero. */
-function devContracts(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, cfg: Tuning, fill: boolean): boolean {
+/** `contracts_done` = every goal reached (paid as in a game, the chest is ready), `contracts_reset` = the same goals from
+ *  zero and the chest closed, `contracts_new` = other goals from zero. */
+function devContracts(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, cfg: Tuning, op: string): boolean {
   if (!cfg.contracts) return false;
   var prices = contractPrices(cfg);
   for (var attempt = 0; attempt < 5; attempt++) {
@@ -63,11 +64,14 @@ function devContracts(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: st
     var day = got.value as ContractDay;
     var rev = day.rev;
     var coins = 0;
-    if (fill) {
+    if (op === 'contracts_done') {
       day.goals.forEach(function (g) {
         if (!goalDone(g)) coins += g.coins;
         g.have = g.need;
       });
+    } else if (op === 'contracts_reset') {
+      day.goals.forEach(function (g) { g.have = 0; });
+      day.chest.claimed = false;
     } else {
       var last = day.goals.map(function (g) { return g.id; });
       day = newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key + '/' + rev, last), prices);
@@ -126,10 +130,15 @@ var rpcDev: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
       p.prestige = Math.max(0, p.prestige + value);
       p.seasonPrestige = Math.max(0, p.seasonPrestige + value);
     });
-  } else if (op === 'contracts_done' || op === 'contracts_new') {
-    done = devContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values, op === 'contracts_done');
+  } else if (op === 'contracts_done' || op === 'contracts_reset' || op === 'contracts_new') {
+    done = devContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values, op);
   } else if (op === 'rewards') {
     done = devRewards(nk, logger, userId);
+  } else if (op === 'games_add') {
+    // The first games with hints (completedGames): counted as if they were played.
+    done = updateProfile(nk, userId, function (p) {
+      p.completedGames = Math.max(0, Math.min(CONFIG.completedGamesCap, p.completedGames + value));
+    });
   } else if (op === 'newcomer') {
     done = updateProfile(nk, userId, function (p) {
       p.visited = false;

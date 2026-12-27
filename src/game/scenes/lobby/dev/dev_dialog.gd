@@ -2,7 +2,7 @@
 class_name DevDialog
 extends ModalDialog
 
-## Dev window: chips, level, experience, prestige, contracts and rewards of the own account by one tap, for
+## Dev window: chips, level, experience, prestige, contracts, first games and rewards of the own account by one tap, for
 ## testing. It only asks (`ev_command`); the server decides whether it obeys (BC_DEV=1). One command at a time.
 
 signal ev_command(op: String, value: int)
@@ -40,8 +40,8 @@ func open_tools(profile: PlayerProfile) -> void:
 
 
 func refresh(profile: PlayerProfile) -> void:
-	state_label.text = "Уровень %d · опыт %d / %d\n%s фишек · престиж %s" % [profile.level, profile.level_xp,
-		profile.level_xp_need, Cards.chips(profile.balance), Cards.chips(profile.prestige)]
+	state_label.text = "Уровень %d · опыт %d / %d\n%s фишек · престиж %s\nПервые бои: %d из 2" % [profile.level, profile.level_xp,
+		profile.level_xp_need, Cards.chips(profile.balance), Cards.chips(profile.prestige), profile.completed_games]
 
 
 ## The server answered: the next command may go.
