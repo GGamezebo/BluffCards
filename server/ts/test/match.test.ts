@@ -714,3 +714,35 @@ test('prizes: one player\'s storage failure stops neither the others\' payment n
   retryPrizes(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
   expectEq([t.server.chips['a'], t.state.payouts.length], [1010, 0], 'a is paid on the retry');
 });
+
+test('club card: seats tell a level and the shown title, a new choice from the next game or reconnect', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  var look = function (seat: number) { var s = viewFor(t.state, 0, 0).seats[seat]; return [s.level, s.title]; };
+  expectEq(look(1), [1, ''], 'a newcomer has no title');
+  var xp = 0;
+  for (var l = 1; l < 6; l++) xp += xpToNext(l);
+  writeObject(t.server.nk, 'pal', PROGRESS_KEY, {xp: xp, prestige: 0});
+  expectEq(look(1), [1, ''], 'nothing moves in the middle of a game');
+  t.join('pal');
+  expectEq(look(1), [6, 'regular'], 'a reconnect brings the level and the eldest title');
+  callRpc(t.server, 'pal', rpcSetTitle, {id: 'guest'});
+  t.join('pal');
+  expectEq(look(1), [6, 'guest'], 'the choice');
+  callRpc(t.server, 'pal', rpcSetTitle, {id: ''});
+  t.join('pal');
+  expectEq(look(1), [6, ''], 'and none on purpose');
+  for (var i = 2; i < 4; i++) {
+    var s = viewFor(t.state, 0, 0).seats[i];
+    expect(s.level >= 1 && s.level <= BOT_LEVELS && typeof s.title === 'string' && s.bot === false, 'a public bot looks like a player');
+    expectEq(Object.keys(s).sort(), Object.keys(viewFor(t.state, 0, 0).seats[1]).sort(), 'with the same fields');
+  }
+  var read = t.server.nk.storageRead;
+  t.server.nk.storageRead = function (reqs: any[]) { if (reqs[0].key === PROGRESS_KEY) throw new Error('down'); return read(reqs); };
+  t.join('pal');
+  t.server.nk.storageRead = read;
+  expectEq(look(1), [6, ''], 'a storage failure keeps what was known and lets the player in');
+  var room = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me']);
+  room.state.kind = 'friends';
+  var bot = JSON.parse(JSON.stringify(viewFor(room.state, 0, 0).seats[1]));
+  expect(bot.bot === true && bot.level === undefined && bot.title === undefined, 'a named bot has neither');
+});

@@ -23,7 +23,10 @@ const store = new Map();
 const accounts = new Map();
 const boards = new Map();
 const friends = new Map();
+const added = [];
+let addDown = '';
 let conflicts = 0;
+let profileConflicts = 0;
 let ids = 0;
 const nk = {
   uuidv4: () => (++ids * 2654435761 % 4294967296).toString(16).padStart(8, '0') + '-0000-4000-8000-' + String(ids).padStart(12, '0'),
@@ -33,8 +36,9 @@ const nk = {
     const key = [r.collection, r.key, r.userId].join('|');
     const old = store.get(key);
     if (r.key === 'progress' && conflicts > 0) { conflicts--; throw new Error('version check failed'); }
+    if (r.key === 'profile' && profileConflicts > 0) { profileConflicts--; throw new Error('version check failed'); }
     if (r.version === '*' ? old : r.version !== undefined && (!old || old.version !== r.version)) throw new Error('version check failed');
-    store.set(key, {value: JSON.stringify(r.value), version: 'v' + ++ids});
+    store.set(key, {value: JSON.stringify(r.value), version: 'v' + ++ids, read: r.permissionRead});
   }),
   storageDelete: () => {},
   accountGetId: (id) => ({user: {userId: id, displayName: accounts.get(id).name, username: id}, wallet: accounts.get(id).wallet}),
@@ -70,7 +74,21 @@ const nk = {
     const from = Math.max(0, Math.min(at - Math.floor(limit / 2), all.length - limit));
     return {records: all.slice(from, from + limit)};
   },
-  friendsList: (id) => ({friends: (friends.get(id) || []).map((f) => ({user: {userId: f}, state: 0}))}),
+  // Two a page: the server has to follow the cursor. A plain id = a friend.
+  friendsList: (id, _limit, _state, cursor) => {
+    const all = (friends.get(id) || []).map((f) => ({user: {userId: f.id || f}, state: f.state || 0}));
+    const from = Number(cursor || 0);
+    return _limit === 1000 ? {friends: all.slice(from, from + 2), cursor: from + 2 < all.length ? String(from + 2) : ''} : {friends: all};
+  },
+  friendsAdd: (id, _name, targets) => {
+    added.push([id, targets[0]]);
+    if (addDown === 'refused') throw new Error('refused');
+    const set = (a, b, state) => friends.set(a, (friends.get(a) || []).filter((f) => (f.id || f) !== b).concat([{id: b, state}]));
+    const theirs = (friends.get(targets[0]) || []).some((f) => (f.id || f) === id && f.state === 1);
+    set(id, targets[0], theirs ? 0 : 1);
+    set(targets[0], id, theirs ? 0 : 2);
+    if (addDown === 'lost') throw new Error('lost answer');
+  },
   matchGet: () => null,
 };
 function board(id) { if (!boards.has(id)) throw new Error('leaderboard not found ' + id); return boards.get(id); }
@@ -254,6 +272,66 @@ expectEq([items().length, items().length], [2, 2], 'retroactive item once, futur
 box.LEVEL_REWARDS = [];
 expectEq(items().length, 2, 'retiring an item keeps ownership');
 box.LEVEL_REWARDS = original;
+
+// ---- the chosen title
+addPlayer('tia', 'Тиа', 500);
+const title = () => { const p = call('bc_profile', 'tia'); return [p.title, p.title_auto]; };
+expectEq(title(), ['', true], 'no title yet');
+expectEq(call('bc_set_title', 'tia', {id: 'guest'}), {error: 'locked'}, 'a locked title is refused');
+box.writeObject(nk, 'tia', box.PROGRESS_KEY, {xp: 2200, prestige: 0});
+const tiaLevel = call('bc_profile', 'tia').level;
+expect(tiaLevel >= 5 && tiaLevel < 15, 'some titles owned, not all: ' + tiaLevel);
+const owned = call('bc_profile', 'tia').level_items.map((i) => i.id);
+expectEq(title(), [owned[owned.length - 1], true], 'the eldest one until the first choice');
+const kept = JSON.stringify([box.readProgress(nk, 'tia'), accounts.get('tia').wallet]);
+expectEq(call('bc_set_title', 'tia', {id: 'guest', user_id: 'ann'}), {title: 'guest'}, 'an owned title');
+expectEq(title(), ['guest', false], 'stays after signing in again');
+expect(box.readProfile(nk, 'ann').title === undefined, 'only the caller changes');
+expectEq(['virtuoso', 'Король', 5, null, undefined, {a: 1}].map((id) => call('bc_set_title', 'tia', {id}).error),
+  ['locked', 'locked', 'bad_title', 'bad_title', 'bad_title', 'bad_title'], 'no foreign or made-up titles');
+expectEq(title(), ['guest', false], 'a refusal changes nothing');
+profileConflicts = 2;
+expectEq(call('bc_set_title', 'tia', {id: 'regular'}), {title: 'regular'}, 'a version conflict is tried again');
+profileConflicts = 3;
+expectEq(call('bc_set_title', 'tia', {id: 'guest'}), {error: 'busy'}, 'not saved is not told as saved');
+profileConflicts = 0;
+expectEq(title(), ['regular', false], 'the old choice is kept');
+call('bc_mark_visited', 'tia');
+expectEq(title(), ['regular', false], 'other changes of the profile keep it');
+expectEq(call('bc_set_title', 'tia', {id: ''}), {title: ''}, 'taken off');
+box.writeObject(nk, 'tia', box.PROGRESS_KEY, {xp: 100000, prestige: 100000});
+expect(call('bc_profile', 'tia').level_items.length > owned.length || owned.length === 4 || tiaLevel >= 10, 'may own a new one');
+expectEq(title(), ['', false], 'a new title does not come on by itself after it');
+box.writeObject(nk, 'tia', box.PROGRESS_KEY, JSON.parse(kept)[0]);
+expectEq(JSON.stringify([box.readProgress(nk, 'tia'), accounts.get("tia").wallet]), kept, 'experience and chips untouched');
+
+// ---- friendship: the answer is the real relation
+addPlayer('uma', 'Ума', 500);
+for (const id of ['f1', 'f2', 'f3']) { addPlayer(id, id, 500); }
+friends.set('tia', ['f1', 'f2', 'f3']);
+const relation = (a, b) => call('bc_relation', a, {user_id: b});
+expectEq([relation('tia', 'uma'), relation('tia', 'f3')], [{state: 'none'}, {state: 'friend'}], 'the list is read to its end');
+addDown = 'refused';
+expectEq(call('bc_add_friend', 'tia', {user_id: 'uma'}), {error: 'busy'}, 'a refusal is no success');
+expectEq(relation('tia', 'uma'), {state: 'none'}, 'and may be tried again');
+addDown = 'lost';
+expectEq(call('bc_add_friend', 'tia', {user_id: 'uma'}), {ok: true, state: 'sent'}, 'an unclear answer: the relation is read');
+addDown = '';
+added.length = 0;
+expectEq([call('bc_add_friend', 'tia', {user_id: 'uma'}).state, added.length], ['sent', 0], 'a waiting request is not sent again');
+expectEq(relation('uma', 'tia'), {state: 'incoming'}, 'the other side sees it');
+expectEq([call('bc_add_friend', 'uma', {user_id: 'tia'}), added], [{ok: true, state: 'friend'}, [['uma', 'tia']]], 'accepted');
+expectEq([relation('tia', 'uma').state, relation('uma', 'tia').state], ['friend', 'friend'], 'both ways');
+added.length = 0;
+expectEq([call('bc_add_friend', 'tia', {user_id: 'uma'}).state, added.length], ['friend', 0], 'a friend is not asked again');
+expectEq([call('bc_add_friend', 'tia', {user_id: 'tia'}), call('bc_add_friend', 'tia', {}), relation('tia', 'tia')], Array(3).fill({error: 'bad_user'}), 'no request to oneself or nobody');
+// A bot of a public table answers like a player who has not accepted yet, and nobody can read otherwise.
+expectEq(relation('tia', 'bot-id'), {state: 'none'}, 'a bot is a stranger');
+expectEq([call('bc_add_friend', 'tia', {user_id: 'bot-id'}), relation('tia', 'bot-id'), added.length], [{ok: true, state: 'sent'}, {state: 'sent'}, 0], 'and then a request that waits');
+expectEq(relation('uma', 'bot-id'), {state: 'none'}, 'for the sender only');
+expectEq([...store].filter(([k]) => k.includes('unanswered')).map(([, o]) => o.read), [0], 'kept where the client cannot look');
+expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {user_id: 'tia'}), call('bc_block', 'tia', {user_id: 'f1'})],
+  [{error: 'bad_user'}, {error: 'bad_user'}, {ok: true}], 'moderation needs somebody else');
 
 // ---- deleted account
 call('bc_delete_account', 'p5');

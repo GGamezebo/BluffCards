@@ -59,6 +59,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var catalog = tableCatalog(CONFIG.publicSizes);
   var progress = readProgress(nk, userId);
   var level = levelOf(progress.xp, progress.prestige);
+  var items = levelRewards(nk, logger, userId, level.level);
   return ok({
     user_id: userId,
     name: account.user.displayName || account.user.username,
@@ -77,7 +78,9 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     level_xp_need: level.xpNeed,
     level_prestige_need: level.prestigeNeed,
     level_rewards: LEVEL_REWARDS,
-    level_items: levelRewards(nk, logger, userId, level.level),
+    level_items: items,
+    title: shownTitle(profile, items, level.level),
+    title_auto: profile.title === undefined,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
     fees: PAID_FEES,
@@ -186,6 +189,28 @@ var rpcSetName: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   return ok({name: check.name});
 };
 
+/** The title shown to the others. Payload {id}: an owned title, '' = none. {error: 'bad_title' | 'locked' | 'busy'}. */
+var rpcSetTitle: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var id = parse(payload).id;
+  if (typeof id !== 'string') return fail('bad_title');
+  if (id !== '') {
+    var progress = readProgress(nk, userId);
+    var items = levelRewards(nk, logger, userId, levelOf(progress.xp, progress.prestige).level);
+    if (!items) return fail('busy');
+    if (!items.some(function (item) { return item.kind === 'title' && item.id === id; })) {
+      logger.info('rpc set_title refused user=%s', userId);
+      return fail('locked');
+    }
+  }
+  if (!updateProfile(nk, userId, function (p) { p.title = id; })) {
+    logger.warn('rpc set_title_failed user=%s', userId);
+    return fail('busy');
+  }
+  logger.info('rpc set_title user=%s title=%s', userId, id);
+  return ok({title: id});
+};
+
 var rpcSuggestName: nkruntime.RpcFunction = function () {
   return ok({name: randomName(Math.random)});
 };
@@ -277,16 +302,67 @@ var rpcSocial: nkruntime.RpcFunction = function (ctx, logger, nk) {
   return ok({friends: friends, recent: readRecent(nk, userId), companies: readCompanies(nk, userId)});
 };
 
-/** Friend request (mutual once the other side adds back). Bots' ids are ignored quietly. */
-var rpcAddFriend: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+/** Requests to players who have no account (a public table's bot, a deleted one): kept for the sender only
+ *  in server-only storage, so such a player answers like any other who has not accepted yet. */
+var UNANSWERED = 'unanswered';
+var UNANSWERED_KEPT = 200;
+
+function readUnanswered(nk: nkruntime.Nakama, userId: string): {ids: string[]; version: string} {
+  var obj = readObject(nk, userId, UNANSWERED);
+  return obj ? {ids: obj.value.ids || [], version: obj.version} : {ids: [], version: '*'};
+}
+
+/** What `target` is to the player: none | sent (my request waits) | incoming (theirs waits) | friend. */
+function relationOf(nk: nkruntime.Nakama, userId: string, target: string): string {
+  var cursor = '';
+  do {
+    var page: any = nk.friendsList(userId, 1000, undefined, cursor || undefined);
+    var found = (page.friends || []).filter(function (f: any) { return f.user && f.user.userId === target; })[0];
+    if (found) return ['friend', 'sent', 'incoming'][Number(found.state || 0)] || 'none';
+    cursor = page.cursor || '';
+  } while (cursor);
+  return readUnanswered(nk, userId).ids.indexOf(target) >= 0 ? 'sent' : 'none';
+}
+
+/** Payload {user_id} → {state}, see relationOf. */
+var rpcRelation: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var target = String(parse(payload).user_id || '');
   if (!target || target === ctx.userId) return fail('bad_user');
   try {
-    nk.friendsAdd(ctx.userId as string, ctx.username as string, [target], [], {});
+    return ok({state: relationOf(nk, ctx.userId as string, target)});
   } catch (e) {
-    logger.debug('rpc add_friend skipped user=%s target=%s', ctx.userId, target);
+    logger.warn('rpc relation_failed user=%s error=%s', ctx.userId, String(e));
+    return fail('busy');
   }
-  return ok({ok: true});
+};
+
+/** Friend request, or the consent to theirs. Payload {user_id} → {ok, state}: the relation read after it,
+ *  never a guess. Nothing is sent again to a friend or while a request waits. {error: 'bad_user' | 'busy'}. */
+var rpcAddFriend: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var target = String(parse(payload).user_id || '').slice(0, 64);
+  if (!target || target === userId) return fail('bad_user');
+  try {
+    var state = relationOf(nk, userId, target);
+    if (state === 'friend' || state === 'sent') return ok({ok: true, state: state});
+    if (nk.usersGetId([target]).length > 0) {
+      try {
+        nk.friendsAdd(userId, ctx.username as string, [target], [], {});
+      } catch (e) {
+        logger.warn('rpc add_friend_failed user=%s error=%s', userId, String(e)); // The relation below tells.
+      }
+    } else {
+      var kept = readUnanswered(nk, userId);
+      nk.storageWrite([{collection: COLLECTION, key: UNANSWERED, userId: userId, version: kept.version,
+        value: {ids: kept.ids.concat([target]).slice(-UNANSWERED_KEPT)}, permissionRead: 0, permissionWrite: 0}]);
+    }
+    state = relationOf(nk, userId, target);
+    logger.info('rpc add_friend user=%s state=%s', userId, state);
+    return state === 'friend' || state === 'sent' ? ok({ok: true, state: state}) : fail('busy');
+  } catch (e) {
+    logger.warn('rpc add_friend_failed user=%s error=%s', userId, String(e));
+    return fail('busy');
+  }
 };
 
 var rpcCreateCompany: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
@@ -352,6 +428,7 @@ var rpcInvite: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
 
 var rpcReport: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var req = parse(payload);
+  if (!req.user_id || req.user_id === ctx.userId) return fail('bad_user');
   nk.storageWrite([{
     collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
     value: {from: ctx.userId, target: String(req.user_id || ''), reason: String(req.reason || '').slice(0, 40), time: Date.now()},
@@ -364,7 +441,7 @@ var rpcReport: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
 var rpcBlock: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;
   var target = String(parse(payload).user_id || '');
-  if (!target) return fail('bad_user');
+  if (!target || target === userId) return fail('bad_user');
   var ids = readBlocked(nk, userId);
   if (ids.indexOf(target) < 0) ids.push(target);
   writeObject(nk, userId, 'blocked', {ids: ids.slice(-200)});

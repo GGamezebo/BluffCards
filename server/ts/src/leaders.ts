@@ -49,6 +49,19 @@ function levelRewards(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: st
   return null;
 }
 
+/** The eldest title among these items, '' when there is none. */
+function eldestTitle(items: LevelReward[]): string {
+  var best: LevelReward | null = null;
+  items.forEach(function (item) { if (item.kind === 'title' && (!best || item.level > best.level)) best = item; });
+  return best ? (best as LevelReward).id : '';
+}
+
+/** Title everybody sees: the player's choice, else the eldest owned one. `items` null = not readable now. */
+function shownTitle(profile: Profile, items: LevelReward[] | null, level: number): string {
+  if (profile.title !== undefined) return profile.title;
+  return eldestTitle(items || LEVEL_REWARDS.filter(function (item) { return item.level <= level; }));
+}
+
 /** Receipt of a game: the totals right after it and what it gave. No `shot` = written before snapshots
  *  existed; it still means the game is counted. */
 interface ProgressReceipt extends Progress {

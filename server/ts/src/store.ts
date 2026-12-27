@@ -10,6 +10,8 @@ interface Profile {
   named: boolean;
   /** Fully finished ordinary public quick games, 0..CONFIG.completedGamesCap. Server-only writes. */
   completedGames: number;
+  /** Title the player chose ('' = none on purpose). Missing = never chosen: the eldest owned one shows. */
+  title?: string;
 }
 
 /** Whether this game record is a finished, not forfeited, free public quick game. */
@@ -54,7 +56,7 @@ function defaultAvatar(userId: string): number {
 function readProfile(nk: nkruntime.Nakama, userId: string): Profile {
   var obj = readObject(nk, userId, 'profile');
   var v = obj ? obj.value : {};
-  return {
+  var p: Profile = {
     visited: !!v.visited,
     lessonDone: !!v.lessonDone,
     respect: Number(v.respect || 0),
@@ -64,6 +66,8 @@ function readProfile(nk: nkruntime.Nakama, userId: string): Profile {
       ? Math.max(0, Math.min(CONFIG.completedGamesCap, Math.floor(Number(v.completedGames) || 0)))
       : obj ? completedFromEvidence(nk, userId) : 0,
   };
+  if (typeof v.title === 'string') p.title = v.title;
+  return p;
 }
 
 /** A game of this player ended in full: counts toward `completedGames` (capped). */
@@ -71,19 +75,20 @@ function addCompletedGame(nk: nkruntime.Nakama, userId: string): void {
   updateProfile(nk, userId, function (p) { p.completedGames = Math.min(CONFIG.completedGamesCap, p.completedGames + 1); });
 }
 
-/** Read-modify-write with optimistic locking (respect may arrive from several matches). */
-function updateProfile(nk: nkruntime.Nakama, userId: string, change: (p: Profile) => void): void {
+/** Read-modify-write with optimistic locking (respect may arrive from several matches). False = not saved. */
+function updateProfile(nk: nkruntime.Nakama, userId: string, change: (p: Profile) => void): boolean {
   for (var attempt = 0; attempt < 3; attempt++) {
     var obj = readObject(nk, userId, 'profile');
     var p = readProfile(nk, userId);
     change(p);
     try {
       writeObject(nk, userId, 'profile', p, obj ? obj.version : '*');
-      return;
+      return true;
     } catch (e) {
       // Version conflict: retry with the fresh object.
     }
   }
+  return false;
 }
 
 function chipsOf(nk: nkruntime.Nakama, userId: string): number {

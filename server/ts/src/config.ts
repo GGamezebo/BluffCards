@@ -239,6 +239,8 @@ var LEVEL_REWARDS: LevelReward[] = [
   {level: 10, kind: 'title', id: 'sharper'},
   {level: 15, kind: 'title', id: 'virtuoso'},
 ];
+/** A public table's bot shows a level of 1..this, like a regular of the club. */
+var BOT_LEVELS = 12;
 var COLLECTION = 'bluff';
 /** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
 var PRIZE_RECEIPTS = 'prize_receipts';

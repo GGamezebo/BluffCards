@@ -140,6 +140,8 @@ var LEVEL_REWARDS = [
     { level: 10, kind: 'title', id: 'sharper' },
     { level: 15, kind: 'title', id: 'virtuoso' },
 ];
+/** A public table's bot shows a level of 1..this, like a regular of the club. */
+var BOT_LEVELS = 12;
 var COLLECTION = 'bluff';
 /** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
 var PRIZE_RECEIPTS = 'prize_receipts';
@@ -1365,7 +1367,7 @@ function defaultAvatar(userId) {
 function readProfile(nk, userId) {
     var obj = readObject(nk, userId, 'profile');
     var v = obj ? obj.value : {};
-    return {
+    var p = {
         visited: !!v.visited,
         lessonDone: !!v.lessonDone,
         respect: Number(v.respect || 0),
@@ -1375,12 +1377,15 @@ function readProfile(nk, userId) {
             ? Math.max(0, Math.min(CONFIG.completedGamesCap, Math.floor(Number(v.completedGames) || 0)))
             : obj ? completedFromEvidence(nk, userId) : 0,
     };
+    if (typeof v.title === 'string')
+        p.title = v.title;
+    return p;
 }
 /** A game of this player ended in full: counts toward `completedGames` (capped). */
 function addCompletedGame(nk, userId) {
     updateProfile(nk, userId, function (p) { p.completedGames = Math.min(CONFIG.completedGamesCap, p.completedGames + 1); });
 }
-/** Read-modify-write with optimistic locking (respect may arrive from several matches). */
+/** Read-modify-write with optimistic locking (respect may arrive from several matches). False = not saved. */
 function updateProfile(nk, userId, change) {
     for (var attempt = 0; attempt < 3; attempt++) {
         var obj = readObject(nk, userId, 'profile');
@@ -1388,12 +1393,13 @@ function updateProfile(nk, userId, change) {
         change(p);
         try {
             writeObject(nk, userId, 'profile', p, obj ? obj.version : '*');
-            return;
+            return true;
         }
         catch (e) {
             // Version conflict: retry with the fresh object.
         }
     }
+    return false;
 }
 function chipsOf(nk, userId) {
     var account = nk.accountGetId(userId);
@@ -1957,6 +1963,19 @@ function levelRewards(nk, logger, userId, level) {
     }
     return null;
 }
+/** The eldest title among these items, '' when there is none. */
+function eldestTitle(items) {
+    var best = null;
+    items.forEach(function (item) { if (item.kind === 'title' && (!best || item.level > best.level))
+        best = item; });
+    return best ? best.id : '';
+}
+/** Title everybody sees: the player's choice, else the eldest owned one. `items` null = not readable now. */
+function shownTitle(profile, items, level) {
+    if (profile.title !== undefined)
+        return profile.title;
+    return eldestTitle(items || LEVEL_REWARDS.filter(function (item) { return item.level <= level; }));
+}
 /** Adds a finished game to the player's totals, once per game; prestige also goes to the leaderboards.
  *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
  *  null = nothing is known to be written, or an old receipt: tell the player nothing. */
@@ -2287,19 +2306,39 @@ function newBot(state, nk) {
     for (var k = 0; k < AVATAR_COUNT && usedAvatars.indexOf(avatar) >= 0; k++) {
         avatar = (avatar + 1) % AVATAR_COUNT;
     }
+    var id = nk.uuidv4();
+    // Out of the id, not of the table's random numbers: the deals stay as they were.
+    var level = 1 + hashString(id) % BOT_LEVELS;
     return {
-        id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
+        id: id, name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
         style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
         respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [], caught: 0,
+        level: level, title: eldestTitle(LEVEL_REWARDS.filter(function (item) { return item.level <= level; })),
     };
 }
-function humanSeat(nk, presence) {
+/** Level and title of a person for the others at the table. A storage failure keeps what was known. */
+function refreshLook(nk, logger, seat) {
+    try {
+        var progress = readProgress(nk, seat.id);
+        var level = levelOf(progress.xp, progress.prestige).level;
+        var profile = readProfile(nk, seat.id);
+        // The items matter only until the player chooses a title.
+        seat.title = shownTitle(profile, profile.title === undefined ? levelRewards(nk, logger, seat.id, level) : null, level);
+        seat.level = level;
+    }
+    catch (e) {
+        logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
+    }
+}
+function humanSeat(nk, logger, presence) {
     var profile = readProfile(nk, presence.userId);
-    return {
+    var seat = {
         id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
         human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
         respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
     };
+    refreshLook(nk, logger, seat);
+    return seat;
 }
 /** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
  *  the cap everywhere else (series, friends: no newcomer treatment). A watcher gets the
@@ -2334,10 +2373,11 @@ function viewFor(state, me, own) {
     var seats = state.seats.map(function (s, i) {
         var idx = dealIndex(state, i);
         var p = idx >= 0 && deal ? deal.players[idx] : null;
+        // Bots are named only in friends rooms (the host adds them); public bots look like players.
+        var shownBot = state.kind !== 'public' && s.bot && !s.human;
         return {
             seat: i, id: s.id, name: s.name, avatar: s.avatar,
-            // Bots are named only in friends rooms (the host adds them); public bots look like players.
-            bot: state.kind !== 'public' && s.bot && !s.human,
+            bot: shownBot, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
             host: state.kind === 'friends' && s.id === state.host,
             connected: !s.human || s.presence !== null,
             away: s.away, left: s.left, respect: s.respect, ready: s.ready,
@@ -2498,6 +2538,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
         s.caught = 0;
         if (!s.human || s.left)
             continue;
+        refreshLook(nk, logger, s);
         setActiveMatch(nk, s.id, ctx.matchId);
         saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, {}));
     }
@@ -3059,7 +3100,7 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
             return;
         case OP_AGAIN:
             if (state.kind === 'friends' && state.phase === 'finished') {
-                resetRoom(state, nk);
+                resetRoom(state, nk, logger);
                 logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
                 sendViews(state, dispatcher, []);
             }
@@ -3136,7 +3177,7 @@ function giveRespect(state, seat, target, nk, logger, ctx) {
     logger.info('match respect match=%s from=%d to=%d', ctx.matchId, seat, target);
 }
 /** Friends room «Ещё раз»: same company back to the room, queued friends take free seats. */
-function resetRoom(state, nk) {
+function resetRoom(state, nk, logger) {
     state.seats = state.seats.filter(function (s) { return !s.human || (!s.left && s.presence !== null); });
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
@@ -3147,7 +3188,7 @@ function resetRoom(state, nk) {
     }
     while (state.watchers.length > 0 && state.seats.length < state.size) {
         var w = state.watchers.shift();
-        state.seats.push(humanSeat(nk, w.presence));
+        state.seats.push(humanSeat(nk, logger, w.presence));
     }
     // The host may have left during the game: somebody has to be able to start the next one.
     var humans = humansSeated(state);
@@ -3287,12 +3328,13 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
                 continue;
             }
             s.presence = p;
+            refreshLook(nk, logger, s);
             logger.info('match rejoin match=%s seat=%d', ctx.matchId, seat);
             scheduleTurnIfActor(state, seat);
             continue;
         }
         if (state.phase === 'waiting' && state.seats.length < state.size) {
-            var ns = humanSeat(nk, p);
+            var ns = humanSeat(nk, logger, p);
             if (state.kind === 'public' && state.fee > 0) {
                 try {
                     changeChips(nk, logger, p.userId, -state.fee, 'table_fee', { match: ctx.matchId });
@@ -3511,6 +3553,7 @@ var rpcProfile = function (ctx, logger, nk) {
     var catalog = tableCatalog(CONFIG.publicSizes);
     var progress = readProgress(nk, userId);
     var level = levelOf(progress.xp, progress.prestige);
+    var items = levelRewards(nk, logger, userId, level.level);
     return ok({
         user_id: userId,
         name: account.user.displayName || account.user.username,
@@ -3529,7 +3572,9 @@ var rpcProfile = function (ctx, logger, nk) {
         level_xp_need: level.xpNeed,
         level_prestige_need: level.prestigeNeed,
         level_rewards: LEVEL_REWARDS,
-        level_items: levelRewards(nk, logger, userId, level.level),
+        level_items: items,
+        title: shownTitle(profile, items, level.level),
+        title_auto: profile.title === undefined,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
         fees: PAID_FEES,
@@ -3640,6 +3685,29 @@ var rpcSetName = function (ctx, logger, nk, payload) {
     logger.info('rpc set_name user=%s length=%d', userId, check.name.length);
     return ok({ name: check.name });
 };
+/** The title shown to the others. Payload {id}: an owned title, '' = none. {error: 'bad_title' | 'locked' | 'busy'}. */
+var rpcSetTitle = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var id = parse(payload).id;
+    if (typeof id !== 'string')
+        return fail('bad_title');
+    if (id !== '') {
+        var progress = readProgress(nk, userId);
+        var items = levelRewards(nk, logger, userId, levelOf(progress.xp, progress.prestige).level);
+        if (!items)
+            return fail('busy');
+        if (!items.some(function (item) { return item.kind === 'title' && item.id === id; })) {
+            logger.info('rpc set_title refused user=%s', userId);
+            return fail('locked');
+        }
+    }
+    if (!updateProfile(nk, userId, function (p) { p.title = id; })) {
+        logger.warn('rpc set_title_failed user=%s', userId);
+        return fail('busy');
+    }
+    logger.info('rpc set_title user=%s title=%s', userId, id);
+    return ok({ title: id });
+};
 var rpcSuggestName = function () {
     return ok({ name: randomName(Math.random) });
 };
@@ -3734,18 +3802,71 @@ var rpcSocial = function (ctx, logger, nk) {
     });
     return ok({ friends: friends, recent: readRecent(nk, userId), companies: readCompanies(nk, userId) });
 };
-/** Friend request (mutual once the other side adds back). Bots' ids are ignored quietly. */
-var rpcAddFriend = function (ctx, logger, nk, payload) {
+/** Requests to players who have no account (a public table's bot, a deleted one): kept for the sender only
+ *  in server-only storage, so such a player answers like any other who has not accepted yet. */
+var UNANSWERED = 'unanswered';
+var UNANSWERED_KEPT = 200;
+function readUnanswered(nk, userId) {
+    var obj = readObject(nk, userId, UNANSWERED);
+    return obj ? { ids: obj.value.ids || [], version: obj.version } : { ids: [], version: '*' };
+}
+/** What `target` is to the player: none | sent (my request waits) | incoming (theirs waits) | friend. */
+function relationOf(nk, userId, target) {
+    var cursor = '';
+    do {
+        var page = nk.friendsList(userId, 1000, undefined, cursor || undefined);
+        var found = (page.friends || []).filter(function (f) { return f.user && f.user.userId === target; })[0];
+        if (found)
+            return ['friend', 'sent', 'incoming'][Number(found.state || 0)] || 'none';
+        cursor = page.cursor || '';
+    } while (cursor);
+    return readUnanswered(nk, userId).ids.indexOf(target) >= 0 ? 'sent' : 'none';
+}
+/** Payload {user_id} → {state}, see relationOf. */
+var rpcRelation = function (ctx, logger, nk, payload) {
     var target = String(parse(payload).user_id || '');
     if (!target || target === ctx.userId)
         return fail('bad_user');
     try {
-        nk.friendsAdd(ctx.userId, ctx.username, [target], [], {});
+        return ok({ state: relationOf(nk, ctx.userId, target) });
     }
     catch (e) {
-        logger.debug('rpc add_friend skipped user=%s target=%s', ctx.userId, target);
+        logger.warn('rpc relation_failed user=%s error=%s', ctx.userId, String(e));
+        return fail('busy');
     }
-    return ok({ ok: true });
+};
+/** Friend request, or the consent to theirs. Payload {user_id} → {ok, state}: the relation read after it,
+ *  never a guess. Nothing is sent again to a friend or while a request waits. {error: 'bad_user' | 'busy'}. */
+var rpcAddFriend = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var target = String(parse(payload).user_id || '').slice(0, 64);
+    if (!target || target === userId)
+        return fail('bad_user');
+    try {
+        var state = relationOf(nk, userId, target);
+        if (state === 'friend' || state === 'sent')
+            return ok({ ok: true, state: state });
+        if (nk.usersGetId([target]).length > 0) {
+            try {
+                nk.friendsAdd(userId, ctx.username, [target], [], {});
+            }
+            catch (e) {
+                logger.warn('rpc add_friend_failed user=%s error=%s', userId, String(e)); // The relation below tells.
+            }
+        }
+        else {
+            var kept = readUnanswered(nk, userId);
+            nk.storageWrite([{ collection: COLLECTION, key: UNANSWERED, userId: userId, version: kept.version,
+                    value: { ids: kept.ids.concat([target]).slice(-UNANSWERED_KEPT) }, permissionRead: 0, permissionWrite: 0 }]);
+        }
+        state = relationOf(nk, userId, target);
+        logger.info('rpc add_friend user=%s state=%s', userId, state);
+        return state === 'friend' || state === 'sent' ? ok({ ok: true, state: state }) : fail('busy');
+    }
+    catch (e) {
+        logger.warn('rpc add_friend_failed user=%s error=%s', userId, String(e));
+        return fail('busy');
+    }
 };
 var rpcCreateCompany = function (ctx, logger, nk, payload) {
     var req = parse(payload);
@@ -3814,6 +3935,8 @@ var rpcInvite = function (ctx, logger, nk, payload) {
 };
 var rpcReport = function (ctx, logger, nk, payload) {
     var req = parse(payload);
+    if (!req.user_id || req.user_id === ctx.userId)
+        return fail('bad_user');
     nk.storageWrite([{
             collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
             value: { from: ctx.userId, target: String(req.user_id || ''), reason: String(req.reason || '').slice(0, 40), time: Date.now() },
@@ -3825,7 +3948,7 @@ var rpcReport = function (ctx, logger, nk, payload) {
 var rpcBlock = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
     var target = String(parse(payload).user_id || '');
-    if (!target)
+    if (!target || target === userId)
         return fail('bad_user');
     var ids = readBlocked(nk, userId);
     if (ids.indexOf(target) < 0)
@@ -3909,6 +4032,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_contracts_claim', rpcContractsClaim);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
+    initializer.registerRpc('bc_set_title', rpcSetTitle);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);
     initializer.registerRpc('bc_find_table', rpcFindTable);
     initializer.registerRpc('bc_create_room', rpcCreateRoom);
@@ -3916,6 +4040,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_lesson_done', rpcLessonDone);
     initializer.registerRpc('bc_leaders', rpcLeaders);
     initializer.registerRpc('bc_social', rpcSocial);
+    initializer.registerRpc('bc_relation', rpcRelation);
     initializer.registerRpc('bc_add_friend', rpcAddFriend);
     initializer.registerRpc('bc_create_company', rpcCreateCompany);
     initializer.registerRpc('bc_open_company', rpcOpenCompany);

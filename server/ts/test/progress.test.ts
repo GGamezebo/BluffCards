@@ -82,7 +82,7 @@ test('progress: each of two clients gets only their own, nobody else anything', 
   expect(t.server.sent['pal'].join('').indexOf('"xp":211') < 0 && t.server.sent['me'].join('').indexOf('"xp":17') < 0, 'never sent to the other one');
   expect(JSON.stringify(t.game('pal')).indexOf('"xp":211') < 0, 'nor kept in their record');
   expect(viewFor(t.state, -1, -1).result.progress === undefined, 'a friend who only looks gets none');
-  expect(JSON.stringify(viewFor(t.state, 0, 0).seats).indexOf('level') < 0, 'seats tell no levels');
+  expect(!/"(xp|level_xp|level_items|prestige|chips|balance)"/.test(JSON.stringify(viewFor(t.state, 0, 0).seats)), 'seats tell the level and nothing behind it');
   expect(JSON.stringify(t.state.history).indexOf('xp') < 0, 'not in the move log');
   expect(t.server.notes['pal'] !== undefined && JSON.stringify(t.server.notes).indexOf('progress') < 0, 'not in the notification');
   expectEq(closed, [[0, 0, '*'], [0, 0, '*']], 'receipts are server-only and create-only');

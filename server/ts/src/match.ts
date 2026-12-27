@@ -47,6 +47,10 @@ interface Seat {
   /** The player's `completedGames` when they sat down: frozen for this game, so the table keeps one
    *  tone even after the game itself is counted. Humans only; missing (old state) reads as the cap. */
   completed?: number;
+  /** Public look for the club card, taken when the game starts. Missing = not known, the client hides it. */
+  level?: number;
+  /** Id of the shown title, '' = none. */
+  title?: string;
   /** Liars caught by the player's own checks in this game (experience). */
   caught: number;
 }
@@ -236,20 +240,40 @@ function newBot(state: TableState, nk: nkruntime.Nakama): Seat {
   for (var k = 0; k < AVATAR_COUNT && usedAvatars.indexOf(avatar) >= 0; k++) {
     avatar = (avatar + 1) % AVATAR_COUNT;
   }
+  var id = nk.uuidv4();
+  // Out of the id, not of the table's random numbers: the deals stay as they were.
+  var level = 1 + hashString(id) % BOT_LEVELS;
   return {
-    id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
+    id: id, name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
     style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
     respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [], caught: 0,
+    level: level, title: eldestTitle(LEVEL_REWARDS.filter(function (item) { return item.level <= level; })),
   };
 }
 
-function humanSeat(nk: nkruntime.Nakama, presence: nkruntime.Presence): Seat {
+/** Level and title of a person for the others at the table. A storage failure keeps what was known. */
+function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat): void {
+  try {
+    var progress = readProgress(nk, seat.id);
+    var level = levelOf(progress.xp, progress.prestige).level;
+    var profile = readProfile(nk, seat.id);
+    // The items matter only until the player chooses a title.
+    seat.title = shownTitle(profile, profile.title === undefined ? levelRewards(nk, logger, seat.id, level) : null, level);
+    seat.level = level;
+  } catch (e) {
+    logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
+  }
+}
+
+function humanSeat(nk: nkruntime.Nakama, logger: nkruntime.Logger, presence: nkruntime.Presence): Seat {
   var profile = readProfile(nk, presence.userId);
-  return {
+  var seat: Seat = {
     id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
     human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
     respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
   };
+  refreshLook(nk, logger, seat);
+  return seat;
 }
 
 /** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
@@ -287,10 +311,11 @@ function viewFor(state: TableState, me: number, own: number): any {
   var seats = state.seats.map(function (s, i) {
     var idx = dealIndex(state, i);
     var p = idx >= 0 && deal ? deal.players[idx] : null;
+    // Bots are named only in friends rooms (the host adds them); public bots look like players.
+    var shownBot = state.kind !== 'public' && s.bot && !s.human;
     return {
       seat: i, id: s.id, name: s.name, avatar: s.avatar,
-      // Bots are named only in friends rooms (the host adds them); public bots look like players.
-      bot: state.kind !== 'public' && s.bot && !s.human,
+      bot: shownBot, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
       host: state.kind === 'friends' && s.id === state.host,
       connected: !s.human || s.presence !== null,
       away: s.away, left: s.left, respect: s.respect, ready: s.ready,
@@ -436,6 +461,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
     var s = state.seats[h];
     s.caught = 0;
     if (!s.human || s.left) continue;
+    refreshLook(nk, logger, s);
     setActiveMatch(nk, s.id, ctx.matchId as string);
     saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, {}));
   }
@@ -944,7 +970,7 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
       return;
     case OP_AGAIN:
       if (state.kind === 'friends' && state.phase === 'finished') {
-        resetRoom(state, nk);
+        resetRoom(state, nk, logger);
         logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
         sendViews(state, dispatcher, []);
       }
@@ -1014,7 +1040,7 @@ function giveRespect(state: TableState, seat: number, target: number, nk: nkrunt
 }
 
 /** Friends room «Ещё раз»: same company back to the room, queued friends take free seats. */
-function resetRoom(state: TableState, nk: nkruntime.Nakama): void {
+function resetRoom(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
   state.seats = state.seats.filter(function (s) { return !s.human || (!s.left && s.presence !== null); });
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
@@ -1025,7 +1051,7 @@ function resetRoom(state: TableState, nk: nkruntime.Nakama): void {
   }
   while (state.watchers.length > 0 && state.seats.length < state.size) {
     var w = state.watchers.shift() as Watcher;
-    state.seats.push(humanSeat(nk, w.presence));
+    state.seats.push(humanSeat(nk, logger, w.presence));
   }
   // The host may have left during the game: somebody has to be able to start the next one.
   var humans = humansSeated(state);
@@ -1160,12 +1186,13 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
         continue;
       }
       s.presence = p;
+      refreshLook(nk, logger, s);
       logger.info('match rejoin match=%s seat=%d', ctx.matchId, seat);
       scheduleTurnIfActor(state, seat);
       continue;
     }
     if (state.phase === 'waiting' && state.seats.length < state.size) {
-      var ns = humanSeat(nk, p);
+      var ns = humanSeat(nk, logger, p);
       if (state.kind === 'public' && state.fee > 0) {
         try {
           changeChips(nk, logger, p.userId, -state.fee, 'table_fee', {match: ctx.matchId});

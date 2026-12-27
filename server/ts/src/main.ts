@@ -19,6 +19,7 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_contracts_claim', rpcContractsClaim);
   initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
   initializer.registerRpc('bc_set_name', rpcSetName);
+  initializer.registerRpc('bc_set_title', rpcSetTitle);
   initializer.registerRpc('bc_suggest_name', rpcSuggestName);
   initializer.registerRpc('bc_find_table', rpcFindTable);
   initializer.registerRpc('bc_create_room', rpcCreateRoom);
@@ -26,6 +27,7 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_lesson_done', rpcLessonDone);
   initializer.registerRpc('bc_leaders', rpcLeaders);
   initializer.registerRpc('bc_social', rpcSocial);
+  initializer.registerRpc('bc_relation', rpcRelation);
   initializer.registerRpc('bc_add_friend', rpcAddFriend);
   initializer.registerRpc('bc_create_company', rpcCreateCompany);
   initializer.registerRpc('bc_open_company', rpcOpenCompany);
