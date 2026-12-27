@@ -37,20 +37,44 @@ function commitContracts(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId:
   }
 }
 
+/** The pointer as stored: `owed` (absent in old pointers) = older days whose chest is ready and still shut,
+ *  so a chest whose payout failed survives any number of new days. */
+interface ContractPointerStored extends ContractPointer {
+  owed?: string[];
+}
+
+/** Days of the pointer whose chest may still wait: its `prev` and its `owed`. */
+function owedDays(pointer: ContractPointerStored | null): string[] {
+  if (!pointer) return [];
+  var days = (pointer.owed || []).concat(pointer.prev ? [String(pointer.prev)] : []);
+  return days.filter(function (d, i) { return !!d && days.indexOf(d) === i; });
+}
+
 /** The day `key` as stored, or a new one with the write that names it the player's newest (`pointer`). */
 function dayOrNew(nk: nkruntime.Nakama, userId: string, key: string, prices: ContractPrices): {day: ContractDay; version: string; writes: nkruntime.StorageWriteRequest[]} {
   var got = readContracts(nk, userId, [key, 'latest']);
   if (got[key]) return {day: got[key].value, version: got[key].version, writes: []};
-  var pointer: ContractPointer | null = got['latest'] ? got['latest'].value : null;
+  var pointer: ContractPointerStored | null = got['latest'] ? got['latest'].value : null;
   var last: string[] | null = null;
-  if (pointer) {
-    var before = readContracts(nk, userId, [pointer.day])[pointer.day];
-    last = before ? (before.value as ContractDay).goals.map(function (g) { return g.id; }) : [];
-  }
   var writes: nkruntime.StorageWriteRequest[] = [];
-  // A game counted late may belong to a day before the newest one: the pointer never goes back.
-  if (!pointer || pointer.day < key) {
-    writes.push(contractWrite(userId, CONTRACTS, 'latest', {day: key, prev: pointer ? pointer.day : ''}, got['latest'] ? got['latest'].version : '*'));
+  if (pointer) {
+    var waiting = owedDays(pointer).filter(function (d) { return d !== pointer!.day; });
+    var olds = readContracts(nk, userId, [pointer.day].concat(waiting));
+    var before = olds[pointer.day];
+    last = before ? (before.value as ContractDay).goals.map(function (g) { return g.id; }) : [];
+    // A game counted late may belong to a day before the newest one: the pointer never goes back.
+    if (pointer.day < key) {
+      // The new day pushes the old prev out of `prev`: a ready chest still shut there moves into `owed`.
+      var owed = waiting.filter(function (d) {
+        var old = olds[d];
+        return !!old && contractsDone(old.value) && !old.value.chest.claimed;
+      });
+      var next: ContractPointerStored = {day: key, prev: pointer.day};
+      if (owed.length > 0) next.owed = owed;
+      writes.push(contractWrite(userId, CONTRACTS, 'latest', next, got['latest'].version));
+    }
+  } else {
+    writes.push(contractWrite(userId, CONTRACTS, 'latest', {day: key, prev: ''}, '*'));
   }
   return {day: newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key, last), prices), version: '*', writes: writes};
 }
@@ -115,14 +139,21 @@ function claimChest(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: stri
   return null;
 }
 
-/** The day before the player's newest one ended with its chest ready and shut: give it. Returns the chips. */
+/** Days before the player's newest one (its `prev` and every `owed` one) that ended with the chest ready and
+ *  shut: give them. A failed one stays owed for the next call. Returns the chips. */
 function claimDayBefore(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string): number {
   var latest = readContracts(nk, userId, ['latest'])['latest'];
-  var prev = latest ? String((latest.value as ContractPointer).prev || '') : '';
-  var old = prev ? readContracts(nk, userId, [prev])[prev] : null;
-  if (!old || !contractsDone(old.value) || old.value.chest.claimed) return 0;
-  var claim = claimChest(nk, logger, userId, prev);
-  return claim ? claim.coins : 0;
+  var days = latest ? owedDays(latest.value as ContractPointerStored).filter(function (d) { return d !== latest.value.day; }) : [];
+  if (days.length === 0) return 0;
+  var olds = readContracts(nk, userId, days);
+  var coins = 0;
+  for (var i = 0; i < days.length; i++) {
+    var old = olds[days[i]];
+    if (!old || !contractsDone(old.value) || old.value.chest.claimed) continue;
+    var claim = claimChest(nk, logger, userId, days[i]);
+    if (claim) coins += claim.coins;
+  }
+  return coins;
 }
 
 /** Today's goals, made on the first call of the day. A chest left ready on the day before is given at once. */

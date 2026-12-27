@@ -202,6 +202,91 @@ test('contracts at midnight: the end of the table names the day, a forgotten che
   expectEq(straight.chips['me'], 75, 'the chest of yesterday comes with it');
 });
 
+/** Makes every paid write of `day`'s object fail, as storage down for it; returns the undo. */
+function breakChestOf(server: FakeServer, day: string): () => void {
+  var multi = server.nk.multiUpdate;
+  server.nk.multiUpdate = function (a: any, w: any[], d: any, wallets: any[]) {
+    if (wallets && wallets.length > 0 && w.some(function (x) { return x.collection === CONTRACTS && x.key === day; })) throw new Error('db down');
+    return multi(a, w, d, wallets);
+  };
+  return function () { server.nk.multiUpdate = multi; };
+}
+
+test('contracts: a chest whose payout failed survives later days, paid once, by the lobby or by a game', function () {
+  var dayA = '2026-12-27';
+  var at = function (d: number) { return NOON + d * DAY_MS; };
+  // The lobby opens every day.
+  var server = contractServer('me', 0);
+  server.logger.error = function () { return; };
+  atTime(at(0), function () {
+    rpcAs(server, 'me', rpcContracts, {});
+    applyContracts(server.nk, server.logger, 'me', 'a', at(0), bigGame(), PRICES);
+  });
+  var chest = storedDay(server, 'me', dayA).chest.coins;
+  var before = server.chips['me'];
+  var undo = breakChestOf(server, dayA);
+  atTime(at(1), function () { expectEq(rpcAs(server, 'me', rpcContracts, {}).late, 0, 'day B: the payout fails'); });
+  undo();
+  expectEq([server.chips['me'], storedDay(server, 'me', dayA).chest.claimed], [before, false], 'nothing paid, nothing lost');
+  atTime(at(2), function () {
+    var c = rpcAs(server, 'me', rpcContracts, {});
+    expectEq([c.day, c.late], ['2026-12-29', chest], 'day C: the chest of day A comes, though prev is B');
+  });
+  expectEq([server.chips['me'], storedDay(server, 'me', dayA).chest.claimed], [before + chest, true], 'paid');
+  atTime(at(3), function () { expectEq(rpcAs(server, 'me', rpcContracts, {}).late, 0, 'day D: not twice'); });
+  expectEq(server.chips['me'], before + chest, 'once');
+
+  // Games open the new days, the lobby never comes; two days pass while storage is down.
+  var games = contractServer('me', 0);
+  games.logger.error = function () { return; };
+  games.logger.warn = function () { return; };
+  atTime(at(0), function () { applyContracts(games.nk, games.logger, 'me', 'g0', at(0), bigGame(), PRICES); });
+  var paid = games.chips['me'];
+  var gChest = storedDay(games, 'me', dayA).chest.coins;
+  var undoGames = breakChestOf(games, dayA);
+  atTime(at(1), function () { applyContracts(games.nk, games.logger, 'me', 'g1', at(1), noFacts(), PRICES); });
+  atTime(at(2), function () { applyContracts(games.nk, games.logger, 'me', 'g2', at(2), noFacts(), PRICES); });
+  undoGames();
+  expectEq(games.storage[CONTRACTS + '/me/latest'].value.owed, [dayA], 'still owed after B and C');
+  expectEq(games.chips['me'], paid, 'nothing yet');
+  atTime(at(3), function () { applyContracts(games.nk, games.logger, 'me', 'g3', at(3), noFacts(), PRICES); });
+  expectEq([games.chips['me'], storedDay(games, 'me', dayA).chest.claimed], [paid + gChest, true], 'day D: the game pays it');
+  atTime(at(3), function () { applyContracts(games.nk, games.logger, 'me', 'g4', at(3), noFacts(), PRICES); });
+  atTime(at(4), function () { rpcAs(games, 'me', rpcContracts, {}); });
+  expectEq(games.chips['me'], paid + gChest, 'and never again');
+});
+
+test('contracts: an owed chest met by two calls opening the same day is paid once', function () {
+  var dayA = '2026-12-27';
+  var server = contractServer('me', 0);
+  server.logger.error = function () { return; };
+  server.logger.warn = function () { return; };
+  atTime(NOON, function () {
+    rpcAs(server, 'me', rpcContracts, {});
+    applyContracts(server.nk, server.logger, 'me', 'a', NOON, bigGame(), PRICES);
+  });
+  var chest = storedDay(server, 'me', dayA).chest.coins;
+  var before = server.chips['me'];
+  var undo = breakChestOf(server, dayA);
+  atTime(NOON + DAY_MS, function () { rpcAs(server, 'me', rpcContracts, {}); });
+  undo();
+  var multi = server.nk.multiUpdate;
+  var nested = false;
+  server.nk.multiUpdate = function (a: any, w: any[], d: any, wallets: any[]) {
+    if (!nested) {
+      nested = true; // The other device opens day C and takes the chest between this one's read and write.
+      rpcAs(server, 'me', rpcContracts, {});
+    }
+    return multi(a, w, d, wallets);
+  };
+  atTime(NOON + 2 * DAY_MS, function () {
+    applyContracts(server.nk, server.logger, 'me', 'c', NOON + 2 * DAY_MS, noFacts(), PRICES);
+  });
+  server.nk.multiUpdate = multi;
+  expectEq([server.chips['me'], storedDay(server, 'me', dayA).chest.claimed], [before + chest, true], 'one chest, whoever won');
+  expectEq(server.storage[CONTRACTS + '/me/latest'].value.day, '2026-12-29', 'one newest day');
+});
+
 test('contracts at the table: own view and own record only, prizes apart, chips add up', function () {
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
   setUpCheck(t, 1, 0, 16);
