@@ -19,15 +19,14 @@ extends IScene
 @export var halo: TextureRect
 ## The own (or the winners') face and words: side by side, or one under the other on a roomy screen.
 @export var hero: BoxContainer
-@export var winner_head: BoxContainer
 @export var winner_faces: Container
 @export var winner_names: Label
 @export var winner_sub: Label
-@export var winner_line: BoxContainer
-@export var small_crown: Control
 @export var level_badge: LevelBadge
 ## What the game gave to the player's level (`result.progress`).
 @export var experience: XpStrip
+## Its place under the name, kept while the numbers of a live result may still come.
+@export var experience_room: Control
 @export var places_box: VBoxContainer
 @export var coins_line: Control
 @export var headers: Container
@@ -158,7 +157,7 @@ func _arrive(place: int) -> void:
 	_arrival = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	frame.modulate.a = 0.18
 	_arrival.tween_property(frame, "modulate:a", 1.0, 0.26)
-	for item: Control in [winner_faces, winner_names, winner_line, places_box, coins_line, headers]:
+	for item: Control in [winner_faces, winner_names, winner_sub, places_box, coins_line, headers]:
 		var delay := 0.08
 		if item == places_box or item == headers:
 			delay = 0.26 if won else 0.14
@@ -342,8 +341,8 @@ func _render() -> void:
 		winner_names.text = "Общая победа" if shared else "Победа!"
 		winner_sub.text = "Первое место"
 	elif mine >= 0:
-		winner_names.text = "%d место" % place if place > 0 else "Стол завершён"
-		winner_sub.text = ""
+		winner_names.text = "Вы"
+		winner_sub.text = "Ваше место · %d" % place if place > 0 else "Стол завершён"
 	else:
 		winner_names.text = "Общая победа" if shared else (names[0] if not names.is_empty() else "Стол завершён")
 		winner_sub.text = "Ваше место · %d" % place if place > 0 else ("Победители стола" if shared else "Победитель стола")
@@ -454,15 +453,18 @@ func _fit_standings() -> void:
 	var shared := count > 1
 	content.add_theme_constant_override("separation", 4 if short or dense or crowded else 12)
 	content.get_node("Title").visible = not dense or (not shared and winner_names.text.length() <= 12)
-	var compact: bool = personal_stats.visible or personal_awards.visible or contract_strip.visible or experience.visible
-	# The own live result keeps one shape: numbers that come late must not turn the card over.
-	var own_live := _record == null and table_view.own_seat() >= 0
-	hero.vertical = shared or not (dense or compact or own_live)
-	var won: bool = table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1
-	var beside := table_view.own_seat() >= 0 and not hero.vertical
-	crown.get_parent().visible = won and not beside and not (dense and shared)
-	small_crown.visible = won and beside
-	_fit_words(beside)
+	var compact: bool = personal_stats.visible or personal_awards.visible or contract_strip.visible
+	hero.vertical = shared or not (dense or compact)
+	crown.get_parent().visible = (table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1) and not (dense and shared)
+	# Experience that comes late must not move the rows.
+	var awaited := _record == null and table_view.own_seat() >= 0
+	experience_room.visible = awaited or experience.visible
+	experience_room.custom_minimum_size.y = experience.line_height if awaited else 0.0
+	(experience_room.get_parent() as BoxContainer).add_theme_constant_override("separation", 0 if dense and experience_room.visible else 8)
+	if dense and awaited and not compact:
+		content.get_node("Title").hide() # Six rows on a short phone fit whole, with the experience above them.
+	# The level sticks out of the portrait: the bar starts clear of it.
+	hero.add_theme_constant_override("separation", 24 if experience_room.visible and not hero.vertical else 8)
 	var diameter := minf(142.0, 564.0 / maxi(1, count))
 	if dense:
 		diameter = 72.0 if shared else 120.0
@@ -470,25 +472,9 @@ func _fit_standings() -> void:
 		diameter = minf(diameter, 120.0)
 	for avatar: Control in winner_faces.get_children():
 		avatar.custom_minimum_size = Vector2.ONE * diameter
-
-
-## Beside the portrait: words from the left, chips at the right, room for the experience kept under them.
-func _fit_words(beside: bool) -> void:
-	winner_head.vertical = not beside
-	hero.add_theme_constant_override("separation", 24 if beside else 8)
-	winner_names.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if beside else HORIZONTAL_ALIGNMENT_CENTER
-	winner_names.autowrap_mode = TextServer.AUTOWRAP_OFF if beside else TextServer.AUTOWRAP_WORD_SMART
-	winner_names.theme_type_variation = &"NoirResultTitleLong" if beside and winner_names.text.length() > 10 else &"NoirResultTitle"
-	winner_line.alignment = BoxContainer.ALIGNMENT_BEGIN if beside else BoxContainer.ALIGNMENT_CENTER
-	# The crown says «first place» there.
-	winner_line.visible = not beside and not winner_sub.text.is_empty()
-	var caption := winner_head.get_parent() as BoxContainer
-	var gap := 0 if beside else 8
-	caption.add_theme_constant_override("separation", gap)
-	# By the font: a label that has just stopped wrapping still reports its old height.
-	var title := winner_names.get_theme_font("font").get_height(winner_names.get_theme_font_size("font_size"))
-	var room := title + gap + experience.line_height
-	caption.custom_minimum_size.y = room if beside and _record == null else 0.0
+	# Faces made anew do not always tell their size this far up: the level keeps to this corner.
+	var gap := winner_faces.get_theme_constant("separation")
+	(winner_faces.get_parent() as Control).custom_minimum_size = Vector2(count * (diameter + gap) - gap, diameter)
 
 
 ## The result is about my seat even when a bot has finished the game for me.

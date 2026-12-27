@@ -26,7 +26,7 @@ level_label = NodePath("Row/Account/Level")
 
 [node name="Row" type="HBoxContainer" parent="." unique_id=1292465393]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 
 [node name="Logo" type="Button" parent="Row" unique_id=2072633286]
 custom_minimum_size = Vector2(0, 64)

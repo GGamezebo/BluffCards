@@ -107,7 +107,7 @@ func test_a_new_level_carries_the_rest_and_plays_once() -> void:
 	var data := _demo(_up())
 	var scene := await _open(data)
 	expect_eq(_shown(scene), [7, "+0 XP", "210 / 250", 0.84], "it starts from what was")
-	expect_eq(scene.winner_names.text, "2 место", "the place instead of «Вы»")
+	expect_eq(scene.winner_names.text, "Вы", "the name, as before the experience")
 	expect(not scene.again_button.disabled and not scene.home_button.disabled, "nothing waits for the bar")
 	var strip: XpStrip = scene.experience
 	var full: Array = []

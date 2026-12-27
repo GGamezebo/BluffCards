@@ -45,7 +45,7 @@ func _ready() -> void:
 func _fit_spacing() -> void:
 	var box := rename_button.get_parent() as VBoxContainer
 	var compact := size.y < 1200.0
-	box.add_theme_constant_override("separation", 6 if compact else 10)
+	box.add_theme_constant_override("separation", 6 if compact else 14)
 	var providers := google_button.get_parent() as BoxContainer
 	providers.vertical = not compact
 	for button: Button in [google_button, apple_button, telegram_button]:

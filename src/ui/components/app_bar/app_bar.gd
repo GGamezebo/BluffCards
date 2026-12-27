@@ -31,6 +31,9 @@ signal ev_account
 @export var level_label: Label
 
 
+var _balance: int = 0
+
+
 func _ready() -> void:
 	prestige_pill.visible = show_prestige
 	_apply_emblem()
@@ -45,7 +48,8 @@ func _ready() -> void:
 
 
 func set_balance(amount: int) -> void:
-	balance_label.text = Cards.chips_short(amount)
+	_balance = amount
+	balance_label.text = Cards.chips(amount)
 	_fit()
 
 
@@ -62,12 +66,19 @@ func set_level(level: int) -> void:
 	level_label.text = str(level)
 
 
-## Long numbers push the title out, never the portrait (home stays in the bottom dock).
+func _is_fitting() -> bool:
+	return get_combined_minimum_size().x <= get_parent_area_size().x
+
+
+## Long numbers push the title out, then get shorter, never the portrait (home stays in the bottom dock).
 func _fit() -> void:
 	if not is_inside_tree() or get_parent_area_size().x <= 0.0:
 		return
+	balance_label.text = Cards.chips(_balance)
 	logo_button.visible = true
-	logo_button.visible = get_combined_minimum_size().x <= get_parent_area_size().x
+	logo_button.visible = _is_fitting()
+	if not logo_button.visible and not _is_fitting():
+		balance_label.text = Cards.chips_short(_balance)
 
 
 func _apply_emblem() -> void:
