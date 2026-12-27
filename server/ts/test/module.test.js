@@ -489,9 +489,9 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   dev('newcomer');
   expectEq([profile().lesson_done, profile().visited, profile().named, profile().completed_games], [false, false, false, 0], 'a newcomer again');
   dev('games_add', 1);
-  expectEq(profile().completed_games, 1, 'one game with hints less');
+  expectEq([profile().completed_games, profile().lesson_done], [1, false], 'one game with hints less, the lesson still waits');
   dev('games_add', 2);
-  expectEq([profile().completed_games, profile().lesson_done], [2, false], 'both skipped, never more; the lesson is not touched');
+  expectEq([profile().completed_games, profile().lesson_done, profile().visited], [2, true, true], 'both skipped, never more: the onboarding is over');
   nk.leaderboardRecordDelete('prestige_all', 'dev');
 }
 

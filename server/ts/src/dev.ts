@@ -135,9 +135,11 @@ var rpcDev: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   } else if (op === 'rewards') {
     done = devRewards(nk, logger, userId);
   } else if (op === 'games_add') {
-    // The first games with hints (completedGames): counted as if they were played.
+    // The first games with hints (completedGames): counted as if they were played. The last one ends
+    // the whole onboarding: without the lesson the menu shows no «Контракты дня».
     done = updateProfile(nk, userId, function (p) {
       p.completedGames = Math.max(0, Math.min(CONFIG.completedGamesCap, p.completedGames + value));
+      if (p.completedGames >= CONFIG.completedGamesCap) p.lessonDone = p.visited = true;
     });
   } else if (op === 'newcomer') {
     done = updateProfile(nk, userId, function (p) {

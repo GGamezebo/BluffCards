@@ -51,7 +51,8 @@ func _run() -> void:
 	await _press("Games/B1")
 	_check(_profile.completed_games == 1, "one first game")
 	await _press("Games/B2")
-	_check(_profile.completed_games == 2, "both first games skipped")
+	_check(_profile.completed_games == 2 and _profile.lesson_done, "both first games skipped, the onboarding is over")
+	_check(_lobby.home_window.plaque.visible, "the daily contracts are in the menu")
 	_lobby.dev_dialog.scroll.scroll_vertical = 9999
 	await _frames(5)
 	_shot("dialog")
