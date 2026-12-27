@@ -23,33 +23,104 @@ function readProgress(nk: nkruntime.Nakama, userId: string): Progress {
   return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
 }
 
-/** Adds a finished game to the player's totals; prestige also goes to the leaderboards. */
-function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, xp: number, prestige: number, matchId: string): void {
-  var season = seasonAt(Date.now()).number;
-  var total: Progress | null = null;
-  var error = '';
-  for (var attempt = 0; attempt < PROGRESS.writeAttempts && !total; attempt++) {
-    var obj = readObject(nk, seat.id, PROGRESS_KEY);
-    var next = progressFrom(obj ? obj.value : null, season);
-    next.xp += xp;
-    next.prestige += prestige;
-    next.seasonPrestige += prestige;
+/** Reconcile permanent items on profile refresh, including releases that add earlier rewards.
+ * Save the original grant level so retiring or moving a definition never revokes ownership. */
+function levelRewards(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, level: number): LevelReward[] | null {
+  var key = 'level_items';
+  for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
     try {
-      writeObject(nk, seat.id, PROGRESS_KEY, next, obj ? obj.version : '*');
-      total = next;
+      var obj = readObject(nk, userId, key);
+      var items: LevelReward[] = obj ? obj.value.items.slice() : [];
+      var before = items.length;
+      var known: {[key: string]: boolean} = {};
+      items.forEach(function (item) { known[item.kind + ':' + item.id] = true; });
+      LEVEL_REWARDS.forEach(function (item) {
+        var id = item.kind + ':' + item.id;
+        if (known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0) return;
+        known[id] = true;
+        items.push(item);
+      });
+      if (items.length !== before) writeObject(nk, userId, key, {items: items}, obj ? obj.version : '*');
+      return items;
+    } catch (e) {
+      if (attempt + 1 === PROGRESS.writeAttempts) logger.error('progress items_failed user=%s error=%s', userId, String(e));
+    }
+  }
+  return null;
+}
+
+/** Receipt of a game: the totals right after it and what it gave. No `shot` = written before snapshots
+ *  existed; it still means the game is counted. */
+interface ProgressReceipt extends Progress {
+  shot?: ProgressShot;
+}
+
+/** Adds a finished game to the player's totals, once per game; prestige also goes to the leaderboards.
+ *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
+ *  null = nothing is known to be written, or an old receipt: tell the player nothing. */
+function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number): ProgressShot | null {
+  var xp = xpSum(parts);
+  var season = seasonAt(endedAt).number;
+  var receipt = {collection: PROGRESS_RECEIPTS, key: gameId, userId: seat.id};
+  var total: ProgressReceipt | null = null;
+  var repeat = false;
+  var error = '';
+  // One read more than writes: the answer of the last write may be lost too.
+  for (var attempt = 0; attempt <= PROGRESS.writeAttempts && !total; attempt++) {
+    try {
+      // Room ids are reused. A receipt per game also covers a lost write acknowledgement.
+      var saved = nk.storageRead([receipt]);
+      if (saved.length) {
+        total = saved[0].value as ProgressReceipt;
+        season = total.season;
+        repeat = true;
+        break;
+      }
+      if (attempt === PROGRESS.writeAttempts) break;
+      var obj = readObject(nk, seat.id, PROGRESS_KEY);
+      var inSeason = Math.max(season, Number(obj && obj.value.season || 0));
+      var before = progressFrom(obj ? obj.value : null, inSeason);
+      var next = progressFrom(before, inSeason);
+      next.xp += xp;
+      next.prestige += prestige;
+      if (next.season === season) next.seasonPrestige += prestige;
+      var kept: ProgressReceipt = {
+        xp: next.xp, prestige: next.prestige, season: next.season, seasonPrestige: next.seasonPrestige,
+        shot: progressShot(before, next, parts),
+      };
+      nk.storageWrite([
+        {collection: COLLECTION, key: PROGRESS_KEY, userId: seat.id, value: next,
+          version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0},
+        {collection: receipt.collection, key: gameId, userId: seat.id, value: kept,
+          version: '*', permissionRead: 0, permissionWrite: 0},
+      ]);
+      total = kept;
     } catch (e) {
       error = String(e); // Version conflict: retry with the fresh object.
     }
   }
   if (!total) {
-    logger.error('progress award_failed match=%s user=%s xp=%d prestige=%d error=%s', matchId, seat.id, xp, prestige, error);
-    return;
+    logger.error('progress award_failed game=%s user=%s xp=%d prestige=%d error=%s', gameId, seat.id, xp, prestige, error);
+    return null;
   }
-  logger.info('progress award match=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d',
-    matchId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level);
-  if (prestige <= 0) return;
-  createBoard(nk, seasonBoardId(season));
-  nk.leaderboardRecordWrite(seasonBoardId(season), seat.id, seat.name, total.seasonPrestige, 0, {avatar: seat.avatar}, nkruntime.OverrideOperator.BEST);
+  logger.info('progress award game=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d repeat=%s',
+    gameId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level, String(repeat));
+  if (prestige > 0) {
+    // Committed: a board that fails heals with the next win and must not hide what was earned.
+    try {
+      writePrestigeRecords(nk, seat, total, season);
+    } catch (e) {
+      logger.error('progress board_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+    }
+  }
+  return total.shot || null;
+}
+
+function writePrestigeRecords(nk: nkruntime.Nakama, seat: {id: string; name: string; avatar: number}, total: Progress, season: number): void {
+  if (total.season === season) {
+    createBoard(nk, seasonBoardId(season));
+    nk.leaderboardRecordWrite(seasonBoardId(season), seat.id, seat.name, total.seasonPrestige, 0, {avatar: seat.avatar}, nkruntime.OverrideOperator.BEST);
+  }
   nk.leaderboardRecordWrite(LEADERBOARD_PRESTIGE, seat.id, seat.name, total.prestige, 0, {avatar: seat.avatar}, nkruntime.OverrideOperator.BEST);
 }
 

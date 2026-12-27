@@ -221,6 +221,21 @@ var LEADERBOARD_PRESTIGE = 'prestige_all';
 var LEADERBOARD_SEASON = 'prestige_s';
 /** Storage key of a player's Progress. */
 var PROGRESS_KEY = 'progress';
+/** Per user, key = game id: the experience of that game was given (create-only, with what it gave). Server-only. */
+var PROGRESS_RECEIPTS = 'progress_receipts';
+
+/** Permanent cosmetics only. Keep kind + id stable across moves between levels. */
+interface LevelReward {
+  level: number;
+  kind: string;
+  id: string;
+}
+var LEVEL_REWARDS: LevelReward[] = [
+  {level: 2, kind: 'title', id: 'guest'},
+  {level: 5, kind: 'title', id: 'regular'},
+  {level: 10, kind: 'title', id: 'sharper'},
+  {level: 15, kind: 'title', id: 'virtuoso'},
+];
 var COLLECTION = 'bluff';
 /** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
 var PRIZE_RECEIPTS = 'prize_receipts';

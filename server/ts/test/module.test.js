@@ -88,7 +88,7 @@ const addPlayer = (id, name, chips) => {
   accounts.set(id, {name, wallet: {}});
   box.changeChips(nk, logger, id, chips, 'test', {});
 };
-const give = (id, xp, prestige) => box.awardProgress(nk, logger, {id, name: accounts.get(id).name, avatar: 1}, xp, prestige, 'm');
+const give = (id, xp, prestige, game = nk.uuidv4()) => box.awardProgress(nk, logger, {id, name: accounts.get(id).name, avatar: 1}, xp > 0 ? [{id: 'finish', xp}] : [], prestige, game, clock.now);
 
 // ---- a paid table: two people who play for real, bots on the other seats
 function playTable(users, params, leaver) {
@@ -223,6 +223,37 @@ d = call('bc_leaders', 'p5', {board: 'season'});
 expectEq([names(d.rows), d.me.score], [['1p5'], 8], 'season prestige starts from zero');
 const p5 = call('bc_profile', 'p5');
 expectEq([p5.prestige, p5.season_prestige], [268, 8], 'lifetime prestige goes on');
+
+// The server can check automatically before the seat is marked away.
+const actor = {human: true, away: false, left: false, caught: 0};
+const reveal = [{t: 'reveal', truth: false, seat: 0}];
+box.countCaught({seats: [actor]}, reveal, false);
+expectEq(actor.caught, 0, 'timeout cannot earn check XP');
+box.countCaught({seats: [actor]}, reveal, true);
+expectEq(actor.caught, 1, 'manual catch earns XP');
+const write = nk.storageWrite;
+let lost = true;
+nk.storageWrite = requests => {
+  write(requests);
+  if (lost) { lost = false; throw new Error('lost write response'); }
+};
+give('p5', 30, 5, 'same-game');
+nk.storageWrite = write;
+give('p5', 30, 5, 'same-game');
+const once = box.readProgress(nk, 'p5');
+expectEq([once.xp, once.prestige, once.seasonPrestige], [40, 273, 13], 'lost response and replay count once');
+
+// A new release can put several items on a level the player already passed.
+const original = box.LEVEL_REWARDS;
+box.LEVEL_REWARDS = [{level: 2, kind: 'title', id: 'guest'}];
+const items = () => box.levelRewards(nk, logger, 'p5', 10);
+expectEq(items().length, 1, 'first grant');
+box.LEVEL_REWARDS.push({level: 2, kind: 'reaction', id: 'guest'}, {level: 2, kind: 'reaction', id: 'guest'},
+  {level: 11, kind: 'frame', id: 'later'});
+expectEq([items().length, items().length], [2, 2], 'retroactive item once, future item locked');
+box.LEVEL_REWARDS = [];
+expectEq(items().length, 2, 'retiring an item keeps ownership');
+box.LEVEL_REWARDS = original;
 
 // ---- deleted account
 call('bc_delete_account', 'p5');

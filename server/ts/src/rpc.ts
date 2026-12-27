@@ -75,6 +75,8 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     level_xp: level.xp,
     level_xp_need: level.xpNeed,
     level_prestige_need: level.prestigeNeed,
+    level_rewards: LEVEL_REWARDS,
+    level_items: levelRewards(nk, logger, userId, level.level),
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
     fees: PAID_FEES,

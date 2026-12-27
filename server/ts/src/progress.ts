@@ -68,14 +68,66 @@ function levelOf(xp: number, prestige: number): LevelInfo {
   return {level: level, xp: Math.min(rest, xpToNext(level)), xpNeed: xpToNext(level), prestigeNeed: prestigeForLevel(level + 1)};
 }
 
-/** Experience of a seat for a finished game: played to the end, place (not for the last one),
- *  liars caught by the player's own checks. */
-function xpForGame(placements: number[][], seat: number, caught: number): number {
-  var xp = PROGRESS.xpFinish + Math.min(caught, PROGRESS.xpCaughtMax) * PROGRESS.xpCaught;
+/** One reason of the experience of a game; only reasons that gave something are listed. */
+interface XpPart {
+  /** finish = played to the end · place = `place` taken · caught = `count` liars paid for. */
+  id: string;
+  xp: number;
+  place?: number;
+  count?: number;
+}
+
+/** Experience of a seat for a finished game by reasons: played to the end, place (not for the last
+ *  one), liars caught by the player's own checks. */
+function xpParts(placements: number[][], seat: number, caught: number): XpPart[] {
+  var parts: XpPart[] = [{id: 'finish', xp: PROGRESS.xpFinish}];
   var last = placements.length > 1 && placements[placements.length - 1].indexOf(seat) >= 0;
   var place = placeOf(placements, seat);
-  if (!last && place > 0) xp += PROGRESS.xpPlaces[place - 1] || 0;
-  return xp;
+  var forPlace = !last && place > 0 ? PROGRESS.xpPlaces[place - 1] || 0 : 0;
+  if (forPlace > 0) parts.push({id: 'place', xp: forPlace, place: place});
+  var paid = Math.min(caught, PROGRESS.xpCaughtMax);
+  if (paid > 0) parts.push({id: 'caught', xp: paid * PROGRESS.xpCaught, count: paid});
+  return parts;
+}
+
+function xpSum(parts: XpPart[]): number {
+  return parts.reduce(function (sum, p) { return sum + p.xp; }, 0);
+}
+
+function xpForGame(placements: number[][], seat: number, caught: number): number {
+  return xpSum(xpParts(placements, seat, caught));
+}
+
+/** A player's level at one moment, with the thresholds of that moment. */
+interface ProgressPoint extends LevelInfo {
+  /** Lifetime prestige, to read against `prestigeNeed`. */
+  prestige: number;
+}
+
+/** What one game gave its player, kept as it was: later changes of the formulas do not touch it. */
+interface ProgressShot {
+  v: number;
+  /** Gained by this game; `xp` = the sum of `parts`. */
+  xp: number;
+  prestige: number;
+  parts: XpPart[];
+  before: ProgressPoint;
+  after: ProgressPoint;
+  /** `after` is the last level: there is no next one, its needs are 0. */
+  max: boolean;
+}
+
+function progressPoint(p: Progress): ProgressPoint {
+  var l = levelOf(p.xp, p.prestige);
+  return {level: l.level, xp: l.xp, xpNeed: l.xpNeed, prestigeNeed: l.prestigeNeed, prestige: p.prestige};
+}
+
+function progressShot(before: Progress, after: Progress, parts: XpPart[]): ProgressShot {
+  var to = progressPoint(after);
+  return {
+    v: 1, xp: after.xp - before.xp, prestige: after.prestige - before.prestige, parts: parts,
+    before: progressPoint(before), after: to, max: to.level >= PROGRESS.maxLevel,
+  };
 }
 
 /** Prestige per seat: prize places of the paid club only. Tied players share the points of the

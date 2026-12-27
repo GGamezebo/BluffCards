@@ -129,6 +129,14 @@ var LEADERBOARD_PRESTIGE = 'prestige_all';
 var LEADERBOARD_SEASON = 'prestige_s';
 /** Storage key of a player's Progress. */
 var PROGRESS_KEY = 'progress';
+/** Per user, key = game id: the experience of that game was given (create-only, with what it gave). Server-only. */
+var PROGRESS_RECEIPTS = 'progress_receipts';
+var LEVEL_REWARDS = [
+    { level: 2, kind: 'title', id: 'guest' },
+    { level: 5, kind: 'title', id: 'regular' },
+    { level: 10, kind: 'title', id: 'sharper' },
+    { level: 15, kind: 'title', id: 'virtuoso' },
+];
 var COLLECTION = 'bluff';
 /** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
 var PRIZE_RECEIPTS = 'prize_receipts';
@@ -1255,15 +1263,36 @@ function levelOf(xp, prestige) {
         return { level: level, xp: 0, xpNeed: 0, prestigeNeed: 0 };
     return { level: level, xp: Math.min(rest, xpToNext(level)), xpNeed: xpToNext(level), prestigeNeed: prestigeForLevel(level + 1) };
 }
-/** Experience of a seat for a finished game: played to the end, place (not for the last one),
- *  liars caught by the player's own checks. */
-function xpForGame(placements, seat, caught) {
-    var xp = PROGRESS.xpFinish + Math.min(caught, PROGRESS.xpCaughtMax) * PROGRESS.xpCaught;
+/** Experience of a seat for a finished game by reasons: played to the end, place (not for the last
+ *  one), liars caught by the player's own checks. */
+function xpParts(placements, seat, caught) {
+    var parts = [{ id: 'finish', xp: PROGRESS.xpFinish }];
     var last = placements.length > 1 && placements[placements.length - 1].indexOf(seat) >= 0;
     var place = placeOf(placements, seat);
-    if (!last && place > 0)
-        xp += PROGRESS.xpPlaces[place - 1] || 0;
-    return xp;
+    var forPlace = !last && place > 0 ? PROGRESS.xpPlaces[place - 1] || 0 : 0;
+    if (forPlace > 0)
+        parts.push({ id: 'place', xp: forPlace, place: place });
+    var paid = Math.min(caught, PROGRESS.xpCaughtMax);
+    if (paid > 0)
+        parts.push({ id: 'caught', xp: paid * PROGRESS.xpCaught, count: paid });
+    return parts;
+}
+function xpSum(parts) {
+    return parts.reduce(function (sum, p) { return sum + p.xp; }, 0);
+}
+function xpForGame(placements, seat, caught) {
+    return xpSum(xpParts(placements, seat, caught));
+}
+function progressPoint(p) {
+    var l = levelOf(p.xp, p.prestige);
+    return { level: l.level, xp: l.xp, xpNeed: l.xpNeed, prestigeNeed: l.prestigeNeed, prestige: p.prestige };
+}
+function progressShot(before, after, parts) {
+    var to = progressPoint(after);
+    return {
+        v: 1, xp: after.xp - before.xp, prestige: after.prestige - before.prestige, parts: parts,
+        before: progressPoint(before), after: to, max: to.level >= PROGRESS.maxLevel,
+    };
 }
 /** Prestige per seat: prize places of the paid club only. Tied players share the points of the
  *  places they occupy; the entry fee is a small multiplier. */
@@ -1896,34 +1925,103 @@ function readProgress(nk, userId) {
     var obj = readObject(nk, userId, PROGRESS_KEY);
     return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
 }
-/** Adds a finished game to the player's totals; prestige also goes to the leaderboards. */
-function awardProgress(nk, logger, seat, xp, prestige, matchId) {
-    var season = seasonAt(Date.now()).number;
-    var total = null;
-    var error = '';
-    for (var attempt = 0; attempt < PROGRESS.writeAttempts && !total; attempt++) {
-        var obj = readObject(nk, seat.id, PROGRESS_KEY);
-        var next = progressFrom(obj ? obj.value : null, season);
-        next.xp += xp;
-        next.prestige += prestige;
-        next.seasonPrestige += prestige;
+/** Reconcile permanent items on profile refresh, including releases that add earlier rewards.
+ * Save the original grant level so retiring or moving a definition never revokes ownership. */
+function levelRewards(nk, logger, userId, level) {
+    var key = 'level_items';
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
         try {
-            writeObject(nk, seat.id, PROGRESS_KEY, next, obj ? obj.version : '*');
-            total = next;
+            var obj = readObject(nk, userId, key);
+            var items = obj ? obj.value.items.slice() : [];
+            var before = items.length;
+            var known = {};
+            items.forEach(function (item) { known[item.kind + ':' + item.id] = true; });
+            LEVEL_REWARDS.forEach(function (item) {
+                var id = item.kind + ':' + item.id;
+                if (known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
+                    return;
+                known[id] = true;
+                items.push(item);
+            });
+            if (items.length !== before)
+                writeObject(nk, userId, key, { items: items }, obj ? obj.version : '*');
+            return items;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress items_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+/** Adds a finished game to the player's totals, once per game; prestige also goes to the leaderboards.
+ *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
+ *  null = nothing is known to be written, or an old receipt: tell the player nothing. */
+function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
+    var xp = xpSum(parts);
+    var season = seasonAt(endedAt).number;
+    var receipt = { collection: PROGRESS_RECEIPTS, key: gameId, userId: seat.id };
+    var total = null;
+    var repeat = false;
+    var error = '';
+    // One read more than writes: the answer of the last write may be lost too.
+    for (var attempt = 0; attempt <= PROGRESS.writeAttempts && !total; attempt++) {
+        try {
+            // Room ids are reused. A receipt per game also covers a lost write acknowledgement.
+            var saved = nk.storageRead([receipt]);
+            if (saved.length) {
+                total = saved[0].value;
+                season = total.season;
+                repeat = true;
+                break;
+            }
+            if (attempt === PROGRESS.writeAttempts)
+                break;
+            var obj = readObject(nk, seat.id, PROGRESS_KEY);
+            var inSeason = Math.max(season, Number(obj && obj.value.season || 0));
+            var before = progressFrom(obj ? obj.value : null, inSeason);
+            var next = progressFrom(before, inSeason);
+            next.xp += xp;
+            next.prestige += prestige;
+            if (next.season === season)
+                next.seasonPrestige += prestige;
+            var kept = {
+                xp: next.xp, prestige: next.prestige, season: next.season, seasonPrestige: next.seasonPrestige,
+                shot: progressShot(before, next, parts),
+            };
+            nk.storageWrite([
+                { collection: COLLECTION, key: PROGRESS_KEY, userId: seat.id, value: next,
+                    version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0 },
+                { collection: receipt.collection, key: gameId, userId: seat.id, value: kept,
+                    version: '*', permissionRead: 0, permissionWrite: 0 },
+            ]);
+            total = kept;
         }
         catch (e) {
             error = String(e); // Version conflict: retry with the fresh object.
         }
     }
     if (!total) {
-        logger.error('progress award_failed match=%s user=%s xp=%d prestige=%d error=%s', matchId, seat.id, xp, prestige, error);
-        return;
+        logger.error('progress award_failed game=%s user=%s xp=%d prestige=%d error=%s', gameId, seat.id, xp, prestige, error);
+        return null;
     }
-    logger.info('progress award match=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d', matchId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level);
-    if (prestige <= 0)
-        return;
-    createBoard(nk, seasonBoardId(season));
-    nk.leaderboardRecordWrite(seasonBoardId(season), seat.id, seat.name, total.seasonPrestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
+    logger.info('progress award game=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d repeat=%s', gameId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level, String(repeat));
+    if (prestige > 0) {
+        // Committed: a board that fails heals with the next win and must not hide what was earned.
+        try {
+            writePrestigeRecords(nk, seat, total, season);
+        }
+        catch (e) {
+            logger.error('progress board_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+        }
+    }
+    return total.shot || null;
+}
+function writePrestigeRecords(nk, seat, total, season) {
+    if (total.season === season) {
+        createBoard(nk, seasonBoardId(season));
+        nk.leaderboardRecordWrite(seasonBoardId(season), seat.id, seat.name, total.seasonPrestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
+    }
     nk.leaderboardRecordWrite(LEADERBOARD_PRESTIGE, seat.id, seat.name, total.prestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
 }
 /** Every record of a deleted account, past seasons included. */
@@ -2220,6 +2318,8 @@ function viewFor(state, me, own) {
                 res.moment = extra.moment;
             if (extra.personalStats)
                 res.personalStats = extra.personalStats;
+            if (extra.progress)
+                res.progress = extra.progress;
             if (extra.contracts)
                 res.contracts = extra.contracts;
             else if (own >= 0 && state.contracts.some(function (c) { return c.game === state.gameId && c.seat === own; }))
@@ -2307,6 +2407,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     state.moment = null;
     state.personal = newPersonal();
     state.shots = {};
+    state.progress = {};
     state.endedAt = 0;
     state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
     state.history = [];
@@ -2388,7 +2489,7 @@ function afterAction(state, nk, logger, dispatcher, ctx, manual) {
     recordHistory(state, events);
     if (events.some(function (e) { return e.t === 'reveal'; }))
         noteMoment(state);
-    countCaught(state, events);
+    countCaught(state, events, manual);
     queueBotReactions(state, events);
     // After the public log: an award is news for its owner only (sendViews).
     // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
@@ -2405,7 +2506,9 @@ function afterAction(state, nk, logger, dispatcher, ctx, manual) {
     sendViews(state, dispatcher, events);
 }
 /** Liars caught: only checks the player made, not the server's moves for an absent one. */
-function countCaught(state, events) {
+function countCaught(state, events, manual) {
+    if (!manual)
+        return;
     for (var i = 0; i < events.length; i++) {
         var e = events[i];
         if (e.t !== 'reveal' || e.truth)
@@ -2431,11 +2534,15 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
         state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
     return [];
 }
-/** The moment and the player's own numbers, the same for the final view and for «Игры». Call it only
+/** The moment, the player's own numbers and experience, the same for the final view and for «Игры». Call it only
  *  once the game is over: the moment holds cards nobody has seen. */
 function resultExtra(state, own) {
     var extra = {};
-    if (own < 0 || state.kind !== 'public' || state.mode !== 'quick')
+    if (own < 0)
+        return extra;
+    if (state.progress[own])
+        extra.progress = state.progress[own];
+    if (state.kind !== 'public' || state.mode !== 'quick')
         return extra;
     if (state.moment)
         extra.moment = state.moment;
@@ -2651,10 +2758,12 @@ function finishTable(state, nk, logger, ctx) {
             logger.error('match active_clear_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
         }
         // An absent player keeps what the seat won, but earns no experience for the server's moves.
-        var xp = s.away ? 0 : xpForGame(placements, i, s.caught);
-        if (xp > 0 || prestige[i] > 0) {
+        var parts = s.away ? [] : xpParts(placements, i, s.caught);
+        if (parts.length > 0 || prestige[i] > 0) {
             try {
-                awardProgress(nk, logger, s, xp, prestige[i] || 0, ctx.matchId);
+                var gained = awardProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
+                if (gained)
+                    state.progress[i] = gained;
             }
             catch (e) {
                 logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
@@ -2980,7 +3089,7 @@ var matchInit = function (ctx, logger, nk, params) {
         company: String(params.company || ''),
         searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], label: '', tick: 0, cfg: tuning.values,
+        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, label: '', tick: 0, cfg: tuning.values,
     };
     state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
     logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
@@ -3257,6 +3366,8 @@ var rpcProfile = function (ctx, logger, nk) {
         level_xp: level.xp,
         level_xp_need: level.xpNeed,
         level_prestige_need: level.prestigeNeed,
+        level_rewards: LEVEL_REWARDS,
+        level_items: levelRewards(nk, logger, userId, level.level),
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
         fees: PAID_FEES,

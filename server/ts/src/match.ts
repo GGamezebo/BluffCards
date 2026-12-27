@@ -132,6 +132,8 @@ interface TableState {
   /** «Контракты дня»: what the finished game gave to each player, by seat; told to its owner only. */
   shots: {[seat: number]: ContractShot};
   contracts: PendingContracts[];
+  /** Experience the finished game gave to each player, by seat; told to its owner only. */
+  progress: {[seat: number]: ProgressShot};
   label: string;
   tick: number;
   /** Live settings read when the table was created: a change applies to new tables only. */
@@ -329,6 +331,7 @@ function viewFor(state: TableState, me: number, own: number): any {
       var extra = resultExtra(state, own);
       if (extra.moment) res.moment = extra.moment;
       if (extra.personalStats) res.personalStats = extra.personalStats;
+      if (extra.progress) res.progress = extra.progress;
       if (extra.contracts) res.contracts = extra.contracts;
       else if (own >= 0 && state.contracts.some(function (c) { return c.game === state.gameId && c.seat === own; })) res.contracts_pending = true;
       if (state.result.awards) {
@@ -408,6 +411,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   state.moment = null;
   state.personal = newPersonal();
   state.shots = {};
+  state.progress = {};
   state.endedAt = 0;
   state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
   state.history = [];
@@ -486,7 +490,7 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   notePersonalStats(state, events, manual);
   recordHistory(state, events);
   if (events.some(function (e) { return e.t === 'reveal'; })) noteMoment(state);
-  countCaught(state, events);
+  countCaught(state, events, manual);
   queueBotReactions(state, events);
   // After the public log: an award is news for its owner only (sendViews).
   // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
@@ -503,7 +507,8 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
 }
 
 /** Liars caught: only checks the player made, not the server's moves for an absent one. */
-function countCaught(state: TableState, events: DealEvent[]): void {
+function countCaught(state: TableState, events: DealEvent[], manual: boolean): void {
+  if (!manual) return;
   for (var i = 0; i < events.length; i++) {
     var e = events[i];
     if (e.t !== 'reveal' || e.truth) continue;
@@ -527,11 +532,13 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   return [];
 }
 
-/** The moment and the player's own numbers, the same for the final view and for «Игры». Call it only
+/** The moment, the player's own numbers and experience, the same for the final view and for «Игры». Call it only
  *  once the game is over: the moment holds cards nobody has seen. */
 function resultExtra(state: TableState, own: number): ResultExtra {
   var extra: ResultExtra = {};
-  if (own < 0 || state.kind !== 'public' || state.mode !== 'quick') return extra;
+  if (own < 0) return extra;
+  if (state.progress[own]) extra.progress = state.progress[own];
+  if (state.kind !== 'public' || state.mode !== 'quick') return extra;
   if (state.moment) extra.moment = state.moment;
   var stats = state.personal.seats[own];
   if (stats) extra.personalStats = {passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile};
@@ -728,10 +735,11 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
       logger.error('match active_clear_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
     }
     // An absent player keeps what the seat won, but earns no experience for the server's moves.
-    var xp = s.away ? 0 : xpForGame(placements, i, s.caught);
-    if (xp > 0 || prestige[i] > 0) {
+    var parts = s.away ? [] : xpParts(placements, i, s.caught);
+    if (parts.length > 0 || prestige[i] > 0) {
       try {
-        awardProgress(nk, logger, s, xp, prestige[i] || 0, ctx.matchId as string);
+        var gained = awardProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
+        if (gained) state.progress[i] = gained;
       } catch (e) {
         logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
       }
@@ -1030,7 +1038,7 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
     company: String(params.company || ''),
     searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], label: '', tick: 0, cfg: tuning.values,
+    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, label: '', tick: 0, cfg: tuning.values,
   };
   state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
   logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));

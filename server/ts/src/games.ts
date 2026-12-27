@@ -29,6 +29,8 @@ interface ResultExtra {
   personalStats?: PersonalStats;
   /** What the game gave to the owner's «Контракты дня»; missing = none, or not counted yet (bc_games adds it). */
   contracts?: ContractShot;
+  /** Experience and prestige the game gave to the owner, in any mode; missing = none, or not known to be saved. */
+  progress?: ProgressShot;
 }
 
 interface GameRecord {
