@@ -33,6 +33,10 @@ extends IScene
 ## Name of the player: asked once after the first sign-in, changed from «Аккаунт».
 @export var name_dialog: ModalDialog
 @export var title_dialog: TitleDialog
+## «Новые награды»: rewards of levels passed earlier that no window has shown yet.
+@export var reward_show: RewardShow
+## They are told this long after the menu has come to rest.
+@export var rewards_delay_sec: float = 0.8
 @export var name_edit: LineEdit
 @export var name_random_button: Button
 @export var name_error: Label
@@ -59,6 +63,10 @@ var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
 var _badge_pop: Tween
+var _rewards_wait: Tween
+var _offered_to: String = ""
+## A table is being looked for: the menu is about to go away.
+var _finding: bool = false
 
 
 var _declined := false
@@ -72,6 +80,7 @@ var _declined := false
 
 
 func initialize(data: Dictionary) -> void:
+	_offered_to = ""
 	_log = LogChannel.new("lobby", log_settings)
 	var destinations: Array[Control] = [home_window, games_window, friends_window, leaders_window]
 	var dock := get_node("Column/Frame/Dock")
@@ -132,6 +141,16 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
 	_listener.add(title_dialog.ev_chosen, func(id: String) -> void: online_events.ev_set_title.emit(id))
 	_listener.add(online_events.ev_title_saved, title_dialog.close)
+	_listener.add(online_events.ev_find_table, func(_mode: String, _size: int, _fee: int) -> void: _finding = true)
+	_listener.add(online_events.ev_find_failed, func() -> void:
+		_finding = false
+		_offer_rewards())
+	reward_show.setup(profile, online_events)
+	_listener.add(reward_show.ev_closed, _on_profile_changed)
+	_listener.add(home_window.visibility_changed, _offer_rewards)
+	for child in get_children():
+		if child is ModalDialog:
+			_listener.add(child.ev_closed, _offer_rewards)
 	_listener.add(online_events.ev_title_failed, _on_title_failed)
 	_listener.add(online_events.ev_friend_answer, _on_friend_answer)
 	_listener.add(account_window.ev_rename, func() -> void: _open_name_dialog(false))
@@ -168,6 +187,8 @@ func initialize(data: Dictionary) -> void:
 
 func deinit() -> void:
 	_listener.deinit()
+	if _rewards_wait != null:
+		_rewards_wait.kill()
 	super.deinit()
 
 
@@ -219,6 +240,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		for child in get_children():
 			if child is ModalDialog and child.visible:
 				return
+		if reward_show.window.visible:
+			return
 		root_events.ev_exit.emit()
 
 
@@ -268,7 +291,7 @@ func _on_profile_changed() -> void:
 	account_window.setup(profile)
 	title_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.
-	if not content.visible or fee_dialog.visible:
+	if not content.visible or fee_dialog.visible or reward_show.is_open():
 		return
 	# The first invitation comes first: the name is asked after the lesson or the first game.
 	if profile.signed_in and not profile.named and not _name_asked and not _declined and (not first or _autoplay_quick):
@@ -277,6 +300,28 @@ func _on_profile_changed() -> void:
 	elif _autoplay_quick and profile.signed_in and profile.named and not name_dialog.visible:
 		_autoplay_quick = false
 		_on_play("quick", 4)
+	_offer_rewards()
+
+
+## The menu is at rest and nothing else speaks: only then rewards may come up.
+func _is_quiet() -> bool:
+	if not is_inside_tree() or not content.visible or not home_window.is_visible_in_tree() or _welcome.visible or _finding or _autoplay_quick:
+		return false
+	if not profile.signed_in or not profile.active_match.is_empty() or reward_show.is_open():
+		return false
+	return not get_children().any(func(child: Node) -> bool: return child is ModalDialog and child.visible)
+
+
+## Asked again after the pause: by then another player or window may be here.
+func _offer_rewards() -> void:
+	if _offered_to == profile.user_id or not _is_quiet() or reward_show.waiting().is_empty() or _rewards_wait != null and _rewards_wait.is_running():
+		return
+	_rewards_wait = create_tween()
+	_rewards_wait.tween_interval(rewards_delay_sec)
+	_rewards_wait.tween_callback(func() -> void:
+		if _is_quiet():
+			if reward_show.show_waiting():
+				_offered_to = profile.user_id)
 
 
 func _open_from_plaque(target: String) -> void:
@@ -308,6 +353,8 @@ func _greet_contracts() -> void:
 
 
 func _on_title_failed() -> void:
+	if not title_dialog.visible:
+		return # «Новые награды» asked and says it itself.
 	title_dialog.release()
 	online_events.ev_toast.emit("Не удалось сохранить титул")
 

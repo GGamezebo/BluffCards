@@ -26,6 +26,7 @@ extends IScene
 @export var resume_gap_sec: float = 15.0
 
 const SEEN_SECTION := "unsent"
+const REWARDS_SECTION := "rewards"
 ## Socket notification codes (server/ts/src/rpc.ts).
 const NOTE_ROOM_INVITE := 100
 const NOTE_GAME_RESULT := 101
@@ -63,6 +64,11 @@ var _seen: Dictionary[String, bool] = {}
 ## Waiting results of the last list: opening one of them takes it off the badge at once.
 var _listed_unseen: Array[String] = []
 var _seen_sending: bool = false
+## Rewards shown to the player and not confirmed to the server yet, kept on the device beside the results.
+var _rewards_unsent: Array[String] = []
+## Every reward shown to this account since the start: an answer from before the confirmation brings none back.
+var _rewards_shown: Dictionary[String, bool] = {}
+var _rewards_sending: bool = false
 ## A count was dropped as out of date: ask again when the marks are through.
 var _recount: bool = false
 ## A table search waits for its answer.
@@ -103,6 +109,8 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
 	_listener.add(online_events.ev_load_relation, _on_load_relation)
 	_listener.add(online_events.ev_set_title, _on_set_title)
+	_listener.add(online_events.ev_apply_reward_title, _on_set_title)
+	_listener.add(online_events.ev_rewards_seen, _on_rewards_seen)
 	_listener.add(online_events.ev_create_company, _on_create_company)
 	_listener.add(online_events.ev_invite, _on_invite)
 	_listener.add(online_events.ev_report, _on_report)
@@ -201,11 +209,14 @@ func _refresh_profile() -> void:
 		data["balance"] = profile.balance
 	if request < _title_at and data.has("title"):
 		data.merge({"title": profile.title, "title_auto": profile.title_auto}, true)
+	if data.get("new_rewards") is Array:
+		data["new_rewards"] = data["new_rewards"].filter(func(key: Variant) -> bool: return not _rewards_shown.has(str(key)))
 	profile.apply(data)
 	_load_contracts()
 	if _lesson_unsent:
 		_on_lesson_done()
 	_send_seen()
+	_send_rewards()
 	_log.info("profile", {"balance": profile.balance, "provider": profile.provider})
 
 
@@ -229,6 +240,10 @@ func _use_account(user_id: String) -> void:
 			_seen_unsent.append(id)
 		_seen[id] = true
 	_save_unsent()
+	for key: String in config.get_value(REWARDS_SECTION, _account, PackedStringArray()):
+		if not key in _rewards_unsent:
+			_rewards_unsent.append(key)
+		_rewards_shown[key] = true
 
 
 ## Nothing of the previous account stays in memory or on screen, its late answers are dropped.
@@ -240,6 +255,9 @@ func _forget_session() -> void:
 	_seen.clear()
 	_listed_unseen.clear()
 	_seen_sending = false
+	_rewards_unsent.clear()
+	_rewards_shown.clear()
+	_rewards_sending = false
 	_recount = false
 	profile.unseen_games = 0
 	profile.active_match = ""
@@ -258,14 +276,18 @@ func _forget_session() -> void:
 
 
 func _save_unsent() -> void:
+	_save_marks(SEEN_SECTION, _seen_unsent)
+
+
+func _save_marks(section: String, marks: Array[String]) -> void:
 	if _account.is_empty():
 		return
 	var config := ConfigFile.new()
 	config.load(seen_path) # other accounts of this device stay
-	if not _seen_unsent.is_empty():
-		config.set_value(SEEN_SECTION, _account, PackedStringArray(_seen_unsent))
-	elif config.has_section_key(SEEN_SECTION, _account):
-		config.erase_section_key(SEEN_SECTION, _account)
+	if not marks.is_empty():
+		config.set_value(section, _account, PackedStringArray(marks))
+	elif config.has_section_key(section, _account):
+		config.erase_section_key(section, _account)
 	else:
 		return
 	var error := config.save(seen_path)
@@ -493,6 +515,38 @@ func _send_seen() -> void:
 		_refresh_profile()
 
 
+## The player has seen them: gone from the profile at once, the server hears of it as soon as it can.
+func _on_rewards_seen(keys: Array[String]) -> void:
+	for key in keys:
+		_rewards_shown[key] = true
+		if not key in _rewards_unsent:
+			_rewards_unsent.append(key)
+	_save_marks(REWARDS_SECTION, _rewards_unsent)
+	profile.new_rewards.assign(profile.new_rewards.filter(func(key: String) -> bool: return not _rewards_shown.has(key)))
+	profile.emit_changed()
+	_send_rewards()
+
+
+## A failed confirmation stays on the device for the next refresh of the profile; a repeat harms nobody.
+func _send_rewards() -> void:
+	if _rewards_sending:
+		return
+	_rewards_sending = true
+	var epoch := _epoch
+	while not _rewards_unsent.is_empty():
+		var keys := _rewards_unsent.duplicate()
+		var data := await _client.rpc_async("bc_rewards_seen", {"keys": keys})
+		if epoch != _epoch:
+			return
+		if data.has("error") and data["error"] != "bad_keys":
+			_log.warn("rewards_seen_unsent", {"error": data["error"], "waiting": keys.size()})
+			break
+		_rewards_unsent.assign(_rewards_unsent.filter(func(key: String) -> bool: return not key in keys))
+		_save_marks(REWARDS_SECTION, _rewards_unsent)
+		_log.info("rewards_seen", {"count": keys.size()})
+	_rewards_sending = false
+
+
 # ------------------------------------------------------------- «Контракты дня»
 
 ## The day may have changed while the app slept, and its clock may have stood still.
@@ -628,17 +682,27 @@ func _relation_in(data: Dictionary) -> String:
 	return "" if data.has("error") else str(data.get("state", ""))
 
 
-func _on_set_title(title_id: String) -> void:
+func _title_result(request: RefCounted, saved: bool) -> void:
+	if request != null:
+		online_events.ev_reward_title_result.emit(request, saved)
+	elif saved:
+		online_events.ev_title_saved.emit()
+	else:
+		online_events.ev_title_failed.emit()
+
+
+func _on_set_title(title_id: String, request: RefCounted = null) -> void:
 	var epoch := _epoch
 	_title_at = _next_request()
+	var ticket := _title_at
 	var data := await _client.rpc_async("bc_set_title", {"id": title_id})
-	if epoch != _epoch:
-		online_events.ev_title_failed.emit()
+	if epoch != _epoch or ticket != _title_at:
+		_title_result(request, false)
 		return
 	_title_at = _next_request()
 	if data.has("error"):
 		_log.warn("title_failed", {"error": data["error"]})
-		online_events.ev_title_failed.emit()
+		_title_result(request, false)
 		# It may have been saved with the answer lost.
 		_refresh_profile()
 		return
@@ -646,7 +710,7 @@ func _on_set_title(title_id: String) -> void:
 	profile.title_auto = false
 	profile.emit_changed()
 	_log.info("title_saved", {"title": profile.title})
-	online_events.ev_title_saved.emit()
+	_title_result(request, true)
 
 
 func _on_create_company(company_name: String, members: Array) -> void:
@@ -735,6 +799,8 @@ func _on_delete_account() -> void:
 	_client.forget_device()
 	_seen_unsent.clear()
 	_save_unsent()
+	_rewards_unsent.clear()
+	_save_marks(REWARDS_SECTION, _rewards_unsent)
 	_forget_session()
 	profile.signed_in = false
 	profile.emit_changed()

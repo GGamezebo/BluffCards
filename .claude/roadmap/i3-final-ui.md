@@ -1,6 +1,6 @@
 # И3. Финальный UI
 
-Удержание 2.2 — [Уровни и награды](../plans/progress/README.md) · [клубная карточка и выбор титула](../plans/progress/STEP-4.md) (сделано, [на ревью](../plans/progress/REVIEW-4.md)).
+Удержание 2.2 — [Уровни и награды](../plans/progress/README.md) · [клубная карточка и выбор титула](../plans/progress/STEP-4.md) ([ревью](../plans/progress/REVIEW-4.md)) · [повышение уровня и новые награды](../plans/progress/STEP-5.md) (сделано, [на ревью](../plans/progress/REVIEW-5.md)).
 
 Удержание, этап 1 — [Момент партии](../plans/match-moment/README.md) · готово к приёмке.
 

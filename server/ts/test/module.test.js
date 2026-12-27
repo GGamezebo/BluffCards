@@ -282,7 +282,16 @@ box.writeObject(nk, 'tia', box.PROGRESS_KEY, {xp: 2200, prestige: 0});
 const tiaLevel = call('bc_profile', 'tia').level;
 expect(tiaLevel >= 5 && tiaLevel < 15, 'some titles owned, not all: ' + tiaLevel);
 const owned = call('bc_profile', 'tia').level_items.map((i) => i.id);
-expectEq(title(), [owned[owned.length - 1], true], 'the eldest one until the first choice');
+expectEq(title(), ['', true], 'earning a title does not put it on');
+call('bc_rewards_seen', 'tia', {keys: owned.map(id => 'title:' + id)});
+expectEq(title(), ['', true], 'seeing titles does not put them on');
+addPlayer('legacy5', 'Legacy', 500);
+box.writeObject(nk, 'legacy5', box.LEVEL_ITEMS_KEY, {items: [{kind: 'title', id: 'guest', level: 2}]});
+box.writeObject(nk, 'legacy5', box.PROGRESS_KEY, {xp: 2200, prestige: 0});
+const legacy5 = call('bc_profile', 'legacy5');
+expectEq(legacy5.title, 'guest', 'migration preserves previous title');
+call('bc_rewards_seen', 'legacy5', {keys: legacy5.new_rewards});
+expectEq(call('bc_profile', 'legacy5').title, 'guest', 'later preserves old title without a save');
 const kept = JSON.stringify([box.readProgress(nk, 'tia'), accounts.get('tia').wallet]);
 expectEq(call('bc_set_title', 'tia', {id: 'guest', user_id: 'ann'}), {title: 'guest'}, 'an owned title');
 expectEq(title(), ['guest', false], 'stays after signing in again');
@@ -304,6 +313,54 @@ expect(call('bc_profile', 'tia').level_items.length > owned.length || owned.leng
 expectEq(title(), ['', false], 'a new title does not come on by itself after it');
 box.writeObject(nk, 'tia', box.PROGRESS_KEY, JSON.parse(kept)[0]);
 expectEq(JSON.stringify([box.readProgress(nk, 'tia'), accounts.get("tia").wallet]), kept, 'experience and chips untouched');
+
+// ---- new rewards: owned is one thing, shown is another
+addPlayer('rey', 'Рей', 500);
+const fresh = (id = 'rey') => call('bc_profile', id).new_rewards;
+const seen = (keys, id = 'rey') => call('bc_rewards_seen', id, {keys});
+const rewardsBox = () => store.get('bluff|level_items|rey');
+expectEq(fresh(), [], 'nothing at the first level');
+box.writeObject(nk, 'rey', box.PROGRESS_KEY, {xp: 2200, prestige: 0});
+const reyLevel = call('bc_profile', 'rey').level;
+const due = original.filter((r) => r.level <= reyLevel).map((r) => r.kind + ':' + r.id);
+expect(due.length >= 2, 'several levels at once');
+expectEq([fresh(), fresh()], [due, due], 'they wait until somebody has shown them');
+expectEq(JSON.parse(rewardsBox().value).items.length, due.length, 'granted and registered in one object');
+expectEq(seen([due[0], 'title:virtuoso', 'title:made-up']), {unseen: due.slice(1)}, 'only the shown ones leave');
+const saved = rewardsBox().version;
+expectEq([seen([due[0]]), rewardsBox().version === saved], [{unseen: due.slice(1)}, true], 'a repeat writes nothing');
+expectEq(['x', [], [5], null, Array(201).fill('a')].map((keys) => seen(keys).error), Array(5).fill('bad_keys'), 'bad lists');
+seen(due, 'tia');
+expectEq(fresh(), due.slice(1), 'another player confirms nothing of mine');
+// A release adds an item between the reading on one device and its confirmation.
+const shownOnA = fresh();
+box.LEVEL_REWARDS = original.concat([{level: 3, kind: 'frame', id: 'late'}]);
+expectEq(fresh(), shownOnA.concat(['frame:late']), 'a late item of a passed level is announced');
+expectEq(seen(shownOnA), {unseen: ['frame:late']}, 'the late one keeps waiting');
+box.LEVEL_REWARDS = original;
+expectEq(fresh(), ['frame:late'], 'even when it leaves the catalogue');
+// Two devices write at once: the one that lost the race reads again.
+const storageWrite = nk.storageWrite;
+let race = true;
+nk.storageWrite = (reqs) => {
+  if (race && reqs[0].key === 'level_items') {
+    race = false;
+    const now = JSON.parse(rewardsBox().value);
+    storageWrite([{collection: 'bluff', key: 'level_items', userId: 'rey', value: {items: now.items, unseen: now.unseen.concat(['title:other'])}}]);
+  }
+  storageWrite(reqs);
+};
+expectEq(seen(['frame:late']), {unseen: ['title:other']}, 'a grant during the confirmation survives');
+nk.storageWrite = (reqs) => { storageWrite(reqs); throw new Error('lost answer'); };
+expectEq(seen(['title:other']), {unseen: []}, 'a lost answer: the state is read again');
+nk.storageWrite = storageWrite;
+expectEq(fresh(), [], 'all shown');
+// The inventory of an earlier version has no list of unseen ones: its owner knows it already.
+storageWrite([{collection: 'bluff', key: 'level_items', userId: 'rey', value: {items: [original[0]]}}]);
+expectEq(fresh(), due.slice(1), 'only what is granted now is new');
+storageWrite([{collection: 'bluff', key: 'level_items', userId: 'rey', value: {items: original.filter((r) => r.level <= reyLevel)}}]);
+expectEq(fresh(), [], 'an old inventory is not announced again');
+expect(!/new_rewards|unseen/.test(JSON.stringify(call('bc_social', 'rey'))), 'nobody else hears of it');
 
 // ---- friendship: the answer is the real relation
 addPlayer('uma', 'Ума', 500);

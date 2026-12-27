@@ -206,6 +206,7 @@ func _open(view: Dictionary) -> Node:
 	scene.demo_view = TableView.new()
 	scene.demo_view.data = view
 	scene.table_view = TableView.new()
+	scene.rewards_wait_sec = 999.0 # the window of the new level has its own review: level_up_review.gd
 	root.add_child(scene)
 	scene.initialize(scene._default_data())
 	return scene

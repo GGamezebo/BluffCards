@@ -9,7 +9,7 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/xp_strip.tscn" id="xp"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/level_badge.tscn" id="level"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/xp_fill.wav" id="sfx_xp"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/level_up.wav" id="sfx_level"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/reward_show/reward_show.tscn" id="reward_show"]
 [ext_resource type="Script" uid="uid://dygg4pqifs2aj" path="res://src/game/scenes/result/result.gd" id="1_s"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
 [ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="4_mev"]
@@ -80,12 +80,7 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_xp")])
 volume_db = -5.0
 
-[sub_resource type="Resource" id="level_cue"]
-script = ExtResource("sfx_2_sfxcue")
-takes = Array[AudioStream]([ExtResource("sfx_level")])
-volume_db = -2.0
-
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_head", "winner_faces", "winner_names", "winner_sub", "winner_line", "small_crown", "level_badge", "experience", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "date_label", "moment_block")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_head", "winner_faces", "winner_names", "winner_sub", "winner_line", "small_crown", "level_badge", "experience", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "date_label", "moment_block", "reward_show")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -130,7 +125,7 @@ lose_cue = SubResource("lose_cue")
 payout_cue = SubResource("payout_cue")
 contract_cue = SubResource("contract_cue")
 xp_cue = SubResource("xp_cue")
-level_cue = SubResource("level_cue")
+reward_show = NodePath("RewardShow")
 contracts = ExtResource("contracts_data")
 content = NodePath("Column")
 
@@ -407,3 +402,6 @@ safe_column = NodePath("../Column")
 [node name="Sfx" type="Node" parent="."]
 script = ExtResource("sfx_1_sfxplayer")
 voice_count = 6
+
+[node name="RewardShow" parent="." instance=ExtResource("reward_show")]
+layout_mode = 1

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[node name="Token" type="Button"]
+custom_minimum_size = Vector2(98, 90)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirLevelUpToken"
+toggle_mode = true
+text = "10"

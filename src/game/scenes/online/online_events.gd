@@ -60,6 +60,11 @@ signal ev_set_name(player_name: String)
 ## The title shown to the others, "" = none. Answered by `ev_title_saved` or `ev_title_failed`.
 @warning_ignore("unused_signal")
 signal ev_set_title(title_id: String)
+signal ev_apply_reward_title(title_id: String, request: RefCounted)
+signal ev_reward_title_result(request: RefCounted, saved: bool)
+## These rewards (`kind:id`) were on the player's screen: they are not announced again on any device.
+@warning_ignore("unused_signal")
+signal ev_rewards_seen(keys: Array[String])
 ## A random «Хитрый Лис» name for the name field.
 @warning_ignore("unused_signal")
 signal ev_suggest_name

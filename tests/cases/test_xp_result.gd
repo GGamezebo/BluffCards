@@ -34,6 +34,8 @@ func _open(data: Dictionary, payload: Dictionary = {}, size: Vector2i = Vector2i
 	viewport.add_child(scene)
 	var heard: Array = []
 	scene.sfx.ev_played.connect(func(cue: SfxCue, _step: int) -> void: heard.append(cue))
+	scene.reward_show.sfx.ev_played.connect(func(cue: SfxCue, _step: int) -> void: heard.append(cue))
+	scene.rewards_wait_sec = 0.01 # the profile of the test never learns of the new level
 	scene.set_meta("heard", heard)
 	scene.initialize(payload if not payload.is_empty() else scene._default_data())
 	await _wait()
@@ -119,11 +121,11 @@ func test_a_new_level_carries_the_rest_and_plays_once() -> void:
 	expect(strip.time_left() > 0.0, "still moving")
 	expect_eq(await _held(scene), [7, "250 / 250", 1.0], "the full bar shines on the old level")
 	expect(full.is_empty(), "the level has not changed yet")
-	await tree.create_timer(strip.time_left() + 0.4).timeout
+	await tree.create_timer(strip.time_left() + 1.0).timeout
 	expect_eq(full, [[8, "0 / 275", 0.0]], "then the number, the count and the bar change at once, a single time")
 	expect_eq(_shown(scene), [8, "+65 XP", "25 / 275", 0.091], "the rest inside the new level")
 	var heard: Array = scene.get_meta("heard")
-	expect_eq([heard.count(scene.xp_cue), heard.count(scene.level_cue)], [1, 1], "each sound once")
+	expect_eq([heard.count(scene.xp_cue), heard.count(scene.reward_show.level_cue)], [1, 1], "each sound once")
 	await _again(scene, data)
 	expect_eq(strip.time_left(), 0.0, "and nothing after it")
 	# The app was closed and opened: the same game comes again.
@@ -296,7 +298,7 @@ func test_prestige_the_last_level_and_an_absent_player() -> void:
 	await tree.create_timer(strip.time_left() + 0.3).timeout
 	expect_eq([scene.level_badge.level, strip.bar.share, strip.need.visible, strip.need_value.text, strip.count.visible], [90, 1.0, true, "20 / 50", false], "a full bar tells what it waits for")
 	expect(strip._shot.words().ends_with("Для уровня 91 нужен престиж"), "and the cloud says it in words")
-	expect_eq(scene.get_meta("heard").count(scene.level_cue), 0, "no new level")
+	expect_eq(scene.get_meta("heard").count(scene.reward_show.level_cue), 0, "no new level")
 	await _drop(scene)
 	scene = await _open(_demo(Review.shot(Review.point(90, 1075, 1075, 50, 40), Review.point(91, 0, 1075, 125, 60), [], 20)))
 	strip = scene.experience
@@ -304,10 +306,10 @@ func test_prestige_the_last_level_and_an_absent_player() -> void:
 	var note := func() -> void: turns.append(_line(scene))
 	strip.ev_level_up.connect(note)
 	expect_eq(await _held(scene), [90, "40 / 50", 1.0], "waiting for prestige before the game")
-	await tree.create_timer(strip.time_left() + 0.3).timeout
+	await tree.create_timer(strip.time_left() + 1.0).timeout
 	expect_eq(turns, [[91, "0 / 1 075", 0.0]], "no old crown beside the new level")
 	expect_eq(_shown(scene), [91, "+20 престижа", "0 / 1 075", 0.0], "prestige alone opens the level")
-	expect_eq(scene.get_meta("heard").count(scene.level_cue), 1, "one sound")
+	expect_eq(scene.get_meta("heard").count(scene.reward_show.level_cue), 1, "one sound")
 	await _drop(scene)
 	scene = await _open(_demo(Review.shot(Review.point(99, 1070, 1075, 1625, 2000), Review.point(100, 0, 0, 0, 2000))))
 	strip = scene.experience
@@ -341,6 +343,9 @@ func test_contracts_wait_for_the_bar() -> void:
 	await tree.create_timer(maxf(0.0, scene.experience.time_left() - 0.15)).timeout
 	expect_eq(scene.contract_strip.cells[0].count.text, "2/5", "the goals have not moved yet")
 	await tree.create_timer(0.9).timeout
+	expect(scene.reward_show.is_open() and not scene.contract_strip.cells[0].check.visible, "nor while the window of the new level is open")
+	scene.reward_show.close()
+	await tree.create_timer(0.9).timeout
 	expect(scene.contract_strip.cells[0].check.visible, "then they do")
 	await _drop(scene)
 	profile.lesson_done = kept
@@ -358,7 +363,7 @@ func test_the_archive_is_still_and_old_records_stay_as_they_were() -> void:
 		expect_eq(_shown(scene), [8, "+65 XP", "25 / 275", 0.091], "at once as it ended")
 		await tree.create_timer(0.9).timeout
 		var heard: Array = scene.get_meta("heard")
-		expect(scene.experience.time_left() == 0.0 and not scene.xp_cue in heard and not scene.level_cue in heard, "no motion, no sound")
+		expect(scene.experience.time_left() == 0.0 and not scene.xp_cue in heard and not scene.reward_show.level_cue in heard, "no motion, no sound")
 		scene.experience.tap.pressed.emit()
 		expect(scene.experience.hint.visible, "the reasons are kept too")
 		await _drop(scene)

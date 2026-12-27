@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RewardSet" format=3]
+
+[ext_resource type="Script" path="res://src/common/rewards/reward_set.gd" id="set"]
+[ext_resource type="Script" path="res://src/common/rewards/reward_look.gd" id="look"]
+[ext_resource type="Script" path="res://src/common/rewards/title_look.gd" id="title"]
+
+[sub_resource type="Resource" id="titles"]
+script = ExtResource("title")
+kind = "title"
+caption = "Новый титул"
+action = "Применить"
+
+[resource]
+script = ExtResource("set")
+looks = Array[ExtResource("look")]([SubResource("titles")])

@@ -724,7 +724,7 @@ test('club card: seats tell a level and the shown title, a new choice from the n
   writeObject(t.server.nk, 'pal', PROGRESS_KEY, {xp: xp, prestige: 0});
   expectEq(look(1), [1, ''], 'nothing moves in the middle of a game');
   t.join('pal');
-  expectEq(look(1), [6, 'regular'], 'a reconnect brings the level and the eldest title');
+  expectEq(look(1), [6, ''], 'new titles wait for a choice after reconnect');
   callRpc(t.server, 'pal', rpcSetTitle, {id: 'guest'});
   t.join('pal');
   expectEq(look(1), [6, 'guest'], 'the choice');

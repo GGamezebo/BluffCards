@@ -17,6 +17,10 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_done.svg" id="20_btn_done"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_dark.svg" id="21_btn_dark"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_dark_off.svg" id="22_btn_dark_off"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/button.webp" id="23_lu_button"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/button_pressed.webp" id="24_lu_pressed"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/token.webp" id="25_lu_token"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/token_on.webp" id="26_lu_token_on"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -1852,6 +1856,93 @@ texture_margin_top = 28.0
 texture_margin_right = 28.0
 texture_margin_bottom = 28.0
 
+[sub_resource type="FontVariation" id="lu_title"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.93, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -3
+
+[sub_resource type="FontVariation" id="lu_digits"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.96, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -10
+
+[sub_resource type="FontVariation" id="lu_digits_long"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.96, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -4
+
+[sub_resource type="FontVariation" id="lu_serif"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.9, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -2
+
+[sub_resource type="FontVariation" id="lu_italic"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.85, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -7
+
+[sub_resource type="FontVariation" id="lu_italic_mid"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.85, 0, 0, 1, 0, 0)
+spacing_glyph = -5
+
+[sub_resource type="FontVariation" id="lu_italic_long"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.85, 0, 0, 1, 0, 0)
+spacing_glyph = -3
+
+[sub_resource type="StyleBoxFlat" id="lu_scrim"]
+bg_color = Color(0, 0.012, 0.014, 0.72)
+
+[sub_resource type="StyleBoxTexture" id="lu_button"]
+content_margin_left = 6.0
+content_margin_bottom = 10.0
+texture = ExtResource("23_lu_button")
+expand_margin_left = 2.5
+expand_margin_top = 2.5
+expand_margin_right = 2.5
+expand_margin_bottom = 2.5
+
+[sub_resource type="StyleBoxTexture" id="lu_button_pressed"]
+content_margin_left = 6.0
+content_margin_bottom = 10.0
+texture = ExtResource("24_lu_pressed")
+expand_margin_left = 2.5
+expand_margin_top = 2.5
+expand_margin_right = 2.5
+expand_margin_bottom = 2.5
+
+[sub_resource type="StyleBoxTexture" id="lu_button_off"]
+content_margin_left = 6.0
+content_margin_bottom = 10.0
+texture = ExtResource("23_lu_button")
+expand_margin_left = 2.5
+expand_margin_top = 2.5
+expand_margin_right = 2.5
+expand_margin_bottom = 2.5
+modulate_color = Color(0.72, 0.7, 0.66, 1)
+
+[sub_resource type="StyleBoxTexture" id="lu_token"]
+texture = ExtResource("25_lu_token")
+
+[sub_resource type="StyleBoxTexture" id="lu_token_on"]
+texture = ExtResource("26_lu_token_on")
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -2700,3 +2791,92 @@ NoirClubShadow/base_type = &"Panel"
 NoirClubShadow/styles/panel = SubResource("club_shadow")
 NoirCardHonor/styles/normal = SubResource("card_honor")
 NoirCardWord/styles/normal = SubResource("card_word")
+NoirLevelUpScrim/base_type = &"Panel"
+NoirLevelUpScrim/styles/panel = SubResource("lu_scrim")
+NoirLevelUpCard/base_type = &"PanelContainer"
+NoirLevelUpCard/styles/panel = SubResource("empty")
+NoirLevelUpTitle/base_type = &"Label"
+NoirLevelUpTitle/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpTitle/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.75)
+NoirLevelUpTitle/constants/shadow_offset_x = 2
+NoirLevelUpTitle/constants/shadow_offset_y = 4
+NoirLevelUpTitle/constants/shadow_outline_size = 5
+NoirLevelUpTitle/font_sizes/font_size = 66
+NoirLevelUpTitle/fonts/font = SubResource("lu_title")
+NoirLevelUpNumber/base_type = &"Label"
+NoirLevelUpNumber/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpNumber/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpNumber/constants/shadow_offset_x = 3
+NoirLevelUpNumber/constants/shadow_offset_y = 5
+NoirLevelUpNumber/constants/shadow_outline_size = 7
+NoirLevelUpNumber/font_sizes/font_size = 174
+NoirLevelUpNumber/fonts/font = SubResource("lu_digits")
+NoirLevelUpNumberLong/base_type = &"NoirLevelUpNumber"
+NoirLevelUpNumberLong/font_sizes/font_size = 116
+NoirLevelUpNumberLong/fonts/font = SubResource("lu_digits_long")
+NoirLevelUpCaption/base_type = &"Label"
+NoirLevelUpCaption/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpCaption/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpCaption/constants/shadow_offset_x = 1
+NoirLevelUpCaption/constants/shadow_offset_y = 3
+NoirLevelUpCaption/constants/shadow_outline_size = 4
+NoirLevelUpCaption/font_sizes/font_size = 34
+NoirLevelUpCaption/fonts/font = SubResource("lu_serif")
+NoirLevelUpReward/base_type = &"Label"
+NoirLevelUpReward/colors/font_color = Color(1, 1, 1, 1)
+NoirLevelUpReward/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpReward/constants/shadow_offset_x = 2
+NoirLevelUpReward/constants/shadow_offset_y = 4
+NoirLevelUpReward/constants/shadow_outline_size = 5
+NoirLevelUpReward/font_sizes/font_size = 73
+NoirLevelUpReward/fonts/font = SubResource("lu_italic")
+NoirLevelUpReward/constants/line_spacing = -8
+NoirLevelUpRewardMid/base_type = &"NoirLevelUpReward"
+NoirLevelUpRewardMid/font_sizes/font_size = 56
+NoirLevelUpRewardMid/fonts/font = SubResource("lu_italic_mid")
+NoirLevelUpRewardLong/base_type = &"NoirLevelUpReward"
+NoirLevelUpRewardLong/font_sizes/font_size = 35
+NoirLevelUpRewardLong/fonts/font = SubResource("lu_italic_long")
+NoirLevelUpError/base_type = &"Label"
+NoirLevelUpError/colors/font_color = Color(0.949, 0.604, 0.506, 1)
+NoirLevelUpError/font_sizes/font_size = 23
+NoirLevelUpError/fonts/font = ExtResource("1_sans")
+NoirLevelUpButton/base_type = &"NoirGoldButton"
+NoirLevelUpButton/colors/font_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_focus_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_hover_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_hover_pressed_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_pressed_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/font_sizes/font_size = 44
+NoirLevelUpButton/fonts/font = SubResource("lu_serif")
+NoirLevelUpButton/styles/disabled = SubResource("lu_button_off")
+NoirLevelUpButton/styles/focus = SubResource("empty")
+NoirLevelUpButton/styles/hover = SubResource("lu_button")
+NoirLevelUpButton/styles/hover_pressed = SubResource("lu_button_pressed")
+NoirLevelUpButton/styles/normal = SubResource("lu_button")
+NoirLevelUpButton/styles/pressed = SubResource("lu_button_pressed")
+NoirLevelUpButton/colors/font_disabled_color = Color(0.012, 0.05, 0.04, 0.8)
+NoirLevelUpLater/base_type = &"NoirFlat"
+NoirLevelUpLater/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_focus_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_hover_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_hover_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/font_sizes/font_size = 39
+NoirLevelUpLater/fonts/font = SubResource("lu_serif")
+NoirLevelUpLater/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpToken/base_type = &"Button"
+NoirLevelUpToken/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_focus_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_hover_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_hover_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/font_sizes/font_size = 30
+NoirLevelUpToken/fonts/font = SubResource("serif_lining")
+NoirLevelUpToken/styles/disabled = SubResource("lu_token")
+NoirLevelUpToken/styles/focus = SubResource("empty")
+NoirLevelUpToken/styles/hover = SubResource("lu_token_on")
+NoirLevelUpToken/styles/hover_pressed = SubResource("lu_token_on")
+NoirLevelUpToken/styles/normal = SubResource("lu_token")
+NoirLevelUpToken/styles/pressed = SubResource("lu_token_on")
+NoirLevelUpToken/colors/font_disabled_color = Color(0.965, 0.898, 0.788, 0.6)

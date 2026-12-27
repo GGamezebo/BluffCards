@@ -239,6 +239,10 @@ var LEVEL_REWARDS: LevelReward[] = [
   {level: 10, kind: 'title', id: 'sharper'},
   {level: 15, kind: 'title', id: 'virtuoso'},
 ];
+/** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
+var LEVEL_ITEMS_KEY = 'level_items';
+/** Keys one bc_rewards_seen may carry. */
+var REWARD_KEYS_MAX = 200;
 /** A public table's bot shows a level of 1..this, like a regular of the club. */
 var BOT_LEVELS = 12;
 var COLLECTION = 'bluff';

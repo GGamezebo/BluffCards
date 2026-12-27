@@ -258,7 +258,7 @@ function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat)
     var level = levelOf(progress.xp, progress.prestige).level;
     var profile = readProfile(nk, seat.id);
     // The items matter only until the player chooses a title.
-    seat.title = shownTitle(profile, profile.title === undefined ? levelRewards(nk, logger, seat.id, level) : null, level);
+    seat.title = shownTitle(profile, profile.title === undefined ? grantRewards(nk, logger, seat.id, level) : null);
     seat.level = level;
   } catch (e) {
     logger.warn('match look_failed user=%s error=%s', seat.id, String(e));

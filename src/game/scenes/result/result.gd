@@ -54,12 +54,16 @@ extends IScene
 @export var payout_delay_sec: float = 0.95
 ## A contract of the day is done: once per result, however many it has finished.
 @export var contract_cue: SfxCue
-## The experience bar moves / a new level.
+## The experience bar moves. (A new level sounds in `reward_show`.)
 @export var xp_cue: SfxCue
-@export var level_cue: SfxCue
 @export_group("Experience")
 ## The bar moves after the place has been read.
 @export var xp_delay_sec: float = 0.55
+## The window «Новый уровень», over the live result only, once the bar stands still.
+@export var reward_show: RewardShow
+## It waits this long for the profile with the rewards of the new level; without an answer it says the level alone and
+## the rewards are told in the lobby.
+@export var rewards_wait_sec: float = 2.0
 @export_group("Contracts")
 @export var contracts: DailyContracts
 ## Everything over the background: hidden while «Контракты дня» are open over it.
@@ -88,6 +92,11 @@ var _xp_waited: bool = false
 var _xp_refused: bool = false
 var _contract_heard: bool = false
 var _opened_at: int = 0
+## The new level whose window has not opened yet, 0 = none.
+var _new_level: int = 0
+var _level_wait: Tween
+## The player is on the way to another screen: nothing opens any more.
+var _leaving: bool = false
 ## The game from «Игры» on screen, null for the table that has just ended.
 var _record: GameRecord
 
@@ -109,13 +118,20 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(contracts.changed, contract_strip.show_glow)
 	experience.badge = level_badge
 	_listener.add(experience.ev_fill, func() -> void: sfx.play(xp_cue))
-	_listener.add(experience.ev_level_up, func() -> void: sfx.play(level_cue))
+	reward_show.setup(profile, online_events)
+	_listener.add(experience.ev_rested, _on_experience_rested)
+	_listener.add(reward_show.ev_closed, func() -> void: contract_strip.held = false)
 	_listener.add(contract_strip.ev_done, _on_contract_done)
 	_listener.add(contract_strip.pressed, func() -> void: add_event("ev.open_contracts", {"from": "result"}))
 	_listener.add(again_button.pressed, _on_again)
-	_listener.add(online_events.ev_find_failed, func() -> void: again_button.disabled = false)
+	_listener.add(online_events.ev_find_failed, func() -> void:
+		again_button.disabled = false
+		_leaving = false
+		_open_level())
 	_listener.add(home_button.pressed, _close)
-	_listener.add(profile.changed, func() -> void: app_bar.set_balance(profile.balance))
+	_listener.add(profile.changed, func() -> void:
+		app_bar.set_balance(profile.balance)
+		_open_level())
 	app_bar.set_balance(profile.balance)
 	_listener.add(app_bar.ev_home, _close.bind("home"))
 	# No inactive account affordance after a match: return to the lobby first.
@@ -200,6 +216,7 @@ func on_event(event_name: String, data: Dictionary) -> void:
 		content.show()
 		if data.get("play", false):
 			_on_again()
+		_open_level()
 
 
 func _on_contract_done() -> void:
@@ -224,11 +241,34 @@ func _render_experience(res: Dictionary) -> void:
 	_xp_waited = final and _record == null and not experience.visible
 
 
+func _on_experience_rested(level: int) -> void:
+	if level <= 0 or _record != null:
+		return
+	_new_level = level
+	_level_wait = create_tween()
+	_level_wait.tween_interval(rewards_wait_sec)
+	_level_wait.tween_callback(_open_level.bind(true))
+	_open_level()
+
+
+## Once, only over this result and nothing else. The rewards are in the profile as soon as it knows the level.
+func _open_level(waited: bool = false) -> void:
+	if _new_level <= 0 or _leaving or not content.visible or not is_inside_tree():
+		return
+	if not waited and profile.level < _new_level and _level_wait.is_running():
+		return
+	var level := _new_level
+	_new_level = 0
+	_level_wait.kill()
+	reward_show.show_level(level)
+
+
 func _render_contracts(res: Dictionary) -> void:
 	# Nobody hears of contracts before the lesson is done, though the server counts them always.
 	var shown: bool = res.get("final", false) and table_view.own_seat() >= 0 and profile.lesson_done
 	var passed := (Time.get_ticks_msec() - _opened_at) / 1000.0
-	# One thing at a time: the goals move once the experience stands still.
+	# One thing at a time: the goals move once the experience stands still and the window of a new level is closed.
+	contract_strip.held = experience.is_rising() or _new_level > 0 or reward_show.is_open()
 	contract_strip.setup(res if shown else {}, _record == null, _is_first_showing, maxf(contracts_delay_sec - passed, experience.time_left()))
 	# The late count has just paid: the chips are in the wallet now.
 	if _contracts_waited and res.has("contracts"):
@@ -252,6 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Out of the screen: "" = where it was opened from (the list of games, or home after a live table).
 func _close(window: String = "") -> void:
+	_leaving = true
 	if _record != null:
 		add_event("ev.close_record", {"window": window})
 	else:
@@ -265,6 +306,8 @@ func deinit() -> void:
 		_payout.kill()
 	if _glint != null:
 		_glint.kill()
+	if _level_wait != null:
+		_level_wait.kill()
 	_listener.deinit()
 	super.deinit()
 
@@ -479,6 +522,7 @@ func _mark_respected(button: Button) -> void:
 func _on_again() -> void:
 	if again_button.disabled:
 		return
+	_leaving = true
 	var view := table_view
 	_log.info("again", {"kind": view.kind(), "mode": view.mode(), "size": view.size(), "fee": view.fee()})
 	if _record != null and view.kind() == "friends":

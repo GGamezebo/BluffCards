@@ -140,6 +140,10 @@ var LEVEL_REWARDS = [
     { level: 10, kind: 'title', id: 'sharper' },
     { level: 15, kind: 'title', id: 'virtuoso' },
 ];
+/** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
+var LEVEL_ITEMS_KEY = 'level_items';
+/** Keys one bc_rewards_seen may carry. */
+var REWARD_KEYS_MAX = 200;
 /** A public table's bot shows a level of 1..this, like a regular of the club. */
 var BOT_LEVELS = 12;
 var COLLECTION = 'bluff';
@@ -1934,31 +1938,73 @@ function readProgress(nk, userId) {
     var obj = readObject(nk, userId, PROGRESS_KEY);
     return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
 }
+function rewardKey(item) {
+    return item.kind + ':' + item.id;
+}
+/** The stored object → box. An inventory from before `unseen` existed is known to its owner: nothing is announced again. */
+function rewardsBox(value) {
+    var v = value || {};
+    // Freeze the legacy title before granting anything. Viewing a reward never equips it.
+    var items = (v.items || []).slice();
+    var unseen = (v.unseen || []).slice();
+    var previous = items.filter(function (item) { return unseen.indexOf(rewardKey(item)) < 0; });
+    return { items: items, unseen: unseen, defaultTitle: typeof v.defaultTitle === 'string' ? v.defaultTitle : eldestTitle(previous) };
+}
 /** Reconcile permanent items on profile refresh, including releases that add earlier rewards.
- * Save the original grant level so retiring or moving a definition never revokes ownership. */
-function levelRewards(nk, logger, userId, level) {
-    var key = 'level_items';
+ * Save the original grant level so retiring or moving a definition never revokes ownership.
+ * A new item and its «not shown yet» are one write; showing it is confirmed by markRewardsSeen. null = not readable now. */
+function grantRewards(nk, logger, userId, level) {
     for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
         try {
-            var obj = readObject(nk, userId, key);
-            var items = obj ? obj.value.items.slice() : [];
-            var before = items.length;
+            var obj = readObject(nk, userId, LEVEL_ITEMS_KEY);
+            var box = rewardsBox(obj && obj.value);
+            var before = box.items.length;
             var known = {};
-            items.forEach(function (item) { known[item.kind + ':' + item.id] = true; });
+            box.items.forEach(function (item) { known[rewardKey(item)] = true; });
             LEVEL_REWARDS.forEach(function (item) {
-                var id = item.kind + ':' + item.id;
+                var id = rewardKey(item);
                 if (known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
                     return;
                 known[id] = true;
-                items.push(item);
+                box.items.push(item);
+                box.unseen.push(id);
             });
-            if (items.length !== before)
-                writeObject(nk, userId, key, { items: items }, obj ? obj.version : '*');
-            return items;
+            if (box.items.length !== before) {
+                writeObject(nk, userId, LEVEL_ITEMS_KEY, box, obj ? obj.version : '*');
+                logger.info('progress items_granted user=%s count=%d unseen=%d', userId, box.items.length - before, box.unseen.length);
+            }
+            return box;
         }
         catch (e) {
             if (attempt + 1 === PROGRESS.writeAttempts)
                 logger.error('progress items_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+function levelRewards(nk, logger, userId, level) {
+    var box = grantRewards(nk, logger, userId, level);
+    return box && box.items;
+}
+/** These items were on the player's screen. Only the named ones leave `unseen`: what another device or a later
+ *  release granted meanwhile keeps waiting. A repeat changes nothing. Returns what still waits, null = not saved. */
+function markRewardsSeen(nk, logger, userId, keys) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_ITEMS_KEY);
+            if (!obj)
+                return [];
+            var box = rewardsBox(obj.value);
+            var left = box.unseen.filter(function (key) { return keys.indexOf(key) < 0; });
+            if (left.length === box.unseen.length)
+                return left;
+            box.unseen = left;
+            writeObject(nk, userId, LEVEL_ITEMS_KEY, box, obj.version);
+            return left;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress seen_failed user=%s error=%s', userId, String(e));
         }
     }
     return null;
@@ -1970,11 +2016,9 @@ function eldestTitle(items) {
         best = item; });
     return best ? best.id : '';
 }
-/** Title everybody sees: the player's choice, else the eldest owned one. `items` null = not readable now. */
-function shownTitle(profile, items, level) {
-    if (profile.title !== undefined)
-        return profile.title;
-    return eldestTitle(items || LEVEL_REWARDS.filter(function (item) { return item.level <= level; }));
+/** The explicit choice wins, including an intentionally empty title. */
+function shownTitle(profile, box) {
+    return profile.title !== undefined ? profile.title : (box ? box.defaultTitle : '');
 }
 /** Adds a finished game to the player's totals, once per game; prestige also goes to the leaderboards.
  *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
@@ -2323,7 +2367,7 @@ function refreshLook(nk, logger, seat) {
         var level = levelOf(progress.xp, progress.prestige).level;
         var profile = readProfile(nk, seat.id);
         // The items matter only until the player chooses a title.
-        seat.title = shownTitle(profile, profile.title === undefined ? levelRewards(nk, logger, seat.id, level) : null, level);
+        seat.title = shownTitle(profile, profile.title === undefined ? grantRewards(nk, logger, seat.id, level) : null);
         seat.level = level;
     }
     catch (e) {
@@ -3553,7 +3597,8 @@ var rpcProfile = function (ctx, logger, nk) {
     var catalog = tableCatalog(CONFIG.publicSizes);
     var progress = readProgress(nk, userId);
     var level = levelOf(progress.xp, progress.prestige);
-    var items = levelRewards(nk, logger, userId, level.level);
+    var rewards = grantRewards(nk, logger, userId, level.level);
+    var items = rewards && rewards.items;
     return ok({
         user_id: userId,
         name: account.user.displayName || account.user.username,
@@ -3573,7 +3618,9 @@ var rpcProfile = function (ctx, logger, nk) {
         level_prestige_need: level.prestigeNeed,
         level_rewards: LEVEL_REWARDS,
         level_items: items,
-        title: shownTitle(profile, items, level.level),
+        // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
+        new_rewards: rewards ? rewards.unseen : undefined,
+        title: shownTitle(profile, rewards),
         title_auto: profile.title === undefined,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
@@ -3707,6 +3754,18 @@ var rpcSetTitle = function (ctx, logger, nk, payload) {
     }
     logger.info('rpc set_title user=%s title=%s', userId, id);
     return ok({ title: id });
+};
+/** Rewards that were on the player's screen. Payload {keys: ['kind:id']} → {unseen}: what still waits. {error: 'bad_keys' | 'busy'}. */
+var rpcRewardsSeen = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var keys = parse(payload).keys;
+    if (!Array.isArray(keys) || keys.length === 0 || keys.length > REWARD_KEYS_MAX || !keys.every(function (k) { return typeof k === 'string'; }))
+        return fail('bad_keys');
+    var left = markRewardsSeen(nk, logger, userId, keys);
+    if (!left)
+        return fail('busy');
+    logger.info('rpc rewards_seen user=%s keys=%d unseen=%d', userId, keys.length, left.length);
+    return ok({ unseen: left });
 };
 var rpcSuggestName = function () {
     return ok({ name: randomName(Math.random) });
@@ -4033,6 +4092,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
     initializer.registerRpc('bc_set_title', rpcSetTitle);
+    initializer.registerRpc('bc_rewards_seen', rpcRewardsSeen);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);
     initializer.registerRpc('bc_find_table', rpcFindTable);
     initializer.registerRpc('bc_create_room', rpcCreateRoom);

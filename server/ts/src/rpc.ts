@@ -59,7 +59,8 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var catalog = tableCatalog(CONFIG.publicSizes);
   var progress = readProgress(nk, userId);
   var level = levelOf(progress.xp, progress.prestige);
-  var items = levelRewards(nk, logger, userId, level.level);
+  var rewards = grantRewards(nk, logger, userId, level.level);
+  var items = rewards && rewards.items;
   return ok({
     user_id: userId,
     name: account.user.displayName || account.user.username,
@@ -79,7 +80,9 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     level_prestige_need: level.prestigeNeed,
     level_rewards: LEVEL_REWARDS,
     level_items: items,
-    title: shownTitle(profile, items, level.level),
+    // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
+    new_rewards: rewards ? rewards.unseen : undefined,
+    title: shownTitle(profile, rewards),
     title_auto: profile.title === undefined,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
@@ -209,6 +212,17 @@ var rpcSetTitle: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   }
   logger.info('rpc set_title user=%s title=%s', userId, id);
   return ok({title: id});
+};
+
+/** Rewards that were on the player's screen. Payload {keys: ['kind:id']} → {unseen}: what still waits. {error: 'bad_keys' | 'busy'}. */
+var rpcRewardsSeen: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var keys = parse(payload).keys;
+  if (!Array.isArray(keys) || keys.length === 0 || keys.length > REWARD_KEYS_MAX || !keys.every(function (k: any) { return typeof k === 'string'; })) return fail('bad_keys');
+  var left = markRewardsSeen(nk, logger, userId, keys);
+  if (!left) return fail('busy');
+  logger.info('rpc rewards_seen user=%s keys=%d unseen=%d', userId, keys.length, left.length);
+  return ok({unseen: left});
 };
 
 var rpcSuggestName: nkruntime.RpcFunction = function () {

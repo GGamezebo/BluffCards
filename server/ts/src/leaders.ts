@@ -23,27 +23,77 @@ function readProgress(nk: nkruntime.Nakama, userId: string): Progress {
   return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
 }
 
+/** What a player owns (`items`) and which of it no client has shown yet (`unseen`, keys of rewardKey). */
+interface RewardsBox {
+  items: LevelReward[];
+  unseen: string[];
+  defaultTitle: string;
+}
+
+function rewardKey(item: {kind: string; id: string}): string {
+  return item.kind + ':' + item.id;
+}
+
+/** The stored object → box. An inventory from before `unseen` existed is known to its owner: nothing is announced again. */
+function rewardsBox(value: any): RewardsBox {
+  var v = value || {};
+  // Freeze the legacy title before granting anything. Viewing a reward never equips it.
+  var items: LevelReward[] = (v.items || []).slice();
+  var unseen: string[] = (v.unseen || []).slice();
+  var previous = items.filter(function (item) { return unseen.indexOf(rewardKey(item)) < 0; });
+  return {items: items, unseen: unseen, defaultTitle: typeof v.defaultTitle === 'string' ? v.defaultTitle : eldestTitle(previous)};
+}
+
 /** Reconcile permanent items on profile refresh, including releases that add earlier rewards.
- * Save the original grant level so retiring or moving a definition never revokes ownership. */
-function levelRewards(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, level: number): LevelReward[] | null {
-  var key = 'level_items';
+ * Save the original grant level so retiring or moving a definition never revokes ownership.
+ * A new item and its «not shown yet» are one write; showing it is confirmed by markRewardsSeen. null = not readable now. */
+function grantRewards(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, level: number): RewardsBox | null {
   for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
     try {
-      var obj = readObject(nk, userId, key);
-      var items: LevelReward[] = obj ? obj.value.items.slice() : [];
-      var before = items.length;
+      var obj = readObject(nk, userId, LEVEL_ITEMS_KEY);
+      var box = rewardsBox(obj && obj.value);
+      var before = box.items.length;
       var known: {[key: string]: boolean} = {};
-      items.forEach(function (item) { known[item.kind + ':' + item.id] = true; });
+      box.items.forEach(function (item) { known[rewardKey(item)] = true; });
       LEVEL_REWARDS.forEach(function (item) {
-        var id = item.kind + ':' + item.id;
+        var id = rewardKey(item);
         if (known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0) return;
         known[id] = true;
-        items.push(item);
+        box.items.push(item);
+        box.unseen.push(id);
       });
-      if (items.length !== before) writeObject(nk, userId, key, {items: items}, obj ? obj.version : '*');
-      return items;
+      if (box.items.length !== before) {
+        writeObject(nk, userId, LEVEL_ITEMS_KEY, box, obj ? obj.version : '*');
+        logger.info('progress items_granted user=%s count=%d unseen=%d', userId, box.items.length - before, box.unseen.length);
+      }
+      return box;
     } catch (e) {
       if (attempt + 1 === PROGRESS.writeAttempts) logger.error('progress items_failed user=%s error=%s', userId, String(e));
+    }
+  }
+  return null;
+}
+
+function levelRewards(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, level: number): LevelReward[] | null {
+  var box = grantRewards(nk, logger, userId, level);
+  return box && box.items;
+}
+
+/** These items were on the player's screen. Only the named ones leave `unseen`: what another device or a later
+ *  release granted meanwhile keeps waiting. A repeat changes nothing. Returns what still waits, null = not saved. */
+function markRewardsSeen(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, keys: string[]): string[] | null {
+  for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+    try {
+      var obj = readObject(nk, userId, LEVEL_ITEMS_KEY);
+      if (!obj) return [];
+      var box = rewardsBox(obj.value);
+      var left = box.unseen.filter(function (key) { return keys.indexOf(key) < 0; });
+      if (left.length === box.unseen.length) return left;
+      box.unseen = left;
+      writeObject(nk, userId, LEVEL_ITEMS_KEY, box, obj.version);
+      return left;
+    } catch (e) {
+      if (attempt + 1 === PROGRESS.writeAttempts) logger.error('progress seen_failed user=%s error=%s', userId, String(e));
     }
   }
   return null;
@@ -56,10 +106,9 @@ function eldestTitle(items: LevelReward[]): string {
   return best ? (best as LevelReward).id : '';
 }
 
-/** Title everybody sees: the player's choice, else the eldest owned one. `items` null = not readable now. */
-function shownTitle(profile: Profile, items: LevelReward[] | null, level: number): string {
-  if (profile.title !== undefined) return profile.title;
-  return eldestTitle(items || LEVEL_REWARDS.filter(function (item) { return item.level <= level; }));
+/** The explicit choice wins, including an intentionally empty title. */
+function shownTitle(profile: Profile, box: RewardsBox | null): string {
+  return profile.title !== undefined ? profile.title : (box ? box.defaultTitle : '');
 }
 
 /** Receipt of a game: the totals right after it and what it gave. No `shot` = written before snapshots

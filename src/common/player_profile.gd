@@ -30,8 +30,10 @@ extends Resource
 @export var level_prestige_need: int = 0
 var level_rewards: Array[Dictionary] = []
 var level_items: Array[Dictionary] = []
+## Owned rewards nobody has shown to the player yet, `kind:id` (`RewardSet.key_of`); the server keeps the list.
+var new_rewards: Array[String] = []
 
-## The title shown to the others: the player's choice ("" = none) while `title_auto` is off, else the eldest one.
+## The title shown to the others: the player's choice ("" = none) or the server default.
 var title: String = ""
 var title_auto: bool = true
 ## The server lets the player choose (an older one says nothing about titles).
@@ -58,9 +60,12 @@ const TITLES := {"guest": "Званый гость", "regular": "Завсегд�
 func apply(data: Dictionary) -> void:
 	if str(data.get("user_id", user_id)) != user_id:
 		level_items.clear()
+		new_rewards.clear()
 	level_rewards = _dicts(data.get("level_rewards"), [])
 	if data.get("level_items") is Array:
 		level_items = _dicts(data["level_items"], [])
+	if data.get("new_rewards") is Array:
+		new_rewards.assign(data["new_rewards"].map(func(key: Variant) -> String: return str(key)))
 	title_choice = data.has("title")
 	title_auto = not title_choice or bool(data.get("title_auto", true))
 	title = str(data.get("title", ""))
@@ -146,7 +151,7 @@ func owned_titles() -> Array[String]:
 
 ## Id of the title the others see now, "" = none.
 func shown_title() -> String:
-	if not title_auto:
+	if title_choice or not title_auto:
 		return title
 	var owned := owned_titles()
 	return owned[0] if not owned.is_empty() else ""

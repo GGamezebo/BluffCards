@@ -10,6 +10,8 @@ extends Control
 signal ev_fill
 ## The level has changed: everything on the line already belongs to the new one.
 signal ev_level_up
+## Everything has stood still after a show; `level` = the new level it told of, 0 = none.
+signal ev_rested(level: int)
 
 @export_group("Nodes")
 @export var body: Control
@@ -83,6 +85,11 @@ func time_left() -> float:
 	return maxf(0.0, (_ends_at - Time.get_ticks_msec()) / 1000.0)
 
 
+## A new level is on its way: `ev_rested` will tell of it.
+func is_rising() -> bool:
+	return _tween != null and _tween.is_valid() and _shot != null and _shot.is_level_up()
+
+
 func _clear() -> void:
 	_stop()
 	_game = ""
@@ -136,6 +143,7 @@ func _play(delay: float) -> void:
 		_run(start, ProgressShot.share_of(_shot.after), first, _shot.xp, rest_sec)
 	_tween.tween_callback(func() -> void: _show(_shot.after, _shot.xp))
 	_tween.tween_property(bar, "heat", 0.0, 0.3)
+	_tween.tween_callback(func() -> void: ev_rested.emit(int(_shot.after["level"]) if up else 0))
 
 
 func _begin() -> void:
