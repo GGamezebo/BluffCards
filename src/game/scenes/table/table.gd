@@ -126,17 +126,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Help of the first two real games: hint clouds with a flare of the light, Masha's plates.
 @export var first_games: FirstGames
 @export var history_list: VBoxContainer
-@export var player_dialog: ModalDialog
-@export var player_avatar: Avatar
-@export var player_cards: ListLine
-@export var player_minus: ListLine
-@export var player_respect: ListLine
-@export var mute_button: Button
-@export var friend_button: Button
-@export var report_button: Button
-@export var block_button: Button
-@export var report_dialog: ModalDialog
-@export var report_reasons: Container
+## Card of the player whose portrait was tapped.
+@export var club_card: ClubCard
 @export var leave_dialog: ModalDialog
 @export var away_dialog: ModalDialog
 @export var offline_dialog: ModalDialog
@@ -241,7 +232,17 @@ var _muted: Array[String] = []
 var _sent: Array[float] = []
 ## The throw being aimed.
 var _aim_id: int = -1
-var _player_seat: int = -1
+## Whose club card is open: seat and user id ("" = no card).
+var _card_seat: int = -1
+var _card_id: String = ""
+## What the server said about the players of this table (user id → `ClubCard` relation), and the friend
+## requests on their way.
+var _relations: Dictionary[String, String] = {}
+var _asking: Dictionary[String, bool] = {}
+## The only question about a player's relation whose answer still counts (user id → its number): a newer
+## opening, a friend request or its answer makes the earlier ones stale.
+var _relation_ask: Dictionary[String, int] = {}
+var _relation_asks: int = 0
 var _watch_seen_deal: int = -1
 var _round_ready_sent: int = -1
 var _next_left: float = 0.0
@@ -341,14 +342,15 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(all_reactions_button.pressed, _open_reactions)
 	_listener.add(reaction_fx.ev_throw_hit, _on_throw_hit)
 	_fill_quick_side()
-	_listener.add(mute_button.pressed, _toggle_mute)
-	_listener.add(friend_button.pressed, _add_friend)
-	_listener.add(report_button.pressed, func() -> void:
-		player_dialog.close()
-		report_dialog.open_dialog("Пожаловаться", "Почему?", "", "Отмена")
-	)
-	_listener.add(report_dialog.ev_secondary, report_dialog.close)
-	_listener.add(block_button.pressed, _block_player)
+	_listener.add(club_card.ev_reactions, _toggle_mute)
+	_listener.add(club_card.ev_friend, _add_friend)
+	_listener.add(club_card.ev_report, func(reason: String) -> void: online_events.ev_report.emit(_card_id, reason))
+	_listener.add(club_card.ev_block, func() -> void: online_events.ev_block.emit(_card_id))
+	_listener.add(club_card.ev_closed, func() -> void: _card_id = "")
+	# Masha's plates never cover an open card: they wait for it to close.
+	_listener.add(club_card.visibility_changed, func() -> void: first_games.hold(club_card.visible))
+	_listener.add(online_events.ev_relation, _on_relation)
+	_listener.add(online_events.ev_friend_answer, _on_friend_answer)
 	_listener.add(leave_dialog.ev_primary, leave_dialog.close)
 	_listener.add(leave_dialog.ev_secondary, _leave_table)
 	_listener.add(away_dialog.ev_primary, _return_to_table)
@@ -356,10 +358,6 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(watch_dialog.ev_secondary, _leave_table)
 	_listener.add(round_dialog.ev_primary, _on_round_primary)
 	_listener.add(round_dialog.ev_secondary, _leave_table)
-	for child in report_reasons.get_children():
-		var reason := child as Button
-		if reason != null:
-			_listener.add(reason.pressed, _report.bind(reason.text))
 	_listener.add(seats_layer.resized, _place_seats)
 	_listener.add(seats_layer.get_parent().resized, func() -> void: _place_seats.call_deferred())
 	_listener.add(cloth.resized, _fit_cloth)
@@ -448,6 +446,8 @@ func deinit() -> void:
 	_set_wait_indicator(false)
 	_listener.deinit()
 	_queue.clear()
+	_card_id = ""
+	club_card.hide()
 	super.deinit()
 
 
@@ -555,6 +555,7 @@ func _pump() -> void:
 
 
 func _finish_when_idle() -> void:
+	club_card.close()
 	_finish_requested = true
 	if _busy or _finish_fade != null:
 		return
@@ -610,6 +611,10 @@ func _apply(view: Dictionary, late: float = 0.0) -> void:
 		_turn_key = key
 		_claim = -1
 		_checking = false
+		# My move has come: nothing may cover the cards. A card opened during it stays.
+		if _view.is_my_turn():
+			club_card.close()
+	_refresh_card()
 	first_games.set_view(view)
 	# BACK can restart the same player's timer without changing the turn key.
 	_turn_total = float(d.get("turn_total", 0))
@@ -2217,47 +2222,89 @@ func _deed(seat: int, verb: String, own_verb: String) -> String:
 
 
 func _open_player(seat: int) -> void:
-	_player_seat = seat
 	var s := _view.seat(seat)
-	var public := _view.kind() == "public"
-	var is_bot := bool(s.get("bot", false))
-	player_avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
-	var minus: PackedStringArray = []
-	for r in s.get("minus", []):
-		minus.append(Cards.label(int(r)))
-	player_cards.setup("Карты в руке", str(int(s.get("cards", 0))))
-	player_minus.setup("Открытые минусы", " · ".join(minus) if not minus.is_empty() else "0")
-	player_respect.setup("Уважение", str(int(s.get("respect", 0))))
-	mute_button.text = "Включить реакции" if _muted.has(str(s.get("id", ""))) else "Заглушить реакции"
-	friend_button.visible = not is_bot and not _view.is_lesson()
-	report_button.visible = public
-	block_button.visible = public
-	player_dialog.open_dialog(str(s.get("name", "")), "За столом")
+	if s.is_empty():
+		return
+	_card_seat = seat
+	_card_id = str(s.get("id", ""))
+	# My former seat (I only watch): there is nobody to befriend or to silence.
+	var own := seat == _view.own_seat()
+	var friend := not own and not _view.is_lesson() and not bool(s.get("bot", false))
+	club_card.set_actions(friend, not own, not own and _view.kind() == "public")
+	club_card.set_relation(_relations.get(_card_id, ClubCard.UNKNOWN), _asking.has(_card_id))
+	club_card.set_muted(_muted.has(_card_id))
+	_refresh_card()
+	club_card.open_card()
+	if friend and not _asking.has(_card_id):
+		online_events.ev_load_relation.emit(_card_id, _new_relation_ask(_card_id))
+	_log.info("card_open", {"seat": seat})
+
+
+## The open card follows the table; another player on that seat, or no game any more, takes it away.
+func _refresh_card() -> void:
+	if _card_id.is_empty():
+		return
+	var s := _view.seat(_card_seat)
+	if str(s.get("id", "")) != _card_id or _view.phase() != "playing":
+		club_card.close()
+		return
+	var player := {"name": s.get("name", ""), "avatar": s.get("avatar", 0), "cards": s.get("cards", 0),
+		"minus": (s.get("minus", []) as Array).size(),
+		"title": PlayerProfile.title_name(str(s.get("title", ""))), "level": s.get("level", 0)}
+	if s.has("respect"):
+		player["respect"] = s["respect"]
+	club_card.show_player(player)
 
 
 func _toggle_mute() -> void:
-	var id := str(_view.seat(_player_seat).get("id", ""))
-	if _muted.has(id):
-		_muted.erase(id)
+	if _muted.has(_card_id):
+		_muted.erase(_card_id)
 	else:
-		_muted.append(id)
-	player_dialog.close()
-	online_events.ev_toast.emit("Реакции игрока заглушены" if _muted.has(id) else "Реакции игрока включены")
+		_muted.append(_card_id)
+	club_card.set_muted(_muted.has(_card_id))
+	_log.info("card_mute", {"seat": _card_seat, "off": _muted.has(_card_id)})
 
 
 func _add_friend() -> void:
-	online_events.ev_add_friend.emit(str(_view.seat(_player_seat).get("id", "")))
-	player_dialog.close()
+	if _card_id.is_empty() or _asking.has(_card_id):
+		return
+	_asking[_card_id] = true
+	# What was asked before the request may arrive after its answer: it no longer counts.
+	_new_relation_ask(_card_id)
+	club_card.set_relation(club_card.relation, true)
+	online_events.ev_add_friend.emit(_card_id)
 
 
-func _report(reason: String) -> void:
-	report_dialog.close()
-	online_events.ev_report.emit(str(_view.seat(_player_seat).get("id", "")), reason)
+## A new question about this player's relation; the answers to the earlier ones are dropped.
+func _new_relation_ask(user_id: String) -> int:
+	_relation_asks += 1
+	_relation_ask[user_id] = _relation_asks
+	return _relation_asks
 
 
-func _block_player() -> void:
-	player_dialog.close()
-	online_events.ev_block.emit(str(_view.seat(_player_seat).get("id", "")))
+func _on_relation(user_id: String, state: String, ask: int) -> void:
+	if ask != _relation_ask.get(user_id, -1):
+		_log.debug("relation_stale", {"ask": ask})
+		return
+	_relation_ask.erase(user_id)
+	# A request on its way knows better, its answer comes next.
+	if state.is_empty() or _asking.has(user_id):
+		return
+	_relations[user_id] = state
+	if user_id == _card_id:
+		club_card.set_relation(state)
+
+
+func _on_friend_answer(user_id: String, state: String) -> void:
+	if not _asking.erase(user_id):
+		return
+	_new_relation_ask(user_id)
+	if not state.is_empty():
+		_relations[user_id] = state
+	if user_id == _card_id:
+		club_card.set_relation(_relations.get(user_id, ClubCard.UNKNOWN))
+	if state.is_empty():
+		online_events.ev_toast.emit("Не получилось. Попробуйте ещё раз")
 
 
 func _open_menu() -> void:
@@ -2362,6 +2409,7 @@ func _on_connection(online: bool) -> void:
 	if online:
 		offline_dialog.hide()
 	else:
+		club_card.close()
 		offline_dialog.open_dialog("Связь потеряна", "Возвращаемся к столу." + ("" if _view.is_watching() else " Пока вас нет, за вас ходит бот."))
 
 

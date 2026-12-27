@@ -39,8 +39,13 @@ signal ev_game_seen(game_id: String)
 ## Back to a running game from the list: to the own seat or to watch, the server decides.
 @warning_ignore("unused_signal")
 signal ev_open_game(match_id: String)
+## Friend request, or the consent to theirs. Answered by `ev_friend_answer`.
 @warning_ignore("unused_signal")
 signal ev_add_friend(user_id: String)
+## What this player is to me. Answered by `ev_relation` with the same `ask` (the asker's number of the
+## question, so it can drop an answer that came too late).
+@warning_ignore("unused_signal")
+signal ev_load_relation(user_id: String, ask: int)
 @warning_ignore("unused_signal")
 signal ev_create_company(company_name: String, members: Array)
 @warning_ignore("unused_signal")
@@ -52,6 +57,9 @@ signal ev_block(user_id: String)
 ## The player's own name (the server checks it).
 @warning_ignore("unused_signal")
 signal ev_set_name(player_name: String)
+## The title shown to the others, "" = none. Answered by `ev_title_saved` or `ev_title_failed`.
+@warning_ignore("unused_signal")
+signal ev_set_title(title_id: String)
 ## A random «Хитрый Лис» name for the name field.
 @warning_ignore("unused_signal")
 signal ev_suggest_name
@@ -94,6 +102,12 @@ signal ev_games(games: Array)
 ## A game the player had left is over: its result waits in «Игры».
 @warning_ignore("unused_signal")
 signal ev_game_finished
+## `state` = none | sent | incoming | friend (`ClubCard`), "" = the server did not say.
+@warning_ignore("unused_signal")
+signal ev_relation(user_id: String, state: String, ask: int)
+## The end of `ev_add_friend`: the relation as the server has it now, "" = it did not work, may be tried again.
+@warning_ignore("unused_signal")
+signal ev_friend_answer(user_id: String, state: String)
 @warning_ignore("unused_signal")
 signal ev_company_created(company: Dictionary)
 ## A friend calls you to a room (socket notification).
@@ -109,3 +123,8 @@ signal ev_name_saved(player_name: String)
 ## The server refused the name; `message` says why, for the player.
 @warning_ignore("unused_signal")
 signal ev_name_failed(message: String)
+## The title is saved (the profile already has it).
+@warning_ignore("unused_signal")
+signal ev_title_saved
+@warning_ignore("unused_signal")
+signal ev_title_failed

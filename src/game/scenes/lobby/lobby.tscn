@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/title_dialog.tscn" id="title_dialog"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/contracts_row.tscn" id="contracts_row"]
 [ext_resource type="Resource" path="res://src/common/notices/notices.tres" id="notices"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_lobby_frame.gd" id="97_frame"]
@@ -99,7 +100,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "title_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -129,6 +130,7 @@ company_dialog = NodePath("CompanyDialog")
 company_name_edit = NodePath("CompanyDialog/Center/Panel/Box/Content/Name")
 delete_dialog = NodePath("DeleteDialog")
 name_dialog = NodePath("NameDialog")
+title_dialog = NodePath("TitleDialog")
 name_edit = NodePath("NameDialog/Center/Panel/Box/Content/Row/Name")
 name_random_button = NodePath("NameDialog/Center/Panel/Box/Content/Row/Random")
 name_error = NodePath("NameDialog/Center/Panel/Box/Content/Error")
@@ -1115,11 +1117,40 @@ visible = false
 layout_mode = 2
 caption = "Престиж"
 
-[node name="ClubTitle" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
+[node name="TitleButton" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
+
+[node name="ClubTitle" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/TitleButton" instance=ExtResource("19_line")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_right = -56.0
+mouse_filter = 2
 caption = "Титул"
+
+[node name="Arrow" type="Label" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/TitleButton"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -44.0
+offset_top = -24.0
+offset_right = -16.0
+offset_bottom = 24.0
+theme_type_variation = &"NoirBadge"
+text = "›"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Name" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
 layout_mode = 2
@@ -1536,6 +1567,10 @@ offset_top = 26.0
 offset_right = 10.0
 offset_bottom = 118.0
 text = "Пропустить"
+
+[node name="TitleDialog" parent="." instance=ExtResource("title_dialog")]
+visible = false
+layout_mode = 1
 
 [node name="SettingsDialog" parent="." instance=ExtResource("61_settings")]
 layout_mode = 1

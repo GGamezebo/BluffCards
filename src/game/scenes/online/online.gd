@@ -45,6 +45,10 @@ var _profile_at: int = 0
 var _games_at: int = 0
 var _unseen_at: int = 0
 var _balance_at: int = 0
+## The last start or end of a title on its way: a profile asked for before it may still have the old one.
+var _title_at: int = 0
+## Friend requests without an answer yet: a second tap sends nothing.
+var _adding: Dictionary[String, bool] = {}
 ## When the contracts were last asked for, `Time.get_ticks_msec()`.
 var _contracts_asked: int = 0
 var _claiming: bool = false
@@ -97,6 +101,8 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_open_game, _on_open_game)
 	_listener.add(online_events.ev_game_seen, _on_game_seen)
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
+	_listener.add(online_events.ev_load_relation, _on_load_relation)
+	_listener.add(online_events.ev_set_title, _on_set_title)
 	_listener.add(online_events.ev_create_company, _on_create_company)
 	_listener.add(online_events.ev_invite, _on_invite)
 	_listener.add(online_events.ev_report, _on_report)
@@ -193,6 +199,8 @@ func _refresh_profile() -> void:
 		data.erase("unseen_games")
 	if request < _balance_at:
 		data["balance"] = profile.balance
+	if request < _title_at and data.has("title"):
+		data.merge({"title": profile.title, "title_auto": profile.title_auto}, true)
 	profile.apply(data)
 	_load_contracts()
 	if _lesson_unsent:
@@ -580,9 +588,65 @@ func _on_claim_contracts(day: String) -> void:
 
 
 func _on_add_friend(user_id: String) -> void:
-	await _client.rpc_async("bc_add_friend", {"user_id": user_id})
-	online_events.ev_toast.emit("Заявка в друзья отправлена")
-	_on_load_social()
+	if _adding.has(user_id):
+		return
+	_adding[user_id] = true
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_add_friend", {"user_id": user_id})
+	var state := _relation_in(data)
+	if state.is_empty() and epoch == _epoch:
+		# No word or an unclear one: only what the server has now counts.
+		_log.warn("add_friend_unclear", {"error": data.get("error", "")})
+		state = await _read_relation(user_id)
+	_adding.erase(user_id)
+	if epoch != _epoch or state not in ["sent", "friend"]:
+		state = ""
+	_log.info("add_friend", {"state": state})
+	online_events.ev_friend_answer.emit(user_id, state)
+
+
+func _on_load_relation(user_id: String, ask: int) -> void:
+	var epoch := _epoch
+	var state := await _read_relation(user_id)
+	if epoch == _epoch:
+		online_events.ev_relation.emit(user_id, state, ask)
+
+
+## The relation as the server has it, "" = unknown.
+func _read_relation(user_id: String) -> String:
+	var state := _relation_in(await _client.rpc_async("bc_relation", {"user_id": user_id}))
+	if not state.is_empty() or not _client.last_error.to_lower().contains("not found"):
+		return state
+	# An older server: only its list of friends tells.
+	for friend: Dictionary in (await _client.rpc_async("bc_social")).get("friends", []):
+		if str(friend.get("id", "")) == user_id:
+			return {0: "friend", 1: "sent", 2: "incoming"}.get(int(friend.get("state", -1)), "")
+	return ""
+
+
+func _relation_in(data: Dictionary) -> String:
+	return "" if data.has("error") else str(data.get("state", ""))
+
+
+func _on_set_title(title_id: String) -> void:
+	var epoch := _epoch
+	_title_at = _next_request()
+	var data := await _client.rpc_async("bc_set_title", {"id": title_id})
+	if epoch != _epoch:
+		online_events.ev_title_failed.emit()
+		return
+	_title_at = _next_request()
+	if data.has("error"):
+		_log.warn("title_failed", {"error": data["error"]})
+		online_events.ev_title_failed.emit()
+		# It may have been saved with the answer lost.
+		_refresh_profile()
+		return
+	profile.title = str(data.get("title", title_id))
+	profile.title_auto = false
+	profile.emit_changed()
+	_log.info("title_saved", {"title": profile.title})
+	online_events.ev_title_saved.emit()
 
 
 func _on_create_company(company_name: String, members: Array) -> void:
@@ -603,13 +667,15 @@ func _on_invite(code: String, user_ids: Array, company_id: String) -> void:
 
 
 func _on_report(user_id: String, reason: String) -> void:
-	await _client.rpc_async("bc_report", {"user_id": user_id, "reason": reason})
-	online_events.ev_toast.emit("Жалоба отправлена")
+	var data := await _client.rpc_async("bc_report", {"user_id": user_id, "reason": reason})
+	_log.info("report", {"error": data.get("error", "")})
+	online_events.ev_toast.emit("Не удалось отправить жалобу" if data.has("error") else "Жалоба отправлена")
 
 
 func _on_block(user_id: String) -> void:
-	await _client.rpc_async("bc_block", {"user_id": user_id})
-	online_events.ev_toast.emit("Игрок заблокирован: в случайных играх вы не встретитесь")
+	var data := await _client.rpc_async("bc_block", {"user_id": user_id})
+	_log.info("block", {"error": data.get("error", "")})
+	online_events.ev_toast.emit("Не удалось заблокировать игрока" if data.has("error") else "Игрок заблокирован")
 
 
 const NAME_ERRORS := {

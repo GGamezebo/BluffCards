@@ -31,6 +31,12 @@ extends Resource
 var level_rewards: Array[Dictionary] = []
 var level_items: Array[Dictionary] = []
 
+## The title shown to the others: the player's choice ("" = none) while `title_auto` is off, else the eldest one.
+var title: String = ""
+var title_auto: bool = true
+## The server lets the player choose (an older one says nothing about titles).
+var title_choice: bool = false
+
 const TITLES := {"guest": "Званый гость", "regular": "Завсегдатай", "sharper": "Шулер", "virtuoso": "Виртуоз"}
 ## "guest" | "Google" | "Apple" | "Telegram"
 @export var provider: String = "guest"
@@ -55,6 +61,9 @@ func apply(data: Dictionary) -> void:
 	level_rewards = _dicts(data.get("level_rewards"), [])
 	if data.get("level_items") is Array:
 		level_items = _dicts(data["level_items"], [])
+	title_choice = data.has("title")
+	title_auto = not title_choice or bool(data.get("title_auto", true))
+	title = str(data.get("title", ""))
 	signed_in = true
 	user_id = str(data.get("user_id", user_id))
 	display_name = str(data.get("name", display_name))
@@ -119,16 +128,32 @@ static func _dicts(value: Variant, fallback: Array[Dictionary]) -> Array[Diction
 	return out if not out.is_empty() else fallback
 
 
+## Words of a title, "" for none and for one this version does not know.
+static func title_name(id: String) -> String:
+	return TranslationServer.translate(TITLES[id]) if TITLES.has(id) else ""
+
+
+## Ids of the owned titles this version knows, the eldest first.
+func owned_titles() -> Array[String]:
+	var items := level_items.filter(func(item: Dictionary) -> bool:
+		return item.get("kind") == "title" and TITLES.has(str(item.get("id", ""))) and int(item.get("level", 0)) > 0)
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["level"]) > int(b["level"]))
+	var out: Array[String] = []
+	for item in items:
+		out.append(str(item["id"]))
+	return out
+
+
+## Id of the title the others see now, "" = none.
+func shown_title() -> String:
+	if not title_auto:
+		return title
+	var owned := owned_titles()
+	return owned[0] if not owned.is_empty() else ""
+
+
 func club_title() -> String:
-	var best := 0
-	var title := ""
-	for item in level_items:
-		var id := str(item.get("id", ""))
-		var rank := int(item.get("level", 0))
-		if item.get("kind") == "title" and TITLES.has(id) and rank > best:
-			best = rank
-			title = tr(TITLES[id])
-	return title
+	return title_name(shown_title())
 
 
 func provider_title() -> String:

@@ -32,6 +32,7 @@ extends IScene
 @export var delete_dialog: ModalDialog
 ## Name of the player: asked once after the first sign-in, changed from «Аккаунт».
 @export var name_dialog: ModalDialog
+@export var title_dialog: TitleDialog
 @export var name_edit: LineEdit
 @export var name_random_button: Button
 @export var name_error: Label
@@ -128,6 +129,11 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
 	_listener.add(leaders_window.ev_request, func(board: String, scope: String) -> void: online_events.ev_load_leaders.emit(board, scope))
 	_listener.add(leaders_window.ev_tournaments, _open_tournaments)
+	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
+	_listener.add(title_dialog.ev_chosen, func(id: String) -> void: online_events.ev_set_title.emit(id))
+	_listener.add(online_events.ev_title_saved, title_dialog.close)
+	_listener.add(online_events.ev_title_failed, _on_title_failed)
+	_listener.add(online_events.ev_friend_answer, _on_friend_answer)
 	_listener.add(account_window.ev_rename, func() -> void: _open_name_dialog(false))
 	_listener.add(name_dialog.ev_primary, _on_name_confirmed)
 	_listener.add(name_edit.text_submitted, func(_text: String) -> void: _on_name_confirmed())
@@ -260,6 +266,7 @@ func _on_profile_changed() -> void:
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
+	title_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.
 	if not content.visible or fee_dialog.visible:
 		return
@@ -298,6 +305,16 @@ func _greet_contracts() -> void:
 	if content.visible and home_window.contracts_row.is_visible_in_tree() and home_window.contracts_row.contracts.is_ready() \
 			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
 		home_window.contracts_row.arrive()
+
+
+func _on_title_failed() -> void:
+	title_dialog.release()
+	online_events.ev_toast.emit("Не удалось сохранить титул")
+
+
+func _on_friend_answer(_user_id: String, state: String) -> void:
+	online_events.ev_toast.emit({"sent": "Заявка отправлена", "friend": "Теперь вы друзья"}.get(state, "Не получилось. Попробуйте ещё раз"))
+	online_events.ev_load_social.emit()
 
 
 func _open_name_dialog(first: bool) -> void:

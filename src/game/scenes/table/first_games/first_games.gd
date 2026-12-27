@@ -78,13 +78,17 @@ var _index: int = -1
 var _pace: Tween
 var _wide: bool = false
 var _talking: bool = false
+## Plates waiting for their turn ({content, extras, delay}) and whether the table is covered now.
+var _plates: Array[Dictionary] = []
+var _held: bool = false
 
 
 func _ready() -> void:
 	plate.ev_shown.connect(ev_spoke.emit)
 	plate.ev_closed.connect(func(_choice: int) -> void:
 		_talking = false
-		ev_silent.emit())
+		ev_silent.emit()
+		_next_plate())
 
 
 ## Finished games of the player of this view; `GAMES` = no help (a veteran, a tournament, a friends
@@ -97,6 +101,9 @@ static func games_done(view: Dictionary) -> int:
 
 func set_view(view: Dictionary) -> void:
 	_done = games_done(view)
+	# A plate still waiting for a card to close is about a game that is over now.
+	if str(view.get("phase", "playing")) != "playing":
+		_forget_plates()
 
 
 # ------------------------------------------------------------------ hints
@@ -219,6 +226,15 @@ func is_talking() -> bool:
 	return _talking
 
 
+## `on` = something the player opened lies over the table (a club card): her plates wait for it to go,
+## then come in order. The game does not wait for them meanwhile.
+func hold(on: bool) -> void:
+	if _held == on:
+		return
+	_held = on
+	_next_plate()
+
+
 ## The start of the first game: a move takes `seconds`.
 func tell_time(seconds: int) -> void:
 	if not _masha_tells(time_plate) or seconds <= 0:
@@ -227,10 +243,7 @@ func tell_time(seconds: int) -> void:
 	picture.setup(seconds)
 	var content := time_plate.duplicate() as ComicPlateContent
 	content.title = content.title.replace("{time}", Cards.seconds_word(seconds))
-	_talking = true
-	var pause := create_tween()
-	pause.tween_interval(plate_delay_sec)
-	pause.tween_callback(plate.open.bind(content, {"picture": picture}))
+	_say(content, {"picture": picture}, plate_delay_sec)
 
 
 ## Four cards of `rank` have burned: the player's own minus, or somebody else's.
@@ -238,9 +251,44 @@ func tell_four(rank: int, mine: bool) -> void:
 	var content := own_four_plate if mine else their_four_plate
 	if not _masha_tells(content):
 		return
-	_talking = true
 	var cards: Array = range(4).map(func(suit: int) -> Dictionary: return {"card": rank * 4 + suit})
-	plate.open(content, {"cards": cards, "sum": four_sum})
+	_say(content, {"cards": cards, "sum": four_sum})
+
+
+## A plate in line: it slams in after `delay`, once nothing lies over the table and the one before is gone.
+func _say(content: ComicPlateContent, extras: Dictionary, delay: float = 0.0) -> void:
+	_plates.append({"content": content, "extras": extras, "delay": delay})
+	_next_plate()
+
+
+func _next_plate() -> void:
+	if _held or _talking or _plates.is_empty():
+		return
+	var next: Dictionary = _plates.pop_front()
+	_talking = true
+	var pause := create_tween()
+	pause.tween_interval(float(next["delay"]))
+	pause.tween_callback(func() -> void:
+		if _held:
+			# A card came up during the pause: back in line, the table goes on.
+			_plates.push_front(next)
+			_talking = false
+			ev_silent.emit()
+			return
+		plate.open(next["content"], next["extras"]))
+
+
+func _exit_tree() -> void:
+	_forget_plates()
+
+
+## Plates that never came; their pictures belong to nobody else.
+func _forget_plates() -> void:
+	for waiting: Dictionary in _plates:
+		var picture: Node = (waiting["extras"] as Dictionary).get("picture")
+		if is_instance_valid(picture) and picture.get_parent() == null:
+			picture.free()
+	_plates.clear()
 
 
 ## Every plate comes once, only in the first game.

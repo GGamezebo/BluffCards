@@ -11,6 +11,12 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket.svg" id="14_ticket"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket_done.svg" id="15_ticket_done"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket_chest.svg" id="16_ticket_chest"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/frame.svg" id="17_club_card"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_gold.svg" id="18_btn_gold"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_gold_hover.svg" id="19_btn_gold_hover"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_done.svg" id="20_btn_done"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_dark.svg" id="21_btn_dark"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_dark_off.svg" id="22_btn_dark_off"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -1757,6 +1763,95 @@ corner_radius_bottom_left = 11
 shadow_color = Color(0.2, 0.95, 0.86, 0.5)
 shadow_size = 12
 
+[sub_resource type="StyleBoxTexture" id="club_card"]
+content_margin_left = 0.0
+content_margin_top = 8.0
+content_margin_right = 0.0
+content_margin_bottom = 37.0
+texture = ExtResource("17_club_card")
+texture_margin_left = 48.0
+texture_margin_top = 48.0
+texture_margin_right = 48.0
+texture_margin_bottom = 48.0
+
+[sub_resource type="StyleBoxFlat" id="club_scrim"]
+bg_color = Color(0.008, 0.02, 0.022, 0.56)
+
+[sub_resource type="StyleBoxFlat" id="club_shadow"]
+bg_color = Color(0.004, 0.02, 0.02, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+corner_detail = 1
+shadow_color = Color(0, 0.016, 0.016, 0.85)
+shadow_size = 26
+expand_margin_top = 8.0
+expand_margin_bottom = 37.0
+
+[sub_resource type="StyleBoxEmpty" id="card_word"]
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="card_honor"]
+content_margin_left = 5.0
+
+[sub_resource type="StyleBoxFlat" id="card_rule"]
+bg_color = Color(0.878, 0.698, 0.404, 1)
+
+[sub_resource type="SystemFont" id="serif_text"]
+fallbacks = Array[Font]([ExtResource("1_sans")])
+font_names = PackedStringArray("Playfair Display", "Georgia", "Noto Serif", "Droid Serif", "serif")
+font_weight = 400
+subpixel_positioning = 0
+
+[sub_resource type="FontVariation" id="serif_text_lining"]
+base_font = SubResource("serif_text")
+opentype_features = {
+1819178349: 1
+}
+
+[sub_resource type="SystemFont" id="serif_text_italic"]
+fallbacks = Array[Font]([ExtResource("1_sans")])
+font_names = PackedStringArray("Playfair Display", "Georgia", "Noto Serif", "Droid Serif", "serif")
+font_italic = true
+font_weight = 400
+subpixel_positioning = 0
+
+[sub_resource type="StyleBoxTexture" id="card_gold"]
+texture = ExtResource("18_btn_gold")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_gold_hover"]
+texture = ExtResource("19_btn_gold_hover")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_done"]
+texture = ExtResource("20_btn_done")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_line"]
+texture = ExtResource("21_btn_dark")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_line_off"]
+texture = ExtResource("22_btn_dark_off")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -2533,3 +2628,75 @@ NoirLevelEmblem/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirLevelEmblem/font_sizes/font_size = 32
 NoirLevelEmblemLong/base_type = &"NoirLevelEmblem"
 NoirLevelEmblemLong/font_sizes/font_size = 24
+NoirClubCard/base_type = &"PanelContainer"
+NoirClubCard/styles/panel = SubResource("club_card")
+NoirClubScrim/base_type = &"Panel"
+NoirClubScrim/styles/panel = SubResource("club_scrim")
+NoirCardGold/base_type = &"NoirGoldButton"
+NoirCardGold/styles/disabled = SubResource("card_done")
+NoirCardGold/styles/hover = SubResource("card_gold_hover")
+NoirCardGold/styles/hover_pressed = SubResource("card_gold_hover")
+NoirCardGold/styles/normal = SubResource("card_gold")
+NoirCardGold/styles/pressed = SubResource("card_gold")
+NoirCardSwitch/base_type = &"NoirLineButton"
+NoirCardSwitch/styles/disabled = SubResource("card_line")
+NoirCardSwitch/styles/hover = SubResource("card_line")
+NoirCardSwitch/styles/hover_pressed = SubResource("card_line_off")
+NoirCardSwitch/styles/normal = SubResource("card_line")
+NoirCardSwitch/styles/pressed = SubResource("card_line_off")
+NoirCardBrand/base_type = &"Label"
+NoirCardBrand/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardBrand/font_sizes/font_size = 34
+NoirCardBrand/fonts/font = SubResource("serif_lining")
+NoirCardNumber/base_type = &"Label"
+NoirCardNumber/colors/font_color = Color(0.8, 0.604, 0.314, 1)
+NoirCardNumber/font_sizes/font_size = 24
+NoirCardNumber/fonts/font = SubResource("serif_text_lining")
+NoirCardName/base_type = &"Label"
+NoirCardName/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardName/constants/line_spacing = -8
+NoirCardName/font_sizes/font_size = 67
+NoirCardName/fonts/font = SubResource("serif_lining")
+NoirCardNameLong/base_type = &"NoirCardName"
+NoirCardNameLong/constants/line_spacing = -4
+NoirCardNameLong/font_sizes/font_size = 36
+NoirCardHonor/base_type = &"Label"
+NoirCardHonor/colors/font_color = Color(0.82, 0.62, 0.325, 1)
+NoirCardHonor/font_sizes/font_size = 35
+NoirCardHonor/fonts/font = SubResource("serif_text_italic")
+NoirCardStat/base_type = &"Label"
+NoirCardStat/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardStat/font_sizes/font_size = 35
+NoirCardStat/fonts/font = SubResource("serif_lining")
+NoirCardWord/base_type = &"Label"
+NoirCardWord/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardWord/font_sizes/font_size = 30
+NoirCardWord/fonts/font = SubResource("serif_text_lining")
+NoirCardLevel/base_type = &"Label"
+NoirCardLevel/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardLevel/font_sizes/font_size = 32
+NoirCardLevel/fonts/font = SubResource("serif_lining")
+NoirCardLevelLong/base_type = &"NoirCardLevel"
+NoirCardLevelLong/font_sizes/font_size = 25
+NoirCardMinus/base_type = &"Label"
+NoirCardMinus/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardMinus/font_sizes/font_size = 26
+NoirCardMinus/fonts/font = ExtResource("1_sans")
+NoirCardGoldText/base_type = &"Label"
+NoirCardGoldText/colors/font_color = Color(0.012, 0.118, 0.114, 1)
+NoirCardGoldText/font_sizes/font_size = 34
+NoirCardGoldText/fonts/font = SubResource("serif_lining")
+NoirCardSwitchText/base_type = &"NoirCardGoldText"
+NoirCardSwitchText/font_sizes/font_size = 31
+NoirCardSwitchText/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardDoneText/base_type = &"NoirCardGoldText"
+NoirCardDoneText/colors/font_color = Color(0.82, 0.72, 0.55, 1)
+NoirCardDoneTextLong/base_type = &"NoirCardDoneText"
+NoirCardDoneTextLong/constants/line_spacing = -6
+NoirCardDoneTextLong/font_sizes/font_size = 27
+NoirCardLine/base_type = &"Panel"
+NoirCardLine/styles/panel = SubResource("card_rule")
+NoirClubShadow/base_type = &"Panel"
+NoirClubShadow/styles/panel = SubResource("club_shadow")
+NoirCardHonor/styles/normal = SubResource("card_honor")
+NoirCardWord/styles/normal = SubResource("card_word")

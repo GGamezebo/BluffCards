@@ -4,6 +4,8 @@ extends Control
 ## «Аккаунт»: current profile, name change, sign-in methods, the lesson again, account deletion (store rule).
 
 signal ev_rename
+## The title line: choose what the others see.
+signal ev_title
 signal ev_link(provider: String)
 signal ev_lesson
 signal ev_delete
@@ -21,11 +23,13 @@ signal ev_delete
 @onready var experience: XpBar = %Experience
 @onready var prestige_need: ListLine = %PrestigeNeed
 @onready var club_title: ListLine = %ClubTitle
+@onready var title_button: Button = %TitleButton
 
 
 func _ready() -> void:
 	resized.connect(_fit_spacing)
 	_fit_spacing()
+	title_button.pressed.connect(func() -> void: ev_title.emit())
 	rename_button.pressed.connect(func() -> void: ev_rename.emit())
 	google_button.pressed.connect(func() -> void: ev_link.emit("Google"))
 	apple_button.pressed.connect(func() -> void: ev_link.emit("Apple"))
@@ -37,7 +41,7 @@ func _ready() -> void:
 func _fit_spacing() -> void:
 	var box := rename_button.get_parent() as VBoxContainer
 	var compact := size.y < 1200.0
-	box.add_theme_constant_override("separation", 9 if compact else 14)
+	box.add_theme_constant_override("separation", 6 if compact else 10)
 	var providers := google_button.get_parent() as BoxContainer
 	providers.vertical = not compact
 	for button: Button in [google_button, apple_button, telegram_button]:
@@ -46,8 +50,9 @@ func _fit_spacing() -> void:
 
 func setup(profile: PlayerProfile) -> void:
 	var title := profile.club_title()
-	club_title.visible = not title.is_empty()
-	club_title.setup("Титул", title)
+	title_button.visible = not profile.owned_titles().is_empty()
+	title_button.disabled = not profile.title_choice
+	club_title.setup("Титул", title if not title.is_empty() else "Без титула")
 	var need := profile.level_xp_need
 	var value := "%s / %s XP" % [Cards.chips(profile.level_xp), Cards.chips(need)] if need > 0 else tr("Максимум")
 	level_line.setup(tr("Уровень %d") % profile.level, value)

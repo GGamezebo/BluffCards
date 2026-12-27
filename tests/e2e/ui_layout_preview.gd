@@ -164,7 +164,7 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		(step[1] as Callable).call()
 		await create_timer(0.35).timeout
 		await _shot("table-%s" % step[0], dimensions)
-		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog, table.watch_dialog]:
+		for dialog in [table.menu_dialog, table.club_card, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog, table.watch_dialog]:
 			dialog.close()
 		table.reactions_sheet.hide()
 		table.reactions_sheet._set_expanded(false, false)
