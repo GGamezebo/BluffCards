@@ -35,6 +35,7 @@ var _kind: String = "phrase"
 var _expanded: bool = false
 ## Where the chat button is now (global rect), asked again on every re-place.
 var _anchor_of: Callable
+var _owns: Callable
 
 
 func _ready() -> void:
@@ -49,9 +50,10 @@ func _ready() -> void:
 
 
 ## Opens over the chat button (`anchor_of` returns its global rect, empty = centred at the bottom)
-## with «Частые» = `icons` + `phrases` keys.
-func open_sheet(icons: Array[String], phrases: Array[String], anchor_of: Callable = Callable()) -> void:
+## with «Частые» = `icons` + `phrases` keys. `owns` (key of a reward → bool) opens the earned reactions.
+func open_sheet(icons: Array[String], phrases: Array[String], anchor_of: Callable = Callable(), owns: Callable = Callable()) -> void:
 	_anchor_of = anchor_of
+	_owns = owns
 	quick.setup(icons, phrases, reaction_set)
 	_set_expanded(_expanded, false)
 	show()
@@ -106,7 +108,7 @@ func _rebuild_grid() -> void:
 		child.queue_free()
 	var phrases := _kind == "phrase"
 	grid.columns = 2 if phrases else 4
-	for id in reaction_set.count(_kind):
+	for id in reaction_set.open_ids(_kind, _owns):
 		var option := (option_scene if phrases else chip_scene).instantiate() as Button
 		grid.add_child(option)
 		option.text = reaction_set.text(_kind, id)

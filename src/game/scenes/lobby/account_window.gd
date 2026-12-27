@@ -6,6 +6,8 @@ extends Control
 signal ev_rename
 ## The title line: choose what the others see.
 signal ev_title
+## The line of the level: the way through the levels and their prizes.
+signal ev_path
 signal ev_link(provider: String)
 signal ev_lesson
 signal ev_delete
@@ -19,6 +21,7 @@ signal ev_delete
 @export var telegram_button: Button
 @export var lesson_button: Button
 @export var delete_button: Button
+@onready var level_button: Button = %LevelButton
 @onready var level_line: ListLine = %Level
 @onready var experience: XpBar = %Experience
 @onready var prestige_need: ListLine = %PrestigeNeed
@@ -29,6 +32,7 @@ signal ev_delete
 func _ready() -> void:
 	resized.connect(_fit_spacing)
 	_fit_spacing()
+	level_button.pressed.connect(func() -> void: ev_path.emit())
 	title_button.pressed.connect(func() -> void: ev_title.emit())
 	rename_button.pressed.connect(func() -> void: ev_rename.emit())
 	google_button.pressed.connect(func() -> void: ev_link.emit("Google"))
@@ -55,6 +59,7 @@ func setup(profile: PlayerProfile) -> void:
 	club_title.setup("Титул", title if not title.is_empty() else "Без титула")
 	var need := profile.level_xp_need
 	var value := "%s / %s XP" % [Cards.chips(profile.level_xp), Cards.chips(need)] if need > 0 else tr("Максимум")
+	level_button.accessibility_name = tr("Путь игрока, уровень %d") % profile.level
 	level_line.setup(tr("Уровень %d") % profile.level, value)
 	experience.setup(profile.level_xp, need)
 	prestige_need.visible = need > 0 and profile.level_prestige_need > profile.prestige

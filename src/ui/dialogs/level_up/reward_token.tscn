@@ -8,3 +8,6 @@ mouse_filter = 1
 theme_type_variation = &"NoirLevelUpToken"
 toggle_mode = true
 text = "10"
+icon_alignment = 1
+expand_icon = true
+texture_filter = 4

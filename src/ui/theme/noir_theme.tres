@@ -21,6 +21,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/level_up/button_pressed.webp" id="24_lu_pressed"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/level_up/token.webp" id="25_lu_token"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/level_up/token_on.webp" id="26_lu_token_on"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/button.webp" id="path_button"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/button_pressed.webp" id="path_pressed"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -1939,9 +1941,78 @@ modulate_color = Color(0.72, 0.7, 0.66, 1)
 
 [sub_resource type="StyleBoxTexture" id="lu_token"]
 texture = ExtResource("25_lu_token")
+content_margin_left = 17.0
+content_margin_top = 15.0
+content_margin_right = 17.0
+content_margin_bottom = 15.0
 
 [sub_resource type="StyleBoxTexture" id="lu_token_on"]
 texture = ExtResource("26_lu_token_on")
+content_margin_left = 17.0
+content_margin_top = 15.0
+content_margin_right = 17.0
+content_margin_bottom = 15.0
+
+[sub_resource type="StyleBoxTexture" id="path_play"]
+content_margin_bottom = 6.0
+texture = ExtResource("path_button")
+expand_margin_left = 10.8
+expand_margin_top = 10.8
+expand_margin_right = 10.8
+expand_margin_bottom = 10.8
+
+[sub_resource type="StyleBoxTexture" id="path_play_on"]
+content_margin_bottom = 6.0
+texture = ExtResource("path_pressed")
+expand_margin_left = 10.8
+expand_margin_top = 10.8
+expand_margin_right = 10.8
+expand_margin_bottom = 10.8
+
+[sub_resource type="StyleBoxFlat" id="path_bar"]
+bg_color = Color(0.004, 0.035, 0.03, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.86, 0.6, 0.24, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="path_fill"]
+bg_color = Color(0.035, 0.94, 0.79, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.004, 0.035, 0.03, 0)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="path_scrim"]
+bg_color = Color(0, 0.02, 0.018, 0.8)
+
+[sub_resource type="FontVariation" id="path_serif"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.95, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -2
+spacing_space = 2
+
+[sub_resource type="FontVariation" id="path_italic"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.92, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -1
+spacing_space = 2
 
 [resource]
 default_font = ExtResource("1_sans")
@@ -2837,6 +2908,107 @@ NoirLevelUpRewardMid/fonts/font = SubResource("lu_italic_mid")
 NoirLevelUpRewardLong/base_type = &"NoirLevelUpReward"
 NoirLevelUpRewardLong/font_sizes/font_size = 35
 NoirLevelUpRewardLong/fonts/font = SubResource("lu_italic_long")
+NoirPathTitle/base_type = &"NoirLevelUpTitle"
+NoirPathTitle/font_sizes/font_size = 50
+NoirPathLevel/base_type = &"NoirLevelUpCaption"
+NoirPathLevel/fonts/font = SubResource("path_serif")
+NoirPathLevel/font_sizes/font_size = 49
+NoirPathLevelNumber/base_type = &"NoirLevelUpCaption"
+NoirPathLevelNumber/font_sizes/font_size = 54
+NoirPathLevelNumber/fonts/font = SubResource("lu_title")
+NoirPathLevelSmall/base_type = &"NoirPathLevel"
+NoirPathLevelSmall/font_sizes/font_size = 40
+NoirPathLevelNumberSmall/base_type = &"NoirPathLevelNumber"
+NoirPathLevelNumberSmall/font_sizes/font_size = 46
+NoirPathPrestige/base_type = &"NoirPathCount"
+NoirPathPrestige/font_sizes/font_size = 25
+NoirPathPrizeTiny/base_type = &"NoirPathPrize"
+NoirPathPrizeTiny/font_sizes/font_size = 20
+NoirPathCount/base_type = &"NoirLevelUpCaption"
+NoirPathCount/fonts/font = SubResource("path_serif")
+NoirPathCount/font_sizes/font_size = 29
+NoirPathClub/base_type = &"NoirLevelUpCaption"
+NoirPathClub/colors/font_color = Color(1, 1, 1, 1)
+NoirPathClub/font_sizes/font_size = 29
+NoirPathClub/fonts/font = SubResource("path_italic")
+NoirPathClubLong/base_type = &"NoirPathClub"
+NoirPathClubLong/font_sizes/font_size = 23
+NoirPathCaption/base_type = &"NoirLevelUpCaption"
+NoirPathCaption/colors/font_color = Color(0.898, 0.655, 0.29, 1)
+NoirPathCaption/font_sizes/font_size = 22
+NoirPathCaption/fonts/font = SubResource("path_italic")
+NoirPathName/base_type = &"NoirLevelUpCaption"
+NoirPathName/fonts/font = SubResource("path_serif")
+NoirPathName/font_sizes/font_size = 39
+NoirPathNameMid/base_type = &"NoirLevelUpCaption"
+NoirPathNameMid/fonts/font = SubResource("path_serif")
+NoirPathNameMid/font_sizes/font_size = 34
+NoirPathNameLong/base_type = &"NoirLevelUpCaption"
+NoirPathNameLong/fonts/font = SubResource("path_serif")
+NoirPathNameLong/font_sizes/font_size = 25
+NoirPathPrize/base_type = &"NoirLevelUpCaption"
+NoirPathPrize/fonts/font = SubResource("path_serif")
+NoirPathPrize/font_sizes/font_size = 29
+NoirPathPrizeLong/base_type = &"NoirLevelUpCaption"
+NoirPathPrizeLong/fonts/font = SubResource("path_serif")
+NoirPathPrizeLong/font_sizes/font_size = 23
+NoirPathRest/base_type = &"NoirLevelUpCaption"
+NoirPathRest/fonts/font = SubResource("path_serif")
+NoirPathRest/font_sizes/font_size = 32
+NoirPathGoal/base_type = &"NoirLevelUpCaption"
+NoirPathGoal/fonts/font = SubResource("path_serif")
+NoirPathGoal/colors/font_color = Color(0.11, 0.9, 0.78, 1)
+NoirPathGoal/font_sizes/font_size = 23
+NoirPathHere/base_type = &"NoirLevelUpCaption"
+NoirPathHere/font_sizes/font_size = 30
+NoirPathHere/fonts/font = SubResource("path_italic")
+NoirPathHereSmall/base_type = &"NoirLevelUpCaption"
+NoirPathHereSmall/colors/font_color = Color(0.45, 1, 0.9, 1)
+NoirPathHereSmall/font_sizes/font_size = 24
+NoirPathHereSmall/fonts/font = SubResource("path_italic")
+NoirPathMark/base_type = &"NoirLevelUpCaption"
+NoirPathMark/fonts/font = SubResource("path_serif")
+NoirPathMark/font_sizes/font_size = 36
+NoirPathMarkNow/base_type = &"NoirLevelUpCaption"
+NoirPathMarkNow/font_sizes/font_size = 48
+NoirPathMarkNow/fonts/font = SubResource("lu_title")
+NoirPathMarkSmall/base_type = &"NoirLevelUpCaption"
+NoirPathMarkSmall/fonts/font = SubResource("path_serif")
+NoirPathMarkSmall/font_sizes/font_size = 27
+NoirPathRange/base_type = &"NoirLevelUpCaption"
+NoirPathRange/fonts/font = SubResource("path_serif")
+NoirPathRange/font_sizes/font_size = 31
+NoirPathPreviewKind/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewKind/colors/font_color = Color(0.898, 0.655, 0.29, 1)
+NoirPathPreviewKind/font_sizes/font_size = 34
+NoirPathPreviewKind/fonts/font = SubResource("path_italic")
+NoirPathPreviewOwner/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewOwner/fonts/font = SubResource("path_serif")
+NoirPathPreviewOwner/font_sizes/font_size = 34
+NoirPathPreviewName/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewName/colors/font_color = Color(1, 1, 1, 1)
+NoirPathPreviewName/font_sizes/font_size = 52
+NoirPathPreviewName/fonts/font = SubResource("path_italic")
+NoirPathPreviewNameLong/base_type = &"NoirPathPreviewName"
+NoirPathPreviewNameLong/font_sizes/font_size = 33
+NoirPathPreviewNameLong/fonts/font = SubResource("path_italic")
+NoirPathPreviewNote/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewNote/fonts/font = SubResource("path_serif")
+NoirPathPreviewNote/font_sizes/font_size = 26
+NoirPathBar/base_type = &"ProgressBar"
+NoirPathBar/styles/background = SubResource("path_bar")
+NoirPathBar/styles/fill = SubResource("path_fill")
+NoirPathScrim/base_type = &"Panel"
+NoirPathScrim/styles/panel = SubResource("path_scrim")
+NoirPathPlay/base_type = &"NoirLevelUpButton"
+NoirPathPlay/font_sizes/font_size = 52
+NoirPathPlay/fonts/font = SubResource("lu_title")
+NoirPathPlay/styles/disabled = SubResource("path_play")
+NoirPathPlay/styles/focus = SubResource("empty")
+NoirPathPlay/styles/hover = SubResource("path_play")
+NoirPathPlay/styles/hover_pressed = SubResource("path_play_on")
+NoirPathPlay/styles/normal = SubResource("path_play")
+NoirPathPlay/styles/pressed = SubResource("path_play_on")
 NoirLevelUpError/base_type = &"Label"
 NoirLevelUpError/colors/font_color = Color(0.949, 0.604, 0.506, 1)
 NoirLevelUpError/font_sizes/font_size = 23

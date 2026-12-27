@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/common/rewards/reward_preview.gd" id="script"]
+[ext_resource type="Resource" path="res://src/common/reactions/reaction_set.tres" id="set"]
+[ext_resource type="PackedScene" path="res://src/common/reactions/fx/reaction_fx.tscn" id="fx"]
+[ext_resource type="PackedScene" path="res://src/ui/components/portrait/portrait.tscn" id="portrait"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
+
+[node name="RewardPreview" type="Control" node_paths=PackedStringArray("fx", "single", "single_face", "pair", "pair_me", "pair_other", "medal_box")]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 340.0
+offset_bottom = 310.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+reaction_set = ExtResource("set")
+fx = NodePath("Fx")
+single = NodePath("Single")
+single_face = NodePath("Single/Face")
+pair = NodePath("Pair")
+pair_me = NodePath("Pair/Me")
+pair_other = NodePath("Pair/Other")
+medal_box = NodePath("Medal")
+
+[node name="Medal" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = -120.0
+offset_right = 120.0
+offset_bottom = 120.0
+mouse_filter = 2
+
+[node name="Single" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Face" parent="Single" instance=ExtResource("portrait")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.66
+anchor_right = 0.5
+anchor_bottom = 0.66
+offset_left = -76.0
+offset_top = -76.0
+offset_right = 76.0
+offset_bottom = 76.0
+
+[node name="Pair" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Me" parent="Pair" instance=ExtResource("portrait")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.17
+anchor_top = 0.74
+anchor_right = 0.17
+anchor_bottom = 0.74
+offset_left = -46.0
+offset_top = -46.0
+offset_right = 46.0
+offset_bottom = 46.0
+
+[node name="Other" parent="Pair" instance=ExtResource("portrait")]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.68
+anchor_top = 0.52
+anchor_right = 0.68
+anchor_bottom = 0.52
+offset_left = -78.0
+offset_top = -78.0
+offset_right = 78.0
+offset_bottom = 78.0
+
+[node name="Fx" parent="." instance=ExtResource("fx")]
+layout_mode = 1

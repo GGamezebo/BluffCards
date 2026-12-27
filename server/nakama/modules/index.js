@@ -136,12 +136,17 @@ var PROGRESS_RECEIPTS = 'progress_receipts';
 var PROGRESS_PENDING = 'progress_pending';
 var LEVEL_REWARDS = [
     { level: 2, kind: 'title', id: 'guest' },
+    { level: 3, kind: 'phrase', id: 'your_move' },
     { level: 5, kind: 'title', id: 'regular' },
+    { level: 7, kind: 'emoji', id: 'wink' },
     { level: 10, kind: 'title', id: 'sharper' },
+    { level: 10, kind: 'throw', id: 'cake' },
     { level: 15, kind: 'title', id: 'virtuoso' },
 ];
 /** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
 var LEVEL_ITEMS_KEY = 'level_items';
+/** Per user: counted prizes already paid and those not shown yet, {paid, unseen} (`GrantsBox`). */
+var LEVEL_GRANTS_KEY = 'level_grants';
 /** Keys one bc_rewards_seen may carry. */
 var REWARD_KEYS_MAX = 200;
 /** A public table's bot shows a level of 1..this, like a regular of the club. */
@@ -1963,7 +1968,7 @@ function grantRewards(nk, logger, userId, level) {
             box.items.forEach(function (item) { known[rewardKey(item)] = true; });
             LEVEL_REWARDS.forEach(function (item) {
                 var id = rewardKey(item);
-                if (known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
+                if (isCounted(item) || known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
                     return;
                 known[id] = true;
                 box.items.push(item);
@@ -2250,6 +2255,111 @@ var rpcLeaders = function (ctx, logger, nk, payload) {
         season: { number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000)) },
     });
 };
+// Prizes of levels by their kinds. The catalogue LEVEL_REWARDS (config.ts) says what a level gives: any number of
+// prizes of any kinds. A kind behaves in one of two ways:
+//   · permanent item (title, phrase, emoji, throw, any kind not named here): owned forever, kept by its key
+//     `kind:id` in LEVEL_ITEMS_KEY (leaders.ts, grantRewards). What may be put on has a slot of its own with its
+//     own check (a title: bc_set_title); a reaction has none and works as soon as it is owned.
+//   · counted prize (an `amount` in the catalogue): paid once by the server through COUNTED_REWARDS, never kept
+//     among the items. The payment and its mark `kind:id` in LEVEL_GRANTS_KEY are one write.
+/** Counted kinds → what `amount` of them changes in the wallet. A new one (tickets, packs) needs an entry here. */
+var COUNTED_REWARDS = {
+    chips: function (amount) { return amount; },
+};
+/** Reactions everybody has: ids 0..n-1 of the protocol (concept/reactions.md). */
+var FREE_REACTIONS = { emoji: 8, phrase: 8, 'throw': 5 };
+/** Reactions that are prizes: `kind:number` of the protocol → the reward that opens it. Numbers are never reused
+ *  nor moved: clients of every version draw by them. */
+var REWARD_REACTIONS = {
+    'phrase:8': 'phrase:your_move',
+    'emoji:8': 'emoji:wink',
+    'throw:5': 'throw:cake',
+};
+function hasOwn(map, key) {
+    return Object.prototype.hasOwnProperty.call(map, key);
+}
+/** The reward that opens this reaction: '' = free for everybody, null = no such reaction. */
+function reactionReward(kind, id) {
+    if (!hasOwn(FREE_REACTIONS, kind) || typeof id !== 'number' || id % 1 !== 0 || id < 0)
+        return null;
+    if (id < FREE_REACTIONS[kind])
+        return '';
+    var key = kind + ':' + id;
+    return hasOwn(REWARD_REACTIONS, key) ? REWARD_REACTIONS[key] : null;
+}
+function isCounted(item) {
+    return item.amount !== undefined || hasOwn(COUNTED_REWARDS, item.kind);
+}
+function grantsBox(value) {
+    var v = value || {};
+    return { paid: (v.paid || []).slice(), unseen: (v.unseen || []).slice() };
+}
+/** Pays the counted prizes of the levels passed that were not paid yet: chips and marks together or not at all,
+ *  so a repeat, a second device or a lost answer never pays twice. null = not readable now. */
+function grantCounted(nk, logger, userId, level) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_GRANTS_KEY);
+            var box = grantsBox(obj && obj.value);
+            var known = {};
+            box.paid.forEach(function (item) { known[rewardKey(item)] = true; });
+            var chips = 0;
+            var added = 0;
+            LEVEL_REWARDS.forEach(function (item) {
+                var key = rewardKey(item);
+                var amount = Number(item.amount);
+                if (!isCounted(item) || known[key] || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
+                    return;
+                if (!hasOwn(COUNTED_REWARDS, item.kind) || !(amount > 0) || amount % 1 !== 0) {
+                    logger.error('progress grant_unknown kind=%s id=%s', item.kind, item.id); // Waits for a server that can pay it.
+                    return;
+                }
+                known[key] = true;
+                chips += COUNTED_REWARDS[item.kind](amount);
+                added++;
+                box.paid.push({ level: item.level, kind: item.kind, id: item.id, amount: amount });
+                box.unseen.push(key);
+            });
+            if (added > 0) {
+                commitContracts(nk, logger, userId, [{ collection: COLLECTION, key: LEVEL_GRANTS_KEY, userId: userId, value: box,
+                        version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0 }], chips, { reason: 'level_reward' });
+                logger.info('progress grants_paid user=%s count=%d chips=%d', userId, added, chips);
+            }
+            return box;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress grants_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+/** Counted prizes that were on the player's screen (as markRewardsSeen). null = not saved. */
+function markGrantsSeen(nk, logger, userId, keys) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_GRANTS_KEY);
+            if (!obj)
+                return [];
+            var box = grantsBox(obj.value);
+            var left = box.unseen.filter(function (key) { return keys.indexOf(key) < 0; });
+            if (left.length === box.unseen.length)
+                return left;
+            box.unseen = left;
+            writeObject(nk, userId, LEVEL_GRANTS_KEY, box, obj.version);
+            return left;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress grants_seen_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+/** Keys of the reactions among these items: what the table lets their owner send. */
+function ownedReactions(items) {
+    return items.filter(function (item) { return hasOwn(FREE_REACTIONS, item.kind); }).map(rewardKey);
+}
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
 // is played on the client (src/game/scenes/lesson), no match runs for it.
@@ -2271,7 +2381,6 @@ var OP_REMOVE_BOT = 12;
 var OP_VIEW = 100;
 var OP_REACTION = 101;
 var OP_ERROR = 102;
-var REACTION_KINDS = { emoji: 8, phrase: 8, 'throw': 5 };
 /** Nakama hands the match state back as Go-wrapped data on every call (its arrays are not JS
  *  arrays: concat / sort misbehave). Copy it into plain JS and put the class methods back. */
 function rehydrate(raw) {
@@ -2360,14 +2469,17 @@ function newBot(state, nk) {
         level: level, title: eldestTitle(LEVEL_REWARDS.filter(function (item) { return item.level <= level; })),
     };
 }
-/** Level and title of a person for the others at the table. A storage failure keeps what was known. */
+/** Level and title of a person for the others at the table, and the reactions they may send. A storage failure
+ *  keeps what was known. */
 function refreshLook(nk, logger, seat) {
     try {
         var progress = readProgress(nk, seat.id);
         var level = levelOf(progress.xp, progress.prestige).level;
         var profile = readProfile(nk, seat.id);
-        // The items matter only until the player chooses a title.
-        seat.title = shownTitle(profile, profile.title === undefined ? grantRewards(nk, logger, seat.id, level) : null);
+        var box = grantRewards(nk, logger, seat.id, level);
+        if (box)
+            seat.reactions = ownedReactions(box.items);
+        seat.title = shownTitle(profile, box);
         seat.level = level;
     }
     catch (e) {
@@ -3091,7 +3203,7 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
             handleMove(state, seat, m, data, nk, logger, dispatcher, ctx);
             return;
         case OP_REACT:
-            handleReact(state, seat, m.sender, data, dispatcher);
+            handleReact(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
             return;
         case OP_BACK:
             if (seat >= 0 && state.seats[seat].away) {
@@ -3181,12 +3293,13 @@ function handleMove(state, seat, m, data, nk, logger, dispatcher, ctx) {
     state.seats[seat].skips = 0;
     afterAction(state, nk, logger, dispatcher, ctx, true);
 }
-function handleReact(state, seat, sender, data, dispatcher) {
+function handleReact(state, seat, sender, data, nk, logger, dispatcher, ctx) {
     if (seat < 0)
         return;
     var kind = String(data.kind);
     var id = Number(data.id);
-    if (!(kind in REACTION_KINDS) || id % 1 !== 0 || id < 0 || id >= REACTION_KINDS[kind])
+    var reward = reactionReward(kind, id);
+    if (reward === null)
         return sendError(dispatcher, sender, 'bad_reaction');
     var s = state.seats[seat];
     var now = state.tick;
@@ -3199,7 +3312,26 @@ function handleReact(state, seat, sender, data, dispatcher) {
     var target = kind === 'throw' ? Number(data.target) : -1;
     if (kind === 'throw' && (!state.seats[target] || target === seat))
         return sendError(dispatcher, sender, 'bad_target');
+    if (reward && !mayReact(s, reward, nk, logger)) {
+        logger.info('match reaction_locked match=%s seat=%d reward=%s', ctx.matchId, seat, reward);
+        return sendError(dispatcher, sender, 'reaction_locked');
+    }
     broadcastReaction(state, dispatcher, seat, kind, id, target);
+}
+/** The sender owns the prize that opens this reaction. One not known here may have been given since the game began
+ *  (on another device): it is looked up once more, as often as the pause between reactions allows. */
+function mayReact(seat, reward, nk, logger) {
+    if (seat.reactions && seat.reactions.indexOf(reward) >= 0)
+        return true;
+    try {
+        var obj = readObject(nk, seat.id, LEVEL_ITEMS_KEY);
+        seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items);
+    }
+    catch (e) {
+        logger.warn('match reactions_unknown user=%s error=%s', seat.id, String(e));
+        return false;
+    }
+    return seat.reactions.indexOf(reward) >= 0;
 }
 function broadcastReaction(state, dispatcher, seat, kind, id, target) {
     var presences = connectedHumans(state).map(function (s) { return s.presence; })
@@ -3592,12 +3724,13 @@ var rpcProfile = function (ctx, logger, nk) {
     settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
     settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
     settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
-    var account = nk.accountGetId(userId);
-    var profile = readProfile(nk, userId);
-    var catalog = tableCatalog(CONFIG.publicSizes);
     var progress = readProgress(nk, userId);
     var level = levelOf(progress.xp, progress.prestige);
     var rewards = grantRewards(nk, logger, userId, level.level);
+    var grants = grantCounted(nk, logger, userId, level.level); // Before the balance is read too.
+    var account = nk.accountGetId(userId);
+    var profile = readProfile(nk, userId);
+    var catalog = tableCatalog(CONFIG.publicSizes);
     var items = rewards && rewards.items;
     return ok({
         user_id: userId,
@@ -3618,8 +3751,9 @@ var rpcProfile = function (ctx, logger, nk) {
         level_prestige_need: level.prestigeNeed,
         level_rewards: LEVEL_REWARDS,
         level_items: items,
+        level_grants: grants && grants.paid.length ? grants.paid : undefined, // Counted prizes, already paid.
         // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
-        new_rewards: rewards ? rewards.unseen : undefined,
+        new_rewards: rewards ? rewards.unseen.concat(grants ? grants.unseen : []) : undefined,
         title: shownTitle(profile, rewards),
         title_auto: profile.title === undefined,
         provider: providerOf(account),
@@ -3762,9 +3896,11 @@ var rpcRewardsSeen = function (ctx, logger, nk, payload) {
     var keys = parse(payload).keys;
     if (!Array.isArray(keys) || keys.length === 0 || keys.length > REWARD_KEYS_MAX || !keys.every(function (k) { return typeof k === 'string'; }))
         return fail('bad_keys');
-    var left = markRewardsSeen(nk, logger, userId, keys);
-    if (!left)
+    var items = markRewardsSeen(nk, logger, userId, keys);
+    var grants = markGrantsSeen(nk, logger, userId, keys);
+    if (!items || !grants)
         return fail('busy');
+    var left = items.concat(grants);
     logger.info('rpc rewards_seen user=%s keys=%d unseen=%d', userId, keys.length, left.length);
     return ok({ unseen: left });
 };
@@ -4121,8 +4257,9 @@ function toLevel(p, level) {
     p.xp = xpAtLevel(to);
     p.prestige = Math.max(p.prestige, prestigeForLevel(to));
 }
-/** `fill` = every goal reached (paid as in a game, the chest is ready), else other goals from zero. */
-function devContracts(nk, logger, userId, cfg, fill) {
+/** `contracts_done` = every goal reached (paid as in a game, the chest is ready), `contracts_reset` = the same goals from
+ *  zero and the chest closed, `contracts_new` = other goals from zero. */
+function devContracts(nk, logger, userId, cfg, op) {
     if (!cfg.contracts)
         return false;
     var prices = contractPrices(cfg);
@@ -4137,12 +4274,16 @@ function devContracts(nk, logger, userId, cfg, fill) {
         var day = got.value;
         var rev = day.rev;
         var coins = 0;
-        if (fill) {
+        if (op === 'contracts_done') {
             day.goals.forEach(function (g) {
                 if (!goalDone(g))
                     coins += g.coins;
                 g.have = g.need;
             });
+        }
+        else if (op === 'contracts_reset') {
+            day.goals.forEach(function (g) { g.have = 0; });
+            day.chest.claimed = false;
         }
         else {
             var last = day.goals.map(function (g) { return g.id; });
@@ -4212,11 +4353,17 @@ var rpcDev = function (ctx, logger, nk, payload) {
             p.seasonPrestige = Math.max(0, p.seasonPrestige + value);
         });
     }
-    else if (op === 'contracts_done' || op === 'contracts_new') {
-        done = devContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values, op === 'contracts_done');
+    else if (op === 'contracts_done' || op === 'contracts_reset' || op === 'contracts_new') {
+        done = devContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values, op);
     }
     else if (op === 'rewards') {
         done = devRewards(nk, logger, userId);
+    }
+    else if (op === 'games_add') {
+        // The first games with hints (completedGames): counted as if they were played.
+        done = updateProfile(nk, userId, function (p) {
+            p.completedGames = Math.max(0, Math.min(CONFIG.completedGamesCap, p.completedGames + value));
+        });
     }
     else if (op === 'newcomer') {
         done = updateProfile(nk, userId, function (p) {

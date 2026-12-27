@@ -19,6 +19,8 @@ extends IScene
 @export var join_window: JoinWindow
 @export var leaders_window: LeadersWindow
 @export var account_window: AccountWindow
+## «Путь игрока»: covers the whole lobby, opened from the account.
+@export var path_window: PathWindow
 ## Everything of the lobby but its dialogs: hidden while a finished game is open over it.
 @export var content: Control
 ## Results waiting in «Игры», on the button of the dock.
@@ -150,6 +152,9 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(leaders_window.ev_request, func(board: String, scope: String) -> void: online_events.ev_load_leaders.emit(board, scope))
 	_listener.add(leaders_window.ev_tournaments, _open_tournaments)
 	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
+	_listener.add(account_window.ev_path, func() -> void: window_stack.open_stacked_window(path_window))
+	_listener.add(path_window.back.pressed, window_stack.close_stacked_window)
+	_listener.add(path_window.ev_play, _play_from_path)
 	_listener.add(title_dialog.ev_chosen, func(id: String) -> void: online_events.ev_set_title.emit(id))
 	_listener.add(online_events.ev_title_saved, title_dialog.close)
 	_listener.add(online_events.ev_find_table, func(_mode: String, _size: int, _fee: int) -> void: _finding = true)
@@ -157,6 +162,7 @@ func initialize(data: Dictionary) -> void:
 		_finding = false
 		_offer_rewards())
 	reward_show.setup(profile, online_events)
+	path_window.setup(profile, online_events)
 	_listener.add(reward_show.ev_closed, _on_profile_changed)
 	_listener.add(home_window.visibility_changed, _offer_rewards)
 	for child in get_children():
@@ -273,6 +279,13 @@ func _show_unseen(count: int) -> void:
 func _open_tournaments() -> void:
 	window_stack.open_stacked_window(home_window)
 	window_stack.open_stacked_window(tournaments_window)
+
+
+## To the usual choice of a table; nothing is searched for by itself.
+func _play_from_path() -> void:
+	_log.info("path_play")
+	window_stack.open_stacked_window(home_window)
+	home_window.point_at_tables()
 
 
 func _open_settings() -> void:

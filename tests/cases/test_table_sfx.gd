@@ -84,7 +84,7 @@ func test_every_cue_has_recordings() -> void:
 	for kind: StringName in [TableMotion.PLAY, TableMotion.DRAW, TableMotion.DRAW_OWN, TableMotion.COLLECT, TableMotion.COLLECT_OWN]:
 		expect(cues.card_left.has(kind) and cues.card_landed.has(kind), "flights of %s sound at both ends" % kind)
 	expect(cues.card_landed.has(TableMotion.STACK), "the old packet sounds on the pile")
-	expect_eq(cues.throw_hits.size(), MatchOps.THROW_COUNT, "every throw has its hit")
+	expect_eq(cues.throw_hits.size(), (load("res://src/common/reactions/reaction_set.tres") as ReactionSet).throw_looks.size(), "every throw has its hit")
 
 
 func test_throw_sounds_on_leaving_and_landing() -> void:

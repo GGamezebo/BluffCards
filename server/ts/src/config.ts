@@ -227,20 +227,28 @@ var PROGRESS_RECEIPTS = 'progress_receipts';
  *  {seat, parts, prestige, ended}; finished by settlePendingProgress. Server-only. */
 var PROGRESS_PENDING = 'progress_pending';
 
-/** Permanent cosmetics only. Keep kind + id stable across moves between levels. */
+/** What levels give: any number of prizes of any kinds per level (kinds: rewards.ts). Keep kind + id stable across
+ *  moves between levels: a prize is given once by that key. */
 interface LevelReward {
   level: number;
   kind: string;
   id: string;
+  /** Counted prizes only (chips…): how much. Permanent items have none. */
+  amount?: number;
 }
 var LEVEL_REWARDS: LevelReward[] = [
   {level: 2, kind: 'title', id: 'guest'},
+  {level: 3, kind: 'phrase', id: 'your_move'},
   {level: 5, kind: 'title', id: 'regular'},
+  {level: 7, kind: 'emoji', id: 'wink'},
   {level: 10, kind: 'title', id: 'sharper'},
+  {level: 10, kind: 'throw', id: 'cake'},
   {level: 15, kind: 'title', id: 'virtuoso'},
 ];
 /** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
 var LEVEL_ITEMS_KEY = 'level_items';
+/** Per user: counted prizes already paid and those not shown yet, {paid, unseen} (`GrantsBox`). */
+var LEVEL_GRANTS_KEY = 'level_grants';
 /** Keys one bc_rewards_seen may carry. */
 var REWARD_KEYS_MAX = 200;
 /** A public table's bot shows a level of 1..this, like a regular of the club. */

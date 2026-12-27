@@ -14,6 +14,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 @export var table_view: TableView
 @export var match_events: MatchEvents
 @export var online_events: OnlineEvents
+## Whose rewards open the locked reactions (`profile.owns`).
+@export var profile: PlayerProfile
 @export var reaction_set: ReactionSet
 ## How often the player uses each reaction (on the device): «Частые» of the sheet and the side panel.
 @export var reaction_usage: ReactionUsage
@@ -349,6 +351,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(club_card.ev_closed, func() -> void: _card_id = "")
 	# Masha's plates never cover an open card: they wait for it to close.
 	_listener.add(club_card.visibility_changed, func() -> void: first_games.hold(club_card.visible))
+	_listener.add(profile.changed, _fill_quick_side)
 	_listener.add(online_events.ev_relation, _on_relation)
 	_listener.add(online_events.ev_friend_answer, _on_friend_answer)
 	_listener.add(leave_dialog.ev_primary, leave_dialog.close)
@@ -2045,13 +2048,18 @@ func _open_reactions() -> void:
 	menu_dialog.close()
 	reaction_aim.cancel()
 	reaction_usage.ensure_loaded()
-	reactions_sheet.open_sheet(reaction_usage.top_icons(reaction_set.has_key), reaction_usage.top_phrases(reaction_set.has_key), func() -> Rect2:
-		return reactions_button.get_global_rect() if reactions_button.is_visible_in_tree() else Rect2())
+	reactions_sheet.open_sheet(reaction_usage.top_icons(_may_react), reaction_usage.top_phrases(_may_react), func() -> Rect2:
+		return reactions_button.get_global_rect() if reactions_button.is_visible_in_tree() else Rect2(), profile.owns)
+
+
+## Free, or earned by the account that plays now.
+func _may_react(key: String) -> bool:
+	return reaction_set.is_open(key, profile.owns)
 
 
 func _fill_quick_side() -> void:
 	reaction_usage.ensure_loaded()
-	quick_side.setup(reaction_usage.top_icons(reaction_set.has_key), reaction_usage.top_phrases(reaction_set.has_key), reaction_set)
+	quick_side.setup(reaction_usage.top_icons(_may_react), reaction_usage.top_phrases(_may_react), reaction_set)
 
 
 ## A chip of the side panel: an emotion or a phrase goes out, a throw is aimed first.
@@ -2089,6 +2097,8 @@ func _refresh_aim() -> void:
 
 
 func _send_reaction(kind: String, id: int, target: int) -> void:
+	if not _may_react(ReactionUsage.key(kind, id)):
+		return # The account has changed under an open window.
 	var now := Time.get_ticks_msec() / 1000.0
 	_sent = _sent.filter(func(t: float) -> bool: return now - t < reaction_set.window_sec)
 	if (not _sent.is_empty() and now - _sent.back() < reaction_set.gap_sec) or _sent.size() >= reaction_set.max_in_window:
@@ -2113,7 +2123,7 @@ func _on_reaction(data: Dictionary) -> void:
 	_log.info("reaction_show", {"seat": seat, "kind": kind, "id": id, "target": target})
 	match kind:
 		"emoji":
-			_pop_emoji(seat, reaction_set.icon(kind, id))
+			_pop_emoji(seat, reaction_set.icon(kind, id), reaction_set.medals.get(id))
 		"phrase":
 			_show_bubble(seat, reaction_set.text(kind, id), null)
 		"throw":
@@ -2133,8 +2143,8 @@ func _on_throw_hit(_id: int, target: int) -> void:
 
 
 ## Emotions sound by `ReactionFx.ev_emoji_popped` (`_connect_sounds`).
-func _pop_emoji(seat: int, icon: Texture2D) -> void:
-	reaction_fx.pop_emoji(_reaction_face(seat), icon)
+func _pop_emoji(seat: int, icon: Texture2D, alive: PackedScene = null) -> void:
+	reaction_fx.pop_emoji(_reaction_face(seat), icon, alive)
 
 
 ## A phrase over the seat: an opponent's own bubble, or the bubble over the own plate (that one

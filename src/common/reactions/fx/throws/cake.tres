@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ThrowLook" format=3]
+
+[ext_resource type="Script" path="res://src/common/reactions/fx/throw_look.gd" id="1_look"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cake.webp" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cream_splat.webp" id="3_stamp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cream_drop.webp" id="4_bit"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cherry.webp" id="5_cherry"]
+
+[resource]
+script = ExtResource("1_look")
+icon = ExtResource("2_icon")
+title = "Торт"
+spin_turns = 1.0
+flight_scale = 1.5
+stamp = ExtResource("3_stamp")
+stamp_scale = 1.3
+particle = ExtResource("4_bit")
+particle_count = 9
+particle_spread = 105.0
+topping = ExtResource("5_cherry")
+topping_scale = 0.34

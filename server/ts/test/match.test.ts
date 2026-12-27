@@ -746,3 +746,58 @@ test('club card: seats tell a level and the shown title, a new choice from the n
   var bot = JSON.parse(JSON.stringify(viewFor(room.state, 0, 0).seats[1]));
   expect(bot.bot === true && bot.level === undefined && bot.title === undefined, 'a named bot has neither');
 });
+
+test('reactions: the free set for everybody, a prize only for its owner', function () {
+  expectEq([reactionReward('emoji', 0), reactionReward('emoji', 7), reactionReward('emoji', 8), reactionReward('phrase', 8), reactionReward('throw', 5)],
+    ['', '', 'emoji:wink', 'phrase:your_move', 'throw:cake'], 'numbers of the protocol');
+  expectEq([reactionReward('emoji', 9), reactionReward('throw', 6), reactionReward('emoji', -1), reactionReward('emoji', 1.5), reactionReward('emoji', NaN), reactionReward('constructor', 0), reactionReward('frame', 0)],
+    [null, null, null, null, null, null, null], 'nothing else exists');
+  for (var key in REWARD_REACTIONS) expect(LEVEL_REWARDS.some(function (r) { return rewardKey(r) === REWARD_REACTIONS[key]; }), key + ' is in the catalogue');
+
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  var sent: any[] = [];
+  var errors: string[] = [];
+  var cast = t.server.dispatcher.broadcastMessage;
+  t.server.dispatcher.broadcastMessage = function (op: number, data: string, to: any[]) {
+    if (op === OP_REACTION) sent.push([JSON.parse(data), to.map(function (p) { return p.userId; })]);
+    if (op === OP_ERROR) errors.push(JSON.parse(data).code || JSON.parse(data).error);
+    return cast.apply(null, arguments as any);
+  };
+  var rest = function () { for (var i = 0; i < secTicks(t.state.cfg.reactWindowSec) + 1; i++) t.state.tick = ++t.tick; t.state.seats.forEach(function (s) { s.reacts = []; }); };
+  var react = function (id: string, payload: any) {
+    sent = [];
+    errors = [];
+    t.send(id, OP_REACT, payload);
+    var got = [sent.length, errors[0] || ''];
+    rest();
+    return got;
+  };
+  var prizes = [{kind: 'phrase', id: 8}, {kind: 'emoji', id: 8}, {kind: 'throw', id: 5, target: 1}];
+  prizes.forEach(function (p) { expectEq(react('me', p), [0, 'reaction_locked'], 'sent past the client before the level: ' + p.kind); });
+  for (var kind in FREE_REACTIONS) {
+    for (var n = 0; n < FREE_REACTIONS[kind]; n++) expectEq(react('me', {kind: kind, id: n, target: 1}), [1, ''], 'free ' + kind + n);
+  }
+  expectEq([react('me', {kind: 'emoji', id: 9}), react('me', {kind: 'constructor', id: 0})], [[0, 'bad_reaction'], [0, 'bad_reaction']], 'made-up ones');
+
+  // The level comes in the middle of the game (another device): the next try finds the prize.
+  var xp = 0;
+  for (var l = 1; l < 10; l++) xp += xpToNext(l);
+  writeObject(t.server.nk, 'me', PROGRESS_KEY, {xp: xp, prestige: 0});
+  expectEq(react('me', prizes[1]), [0, 'reaction_locked'], 'a level alone opens nothing before the server grants');
+  t.join('me');
+  prizes.forEach(function (p) { expectEq(react('me', p), [1, ''], 'after the grant and a reconnect: ' + p.kind); });
+  sent = [];
+  t.send('me', OP_REACT, prizes[2]);
+  expectEq(sent[0], [{seat: 0, kind: 'throw', id: 5, target: 1}, ['me', 'pal']], 'who does not own it sees it too');
+  t.send('me', OP_REACT, prizes[1]);
+  expectEq([sent.length, errors[errors.length - 1]], [1, 'reaction_rate'], 'the pause holds for prizes');
+  rest();
+  expectEq(react('me', {kind: 'throw', id: 5, target: 0}), [0, 'bad_target'], 'never at oneself');
+  expectEq(react('pal', prizes[1]), [0, 'reaction_locked'], 'the owner opens it for nobody else');
+  expect(JSON.stringify(viewFor(t.state, 1, 0)).indexOf('emoji:wink') < 0 && !('reactions' in viewFor(t.state, 1, 0).seats[0]), 'nobody sees what the others own');
+
+  var read = t.server.nk.storageRead;
+  t.server.nk.storageRead = function () { throw new Error('down'); };
+  expectEq([react('me', prizes[0]), react('pal', prizes[0]), react('pal', {kind: 'emoji', id: 1})], [[1, ''], [0, 'reaction_locked'], [1, '']], 'storage down: known prizes and the free set work');
+  t.server.nk.storageRead = read;
+});

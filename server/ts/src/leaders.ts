@@ -57,7 +57,7 @@ function grantRewards(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: st
       box.items.forEach(function (item) { known[rewardKey(item)] = true; });
       LEVEL_REWARDS.forEach(function (item) {
         var id = rewardKey(item);
-        if (known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0) return;
+        if (isCounted(item) || known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0) return;
         known[id] = true;
         box.items.push(item);
         box.unseen.push(id);

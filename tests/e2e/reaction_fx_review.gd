@@ -45,7 +45,7 @@ func _cases() -> Array:
 		["throw_in", {"seat": 3, "kind": "throw", "id": 2, "target": 0}],
 		["throw_side", {"seat": 1, "kind": "throw", "id": 4, "target": 3}],
 	]
-	for id in MatchOps.THROW_COUNT:
+	for id in MatchOps.THROW_COUNT + 1:
 		out.append(["throw_%d" % id, {"seat": 0, "kind": "throw", "id": id, "target": 2}])
 	return out
 

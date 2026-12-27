@@ -134,3 +134,55 @@ func test_unknown_throw_still_lets_the_next_one_land() -> void:
 	await tree.create_timer(scene.reaction_fx.feel().throw_sec + 0.2).timeout
 	expect_eq(hits, [[0, seats[2]]], "only the known throw lands, on its own target")
 	await _close(scene)
+
+
+## The rewards of levels stand in the window, are sent by their numbers and disappear with their account.
+func test_earned_reactions_at_the_table() -> void:
+	var scene: Node = await _open()
+	var sent := _intents(scene)
+	var profile := PlayerProfile.new()
+	profile.apply({"user_id": "me", "level_items": [{"level": 10, "kind": "throw", "id": "cake"}, {"level": 7, "kind": "emoji", "id": "wink"}]})
+	scene.profile = profile
+	scene._open_reactions()
+	await tree.process_frame
+	var sheet: ReactionsSheet = scene.reactions_sheet
+	sheet.more_button.pressed.emit()
+	expect_eq(sheet.grid.get_child_count(), 8, "the phrase is not earned")
+	sheet.tabs.ev_selected.emit(1)
+	expect_eq(sheet.grid.get_child_count(), 9, "the wink is there")
+	sheet.tabs.ev_selected.emit(2)
+	expect_eq(sheet.grid.get_child_count(), 6, "the cake too")
+	(sheet.grid.get_child(5) as Button).pressed.emit()
+	await tree.process_frame
+	expect(scene.reaction_aim.aiming() and sent.is_empty(), "a cake is aimed like any throw")
+	scene.reaction_aim.cancel()
+	expect(sent.is_empty(), "and may be given up")
+	scene._send_reaction("phrase", 8, -1)
+	expect(sent.is_empty(), "a locked one is never sent")
+	scene._send_reaction("emoji", 8, -1)
+	expect_eq(sent, [{"kind": "emoji", "id": 8, "target": -1}], "an earned one is")
+	profile.apply({"user_id": "other"})
+	scene._sent.clear()
+	scene._send_reaction("emoji", 8, -1)
+	expect_eq(sent.size(), 1, "the next account cannot use it")
+	await _close(scene)
+
+
+## Who does not own them sees them whole.
+func test_earned_reactions_are_seen_by_everybody() -> void:
+	var scene: Node = await _open()
+	var fx: ReactionFx = scene.reaction_fx
+	var seat: int = scene._seat_nodes.keys()[0]
+	scene._on_reaction({"seat": seat, "kind": "emoji", "id": 8, "target": -1})
+	expect(fx.get_children().any(func(c: Node) -> bool: return c is EmojiPop and c.medal.get_children().any(func(m: Node) -> bool: return m is WinkMedal)), "the medal winks")
+	scene._on_reaction({"seat": seat, "kind": "phrase", "id": 8, "target": -1})
+	expect_eq(scene._seat_nodes[seat].bubble.label.text, "Твой ход!", "the phrase")
+	var hits: Array = []
+	fx.ev_throw_hit.connect(func(id: int, target: int) -> void: hits.append([id, target]))
+	scene._on_reaction({"seat": seat, "kind": "throw", "id": 5, "target": scene.table_view.own_seat()})
+	await tree.create_timer(1.0).timeout
+	expect_eq(hits, [[5, scene.table_view.own_seat()]], "the cake lands on me")
+	scene._on_reaction({"seat": seat, "kind": "emoji", "id": 77, "target": -1})
+	scene._on_reaction({"seat": seat, "kind": "throw", "id": 77, "target": 0})
+	expect(true, "a number of a later version breaks nothing")
+	await _close(scene)

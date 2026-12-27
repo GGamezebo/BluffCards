@@ -54,12 +54,13 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
   settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
   settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
-  var account = nk.accountGetId(userId);
-  var profile = readProfile(nk, userId);
-  var catalog = tableCatalog(CONFIG.publicSizes);
   var progress = readProgress(nk, userId);
   var level = levelOf(progress.xp, progress.prestige);
   var rewards = grantRewards(nk, logger, userId, level.level);
+  var grants = grantCounted(nk, logger, userId, level.level); // Before the balance is read too.
+  var account = nk.accountGetId(userId);
+  var profile = readProfile(nk, userId);
+  var catalog = tableCatalog(CONFIG.publicSizes);
   var items = rewards && rewards.items;
   return ok({
     user_id: userId,
@@ -80,8 +81,9 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     level_prestige_need: level.prestigeNeed,
     level_rewards: LEVEL_REWARDS,
     level_items: items,
+    level_grants: grants && grants.paid.length ? grants.paid : undefined, // Counted prizes, already paid.
     // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
-    new_rewards: rewards ? rewards.unseen : undefined,
+    new_rewards: rewards ? rewards.unseen.concat(grants ? grants.unseen : []) : undefined,
     title: shownTitle(profile, rewards),
     title_auto: profile.title === undefined,
     provider: providerOf(account),
@@ -220,8 +222,10 @@ var rpcRewardsSeen: nkruntime.RpcFunction = function (ctx, logger, nk, payload) 
   var userId = ctx.userId as string;
   var keys = parse(payload).keys;
   if (!Array.isArray(keys) || keys.length === 0 || keys.length > REWARD_KEYS_MAX || !keys.every(function (k: any) { return typeof k === 'string'; })) return fail('bad_keys');
-  var left = markRewardsSeen(nk, logger, userId, keys);
-  if (!left) return fail('busy');
+  var items = markRewardsSeen(nk, logger, userId, keys);
+  var grants = markGrantsSeen(nk, logger, userId, keys);
+  if (!items || !grants) return fail('busy');
+  var left = items.concat(grants);
   logger.info('rpc rewards_seen user=%s keys=%d unseen=%d', userId, keys.length, left.length);
   return ok({unseen: left});
 };

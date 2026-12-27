@@ -50,6 +50,8 @@ signal ev_closed
 @export var portrait: Portrait
 ## Stands in for the scene with the portrait when a reward brings its own picture.
 @export var picture: TextureRect
+## Where a reward shows itself at work.
+@export var preview_box: Control
 @export var words: Control
 @export var caption: Label
 @export var reward_name: Label
@@ -117,8 +119,9 @@ func _process(_delta: float) -> void:
 	_lean()
 
 
-## `rewards`: {key, level, caption, words, action ("" = nothing to put on), picture (Texture2D or null)}, the last
-## one is shown first. `level` 0 = rewards without a new level.
+## `rewards`: {key, level, caption, words, action ("" = nothing to put on), sign (Texture2D of its token), picture
+## (Texture2D in place of the portrait, or null), preview (PackedScene with `setup(key, portrait_id)` in place of both,
+## or null)}, the last one is shown first. `level` 0 = rewards without a new level.
 func open(heading: String, level: int, portrait_id: int, rewards: Array[Dictionary]) -> void:
 	if not is_inside_tree():
 		return
@@ -211,7 +214,8 @@ func _build_tokens() -> void:
 	for i in _rewards.size():
 		var token := token_scene.instantiate() as Button
 		tokens.add_child(token)
-		token.text = str(int(_rewards[i].get("level", 0)))
+		token.icon = _rewards[i].get("sign") as Texture2D
+		token.text = "" if token.icon != null else str(int(_rewards[i].get("level", 0)))
 		token.accessibility_name = str(_rewards[i].get("words", ""))
 		token.pressed.connect(_preview.bind(i))
 
@@ -234,10 +238,24 @@ func _pick(index: int) -> void:
 		reward_name.text = str(item.get("words", ""))
 		_fit_name()
 		picture.texture = item.get("picture") as Texture2D
-	picture.visible = index >= 0 and picture.texture != null
-	person.visible = not picture.visible
-	scene_art.visible = not picture.visible
+	_show_preview()
+	picture.visible = index >= 0 and picture.texture != null and preview_box.get_child_count() == 0
+	person.visible = not picture.visible and preview_box.get_child_count() == 0
+	scene_art.visible = person.visible
 	_show_actions()
+
+
+func _show_preview() -> void:
+	for child in preview_box.get_children():
+		preview_box.remove_child(child)
+		child.queue_free()
+	var scene: PackedScene = _rewards[_picked].get("preview") if _picked >= 0 else null
+	if scene == null:
+		return
+	var preview := scene.instantiate() as Control
+	preview_box.add_child(preview)
+	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preview.call(&"setup", str(_rewards[_picked]["key"]), portrait.portrait_id)
 
 
 func _action() -> String:
@@ -371,7 +389,7 @@ func _play() -> void:
 	_from(divider, "modulate:a", 0.0, 0.92, 0.14, Tween.TRANS_SINE)
 
 	_from(rim, "material:shader_parameter/way", 0.0, 0.78, 0.6, Tween.TRANS_SINE)
-	for item: Control in [scene_art, person, picture]:
+	for item: Control in [scene_art, person, picture, preview_box]:
 		_from(item, "modulate:a", 0.0, reward_at if item != person else reward_at + 0.04, reward_sec - 0.04, Tween.TRANS_SINE)
 	_from(words, "modulate:a", 0.0, reward_at + 0.1, reward_sec - 0.1, Tween.TRANS_SINE)
 	_from(words, "position", words.position + Vector2(18.0, 0.0), reward_at + 0.06, reward_sec - 0.06, Tween.TRANS_CUBIC)

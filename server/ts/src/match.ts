@@ -21,8 +21,6 @@ var OP_VIEW = 100;
 var OP_REACTION = 101;
 var OP_ERROR = 102;
 
-var REACTION_KINDS: {[kind: string]: number} = {emoji: 8, phrase: 8, 'throw': 5};
-
 interface Seat {
   /** Nakama user id, or a generated id for a bot (bots look like players at public tables). */
   id: string;
@@ -51,6 +49,9 @@ interface Seat {
   level?: number;
   /** Id of the shown title, '' = none. */
   title?: string;
+  /** Reactions the player has earned (`kind:id`), known to this table only: never in a view. Missing = not known,
+   *  only the free ones work. */
+  reactions?: string[];
   /** Liars caught by the player's own checks in this game (experience). */
   caught: number;
 }
@@ -251,14 +252,16 @@ function newBot(state: TableState, nk: nkruntime.Nakama): Seat {
   };
 }
 
-/** Level and title of a person for the others at the table. A storage failure keeps what was known. */
+/** Level and title of a person for the others at the table, and the reactions they may send. A storage failure
+ *  keeps what was known. */
 function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat): void {
   try {
     var progress = readProgress(nk, seat.id);
     var level = levelOf(progress.xp, progress.prestige).level;
     var profile = readProfile(nk, seat.id);
-    // The items matter only until the player chooses a title.
-    seat.title = shownTitle(profile, profile.title === undefined ? grantRewards(nk, logger, seat.id, level) : null);
+    var box = grantRewards(nk, logger, seat.id, level);
+    if (box) seat.reactions = ownedReactions(box.items);
+    seat.title = shownTitle(profile, box);
     seat.level = level;
   } catch (e) {
     logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
@@ -927,7 +930,7 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
       handleMove(state, seat, m, data, nk, logger, dispatcher, ctx);
       return;
     case OP_REACT:
-      handleReact(state, seat, m.sender, data, dispatcher);
+      handleReact(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
       return;
     case OP_BACK:
       if (seat >= 0 && state.seats[seat].away) {
@@ -1005,11 +1008,12 @@ function handleMove(state: TableState, seat: number, m: nkruntime.MatchMessage, 
   afterAction(state, nk, logger, dispatcher, ctx, true);
 }
 
-function handleReact(state: TableState, seat: number, sender: nkruntime.Presence, data: any, dispatcher: nkruntime.MatchDispatcher): void {
+function handleReact(state: TableState, seat: number, sender: nkruntime.Presence, data: any, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
   if (seat < 0) return;
   var kind = String(data.kind);
   var id = Number(data.id);
-  if (!(kind in REACTION_KINDS) || id % 1 !== 0 || id < 0 || id >= REACTION_KINDS[kind]) return sendError(dispatcher, sender, 'bad_reaction');
+  var reward = reactionReward(kind, id);
+  if (reward === null) return sendError(dispatcher, sender, 'bad_reaction');
   var s = state.seats[seat];
   var now = state.tick;
   var windowTicks = secTicks(state.cfg.reactWindowSec);
@@ -1019,7 +1023,25 @@ function handleReact(state: TableState, seat: number, sender: nkruntime.Presence
   s.reacts.push(now);
   var target = kind === 'throw' ? Number(data.target) : -1;
   if (kind === 'throw' && (!state.seats[target] || target === seat)) return sendError(dispatcher, sender, 'bad_target');
+  if (reward && !mayReact(s, reward, nk, logger)) {
+    logger.info('match reaction_locked match=%s seat=%d reward=%s', ctx.matchId, seat, reward);
+    return sendError(dispatcher, sender, 'reaction_locked');
+  }
   broadcastReaction(state, dispatcher, seat, kind, id, target);
+}
+
+/** The sender owns the prize that opens this reaction. One not known here may have been given since the game began
+ *  (on another device): it is looked up once more, as often as the pause between reactions allows. */
+function mayReact(seat: Seat, reward: string, nk: nkruntime.Nakama, logger: nkruntime.Logger): boolean {
+  if (seat.reactions && seat.reactions.indexOf(reward) >= 0) return true;
+  try {
+    var obj = readObject(nk, seat.id, LEVEL_ITEMS_KEY);
+    seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items);
+  } catch (e) {
+    logger.warn('match reactions_unknown user=%s error=%s', seat.id, String(e));
+    return false;
+  }
+  return seat.reactions.indexOf(reward) >= 0;
 }
 
 function broadcastReaction(state: TableState, dispatcher: nkruntime.MatchDispatcher, seat: number, kind: string, id: number, target: number): void {

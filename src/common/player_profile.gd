@@ -30,6 +30,8 @@ extends Resource
 @export var level_prestige_need: int = 0
 var level_rewards: Array[Dictionary] = []
 var level_items: Array[Dictionary] = []
+## Counted prizes already paid by the server, {level, kind, id, amount}: told of, never part of the inventory.
+var level_grants: Array[Dictionary] = []
 ## Owned rewards nobody has shown to the player yet, `kind:id` (`RewardSet.key_of`); the server keeps the list.
 var new_rewards: Array[String] = []
 
@@ -62,10 +64,12 @@ const TITLES := {"guest": "Званый гость", "regular": "Завсегд�
 func apply(data: Dictionary) -> void:
 	if str(data.get("user_id", user_id)) != user_id:
 		level_items.clear()
+		level_grants.clear()
 		new_rewards.clear()
 	level_rewards = _dicts(data.get("level_rewards"), [])
 	if data.get("level_items") is Array:
 		level_items = _dicts(data["level_items"], [])
+	level_grants = _dicts(data.get("level_grants"), [])
 	if data.get("new_rewards") is Array:
 		new_rewards.assign(data["new_rewards"].map(func(key: Variant) -> String: return str(key)))
 	title_choice = data.has("title")
@@ -134,6 +138,11 @@ static func _dicts(value: Variant, fallback: Array[Dictionary]) -> Array[Diction
 		if entry is Dictionary:
 			out.append(entry)
 	return out if not out.is_empty() else fallback
+
+
+## The reward `kind:id` is in the player's inventory (never guessed from the level).
+func owns(key: String) -> bool:
+	return signed_in and level_items.any(func(item: Dictionary) -> bool: return "%s:%s" % [item.get("kind", ""), item.get("id", "")] == key)
 
 
 ## Words of a title, "" for none and for one this version does not know.

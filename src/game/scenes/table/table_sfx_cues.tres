@@ -76,6 +76,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_egg.wav" id="74_hit_egg"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_beer.wav" id="75_hit_beer"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_kiss.wav" id="76_hit_kiss"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/throws/hit_cake.wav" id="77_hit_cake"]
 
 [sub_resource type="Resource" id="chosen"]
 script = ExtResource("2_sfxcue")
@@ -384,6 +385,12 @@ takes = Array[AudioStream]([ExtResource("76_hit_kiss")])
 volume_db = -5.0
 pitch_jitter = 0.05
 
+[sub_resource type="Resource" id="hit_cake"]
+script = ExtResource("2_sfxcue")
+takes = Array[AudioStream]([ExtResource("77_hit_cake")])
+volume_db = -4.0
+pitch_jitter = 0.05
+
 [sub_resource type="Resource" id="award"]
 script = ExtResource("2_sfxcue")
 takes = Array[AudioStream]([ExtResource("aw_bell")])
@@ -446,4 +453,4 @@ my_turn = SubResource("my_turn")
 countdown = SubResource("countdown")
 reaction = SubResource("reaction")
 throw_launch = SubResource("throw_launch")
-throw_hits = Array[ExtResource("2_sfxcue")]([SubResource("hit_tomato"), SubResource("hit_rose"), SubResource("hit_egg"), SubResource("hit_beer"), SubResource("hit_kiss")])
+throw_hits = Array[ExtResource("2_sfxcue")]([SubResource("hit_tomato"), SubResource("hit_rose"), SubResource("hit_egg"), SubResource("hit_beer"), SubResource("hit_kiss"), SubResource("hit_cake")])

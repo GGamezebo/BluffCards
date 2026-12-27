@@ -82,5 +82,5 @@ extends Resource
 @export var reaction: SfxCue
 ## A thrown thing leaves its player.
 @export var throw_launch: SfxCue
-## A thrown thing lands, by throw id (tomato, rose, egg, beer, kiss); a missing id plays `reaction`.
+## A thrown thing lands, by throw id (tomato, rose, egg, beer, kiss, cake); a missing id plays `reaction`.
 @export var throw_hits: Array[SfxCue] = []

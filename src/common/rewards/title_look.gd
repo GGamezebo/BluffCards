@@ -14,3 +14,7 @@ func apply(online_events: OnlineEvents, id: String, request: RefCounted) -> void
 
 func is_applied(profile: PlayerProfile, id: String) -> bool:
 	return not profile.title_auto and profile.title == id
+
+
+func is_worn(profile: PlayerProfile, id: String) -> bool:
+	return profile.shown_title() == id

@@ -10,7 +10,8 @@
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
 [ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="4_mev"]
 [ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="5_oev"]
-[ext_resource type="Resource" path="res://src/game/scenes/table/reaction_set.tres" id="6_react"]
+[ext_resource type="Resource" path="res://src/common/player_profile.tres" id="profile"]
+[ext_resource type="Resource" path="res://src/common/reactions/reaction_set.tres" id="6_react"]
 [ext_resource type="Resource" path="res://src/common/log_settings.tres" id="7_log"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/demo_view.tres" id="8_demo"]
 [ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="9_col"]
@@ -42,7 +43,7 @@
 
 [ext_resource type="Texture2D" path="res://src/game/scenes/table/action_light.tres" id="64_action_light"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/table_sfx.tscn" id="65_sfx"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_fx/reaction_fx.tscn" id="99_rfx"]
+[ext_resource type="PackedScene" path="res://src/common/reactions/fx/reaction_fx.tscn" id="99_rfx"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/quick_reactions.tscn" id="100_quick"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_aim.tscn" id="101_aim"]
 [ext_resource type="Resource" path="res://src/game/scenes/table/reaction_usage.tres" id="102_usage"]
@@ -73,6 +74,7 @@ script = ExtResource("1_s")
 table_view = ExtResource("3_view")
 match_events = ExtResource("4_mev")
 online_events = ExtResource("5_oev")
+profile = ExtResource("profile")
 reaction_set = ExtResource("6_react")
 reaction_usage = ExtResource("102_usage")
 deck_backs = ExtResource("93_backs")

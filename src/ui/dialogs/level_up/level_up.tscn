@@ -72,7 +72,7 @@ atlas = ExtResource("atlas")
 region = Rect2(192, 0, 192, 240)
 filter_clip = true
 
-[node name="LevelUp" type="Control" node_paths=PackedStringArray("scrim", "stage", "center", "card", "title", "glow", "rays", "sparks", "burst", "wing_left", "wing_right", "emblem", "rim", "flash", "number", "emblem_fan", "divider", "reward", "gap", "scene_art", "city", "person", "portrait", "picture", "words", "caption", "reward_name", "choice", "tokens", "actions", "primary", "later", "error", "catcher")]
+[node name="LevelUp" type="Control" node_paths=PackedStringArray("scrim", "stage", "center", "card", "title", "glow", "rays", "sparks", "burst", "wing_left", "wing_right", "emblem", "rim", "flash", "number", "emblem_fan", "divider", "reward", "gap", "scene_art", "city", "person", "portrait", "picture", "preview_box", "words", "caption", "reward_name", "choice", "tokens", "actions", "primary", "later", "error", "catcher")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -107,6 +107,7 @@ city = NodePath("Stage/Center/Card/Box/Reward/Scene/City")
 person = NodePath("Stage/Center/Card/Box/Reward/Person")
 portrait = NodePath("Stage/Center/Card/Box/Reward/Person/Portrait")
 picture = NodePath("Stage/Center/Card/Box/Reward/Picture")
+preview_box = NodePath("Stage/Center/Card/Box/Reward/Preview")
 words = NodePath("Stage/Center/Card/Box/Reward/Words")
 caption = NodePath("Stage/Center/Card/Box/Reward/Words/Caption")
 reward_name = NodePath("Stage/Center/Card/Box/Reward/Words/Name")
@@ -559,6 +560,14 @@ mouse_filter = 2
 expand_mode = 1
 visible = false
 stretch_mode = 5
+
+[node name="Preview" type="Control" parent="Stage/Center/Card/Box/Reward"]
+layout_mode = 0
+offset_left = 36.34
+offset_top = 6.0
+offset_right = 377.48
+offset_bottom = 316.0
+mouse_filter = 2
 
 [node name="Words" type="VBoxContainer" parent="Stage/Center/Card/Box/Reward"]
 layout_mode = 0

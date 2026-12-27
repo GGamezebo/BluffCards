@@ -535,7 +535,7 @@ LOUD_THROW = -17.0
 
 def throws() -> dict:
     """A thrown thing: air past it on the way, then the hit of each throw (ids: tomato, rose, egg,
-    beer, kiss). Soft and short: a joke between players, never louder than the cards."""
+    beer, kiss, cake). Soft and short: a joke between players, never louder than the cards."""
     soft = dict(sec=0.18, wet=0.14, dark=3000.0, seed=9)
 
     def env(t: np.ndarray, attack: float, tau: float) -> np.ndarray:
@@ -596,10 +596,22 @@ def throws() -> dict:
         lips = filt(rng(750).standard_normal(n), "bandpass", (1200.0, 4000.0), 1) * env(t, 0.001, 0.008) * 0.5
         return room(stereo(pop + lips), **soft)
 
+    def cake() -> np.ndarray:
+        """Cream lands wide and soft, the tin gives a small tap, the cherry plops after it."""
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        fluff = filt(rng(760).standard_normal(n), "bandpass", (180.0, 1500.0), 2) * env(t, 0.004, 0.075) * 1.2
+        smack = filt(rng(761).standard_normal(n), "bandpass", (900.0, 3800.0), 2) * env(t, 0.001, 0.02) * 0.6
+        body = np.sin(2 * np.pi * (88 + 60 * np.exp(-t / 0.014)) * t) * env(t, 0.001, 0.055)
+        tin = sum(a * np.sin(2 * np.pi * f * t) * env(t, 0.001, d) for f, a, d in ((1240.0, .16, .05), (2070.0, .1, .035), (3310.0, .05, .025)))
+        tt = np.clip(t - 0.17, 0, None)
+        plop = np.sin(2 * np.pi * (420 * tt + 2600 * tt ** 2)) * env(tt, 0.004, 0.02) * (t > 0.17) * 0.55
+        return room(stereo(fluff + smack + 0.9 * body + np.roll(tin, int(0.012 * SR)) + plop), **soft)
+
     out = {}
     for i in range(2):
         out[f"throws/whoosh_{i + 1}"] = lambda i=i: finish(whoosh(i), LOUD_THROW - 3, 60.0)
-    for name, make in [("tomato", tomato), ("rose", rose), ("egg", egg), ("beer", beer), ("kiss", kiss)]:
+    for name, make in [("tomato", tomato), ("rose", rose), ("egg", egg), ("beer", beer), ("kiss", kiss), ("cake", cake)]:
         out[f"throws/hit_{name}"] = lambda m=make: finish(m(), LOUD_THROW, 60.0)
     return out
 

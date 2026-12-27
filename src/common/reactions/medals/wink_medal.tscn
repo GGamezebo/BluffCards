@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/common/reactions/medals/wink_medal.gd" id="script"]
+[ext_resource type="Shader" path="res://core/shaders/shine.gdshader" id="shine"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/wink_medal.webp" id="wink_medal"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/wink_open.webp" id="wink_open"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/wink_shut.webp" id="wink_shut"]
+
+[sub_resource type="ShaderMaterial" id="glint"]
+resource_local_to_scene = true
+shader = ExtResource("shine")
+shader_parameter/way = 0.0
+shader_parameter/width = 0.14
+shader_parameter/slope = 0.45
+shader_parameter/light = Color(1, 0.96, 0.8, 0.8)
+
+[node name="WinkMedal" type="Control" node_paths=PackedStringArray("face", "eye_open", "eye_shut", "glint")]
+custom_minimum_size = Vector2(96, 96)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 192.0
+offset_bottom = 192.0
+mouse_filter = 2
+script = ExtResource("script")
+face = NodePath("Face")
+eye_open = NodePath("Face/EyeOpen")
+eye_shut = NodePath("Face/EyeShut")
+glint = NodePath("Face/Medal")
+
+[node name="Face" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Medal" type="TextureRect" parent="Face"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+material = SubResource("glint")
+texture = ExtResource("wink_medal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EyeOpen" type="TextureRect" parent="Face"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0)
+texture = ExtResource("wink_open")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EyeShut" type="TextureRect" parent="Face"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("wink_shut")
+expand_mode = 1
+stretch_mode = 5

@@ -61,11 +61,13 @@ func is_open() -> bool:
 ## Rewards this version can show and nobody has seen yet, the lowest level first.
 func waiting() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for item in profile.level_items:
-		var look := looks.look_of(str(item.get("kind", "")))
-		if look != null and RewardSet.key_of(item) in profile.new_rewards and not look.words(str(item.get("id", ""))).is_empty():
+	for item in profile.level_items + profile.level_grants:
+		if RewardSet.key_of(item) in profile.new_rewards and not looks.words_of(item).is_empty():
 			out.append(item)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("level", 0)) < int(b.get("level", 0)))
+	var order := out.duplicate() # The sort is not stable: prizes of one level keep the order of the server.
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var by := int(a.get("level", 0)) - int(b.get("level", 0))
+		return by < 0 or by == 0 and order.find(a) < order.find(b))
 	return out
 
 
@@ -95,7 +97,8 @@ func _open(heading: String, level: int) -> void:
 		var look := looks.look_of(str(item["kind"]))
 		var id := str(item["id"])
 		rows.append({"key": RewardSet.key_of(item), "level": int(item.get("level", 0)), "caption": tr(look.caption),
-			"words": look.words(id), "action": tr(look.action), "picture": look.picture(id)})
+			"words": look.words_of(item), "action": tr(look.action), "sign": look.picture(id),
+			"picture": null if look.on_portrait else look.picture(id), "preview": look.preview})
 	window.open(tr(heading), level, profile.avatar, rows)
 	_log.info("open", {"level": level, "rewards": rows.size()})
 

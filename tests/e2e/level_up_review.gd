@@ -34,6 +34,15 @@ static func title(id: String, level: int) -> Dictionary:
 	return {"key": "title:" + id, "level": level, "caption": "Новый титул", "words": PlayerProfile.title_name(id), "action": "Применить", "picture": null}
 
 
+## A real prize as `RewardShow` passes it.
+static func prize(key: String, level: int) -> Dictionary:
+	var looks := load("res://src/common/rewards/reward_set.tres") as RewardSet
+	var look := looks.look_of(key.get_slice(":", 0))
+	var id := key.get_slice(":", 1)
+	return {"key": key, "level": level, "caption": look.caption, "words": look.words(id), "action": look.action, "sign": look.picture(id),
+		"picture": null if look.on_portrait else look.picture(id), "preview": look.preview}
+
+
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 	var profile: PlayerProfile = load("res://src/common/player_profile.tres")
@@ -73,6 +82,28 @@ func _run() -> void:
 		await _still(window, "hundred", size, ["Новый уровень", 100, 22, long_one])
 		await _still(window, "man", size, ["Новый уровень", 20, 4, one])
 		await _still(window, "picture", size, ["Новый уровень", 12, 1, looked])
+		var wink: Array[Dictionary] = [prize("emoji:wink", 7)]
+		var phrase: Array[Dictionary] = [prize("phrase:your_move", 3)]
+		var two: Array[Dictionary] = [prize("title:sharper", 10), prize("throw:cake", 10)]
+		var all: Array[Dictionary] = [prize("title:guest", 2), phrase[0], prize("title:regular", 5), wink[0], two[0], two[1]]
+		await _still(window, "wink", size, ["Новый уровень", 7, 1, wink])
+		await _still(window, "phrase", size, ["Новый уровень", 3, 1, phrase])
+		if _wanted("said"):
+			window.open("Новый уровень", 3, 1, phrase)
+			window.finish()
+			await create_timer(0.8).timeout # The bubble pops a moment after the window.
+			await _shot("said", size)
+		await _still(window, "all", size, ["Новые награды", 0, 1, all])
+		if _wanted("ten"):
+			window.open("Новый уровень", 10, 1, two)
+			window.finish()
+			for i in 5:
+				await _shot("ten-%d" % i, size)
+				await create_timer(0.24).timeout
+			window._pick(0)
+			await _shot("ten-title", size)
+			window.close()
+			await create_timer(0.3).timeout
 		await _still(window, "many", size, ["Новый уровень", 50, 1, many])
 		await _still(window, "waiting", size, ["Новые награды", 0, 7, many])
 		if _wanted("saving"):

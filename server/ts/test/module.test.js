@@ -362,6 +362,56 @@ storageWrite([{collection: 'bluff', key: 'level_items', userId: 'rey', value: {i
 expectEq(fresh(), [], 'an old inventory is not announced again');
 expect(!/new_rewards|unseen/.test(JSON.stringify(call('bc_social', 'rey'))), 'nobody else hears of it');
 
+// ---- prizes of any kinds: several on a level, reactions, counted ones
+{
+  const start = (level) => { let xp = 0; for (let l = 1; l < level; l++) xp += box.xpToNext(l); return {xp, prestige: 0}; };
+  const keys = (list) => list.map((i) => i.kind + ':' + i.id);
+  addPlayer('ten', 'Десятый', 500);
+  box.writeObject(nk, 'ten', box.PROGRESS_KEY, start(10));
+  const ten = call('bc_profile', 'ten');
+  expectEq([ten.level, keys(ten.level_items)], [10, ['title:guest', 'phrase:your_move', 'title:regular', 'emoji:wink', 'title:sharper', 'throw:cake']], 'both prizes of the tenth level');
+  expectEq([ten.new_rewards, ten.level_grants], [keys(ten.level_items), undefined], 'all to be shown, nothing counted');
+  // An account of the version with titles only: the missing ones once, its title and choice stay.
+  addPlayer('vet', 'Ветеран', 500);
+  box.writeObject(nk, 'vet', box.PROGRESS_KEY, start(10));
+  box.writeObject(nk, 'vet', box.LEVEL_ITEMS_KEY, {items: ['guest', 'regular', 'sharper'].map((id, i) => ({level: [2, 5, 10][i], kind: 'title', id})), unseen: [], defaultTitle: 'sharper'});
+  const vet = call('bc_profile', 'vet');
+  expectEq([vet.new_rewards, vet.title], [['phrase:your_move', 'emoji:wink', 'throw:cake'], 'sharper'], 'an old player gets what was missed');
+  expectEq(call('bc_profile', 'vet').level_items.length, 6, 'and only once');
+  // Moved up beyond the player and then retired: still theirs.
+  box.LEVEL_REWARDS = original.map((r) => r.id === 'cake' ? {...r, level: 40} : r).filter((r) => r.id !== 'wink');
+  expectEq(call('bc_profile', 'vet').level_items.length, 6, 'a moved or retired prize is kept');
+  addPlayer('later', 'Позже', 500);
+  box.writeObject(nk, 'later', box.PROGRESS_KEY, start(10));
+  expect(!keys(call('bc_profile', 'later').level_items).includes('throw:cake'), 'a newcomer gets it on the new level');
+  box.LEVEL_REWARDS = original;
+
+  // The model of counted prizes, on a made-up one: the real catalogue has none.
+  expect(original.every((r) => !box.isCounted(r)), 'no chips in the real catalogue');
+  box.LEVEL_REWARDS = original.concat([{level: 4, kind: 'chips', id: 'test_a', amount: 70}, {level: 9, kind: 'chips', id: 'test_b', amount: 30},
+    {level: 11, kind: 'chips', id: 'test_c', amount: 1000}, {level: 2, kind: 'ticket', id: 'later', amount: 1}, {level: 2, kind: 'chips', id: 'broken'}]);
+  const paid = call('bc_profile', 'vet');
+  expectEq([paid.balance, keys(paid.level_grants), paid.level_items.length], [600, ['chips:test_a', 'chips:test_b'], 6], 'paid by the server and kept apart from the items');
+  expect(paid.new_rewards.includes('chips:test_a') && !paid.new_rewards.includes('ticket:later'), 'announced; an unknown counted kind is neither given nor announced');
+  expectEq([call('bc_profile', 'vet').balance, call('bc_profile', 'vet').balance], [600, 600], 'once');
+  expectEq(call('bc_rewards_seen', 'vet', {keys: ['chips:test_a', 'emoji:wink']}).unseen, ['phrase:your_move', 'throw:cake', 'chips:test_b'], 'shown one by one');
+  expectEq(call('bc_profile', 'vet').balance, 600, 'showing pays nothing');
+  box.LEVEL_REWARDS = box.LEVEL_REWARDS.map((r) => r.id === 'test_a' ? {...r, level: 8, amount: 500} : r);
+  expectEq(call('bc_profile', 'vet').balance, 600, 'moved and changed: not paid again');
+  const multi = nk.multiUpdate;
+  nk.multiUpdate = (...args) => { multi(...args); throw new Error('lost answer'); };
+  expectEq(call('bc_profile', 'later').balance, 1030 - 0, 'a lost answer of the payment');
+  nk.multiUpdate = () => { throw new Error('refused'); };
+  addPlayer('unlucky', 'Невезучий', 500);
+  box.writeObject(nk, 'unlucky', box.PROGRESS_KEY, start(10));
+  expectEq([call('bc_profile', 'unlucky').balance, call('bc_profile', 'unlucky').level_items.length], [500, 6], 'a failed payment leaves the rest working');
+  nk.multiUpdate = multi;
+  expectEq(call('bc_profile', 'unlucky').balance, 1030, 'and is made next time');
+  box.LEVEL_REWARDS = original;
+  expectEq(keys(call('bc_profile', 'vet').level_grants), ['chips:test_a', 'chips:test_b'], 'the mark outlives the catalogue');
+  expectEq(errors.filter((e) => /grant_unknown|grants_failed/.test(String(e))).length > 0, true, 'what cannot be paid is logged');
+}
+
 // ---- friendship: the answer is the real relation
 addPlayer('uma', 'Ума', 500);
 for (const id of ['f1', 'f2', 'f3']) { addPlayer(id, id, 500); }
@@ -421,7 +471,7 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   call('bc_rewards_seen', 'dev', {keys: profile().new_rewards});
   call('bc_set_title', 'dev', {id: ''});
   dev('rewards');
-  expectEq([profile().new_rewards, profile().title_auto], [['title:guest', 'title:regular'], true], 'rewards of the level are new again');
+  expectEq([profile().new_rewards, profile().title_auto], [['title:guest', 'phrase:your_move', 'title:regular'], true], 'rewards of the level are new again');
   const day = () => call('bc_contracts', 'dev');
   const start = day();
   dev('contracts_done');
