@@ -201,6 +201,9 @@ test('progress: the season is the one the game ended in', function () {
     p = readProgress(server.nk, 'me');
     expectEq([p.season, p.seasonPrestige, p.prestige, late.after.prestige], [2, 7, 25, 25], 'an older game resets nothing');
     expectEq(boards, [[LEADERBOARD_PRESTIGE, 25]], 'and never enters the new season');
+    boards = [];
+    expectEq(awardProgress(server.nk, server.logger, seatFor('me'), FINISH, 3, 'late', end - 1), late, 'a repeat of the late game says the same');
+    expectEq([boards, readProgress(server.nk, 'me').prestige], [[[LEADERBOARD_PRESTIGE, 25]], 25], 'and keeps out of the new season too');
   });
 });
 
@@ -244,6 +247,8 @@ test('progress: an old receipt is counted already and makes nothing up', functio
   server.nk.storageWrite([{collection: PROGRESS_RECEIPTS, key: 'g', userId: 'me', value: {xp: 500, prestige: 9, season: 1, seasonPrestige: 9}}]);
   expectEq(awardProgress(server.nk, server.logger, seatFor('me'), FINISH, 2, 'g', Date.now()), null, 'no snapshot');
   expectEq([readProgress(server.nk, 'me').xp, readProgress(server.nk, 'me').prestige], [500, 9], 'no second award');
+  saveGame(server.nk, server.logger, 'me', prizeRecord('g', 1, 0, 'quick'));
+  expect(!(callRpc(server, 'me', rpcGames, {}).games[0].extra || {}).progress, '«Игры» makes nothing up from it either');
 });
 
 test('progress: storage that fails stops neither the prize nor the result and promises nothing', function () {
@@ -269,4 +274,85 @@ test('progress: storage that fails stops neither the prize nor the result and pr
   finishAs(cup, [[0], [1], [2], [3]]);
   expect(shotOf(cup, 'me').prestige > 0, 'what is saved is told');
   expect(errors.some(function (e) { return e.indexOf('board_failed') >= 0; }), 'and the board error logged');
+});
+
+test('progress: storage down at the end waits at the table, then in storage, and comes once as the game gave it', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  giveProgress(t.server, 'me', xpAt(7, 210), 0);
+  giveProgress(t.server, 'pal', xpAt(20, 17), 0);
+  var write = t.server.nk.storageWrite;
+  var down = {receipts: true, pending: true};
+  t.server.nk.storageWrite = function (reqs: any[]) {
+    if (down.receipts && reqs.some(function (r) { return r.collection === PROGRESS_RECEIPTS && r.userId === 'me'; })) throw new Error('db down');
+    if (down.pending && reqs.some(function (r) { return r.collection === PROGRESS_PENDING; })) throw new Error('db down');
+    write(reqs);
+  };
+  t.server.logger.error = function () { return; };
+  finishAs(t, [[2], [0], [3], [1]]);
+  var game = t.state.gameId;
+  expectEq([t.server.views['me'].result.progress, readProgress(t.server.nk, 'me').xp], [undefined, xpAt(7, 210)], 'nothing told or counted yet');
+  expect(!!shotOf(t, 'pal'), 'the other player has theirs');
+  var held = t.state.progressPending;
+  expectEq([held.length, held[0].user, held[0].parts, held[0].prestige, held[0].ended],
+    [1, 'me', [{id: 'finish', xp: 30}, {id: 'place', xp: 20, place: 2}], 0, t.state.endedAt], 'kept with what the game gave and when it ended');
+  expect(holdsPrizes(t.state), 'the table stays for it');
+  held[0].due = t.tick;
+  retryProgress(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
+  expect(holdsPrizes(t.state) && !t.state.progressPending[0].parked, 'storage refuses the copy too: the table still stays');
+  down.pending = false;
+  t.state.progressPending[0].due = t.tick;
+  retryProgress(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
+  expect(t.state.progressPending[0].parked && !holdsPrizes(t.state), 'kept in storage: the table may close');
+  expect(!t.game('me').extra!.progress, 'the record has none yet');
+
+  down.receipts = false;
+  var finish = PROGRESS.xpFinish;
+  PROGRESS.xpFinish = 999; // Numbers changed meanwhile: the game is never recounted.
+  var late = callRpc(t.server, 'me', rpcGames, {}).games[0].extra.progress as ProgressShot;
+  PROGRESS.xpFinish = finish;
+  expectEq([late.xp, late.parts, levels(late)], [50, held[0].parts, [7, 210, 250, 8, 10, 275]], '«Игры» counts it and shows it from the receipt');
+  expectEq(readProgress(t.server.nk, 'me').xp, xpAt(8, 10), 'the profile agrees');
+  expect(!t.server.storage[PROGRESS_PENDING + '/me/' + game], 'nothing waits in storage');
+  expectEq([callRpc(t.server, 'me', rpcGames, {}).games[0].extra.progress, readProgress(t.server.nk, 'me').xp], [late, xpAt(8, 10)], 'a second look counts nothing');
+  settlePendingProgress(t.server.nk, t.server.logger, 'me');
+  t.state.progressPending[0].due = t.tick;
+  retryProgress(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
+  expectEq([t.state.progressPending.length, shotOf(t, 'me'), readProgress(t.server.nk, 'me').xp], [0, late, xpAt(8, 10)], 'the table finds it done and shows it, once');
+  var theirs = callRpc(t.server, 'pal', rpcGames, {});
+  expect(theirs.games[0].extra.progress.before.xp === 17 && JSON.stringify(theirs).indexOf('"xp":210') < 0, 'the other player sees only their own');
+  expect(t.server.sent['pal'].join('').indexOf('"xp":210') < 0, 'and is never sent it');
+});
+
+test('progress: a board that failed heals without a new win, once, on the boards of the game\'s season', function () {
+  var cup = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['me']);
+  var boards: {[id: string]: number} = {};
+  var boardsDown = true;
+  cup.server.nk.leaderboardRecordWrite = function (id: string, owner: string, _n: string, score: number) {
+    if (id === LEADERBOARD_CHIPS) return;
+    if (boardsDown) throw new Error('board down');
+    boards[id + '/' + owner] = Math.max(boards[id + '/' + owner] || 0, score); // BEST
+  };
+  cup.server.logger.error = function () { return; };
+  finishAs(cup, [[0], [1], [2], [3]]);
+  var shot = shotOf(cup, 'me');
+  var season = seasonAt(cup.state.endedAt);
+  expect(shot.prestige > 0 && Object.keys(boards).length === 0, 'the totals are saved and told, the boards are not');
+  expectEq(cup.state.progressPending.length, 1, 'the table keeps the boards to do');
+  expect(!!cup.server.storage[PROGRESS_PENDING + '/me/' + cup.state.gameId], 'board recovery survives restart before the first retry');
+  cup.state.progressPending[0].due = cup.tick;
+  retryProgress(cup.state, cup.server.nk, cup.server.logger, cup.server.dispatcher, cup.ctx);
+  expect(cup.state.progressPending[0].parked && !holdsPrizes(cup.state), 'still down: kept in storage');
+  boardsDown = false;
+  var expected: {[id: string]: number} = {};
+  expected[seasonBoardId(season.number) + '/me'] = shot.prestige;
+  expected[LEADERBOARD_PRESTIGE + '/me'] = shot.prestige;
+  atTime(season.endsAt + 5000, function () { // The next season began meanwhile.
+    settlePendingProgress(cup.server.nk, cup.server.logger, 'me');
+    expectEq(boards, expected, 'both boards take the totals, the seasonal one of the game');
+    settlePendingProgress(cup.server.nk, cup.server.logger, 'me');
+    cup.state.progressPending[0].due = cup.tick;
+    retryProgress(cup.state, cup.server.nk, cup.server.logger, cup.server.dispatcher, cup.ctx);
+    expectEq([boards, readProgress(cup.server.nk, 'me').prestige, cup.state.progressPending.length], [expected, shot.prestige, 0], 'repeats add nothing');
+  });
+  expect(!cup.server.storage[PROGRESS_PENDING + '/me/' + cup.state.gameId], 'nothing waits any more');
 });

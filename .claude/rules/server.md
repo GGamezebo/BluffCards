@@ -7,6 +7,7 @@ paths:
   - "src/common/table_view.gd"
 ---
 # Server / match (Nakama, authoritative)
+- Failed progress or leaderboard writes go to server-only `progress_pending` at finish. Retry in the match and on profile/history reads. Keep the original game ID, end time and XP parts. Only drop pending work when totals and boards succeeded. `withProgress` restores missing owner snapshots from receipts.
 - All match rules run in a Nakama TypeScript match handler (`server/`). Client never computes outcomes, deals, or bot moves. The first mission is no match: it runs on the client (`LessonDuel`, the same rules for two), the server only marks it done (`bc_lesson_done`).
 - Hidden info: each player gets only their own hand; others = card counts + minuses; pile = card counts per batch; revealed check card → everyone. Never send another player's cards, deck order, or seed to clients.
 - Client → server: intents only (`MatchOps`: `PLAY {cards, rank}` opens or transfers, `CHECK {index}`, `REACT {kind, id, target}`, room / series ops). Server validates every intent; invalid → `ERROR {error}` + log, never trust client.

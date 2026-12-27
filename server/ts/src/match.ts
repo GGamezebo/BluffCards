@@ -91,6 +91,20 @@ interface PendingContracts {
   parked: boolean;
 }
 
+/** A finished game whose experience or prestige boards storage did not take: tried again with what the game
+ *  gave (never recounted), then kept in storage (PROGRESS_PENDING). */
+interface PendingProgress {
+  user: string;
+  game: string;
+  seat: number;
+  who: {id: string; name: string; avatar: number};
+  parts: XpPart[];
+  prestige: number;
+  ended: number;
+  due: number;
+  parked: boolean;
+}
+
 interface TableState {
   kind: string; // public | friends
   mode: string; // quick | series
@@ -134,6 +148,7 @@ interface TableState {
   contracts: PendingContracts[];
   /** Experience the finished game gave to each player, by seat; told to its owner only. */
   progress: {[seat: number]: ProgressShot};
+  progressPending: PendingProgress[];
   label: string;
   tick: number;
   /** Live settings read when the table was created: a change applies to new tables only. */
@@ -651,14 +666,54 @@ function retryContracts(state: TableState, nk: nkruntime.Nakama, logger: nkrunti
   if (counted) sendViews(state, dispatcher, []);
 }
 
+/** A game's experience or boards the end could not write: kept with what it gave, for retryProgress. */
+function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige: number, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+  var s = state.seats[seat];
+  if (!state.progressPending) state.progressPending = [];
+  state.progressPending.push({user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
+    parts: parts, prestige: prestige, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
+    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt)});
+  logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
+}
+
+/** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
+ *  and into storage when it fails, so bc_profile finishes it even after the table closed. Told once saved. */
+function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
+  if (!state.progressPending || state.progressPending.length === 0) return;
+  var told = false;
+  state.progressPending = state.progressPending.filter(function (p) {
+    if (state.tick < p.due) return true;
+    var done: ProgressOutcome = {saved: false, boards: false, shot: null};
+    try {
+      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended);
+    } catch (e) {
+      logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
+    }
+    if (done.shot && p.game === state.gameId && !state.progress[p.seat]) {
+      state.progress[p.seat] = done.shot;
+      told = true;
+    }
+    if (done.saved && done.boards) {
+      logger.info('match progress_late match=%s user=%s game=%s', ctx.matchId, p.user, p.game);
+      if (p.parked) dropParkedProgress(nk, logger, p.user, p.game);
+      return false;
+    }
+    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended);
+    p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
+    return true;
+  });
+  if (told) sendViews(state, dispatcher, []);
+}
+
 /** Whether this user's prize of the game on the table still waits for its payment. */
 function prizeWaiting(state: TableState, userId: string): boolean {
   return state.payouts.some(function (p) { return p.user === userId && p.game === state.gameId; });
 }
 
-/** A held prize or uncounted contracts not yet in storage: the table must not close and lose it. */
+/** A held prize, uncounted contracts or unsaved progress not yet in storage: the table must not close and lose it. */
 function holdsPrizes(state: TableState): boolean {
-  return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; });
+  return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; })
+    || (state.progressPending || []).some(function (p) { return !p.parked; });
 }
 
 /** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
@@ -737,12 +792,14 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     // An absent player keeps what the seat won, but earns no experience for the server's moves.
     var parts = s.away ? [] : xpParts(placements, i, s.caught);
     if (parts.length > 0 || prestige[i] > 0) {
+      var done: ProgressOutcome = {saved: false, boards: false, shot: null};
       try {
-        var gained = awardProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
-        if (gained) state.progress[i] = gained;
+        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
+        if (done.shot) state.progress[i] = done.shot;
       } catch (e) {
         logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
       }
+      if (!done.saved || !done.boards) holdProgress(state, i, parts, prestige[i] || 0, nk, logger, ctx);
     }
   }
   // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
@@ -1038,7 +1095,7 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
     company: String(params.company || ''),
     searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, label: '', tick: 0, cfg: tuning.values,
+    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], label: '', tick: 0, cfg: tuning.values,
   };
   state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
   logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
@@ -1137,6 +1194,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
 
   retryPrizes(state, nk, logger, dispatcher, ctx);
   retryContracts(state, nk, logger, dispatcher, ctx);
+  retryProgress(state, nk, logger, dispatcher, ctx);
   // A prize not yet paid nor kept in storage lives only here: the table stays until it is one or the other.
   var holding = holdsPrizes(state);
 

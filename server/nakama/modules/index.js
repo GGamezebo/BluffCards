@@ -131,6 +131,9 @@ var LEADERBOARD_SEASON = 'prestige_s';
 var PROGRESS_KEY = 'progress';
 /** Per user, key = game id: the experience of that game was given (create-only, with what it gave). Server-only. */
 var PROGRESS_RECEIPTS = 'progress_receipts';
+/** Per user, key = game id: a game whose experience or prestige boards are not written yet,
+ *  {seat, parts, prestige, ended}; finished by settlePendingProgress. Server-only. */
+var PROGRESS_PENDING = 'progress_pending';
 var LEVEL_REWARDS = [
     { level: 2, kind: 'title', id: 'guest' },
     { level: 5, kind: 'title', id: 'regular' },
@@ -1958,7 +1961,13 @@ function levelRewards(nk, logger, userId, level) {
  *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
  *  null = nothing is known to be written, or an old receipt: tell the player nothing. */
 function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
+    return applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt).shot;
+}
+/** awardProgress that also tells what is still missing. Safe to repeat: the receipt makes a repeat add
+ *  nothing, and a repeat writes the boards again from the receipt's totals (BEST: never more). */
+function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
     var xp = xpSum(parts);
+    // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
     var season = seasonAt(endedAt).number;
     var receipt = { collection: PROGRESS_RECEIPTS, key: gameId, userId: seat.id };
     var total = null;
@@ -1971,7 +1980,6 @@ function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
             var saved = nk.storageRead([receipt]);
             if (saved.length) {
                 total = saved[0].value;
-                season = total.season;
                 repeat = true;
                 break;
             }
@@ -2003,19 +2011,91 @@ function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
     }
     if (!total) {
         logger.error('progress award_failed game=%s user=%s xp=%d prestige=%d error=%s', gameId, seat.id, xp, prestige, error);
-        return null;
+        return { saved: false, boards: false, shot: null };
     }
     logger.info('progress award game=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d repeat=%s', gameId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level, String(repeat));
+    var boards = true;
     if (prestige > 0) {
-        // Committed: a board that fails heals with the next win and must not hide what was earned.
+        // Committed: a board that fails must not hide what was earned; the caller tries the game again.
         try {
             writePrestigeRecords(nk, seat, total, season);
         }
         catch (e) {
+            boards = false;
             logger.error('progress board_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
         }
     }
-    return total.shot || null;
+    return { saved: true, boards: boards, shot: total.shot || null };
+}
+/** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
+function parkProgress(nk, logger, seat, gameId, parts, prestige, ended) {
+    try {
+        nk.storageWrite([{ collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
+                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended } }]);
+        return true;
+    }
+    catch (e) {
+        logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+        return false;
+    }
+}
+function dropParkedProgress(nk, logger, userId, gameId) {
+    try {
+        nk.storageDelete([{ collection: PROGRESS_PENDING, key: gameId, userId: userId }]);
+    }
+    catch (e) {
+        logger.warn('progress unpark_failed game=%s user=%s error=%s', gameId, userId, String(e));
+    }
+}
+/** Finish the games kept by parkProgress with what each one kept (reasons, prestige, end): the season and
+ *  the amounts are the game's, never recounted. Only the owner's own. Never throws. */
+function settlePendingProgress(nk, logger, userId) {
+    var objects = [];
+    try {
+        objects = nk.storageList(userId, PROGRESS_PENDING, 100, '').objects || [];
+    }
+    catch (e) {
+        logger.error('progress pending_read_failed user=%s error=%s', userId, String(e));
+    }
+    for (var i = 0; i < objects.length; i++) {
+        var value = objects[i].value || {};
+        if (!value.ended || !value.parts)
+            continue;
+        var who = value.seat || {};
+        try {
+            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended));
+            if (!done.saved || !done.boards)
+                continue;
+            logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
+            dropParkedProgress(nk, logger, userId, objects[i].key);
+        }
+        catch (e) {
+            logger.error('progress pending_failed game=%s user=%s error=%s', objects[i].key, userId, String(e));
+        }
+    }
+}
+/** «Игры» with what each finished game gave to the level: a record written before its experience was saved
+ *  takes the snapshot from the owner's receipt. An old receipt has none: nothing to show. */
+function withProgress(nk, logger, userId, games) {
+    var bare = games.filter(function (g) { return g.ended > 0 && !g.forfeit && !(g.extra && g.extra.progress); });
+    if (bare.length === 0)
+        return games;
+    try {
+        var shots = {};
+        nk.storageRead(bare.map(function (g) { return { collection: PROGRESS_RECEIPTS, key: g.id, userId: userId }; }))
+            .forEach(function (o) { if (o.value && o.value.shot)
+            shots[o.key] = o.value.shot; });
+        bare.forEach(function (g) {
+            if (!shots[g.id])
+                return;
+            g.extra = g.extra || {};
+            g.extra.progress = shots[g.id];
+        });
+    }
+    catch (e) {
+        logger.warn('progress receipts_read_failed user=%s error=%s', userId, String(e));
+    }
+    return games;
 }
 function writePrestigeRecords(nk, seat, total, season) {
     if (total.season === season) {
@@ -2667,13 +2747,58 @@ function retryContracts(state, nk, logger, dispatcher, ctx) {
     if (counted)
         sendViews(state, dispatcher, []);
 }
+/** A game's experience or boards the end could not write: kept with what it gave, for retryProgress. */
+function holdProgress(state, seat, parts, prestige, nk, logger, ctx) {
+    var s = state.seats[seat];
+    if (!state.progressPending)
+        state.progressPending = [];
+    state.progressPending.push({ user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
+        parts: parts, prestige: prestige, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
+        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt) });
+    logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
+}
+/** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
+ *  and into storage when it fails, so bc_profile finishes it even after the table closed. Told once saved. */
+function retryProgress(state, nk, logger, dispatcher, ctx) {
+    if (!state.progressPending || state.progressPending.length === 0)
+        return;
+    var told = false;
+    state.progressPending = state.progressPending.filter(function (p) {
+        if (state.tick < p.due)
+            return true;
+        var done = { saved: false, boards: false, shot: null };
+        try {
+            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended);
+        }
+        catch (e) {
+            logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
+        }
+        if (done.shot && p.game === state.gameId && !state.progress[p.seat]) {
+            state.progress[p.seat] = done.shot;
+            told = true;
+        }
+        if (done.saved && done.boards) {
+            logger.info('match progress_late match=%s user=%s game=%s', ctx.matchId, p.user, p.game);
+            if (p.parked)
+                dropParkedProgress(nk, logger, p.user, p.game);
+            return false;
+        }
+        if (!p.parked)
+            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended);
+        p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
+        return true;
+    });
+    if (told)
+        sendViews(state, dispatcher, []);
+}
 /** Whether this user's prize of the game on the table still waits for its payment. */
 function prizeWaiting(state, userId) {
     return state.payouts.some(function (p) { return p.user === userId && p.game === state.gameId; });
 }
-/** A held prize or uncounted contracts not yet in storage: the table must not close and lose it. */
+/** A held prize, uncounted contracts or unsaved progress not yet in storage: the table must not close and lose it. */
 function holdsPrizes(state) {
-    return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; });
+    return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; })
+        || (state.progressPending || []).some(function (p) { return !p.parked; });
 }
 /** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
  *  paid later even if the table closes. Told to the player only once paid. */
@@ -2760,14 +2885,17 @@ function finishTable(state, nk, logger, ctx) {
         // An absent player keeps what the seat won, but earns no experience for the server's moves.
         var parts = s.away ? [] : xpParts(placements, i, s.caught);
         if (parts.length > 0 || prestige[i] > 0) {
+            var done = { saved: false, boards: false, shot: null };
             try {
-                var gained = awardProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
-                if (gained)
-                    state.progress[i] = gained;
+                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
+                if (done.shot)
+                    state.progress[i] = done.shot;
             }
             catch (e) {
                 logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
             }
+            if (!done.saved || !done.boards)
+                holdProgress(state, i, parts, prestige[i] || 0, nk, logger, ctx);
         }
     }
     // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
@@ -3089,7 +3217,7 @@ var matchInit = function (ctx, logger, nk, params) {
         company: String(params.company || ''),
         searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, label: '', tick: 0, cfg: tuning.values,
+        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], label: '', tick: 0, cfg: tuning.values,
     };
     state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
     logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
@@ -3192,6 +3320,7 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
         broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
     retryPrizes(state, nk, logger, dispatcher, ctx);
     retryContracts(state, nk, logger, dispatcher, ctx);
+    retryProgress(state, nk, logger, dispatcher, ctx);
     // A prize not yet paid nor kept in storage lives only here: the table stays until it is one or the other.
     var holding = holdsPrizes(state);
     switch (state.phase) {
@@ -3344,6 +3473,7 @@ var rpcProfile = function (ctx, logger, nk) {
     var userId = ctx.userId;
     settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
     settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
+    settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
     var account = nk.accountGetId(userId);
     var profile = readProfile(nk, userId);
     var catalog = tableCatalog(CONFIG.publicSizes);
@@ -3393,7 +3523,8 @@ var rpcGames = function (ctx, logger, nk) {
     var userId = ctx.userId;
     settlePendingPrizes(nk, logger, userId);
     settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
-    var games = withContracts(nk, logger, userId, readGames(nk, userId)).map(function (g) {
+    settlePendingProgress(nk, logger, userId);
+    var games = withProgress(nk, logger, userId, withContracts(nk, logger, userId, readGames(nk, userId))).map(function (g) {
         var row = {};
         for (var key in g)
             row[key] = g[key];

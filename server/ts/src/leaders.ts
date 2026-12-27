@@ -55,11 +55,26 @@ interface ProgressReceipt extends Progress {
   shot?: ProgressShot;
 }
 
+/** What one try of a game's progress did. `saved` = its receipt exists (written now or before);
+ *  `boards` = the prestige boards took its totals (true when it gave no prestige); `shot` as awardProgress. */
+interface ProgressOutcome {
+  saved: boolean;
+  boards: boolean;
+  shot: ProgressShot | null;
+}
+
 /** Adds a finished game to the player's totals, once per game; prestige also goes to the leaderboards.
  *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
  *  null = nothing is known to be written, or an old receipt: tell the player nothing. */
 function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number): ProgressShot | null {
+  return applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt).shot;
+}
+
+/** awardProgress that also tells what is still missing. Safe to repeat: the receipt makes a repeat add
+ *  nothing, and a repeat writes the boards again from the receipt's totals (BEST: never more). */
+function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number): ProgressOutcome {
   var xp = xpSum(parts);
+  // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
   var season = seasonAt(endedAt).number;
   var receipt = {collection: PROGRESS_RECEIPTS, key: gameId, userId: seat.id};
   var total: ProgressReceipt | null = null;
@@ -72,7 +87,6 @@ function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
       var saved = nk.storageRead([receipt]);
       if (saved.length) {
         total = saved[0].value as ProgressReceipt;
-        season = total.season;
         repeat = true;
         break;
       }
@@ -101,19 +115,86 @@ function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
   }
   if (!total) {
     logger.error('progress award_failed game=%s user=%s xp=%d prestige=%d error=%s', gameId, seat.id, xp, prestige, error);
-    return null;
+    return {saved: false, boards: false, shot: null};
   }
   logger.info('progress award game=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d repeat=%s',
     gameId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level, String(repeat));
+  var boards = true;
   if (prestige > 0) {
-    // Committed: a board that fails heals with the next win and must not hide what was earned.
+    // Committed: a board that fails must not hide what was earned; the caller tries the game again.
     try {
       writePrestigeRecords(nk, seat, total, season);
     } catch (e) {
+      boards = false;
       logger.error('progress board_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
     }
   }
-  return total.shot || null;
+  return {saved: true, boards: boards, shot: total.shot || null};
+}
+
+/** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
+function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number): boolean {
+  try {
+    nk.storageWrite([{collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
+      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended}}]);
+    return true;
+  } catch (e) {
+    logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+    return false;
+  }
+}
+
+function dropParkedProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, gameId: string): void {
+  try {
+    nk.storageDelete([{collection: PROGRESS_PENDING, key: gameId, userId: userId}]);
+  } catch (e) {
+    logger.warn('progress unpark_failed game=%s user=%s error=%s', gameId, userId, String(e));
+  }
+}
+
+/** Finish the games kept by parkProgress with what each one kept (reasons, prestige, end): the season and
+ *  the amounts are the game's, never recounted. Only the owner's own. Never throws. */
+function settlePendingProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string): void {
+  var objects: nkruntime.StorageObject[] = [];
+  try {
+    objects = nk.storageList(userId, PROGRESS_PENDING, 100, '').objects || [];
+  } catch (e) {
+    logger.error('progress pending_read_failed user=%s error=%s', userId, String(e));
+  }
+  for (var i = 0; i < objects.length; i++) {
+    var value = objects[i].value || {};
+    if (!value.ended || !value.parts) continue;
+    var who = value.seat || {};
+    try {
+      var done = applyProgress(nk, logger, {id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0)},
+        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended));
+      if (!done.saved || !done.boards) continue;
+      logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
+      dropParkedProgress(nk, logger, userId, objects[i].key);
+    } catch (e) {
+      logger.error('progress pending_failed game=%s user=%s error=%s', objects[i].key, userId, String(e));
+    }
+  }
+}
+
+/** «Игры» with what each finished game gave to the level: a record written before its experience was saved
+ *  takes the snapshot from the owner's receipt. An old receipt has none: nothing to show. */
+function withProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, games: GameRecord[]): GameRecord[] {
+  var bare = games.filter(function (g) { return g.ended > 0 && !g.forfeit && !(g.extra && g.extra.progress); });
+  if (bare.length === 0) return games;
+  try {
+    var shots: {[id: string]: ProgressShot} = {};
+    nk.storageRead(bare.map(function (g) { return {collection: PROGRESS_RECEIPTS, key: g.id, userId: userId}; }))
+      .forEach(function (o) { if (o.value && o.value.shot) shots[o.key] = o.value.shot; });
+    bare.forEach(function (g) {
+      if (!shots[g.id]) return;
+      g.extra = g.extra || {};
+      g.extra.progress = shots[g.id];
+    });
+  } catch (e) {
+    logger.warn('progress receipts_read_failed user=%s error=%s', userId, String(e));
+  }
+  return games;
 }
 
 function writePrestigeRecords(nk: nkruntime.Nakama, seat: {id: string; name: string; avatar: number}, total: Progress, season: number): void {

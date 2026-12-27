@@ -223,6 +223,9 @@ var LEADERBOARD_SEASON = 'prestige_s';
 var PROGRESS_KEY = 'progress';
 /** Per user, key = game id: the experience of that game was given (create-only, with what it gave). Server-only. */
 var PROGRESS_RECEIPTS = 'progress_receipts';
+/** Per user, key = game id: a game whose experience or prestige boards are not written yet,
+ *  {seat, parts, prestige, ended}; finished by settlePendingProgress. Server-only. */
+var PROGRESS_PENDING = 'progress_pending';
 
 /** Permanent cosmetics only. Keep kind + id stable across moves between levels. */
 interface LevelReward {

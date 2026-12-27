@@ -53,6 +53,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
   settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
+  settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
   var account = nk.accountGetId(userId);
   var profile = readProfile(nk, userId);
   var catalog = tableCatalog(CONFIG.publicSizes);
@@ -102,7 +103,8 @@ var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   settlePendingPrizes(nk, logger, userId);
   settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
-  var games = withContracts(nk, logger, userId, readGames(nk, userId)).map(function (g) {
+  settlePendingProgress(nk, logger, userId);
+  var games = withProgress(nk, logger, userId, withContracts(nk, logger, userId, readGames(nk, userId))).map(function (g) {
     var row: any = {};
     for (var key in g) row[key] = (g as any)[key];
     row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
