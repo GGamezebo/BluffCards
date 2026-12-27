@@ -274,6 +274,26 @@ func test_a_prize_on_its_way_asks_the_server_once() -> void:
 	await _close(window)
 
 
+func test_preview_tracks_key_after_catalogue_refresh() -> void:
+	var a := {"kind": "title", "id": "guest", "level": 10}
+	var b := {"kind": "title", "id": "regular", "level": 10}
+	var profile := _profile(10, 0, 325, "", {"level_items": [a, b], "level_rewards": [a, b]})
+	var window := await _open(profile)
+	await _look(window, 10)
+	var preview := window.preview
+	profile.apply(Review.data(10, 0, 325, "", {"level_items": [b, a], "level_rewards": [b, a]}))
+	expect_eq([preview.shown_key(), preview.title.text], ["title:guest", "Званый гость"], "selection follows identity")
+	profile.apply(Review.data(10, 0, 325, "", {"level_items": [a], "level_rewards": [a]}))
+	expect(not preview.choice.visible and preview.shown_key() == "title:guest", "one prize remains")
+	profile.apply(Review.data(10, 0, 325, "", {"level_items": [b, a], "level_rewards": [b, a]}))
+	expect_eq(preview.tokens.get_child_count(), 2, "new choices appear")
+	preview.primary.pressed.emit()
+	expect_eq(_asked[0][0], "guest", "only the visible prize is applied")
+	profile.apply(Review.data(10, 0, 325, "", {"level_items": [b], "level_rewards": [b]}))
+	expect(not preview.is_open(), "removed selection closes the preview")
+	await _close(window)
+
+
 func test_seven_prizes_of_one_level() -> void:
 	var seven: Array = Review.CATALOGUE.map(func(item: Dictionary) -> Dictionary: return {"level": 10, "kind": item["kind"], "id": item["id"]})
 	var window := await _open(_profile(10, 0, 320, "guest", {"level_rewards": seven, "level_items": seven.slice(0, 3)}))

@@ -234,6 +234,7 @@ var _muted: Array[String] = []
 var _sent: Array[float] = []
 ## The throw being aimed.
 var _aim_id: int = -1
+var _reaction_user: String = ""
 ## Whose club card is open: seat and user id ("" = no card).
 var _card_seat: int = -1
 var _card_id: String = ""
@@ -2058,6 +2059,10 @@ func _may_react(key: String) -> bool:
 
 
 func _fill_quick_side() -> void:
+	if profile.user_id != _reaction_user or not profile.signed_in:
+		_reaction_user = profile.user_id
+		reactions_sheet.hide()
+		reaction_aim.cancel()
 	reaction_usage.ensure_loaded()
 	quick_side.setup(reaction_usage.top_icons(_may_react), reaction_usage.top_phrases(_may_react), reaction_set)
 

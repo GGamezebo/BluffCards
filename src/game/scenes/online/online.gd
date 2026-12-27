@@ -66,6 +66,7 @@ var _listed_unseen: Array[String] = []
 var _seen_sending: bool = false
 ## Rewards shown to the player and not confirmed to the server yet, kept on the device beside the results.
 var _rewards_unsent: Array[String] = []
+const REWARD_KEYS_MAX := 200 # server/ts/src/config.ts
 ## Every reward shown to this account since the start: an answer from before the confirmation brings none back.
 var _rewards_shown: Dictionary[String, bool] = {}
 var _rewards_sending: bool = false
@@ -535,11 +536,11 @@ func _send_rewards() -> void:
 	_rewards_sending = true
 	var epoch := _epoch
 	while not _rewards_unsent.is_empty():
-		var keys := _rewards_unsent.duplicate()
+		var keys := _rewards_unsent.slice(0, REWARD_KEYS_MAX)
 		var data := await _client.rpc_async("bc_rewards_seen", {"keys": keys})
 		if epoch != _epoch:
 			return
-		if data.has("error") and data["error"] != "bad_keys":
+		if data.has("error"):
 			_log.warn("rewards_seen_unsent", {"error": data["error"], "waiting": keys.size()})
 			break
 		_rewards_unsent.assign(_rewards_unsent.filter(func(key: String) -> bool: return not key in keys))

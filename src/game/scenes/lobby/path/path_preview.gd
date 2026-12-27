@@ -83,6 +83,14 @@ func open(prizes: Array, portrait_id: int, player: String, can_apply: bool) -> v
 	_saving = false
 	portrait.portrait_id = portrait_id
 	owner_name.text = player
+	_build_tokens(prizes)
+	_pick(0)
+	_fit()
+	show()
+	_fade(1.0)
+
+
+func _build_tokens(prizes: Array) -> void:
 	for child in tokens.get_children():
 		tokens.remove_child(child)
 		child.queue_free()
@@ -95,20 +103,31 @@ func open(prizes: Array, portrait_id: int, player: String, can_apply: bool) -> v
 			token.pressed.connect(_choose.bind(i))
 	frame.texture = frame_many if choice.visible else frame_one
 	card.size.y = frame.texture.get_height() * card.size.x / frame.texture.get_width()
-	_pick(0)
-	_fit()
-	show()
-	_fade(1.0)
 
 
-## The profile has changed under the open card: the same prizes, other states.
-func refresh(prizes: Array) -> void:
-	if not is_open() or prizes.size() != _prizes.size():
+## Follow the prize by its stable key even when the inventory changes the display order.
+func refresh(prizes: Array, can_apply: bool) -> void:
+	if not is_open():
 		return
+	var key := shown_key()
+	var index := prizes.find_custom(func(item: Dictionary) -> bool: return item["key"] == key)
+	if index < 0:
+		close()
+		return
+	_can_apply = can_apply
+	var resized_list := prizes.size() != _prizes.size()
+	var changed: bool = index != _picked or prizes[index]["words"] != _prizes[_picked]["words"]
 	_prizes = prizes
-	for i in tokens.get_child_count():
-		(tokens.get_child(i) as PathToken).setup(prizes[i])
-	_show_state()
+	if resized_list:
+		_build_tokens(prizes)
+	else:
+		for i in tokens.get_child_count():
+			(tokens.get_child(i) as PathToken).setup(prizes[i])
+	if resized_list or changed:
+		_pick(index)
+		_fit()
+	else:
+		_show_state()
 
 
 func shown_key() -> String:

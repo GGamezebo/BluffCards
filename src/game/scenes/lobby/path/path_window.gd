@@ -278,7 +278,7 @@ func _follow_preview() -> void:
 	if _unsure and _is_done():
 		preview.close() # It was saved, only the answer was lost.
 		return
-	preview.refresh(prizes)
+	preview.refresh(prizes, profile.title_choice)
 
 
 func _is_done() -> bool:

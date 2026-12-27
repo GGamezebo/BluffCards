@@ -258,6 +258,27 @@ func _forget() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SEEN))
 
 
+func test_reward_confirmation_batches() -> void:
+	_forget()
+	var online := _online()
+	online._refresh_profile()
+	online._client.answer("bc_profile", _answer([], []))
+	var keys: Array[String] = []
+	for i in 401:
+		keys.append("title:%d" % i)
+	online._on_rewards_seen(keys)
+	for start in [0, 200, 400]:
+		var calls: Array = online._client.waiting("bc_rewards_seen")
+		expect_eq(calls.size(), 1, "one batch at a time")
+		if calls.is_empty():
+			break
+		expect_eq(calls[0].payload["keys"], keys.slice(start, start + 200), "ordered batch")
+		online._client.answer("bc_rewards_seen", {"unseen": []})
+	expect(online._rewards_unsent.is_empty(), "all batches confirmed")
+	online.free()
+	_forget()
+
+
 func test_a_confirmation_survives_a_lost_connection() -> void:
 	_forget()
 	var online := _online()

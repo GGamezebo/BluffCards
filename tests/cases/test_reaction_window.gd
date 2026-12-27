@@ -143,6 +143,8 @@ func test_earned_reactions_at_the_table() -> void:
 	var profile := PlayerProfile.new()
 	profile.apply({"user_id": "me", "level_items": [{"level": 10, "kind": "throw", "id": "cake"}, {"level": 7, "kind": "emoji", "id": "wink"}]})
 	scene.profile = profile
+	profile.changed.connect(scene._fill_quick_side)
+	scene._fill_quick_side()
 	scene._open_reactions()
 	await tree.process_frame
 	var sheet: ReactionsSheet = scene.reactions_sheet
@@ -161,7 +163,14 @@ func test_earned_reactions_at_the_table() -> void:
 	expect(sent.is_empty(), "a locked one is never sent")
 	scene._send_reaction("emoji", 8, -1)
 	expect_eq(sent, [{"kind": "emoji", "id": 8, "target": -1}], "an earned one is")
+	scene._open_reactions()
+	expect(sheet.visible, "the first account is browsing reactions")
 	profile.apply({"user_id": "other"})
+	expect(not sheet.visible, "the next account cannot see the old sheet")
+	scene._start_aim(0)
+	expect(scene.reaction_aim.aiming(), "a free throw is ready")
+	profile.apply({"user_id": "third"})
+	expect(not scene.reaction_aim.aiming(), "the previous aim is cancelled")
 	scene._sent.clear()
 	scene._send_reaction("emoji", 8, -1)
 	expect_eq(sent.size(), 1, "the next account cannot use it")
