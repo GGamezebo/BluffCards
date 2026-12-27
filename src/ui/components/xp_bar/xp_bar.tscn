@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/components/xp_bar/xp_bar.gd" id="1"]
+
+[sub_resource type="Gradient" id="hot"]
+offsets = PackedFloat32Array(0, 0.16, 1)
+colors = PackedColorArray(0.92, 1, 0.98, 1, 0.45, 1, 0.92, 0.75, 0.1, 0.85, 0.78, 0)
+interpolation_mode = 2
+
+[sub_resource type="GradientTexture2D" id="spark"]
+gradient = SubResource("hot")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.98, 0.5)
+
+[node name="XpBar" type="Control" node_paths=PackedStringArray("bar", "spark", "light")]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 420.0
+offset_bottom = 22.0
+mouse_filter = 2
+script = ExtResource("1")
+bar = NodePath("Bar")
+spark = NodePath("Spark")
+light = NodePath("Light")
+
+[node name="Bar" type="ProgressBar" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirXpBar"
+max_value = 1.0
+step = 0.0001
+value = 0.4
+show_percentage = false
+
+[node name="Light" type="Panel" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirXpLight"
+
+[node name="Spark" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 0
+offset_right = 58.0
+offset_bottom = 58.0
+mouse_filter = 2
+texture = SubResource("spark")
+expand_mode = 1

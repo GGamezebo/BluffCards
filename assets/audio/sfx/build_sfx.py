@@ -322,6 +322,12 @@ def accents() -> dict:
     # A bonus for a good move: two small bells high above the verdict's notes, for one pair of ears.
     out["accents/award"] = lambda: finish(club(mix((0, vibe("A5", 0.7, 0.16), -2), (0.085, vibe("D6", 1.0, 0.14), 0),
         (0.085, vibe("F#6", 0.8, 0.08), -9))), LOUD_ACCENT - 3, 120)
+    # Experience of the game: a light run while the bar fills. Only D, E and A, so it sits both on the
+    # winning major and on the losing minor chord.
+    out["accents/xp_fill"] = lambda: finish(club(mix(*roll("A4 D5 E5 A5 D6 E6", 0.115, 0.7, 0.0, -3, 0.12))), LOUD_ACCENT - 4, 160)
+    # The bar is full, a new level: an open chord with a soft low note. The big feast has a sound of its own.
+    out["accents/level_up"] = lambda: finish(club(mix((0, bass("D3", 0.8), -5), (0, thump(90, 190, 0.04, 0.2), -9),
+        *roll("D5 A5 D6 E6 A6", 0.045, 1.3, 0.0, -3, 0.2), (0.02, cymbal(1.0, 0.03, 5), -24))), LOUD_ACCENT - 1, 200)
     # End of the table.
     out["accents/win"] = lambda: finish(club(mix(
         (0.00, bass("E2", 0.5), -3), *roll("G4 B4 D5 F#5", 0.03, 0.7, 0.0, -7), (0.15, brush(0.16, 12, (0.9, 0.9), 1), -14),

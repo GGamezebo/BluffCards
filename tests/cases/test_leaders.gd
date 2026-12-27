@@ -27,12 +27,12 @@ func test_account_progress() -> void:
 	expect_eq(player.club_title(), "Шулер", "temporary read failure keeps the title")
 	player.apply({"user_id":"b"})
 	expect_eq(player.club_title(), "", "items never follow a different account")
-	expect_eq(account.experience.value, 1075.0, "experience stays full while waiting for prestige")
+	expect_eq(account.experience.share, 1.0, "experience stays full while waiting for prestige")
 	expect_eq(account.prestige_need.value_text, "20 / 50", "lifetime prestige required")
 	player.level = 100
 	player.level_xp_need = 0
 	account.setup(player)
-	expect(not account.experience.visible and not account.prestige_need.visible, "no next level at max")
+	expect(account.experience.share == 1.0 and account.level_line.value_text == "Максимум" and not account.prestige_need.visible, "a full bar and no next level at max")
 	await _close(scene)
 
 

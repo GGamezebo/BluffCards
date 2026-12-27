@@ -17,9 +17,17 @@ extends IScene
 @export var frame: Control
 @export var crown: TextureRect
 @export var halo: TextureRect
+## The own (or the winners') face and words: side by side, or one under the other on a roomy screen.
+@export var hero: BoxContainer
+@export var winner_head: BoxContainer
 @export var winner_faces: Container
 @export var winner_names: Label
 @export var winner_sub: Label
+@export var winner_line: BoxContainer
+@export var small_crown: Control
+@export var level_badge: LevelBadge
+## What the game gave to the player's level (`result.progress`).
+@export var experience: XpStrip
 @export var places_box: VBoxContainer
 @export var coins_line: Control
 @export var headers: Container
@@ -46,6 +54,12 @@ extends IScene
 @export var payout_delay_sec: float = 0.95
 ## A contract of the day is done: once per result, however many it has finished.
 @export var contract_cue: SfxCue
+## The experience bar moves / a new level.
+@export var xp_cue: SfxCue
+@export var level_cue: SfxCue
+@export_group("Experience")
+## The bar moves after the place has been read.
+@export var xp_delay_sec: float = 0.55
 @export_group("Contracts")
 @export var contracts: DailyContracts
 ## Everything over the background: hidden while «Контракты дня» are open over it.
@@ -68,6 +82,10 @@ var _glint: Tween
 @onready var personal_awards: AwardStrip = $Column/Frame/Paper/Scroll/Box/Winners/Details/Awards
 @onready var contract_strip: ContractStrip = $Column/Frame/Paper/Scroll/Box/Winners/Details/Contracts
 var _contracts_waited: bool = false
+## The final result has been on screen without its experience: the server may still save it.
+var _xp_waited: bool = false
+## The server sent numbers that cannot be shown; said once in the log.
+var _xp_refused: bool = false
 var _contract_heard: bool = false
 var _opened_at: int = 0
 ## The game from «Игры» on screen, null for the table that has just ended.
@@ -89,6 +107,9 @@ func initialize(data: Dictionary) -> void:
 	date_label.visible = _record != null
 	_opened_at = Time.get_ticks_msec()
 	_listener.add(contracts.changed, contract_strip.show_glow)
+	experience.badge = level_badge
+	_listener.add(experience.ev_fill, func() -> void: sfx.play(xp_cue))
+	_listener.add(experience.ev_level_up, func() -> void: sfx.play(level_cue))
 	_listener.add(contract_strip.ev_done, _on_contract_done)
 	_listener.add(contract_strip.pressed, func() -> void: add_event("ev.open_contracts", {"from": "result"}))
 	_listener.add(again_button.pressed, _on_again)
@@ -121,7 +142,7 @@ func _arrive(place: int) -> void:
 	_arrival = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	frame.modulate.a = 0.18
 	_arrival.tween_property(frame, "modulate:a", 1.0, 0.26)
-	for item: Control in [winner_faces, winner_names, winner_sub, places_box, coins_line, headers]:
+	for item: Control in [winner_faces, winner_names, winner_line, places_box, coins_line, headers]:
 		var delay := 0.08
 		if item == places_box or item == headers:
 			delay = 0.26 if won else 0.14
@@ -187,11 +208,28 @@ func _on_contract_done() -> void:
 		sfx.play(contract_cue)
 
 
+## Only the own numbers, and only from the final view. They may come some seconds after the result, when
+## the server saves them at a second try.
+func _render_experience(res: Dictionary) -> void:
+	var final: bool = res.get("final", false) and table_view.own_seat() >= 0
+	var passed := (Time.get_ticks_msec() - _opened_at) / 1000.0
+	var game := str(table_view.data.get("game", ""))
+	experience.setup(res.get("progress") if final else null, game, _is_new_experience, xp_delay_sec - passed, _xp_waited)
+	if final and res.get("progress") != null and not experience.visible and not _xp_refused:
+		_xp_refused = true
+		_log.warn("bad_progress", {"game": game})
+	if _xp_waited and experience.visible:
+		online_events.ev_refresh_profile.emit()
+		_log.info("late_experience", {"game": table_view.data.get("game", "")})
+	_xp_waited = final and _record == null and not experience.visible
+
+
 func _render_contracts(res: Dictionary) -> void:
 	# Nobody hears of contracts before the lesson is done, though the server counts them always.
 	var shown: bool = res.get("final", false) and table_view.own_seat() >= 0 and profile.lesson_done
 	var passed := (Time.get_ticks_msec() - _opened_at) / 1000.0
-	contract_strip.setup(res if shown else {}, _record == null, _is_first_showing, contracts_delay_sec - passed)
+	# One thing at a time: the goals move once the experience stands still.
+	contract_strip.setup(res if shown else {}, _record == null, _is_first_showing, maxf(contracts_delay_sec - passed, experience.time_left()))
 	# The late count has just paid: the chips are in the wallet now.
 	if _contracts_waited and res.has("contracts"):
 		online_events.ev_refresh_profile.emit()
@@ -199,7 +237,11 @@ func _render_contracts(res: Dictionary) -> void:
 
 
 func _is_first_showing() -> bool:
-	return ContractMarks.new(marks_path).first_time(ContractMarks.PLAYED, profile.user_id, str(table_view.data.get("game", "")))
+	return _record == null and ContractMarks.new(marks_path).first_time(ContractMarks.PLAYED, profile.user_id, str(table_view.data.get("game", "")))
+
+
+func _is_new_experience() -> bool:
+	return _record == null and ContractMarks.new(marks_path).first_of_recent(ContractMarks.EXPERIENCE, profile.user_id, str(table_view.data.get("game", "")))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -257,8 +299,8 @@ func _render() -> void:
 		winner_names.text = "Общая победа" if shared else "Победа!"
 		winner_sub.text = "Первое место"
 	elif mine >= 0:
-		winner_names.text = "Вы"
-		winner_sub.text = "Ваше место · %d" % place if place > 0 else "Стол завершён"
+		winner_names.text = "%d место" % place if place > 0 else "Стол завершён"
+		winner_sub.text = ""
 	else:
 		winner_names.text = "Общая победа" if shared else (names[0] if not names.is_empty() else "Стол завершён")
 		winner_sub.text = "Ваше место · %d" % place if place > 0 else ("Победители стола" if shared else "Победитель стола")
@@ -339,6 +381,7 @@ func _render() -> void:
 		again_button.text = "В комнату" if _record == null else "Друзья"
 	else:
 		again_button.text = "Ещё раз"
+	_render_experience(res)
 	_render_contracts(res)
 	_render_moment(res)
 	_fit_standings()
@@ -360,7 +403,6 @@ func _render_moment(res: Dictionary) -> void:
 ## Keep full-size respect buttons. On short phones spend less height on the winner instead.
 func _fit_standings() -> void:
 	var content := headers.get_parent() as VBoxContainer
-	var hero := winner_faces.get_parent() as BoxContainer
 	var count := winner_faces.get_child_count()
 	var short := frame.size.y < 1320.0
 	var dense := places_box.get_child_count() > 4 and frame.size.y < 1500.0
@@ -369,9 +411,15 @@ func _fit_standings() -> void:
 	var shared := count > 1
 	content.add_theme_constant_override("separation", 4 if short or dense or crowded else 12)
 	content.get_node("Title").visible = not dense or (not shared and winner_names.text.length() <= 12)
-	var compact: bool = personal_stats.visible or personal_awards.visible or contract_strip.visible
-	hero.vertical = shared or not (dense or compact)
-	crown.get_parent().visible = (table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1) and not (dense and shared)
+	var compact: bool = personal_stats.visible or personal_awards.visible or contract_strip.visible or experience.visible
+	# The own live result keeps one shape: numbers that come late must not turn the card over.
+	var own_live := _record == null and table_view.own_seat() >= 0
+	hero.vertical = shared or not (dense or compact or own_live)
+	var won: bool = table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1
+	var beside := table_view.own_seat() >= 0 and not hero.vertical
+	crown.get_parent().visible = won and not beside and not (dense and shared)
+	small_crown.visible = won and beside
+	_fit_words(beside)
 	var diameter := minf(142.0, 564.0 / maxi(1, count))
 	if dense:
 		diameter = 72.0 if shared else 120.0
@@ -379,6 +427,25 @@ func _fit_standings() -> void:
 		diameter = minf(diameter, 120.0)
 	for avatar: Control in winner_faces.get_children():
 		avatar.custom_minimum_size = Vector2.ONE * diameter
+
+
+## Beside the portrait: words from the left, chips at the right, room for the experience kept under them.
+func _fit_words(beside: bool) -> void:
+	winner_head.vertical = not beside
+	hero.add_theme_constant_override("separation", 24 if beside else 8)
+	winner_names.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if beside else HORIZONTAL_ALIGNMENT_CENTER
+	winner_names.autowrap_mode = TextServer.AUTOWRAP_OFF if beside else TextServer.AUTOWRAP_WORD_SMART
+	winner_names.theme_type_variation = &"NoirResultTitleLong" if beside and winner_names.text.length() > 10 else &"NoirResultTitle"
+	winner_line.alignment = BoxContainer.ALIGNMENT_BEGIN if beside else BoxContainer.ALIGNMENT_CENTER
+	# The crown says «first place» there.
+	winner_line.visible = not beside and not winner_sub.text.is_empty()
+	var caption := winner_head.get_parent() as BoxContainer
+	var gap := 0 if beside else 8
+	caption.add_theme_constant_override("separation", gap)
+	# By the font: a label that has just stopped wrapping still reports its old height.
+	var title := winner_names.get_theme_font("font").get_height(winner_names.get_theme_font_size("font_size"))
+	var room := title + gap + experience.line_height
+	caption.custom_minimum_size.y = room if beside and _record == null else 0.0
 
 
 ## The result is about my seat even when a bot has finished the game for me.

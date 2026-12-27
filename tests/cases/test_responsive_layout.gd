@@ -80,6 +80,13 @@ func test_account_actions_clear_the_dock() -> void:
 		await _settle()
 		expect(account.get_global_rect().encloses(account.delete_button.get_global_rect()), "last action clears navigation")
 		expect(account.lesson_button.size.y >= 80.0, "lesson retains its touch target")
+	var veteran := PlayerProfile.new()
+	veteran.apply({"level":90, "level_xp":1075, "level_xp_need":1075, "level_prestige_need":50,
+		"level_items":[{"level":15, "kind":"title", "id":"virtuoso"}]})
+	account.setup(veteran)
+	await _settle()
+	for button: Button in [account.google_button, account.apple_button, account.telegram_button, account.delete_button]:
+		expect(account.get_global_rect().encloses(button.get_global_rect()), "all actions fit with title and prestige")
 	await _close(scene)
 
 

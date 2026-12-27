@@ -18,7 +18,7 @@ signal ev_delete
 @export var lesson_button: Button
 @export var delete_button: Button
 @onready var level_line: ListLine = %Level
-@onready var experience: GoalBar = %Experience
+@onready var experience: XpBar = %Experience
 @onready var prestige_need: ListLine = %PrestigeNeed
 @onready var club_title: ListLine = %ClubTitle
 
@@ -36,7 +36,12 @@ func _ready() -> void:
 
 func _fit_spacing() -> void:
 	var box := rename_button.get_parent() as VBoxContainer
-	box.add_theme_constant_override("separation", 9 if size.y < 1100.0 else 14)
+	var compact := size.y < 1200.0
+	box.add_theme_constant_override("separation", 9 if compact else 14)
+	var providers := google_button.get_parent() as BoxContainer
+	providers.vertical = not compact
+	for button: Button in [google_button, apple_button, telegram_button]:
+		button.alignment = HORIZONTAL_ALIGNMENT_CENTER if compact else HORIZONTAL_ALIGNMENT_LEFT
 
 
 func setup(profile: PlayerProfile) -> void:
@@ -44,11 +49,9 @@ func setup(profile: PlayerProfile) -> void:
 	club_title.visible = not title.is_empty()
 	club_title.setup("Титул", title)
 	var need := profile.level_xp_need
-	var value := "%d / %d XP" % [profile.level_xp, need] if need > 0 else tr("Максимум")
+	var value := "%s / %s XP" % [Cards.chips(profile.level_xp), Cards.chips(need)] if need > 0 else tr("Максимум")
 	level_line.setup(tr("Уровень %d") % profile.level, value)
-	experience.visible = need > 0
-	if experience.visible:
-		experience.setup(need, profile.level_xp)
+	experience.setup(profile.level_xp, need)
 	prestige_need.visible = need > 0 and profile.level_prestige_need > profile.prestige
 	if prestige_need.visible:
 		prestige_need.setup("Престиж", "%d / %d" % [profile.prestige, profile.level_prestige_need])

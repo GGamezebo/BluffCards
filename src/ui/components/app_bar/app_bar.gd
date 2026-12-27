@@ -39,6 +39,8 @@ func _ready() -> void:
 	logo_button.pressed.connect(func() -> void: ev_home.emit())
 	account_button.pressed.connect(func() -> void: ev_account.emit())
 	resized.connect(_fit, CONNECT_DEFERRED)  # not while the row is being laid out
+	# The screen fills the bar before its first layout: a column of the final width sends no `resized`.
+	draw.connect(_fit, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
 	_fit()
 
 

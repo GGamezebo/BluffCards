@@ -1713,6 +1713,50 @@ corner_radius_top_right = 26
 corner_radius_bottom_right = 26
 corner_radius_bottom_left = 26
 
+[sub_resource type="FontVariation" id="serif_lining"]
+base_font = SubResource("serif")
+opentype_features = {
+1819178349: 1
+}
+
+[sub_resource type="StyleBoxFlat" id="xp_bg"]
+bg_color = Color(0.012, 0.031, 0.035, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.72)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="xp_fill"]
+bg_color = Color(0.16, 0.91, 0.83, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.012, 0.031, 0.035, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="xp_light"]
+bg_color = Color(0.72, 1, 0.95, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.95, 0.76, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0.2, 0.95, 0.86, 0.5)
+shadow_size = 12
+
 [resource]
 default_font = ExtResource("1_sans")
 default_font_size = 26
@@ -2471,3 +2515,21 @@ NoirSeasonPill/colors/font_color = Color(0.973, 0.933, 0.839, 1)
 NoirSeasonPill/font_sizes/font_size = 24
 NoirSeasonPill/fonts/font = ExtResource("1_sans")
 NoirSeasonPill/styles/normal = SubResource("l_season")
+NoirXpBar/base_type = &"ProgressBar"
+NoirXpBar/styles/background = SubResource("xp_bg")
+NoirXpBar/styles/fill = SubResource("xp_fill")
+NoirXpLight/base_type = &"Panel"
+NoirXpLight/styles/panel = SubResource("xp_light")
+NoirXpGain/base_type = &"NoirValue"
+NoirXpGain/colors/font_color = Color(0.25, 0.94, 0.86, 1)
+NoirXpCount/base_type = &"NoirValue"
+NoirXpCount/font_sizes/font_size = 26
+NoirResultTitle/base_type = &"NoirTitle"
+NoirResultTitle/fonts/font = SubResource("serif_lining")
+NoirResultTitleLong/base_type = &"NoirTitle"
+NoirResultTitleLong/font_sizes/font_size = 32
+NoirLevelEmblem/base_type = &"NoirValue"
+NoirLevelEmblem/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirLevelEmblem/font_sizes/font_size = 32
+NoirLevelEmblemLong/base_type = &"NoirLevelEmblem"
+NoirLevelEmblemLong/font_sizes/font_size = 24
