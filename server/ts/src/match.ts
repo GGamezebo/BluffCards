@@ -716,6 +716,32 @@ function holdsPrizes(state: TableState): boolean {
     || (state.progressPending || []).some(function (p) { return !p.parked; });
 }
 
+/** Whoever deleted the account has nothing to be written to: storage refuses it for good, and the table would
+ *  try and stay open for ever. Asked only when a retry is due; no answer = nobody is dropped. */
+function dropDeletedPlayers(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+  var held: {user: string; due: number}[] = [];
+  held = held.concat(state.payouts, state.contracts, state.progressPending || []);
+  var ids: string[] = [];
+  held.forEach(function (p) { if (state.tick >= p.due && ids.indexOf(p.user) < 0) ids.push(p.user); });
+  if (ids.length === 0) return;
+  var gone: string[] = [];
+  try {
+    var users = nk.usersGetId(ids);
+    if (!users) return;
+    var known: string[] = [];
+    for (var i = 0; i < users.length; i++) known.push(users[i].userId);
+    gone = ids.filter(function (id) { return known.indexOf(id) < 0; });
+  } catch (e) {
+    logger.warn('match users_read_failed match=%s error=%s', ctx.matchId, String(e));
+  }
+  if (gone.length === 0) return;
+  var stays = function (p: {user: string}) { return gone.indexOf(p.user) < 0; };
+  state.payouts = state.payouts.filter(stays);
+  state.contracts = state.contracts.filter(stays);
+  state.progressPending = (state.progressPending || []).filter(stays);
+  gone.forEach(function (id) { logger.info('match pending_dropped match=%s user=%s reason=account_deleted', ctx.matchId, id); });
+}
+
 /** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
  *  paid later even if the table closes. Told to the player only once paid. */
 function retryPrizes(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
@@ -1192,6 +1218,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   state.reactQueue = state.reactQueue.filter(function (r) { return r.due > tick; });
   for (var q = 0; q < due.length; q++) broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
 
+  dropDeletedPlayers(state, nk, logger, ctx);
   retryPrizes(state, nk, logger, dispatcher, ctx);
   retryContracts(state, nk, logger, dispatcher, ctx);
   retryProgress(state, nk, logger, dispatcher, ctx);

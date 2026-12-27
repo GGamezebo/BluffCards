@@ -9,6 +9,8 @@ class FakeServer {
   /** Everything a user was sent, as text. */
   sent: {[userId: string]: string[]} = {};
   ledger: any[] = [];
+  /** Deleted accounts: nothing can be written to them any more. */
+  deleted: string[] = [];
   private ids: number = 0;
   nk: any;
   dispatcher: any;
@@ -31,6 +33,7 @@ class FakeServer {
       },
       storageWrite: function (reqs: any[]) {
         reqs.forEach(function (r) {
+          if (self.deleted.indexOf(r.userId) >= 0) throw new Error('violates foreign key constraint "storage_user_id_fkey"');
           var old = self.storage[path(r)];
           if (r.version === '*' ? old !== undefined : r.version !== undefined && (!old || old.version !== r.version)) {
             throw new Error('version check failed: ' + path(r));
@@ -53,6 +56,9 @@ class FakeServer {
       },
       accountGetId: function (id: string) {
         return {user: {displayName: id, username: id}, wallet: {chips: self.chips[id]}};
+      },
+      usersGetId: function (ids: string[]) {
+        return ids.filter(function (id) { return self.deleted.indexOf(id) < 0; }).map(function (id) { return {userId: id, username: id}; });
       },
       walletUpdate: function (id: string, change: any) {
         self.chips[id] += change.chips;
@@ -553,6 +559,41 @@ function loopLater(t: FakeTable, ticks: number): boolean {
   if (next) t.state = next.state;
   return next !== null;
 }
+
+test('deleted account: its prize, contracts and experience are given up, the table closes, the others get theirs', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['gone', 'pal']);
+  t.server.logger.error = function () { return; };
+  t.server.deleted.push('gone');
+  finishAs(t, [[0], [1], [2], [3]]);
+  var held = function () { return [t.state.payouts, t.state.contracts, t.state.progressPending].map(function (list: any[]) { return list.map(function (p) { return p.user; }); }); };
+  expectEq(held(), [['gone'], ['gone'], ['gone']], 'all three wait for the first retry');
+  expectEq(t.server.chips['pal'], 1000 + (t.state.result as TableResult).prizes[1], 'the other player is paid');
+
+  var users = t.server.nk.usersGetId;
+  t.server.nk.usersGetId = function () { throw new Error('db down'); };
+  expect(loopLater(t, secTicks(CONFIG.prizeRetrySec) + 1), 'no answer about the account: the table stays');
+  expectEq(held(), [['gone'], ['gone'], ['gone']], 'and nothing is given up');
+  t.server.nk.usersGetId = users;
+  t.state.phaseDue = t.tick + secTicks(1000);
+  expect(loopLater(t, secTicks(60) + 1), 'the result is still on screen');
+  expectEq(held(), [[], [], []], 'the account is gone: nothing is tried again');
+  expect(!loopLater(t, secTicks(1000)), 'and the table closes');
+  expectEq(t.server.chips['gone'], 1000, 'and nothing was paid');
+});
+
+test('deleted account: an existing player with failing storage is never given up', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'gone']);
+  t.server.logger.error = function () { return; };
+  var write = t.server.nk.storageWrite;
+  t.server.nk.storageWrite = function (reqs: any[]) { if (reqs.length) throw new Error('db down'); };
+  t.server.deleted.push('gone');
+  finishAs(t, [[0], [1], [2], [3]]);
+  expect(loopLater(t, secTicks(t.state.cfg.finishedSec + CONFIG.prizeRetrySec) + 10), 'the table stays');
+  expectEq([t.state.payouts.map(function (p) { return p.user; }), t.state.progressPending.map(function (p) { return p.user; })], [['me'], ['me']], 'only for who still exists');
+  t.server.nk.storageWrite = write;
+  loopLater(t, secTicks(60) + 1);
+  expectEq(t.server.chips['me'], 1000 + (t.state.result as TableResult).prizes[0], 'paid once storage is back');
+});
 
 test('prizes: a payment that keeps failing is not told as paid, the table waits and pays it once', function () {
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['out', 'early']);
