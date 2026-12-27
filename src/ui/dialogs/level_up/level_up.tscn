@@ -30,7 +30,7 @@
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
 [ext_resource type="Shader" path="res://core/shaders/shine.gdshader" id="shine"]
 [ext_resource type="Shader" path="res://core/shaders/vertical_tint.gdshader" id="tint"]
-[ext_resource type="Shader" path="res://src/ui/dialogs/level_up/warm_portrait.gdshader" id="warm"]
+[ext_resource type="Shader" path="res://core/shaders/smooth_upscale.gdshader" id="smooth_shader"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="feedback"]
 
 [sub_resource type="Gradient" id="cloth_colors"]
@@ -56,9 +56,8 @@ shader_parameter/width = 0.16
 shader_parameter/slope = 0.45
 shader_parameter/light = Color(1, 0.96, 0.8, 0.75)
 
-[sub_resource type="ShaderMaterial" id="warm"]
-shader = ExtResource("warm")
-shader_parameter/warmth = 1.0
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("smooth_shader")
 shader_parameter/gold = Color(1, 0.72, 0.4, 1)
 
 [sub_resource type="ShaderMaterial" id="gold"]
@@ -548,7 +547,7 @@ offset_bottom = 304.24
 mouse_filter = 2
 texture = SubResource("face")
 expand_mode = 1
-material = SubResource("warm")
+material = SubResource("smooth")
 
 [node name="Picture" type="TextureRect" parent="Stage/Center/Card/Box/Reward"]
 layout_mode = 0

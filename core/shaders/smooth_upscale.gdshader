@@ -1,12 +1,14 @@
 shader_type canvas_item;
 
-// A portrait of the atlas enlarged for the warm scene of the window: smoother and a little sharper than the
-// plain filter (Catmull-Rom), and its cold rim light turns gold.
+// A small picture shown larger than it is: smoother and a little sharper than the plain filter (Catmull-Rom).
+// Its colours stay as they are.
 
-uniform float warmth : hint_range(0.0, 1.0) = 1.0;
-// Below 1 the shadows open: the lamp of the scene is brighter than the one of the atlas.
-uniform float lift : hint_range(0.3, 1.5) = 0.62;
-uniform vec3 gold : source_color = vec3(1.0, 0.72, 0.4);
+// `COLOR` of a fragment already holds the texture: the tint of the node comes from here.
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;
+}
 
 void fragment() {
 	vec2 at = UV / TEXTURE_PIXEL_SIZE - 0.5;
@@ -32,9 +34,5 @@ void fragment() {
 		}
 	}
 	vec4 c = clamp(vec4(sum.rgb / max(sum.a, 0.001), sum.a), 0.0, 1.0);
-	float cold = smoothstep(0.0, 0.28, c.b - c.r) * warmth;
-	float light = dot(c.rgb, vec3(0.3, 0.45, 0.25));
-	c.rgb = mix(c.rgb, gold * light * 1.35, cold);
-	c.rgb = pow(max(c.rgb, vec3(0.0)), vec3(lift));
-	COLOR = c * COLOR;
+	COLOR = c * tint;
 }

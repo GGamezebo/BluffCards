@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Shader" path="res://src/ui/dialogs/level_up/warm_portrait.gdshader" id="warm_portrait_gdshader"]
+[ext_resource type="Shader" path="res://core/shaders/smooth_upscale.gdshader" id="smooth_upscale"]
 [ext_resource type="Shader" path="res://core/shaders/vertical_tint.gdshader" id="vertical_tint_gdshader"]
 [ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="noir_portraits_webp"]
 [ext_resource type="Resource" path="res://src/ui/theme/noir_theme.tres" id="noir_theme_tres"]
@@ -22,9 +22,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/player_path/tick.webp" id="tick_webp"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/player_path/back.webp" id="back_webp"]
 
-[sub_resource type="ShaderMaterial" id="warm"]
-shader = ExtResource("warm_portrait_gdshader")
-shader_parameter/warmth = 1.0
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("smooth_upscale")
 shader_parameter/gold = Color(1, 0.72, 0.4, 1)
 
 [sub_resource type="ShaderMaterial" id="gold"]
@@ -202,7 +201,7 @@ offset_bottom = 296.79
 mouse_filter = 2
 texture = SubResource("face")
 expand_mode = 1
-material = SubResource("warm")
+material = SubResource("smooth")
 
 [node name="Picture" type="TextureRect" parent="Card"]
 layout_mode = 1
