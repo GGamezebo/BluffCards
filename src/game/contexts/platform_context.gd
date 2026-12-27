@@ -22,6 +22,8 @@ func _init(p_data: Dictionary = {}) -> void:
 ## The HFSM is bound only after `_init`, so `add_event` works from `_enter` on.
 func sync_hfsm(hfsm: HFSM) -> void:
 	super.sync_hfsm(hfsm)
+	if platform_caps != null:
+		platform_caps.dev_build = OS.is_debug_build() or OS.has_feature("dev")
 	_enter()
 
 

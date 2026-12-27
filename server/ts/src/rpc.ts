@@ -86,6 +86,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     title_auto: profile.title === undefined,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
+    dev: devAllowed(ctx.env) || undefined, // The dev window may be offered (dev.ts).
     fees: PAID_FEES,
     free_tables: catalog.free_tables,
     paid_tables: catalog.paid_tables,

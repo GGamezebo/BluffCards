@@ -43,6 +43,12 @@ extends IScene
 ## Sound settings: the gear first in the top bar opens the shared dialog (not on the window stack).
 @export var settings_button: SettingsButton
 @export var settings_dialog: SettingsDialog
+@export_group("Dev")
+@export var platform_caps: PlatformCaps
+## The wrench beside the gear: only in a dev build and only while the server runs with its dev flag.
+@export var dev_button: Button
+@export var dev_dialog: DevDialog
+@export_group("")
 ## What this device has already shown of «Контракты дня» (`ContractMarks`).
 @export var marks_path: String = "user://contracts.cfg"
 @export_group("Welcome")
@@ -67,6 +73,8 @@ var _rewards_wait: Tween
 var _offered_to: String = ""
 ## A table is being looked for: the menu is about to go away.
 var _finding: bool = false
+## Level before the dev command on its way.
+var _dev_level: int = 0
 
 
 var _declined := false
@@ -100,6 +108,9 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(home_window.contracts_row.contracts.changed, _greet_contracts)
 	_listener.add(settings_button.pressed, _open_settings)
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
+	_listener.add(dev_button.pressed, func() -> void: dev_dialog.open_tools(profile))
+	_listener.add(dev_dialog.ev_command, _on_dev_command)
+	_listener.add(online_events.ev_dev_answer, _on_dev_answer)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(home_window.ev_plaque, _open_from_plaque)
@@ -277,6 +288,12 @@ func _on_profile_changed() -> void:
 	app_bar.set_portrait(profile.avatar)
 	_show_unseen(profile.unseen_games)
 	app_bar.set_level(profile.level)
+	dev_button.visible = platform_caps.dev_build and profile.dev_tools
+	if dev_dialog.visible:
+		if dev_button.visible:
+			dev_dialog.refresh(profile)
+		else:
+			dev_dialog.close()
 	var learning := profile.signed_in and profile.completed_games < 2
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
 	# After the lesson the invitation to it gives its place to «Контракты дня».
@@ -350,6 +367,24 @@ func _greet_contracts() -> void:
 	if content.visible and home_window.contracts_row.is_visible_in_tree() and home_window.contracts_row.contracts.is_ready() \
 			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
 		home_window.contracts_row.arrive()
+
+
+func _on_dev_command(op: String, value: int) -> void:
+	_dev_level = profile.level
+	_log.info("dev", {"op": op, "value": value})
+	online_events.ev_dev.emit(op, value)
+
+
+## The profile is fresh already. A higher level is celebrated as after a game.
+func _on_dev_answer(op: String, error: String) -> void:
+	dev_dialog.release()
+	if not error.is_empty():
+		online_events.ev_toast.emit("Dev: сервер отказал · %s" % error)
+	elif op == "newcomer":
+		online_events.ev_toast.emit("Вы новичок · перезапустите игру")
+	elif dev_dialog.visible and profile.level > _dev_level:
+		dev_dialog.close()
+		reward_show.show_level(profile.level)
 
 
 func _on_title_failed() -> void:

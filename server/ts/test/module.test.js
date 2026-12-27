@@ -390,6 +390,54 @@ expectEq([...store].filter(([k]) => k.includes('unanswered')).map(([, o]) => o.r
 expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {user_id: 'tia'}), call('bc_block', 'tia', {user_id: 'f1'})],
   [{error: 'bad_user'}, {error: 'bad_user'}, {ok: true}], 'moderation needs somebody else');
 
+// ---- dev tools: only on a server with BC_DEV=1
+{
+  const env = {BC_DEV: '1'};
+  const dev = (op, value, e = env) => JSON.parse(box.rpcDev({userId: 'dev', env: e}, logger, nk, JSON.stringify({op, value})));
+  const profile = () => JSON.parse(rpcs.bc_profile({userId: 'dev', env}, logger, nk, ''));
+  addPlayer('dev', 'Дев', 100);
+  expectEq([call('bc_dev', 'dev', {op: 'chips', value: 5}), 'dev' in call('bc_profile', 'dev')], [{error: 'forbidden'}, false], 'without the flag: refused, no word in the profile');
+  expectEq([{}, null, {BC_DEV: '0'}, {BC_DEV: 'true'}].map((e) => dev('chips', 5, e).error), Array(4).fill('forbidden'), 'refused inside too');
+  expectEq(profile().dev, true, 'with the flag the profile tells');
+  expectEq([dev('fly').error, dev('chips', 1.5).error, dev('chips', '5').error, dev('chips', 1e9).error], ['bad_op', 'bad_value', 'bad_value', 'bad_value'], 'bad commands');
+  dev('chips', 1000);
+  expectEq(profile().balance, 1100, 'chips given');
+  dev('chips', -10000000);
+  expectEq(profile().balance, 0, 'taken to zero, never below');
+  const wrong = [];
+  for (let l = 1; l <= 100; l++) { dev('level', l); if (profile().level !== l || profile().level_xp !== 0) wrong.push(l); }
+  expectEq(wrong, [], 'every level can be set, at its start');
+  dev('prestige', -10000000);
+  expectEq([profile().prestige, board('prestige_all').has('dev')], [0, false], 'prestige taken off the boards too');
+  dev('prestige', 40);
+  expectEq([profile().prestige, board('prestige_all').get('dev').score], [40, 40], 'prestige given');
+  dev('level', 4);
+  dev('level_add', 1);
+  expectEq([profile().level, profile().title, profile().level_items.some(i => i.id === 'virtuoso')], [5, '', true], 'a level more; owned items never go away');
+  dev('level_edge');
+  expectEq([profile().level, profile().level_xp_need - profile().level_xp], [5, 1], 'one point short');
+  dev('xp', 1);
+  expectEq(profile().level, 6, 'and the next game raises it');
+  call('bc_rewards_seen', 'dev', {keys: profile().new_rewards});
+  call('bc_set_title', 'dev', {id: ''});
+  dev('rewards');
+  expectEq([profile().new_rewards, profile().title_auto], [['title:guest', 'title:regular'], true], 'rewards of the level are new again');
+  const day = () => call('bc_contracts', 'dev');
+  const start = day();
+  dev('contracts_done');
+  const full = day();
+  expectEq([full.chest.state, full.rev > start.rev, full.balance], ['ready', true, start.goals.reduce((s, g) => s + g.coins, 0)], 'goals reached and paid');
+  dev('contracts_done');
+  expectEq(day().balance, full.balance, 'reached goals are not paid again');
+  dev('contracts_new');
+  expectEq([day().chest.state, day().goals.every((g) => g.have === 0), day().rev > full.rev], ['closed', true, true], 'new goals of the same day');
+  expect(JSON.stringify(day().goals.map((g) => g.id)) !== JSON.stringify(start.goals.map((g) => g.id)), 'other goals');
+  call('bc_lesson_done', 'dev');
+  dev('newcomer');
+  expectEq([profile().lesson_done, profile().visited, profile().named, profile().completed_games], [false, false, false, 0], 'a newcomer again');
+  nk.leaderboardRecordDelete('prestige_all', 'dev');
+}
+
 // ---- deleted account
 call('bc_delete_account', 'p5');
 expect(['chips', 'prestige_all', 'prestige_s1', 'prestige_s2'].every((b) => !board(b).has('p5')), 'no records of a deleted account');

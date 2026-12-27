@@ -119,6 +119,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_suggest_name, _on_suggest_name)
 	_listener.add(online_events.ev_link_account, _on_link_account)
 	_listener.add(online_events.ev_delete_account, _on_delete_account)
+	_listener.add(online_events.ev_dev, _on_dev)
 	_log.info("ready", {"server": online_config.address()})
 	_connect()
 
@@ -782,6 +783,20 @@ func _on_link_account(provider: String) -> void:
 	var data := await _client.rpc_async("bc_link", {"provider": provider})
 	if data.has("error"):
 		online_events.ev_toast.emit("Вход через %s появится в версии для магазина" % provider)
+
+
+func _on_dev(op: String, value: int) -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_dev", {"op": op, "value": value})
+	if epoch == _epoch and op == "rewards" and not data.has("error"):
+		# Granted anew: what was shown before may be shown again.
+		_rewards_shown.clear()
+		_rewards_unsent.clear()
+		_save_marks(REWARDS_SECTION, _rewards_unsent)
+	if epoch == _epoch:
+		await _refresh_profile()
+	_log.info("dev", {"op": op, "value": value, "error": data.get("error", "")})
+	online_events.ev_dev_answer.emit(op, str(data.get("error", "")))
 
 
 func _on_delete_account() -> void:

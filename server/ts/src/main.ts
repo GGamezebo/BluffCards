@@ -38,9 +38,11 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_delete_account', rpcDeleteAccount);
   initializer.registerRpc('bc_link', rpcLink);
   initializer.registerRpc('bc_admin_tuning', rpcAdminTuning);
+  initializer.registerRpc('bc_dev', rpcDev); // Refuses without BC_DEV=1; Nakama cannot register inside an `if`.
   initializer.registerAfterAuthenticateDevice(afterAuthenticateDevice);
   ensureTuningStored(nk, logger);
   var tuning = loadTuning(ctx, nk, logger);
+  if (devAllowed(ctx.env)) logger.warn('dev tools are ON (BC_DEV=1): any player can give themself chips and levels');
   logger.info('bluffcards module loaded tuning=%s search=%d bot_scale=%d', JSON.stringify(tuning.overrides),
     tuning.values.searchSec, tuning.values.botDelayScale);
 };

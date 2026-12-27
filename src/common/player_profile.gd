@@ -44,6 +44,8 @@ const TITLES := {"guest": "Званый гость", "regular": "Завсегд�
 @export var provider: String = "guest"
 ## Table the player still sits at (rejoin after a restart), "" = none.
 @export var active_match: String = ""
+## The server runs with its dev flag and obeys the dev window.
+@export var dev_tools: bool = false
 ## Entry fees of the club of professionals.
 @export var fees: Array[int] = [100, 500, 2500, 10000, 50000]
 ## Free public tables from the server catalog: {mode, size, prize} (prize = first place, chips).
@@ -87,6 +89,7 @@ func apply(data: Dictionary) -> void:
 	level_xp_need = int(data.get("level_xp_need", level_xp_need))
 	level_prestige_need = int(data.get("level_prestige_need", level_prestige_need))
 	provider = str(data.get("provider", provider))
+	dev_tools = data.get("dev", false) == true
 	active_match = str(data.get("active_match", ""))
 	var fee_list: Variant = data.get("fees", null)
 	if fee_list is Array:

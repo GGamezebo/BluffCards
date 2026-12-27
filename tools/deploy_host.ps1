@@ -21,6 +21,8 @@ param(
 	[string]$Url = "https://bluffcards.duckdns.org",
 	[string]$Remote = "/opt/bluffcards",
 	[string]$Godot = "",
+	# "Web Dev" = the web build with the feature `dev` (dev window, if the server has BC_DEV=1); "Web" = for players.
+	[string]$Preset = "Web Dev",
 	[switch]$DryRun,
 	[switch]$SkipWeb,
 	[switch]$SkipServer
@@ -125,7 +127,7 @@ if (-not $SkipWeb) {
 	$exe = Find-Godot
 	New-Item -ItemType Directory -Force "$project\build\web" | Out-Null
 	$log = "$project\build\web-export.log"
-	$proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$project`"", "--export-release", "Web", "`"$project\build\web\index.html`"") -PassThru -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+	$proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$project`"", "--export-release", "`"$Preset`"", "`"$project\build\web\index.html`"") -PassThru -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 	if ($proc.ExitCode -ne 0 -or -not (Test-Path "$project\build\web\index.pck")) { throw "web export failed (exit $($proc.ExitCode)), see $log" }
 
 	$web = "$project\build\web"
