@@ -71,6 +71,7 @@ func _online() -> Node:
 	online.online_link = FakeLink.new()
 	online.profile = PlayerProfile.new()
 	online.contracts = DailyContracts.new()
+	online.notices = Notices.new()
 	online.seen_path = SEEN_PATH
 	online._log = LogChannel.new("online", load("res://src/common/log_settings.tres"))
 	online._client = FakeClient.new()

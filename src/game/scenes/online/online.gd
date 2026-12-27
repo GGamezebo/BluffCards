@@ -10,6 +10,7 @@ extends IScene
 @export var online_link: OnlineLink
 @export var profile: PlayerProfile
 @export var contracts: DailyContracts
+@export var notices: Notices
 @export var log_settings: LogSettings
 ## The addon's Nakama.gd node (no autoload).
 @export var nakama_node: Node
@@ -47,6 +48,7 @@ var _balance_at: int = 0
 ## When the contracts were last asked for, `Time.get_ticks_msec()`.
 var _contracts_asked: int = 0
 var _claiming: bool = false
+var _late_notices: Dictionary = {}
 var _day_timer: Timer
 ## The last start or end of a seen mark on its way: a count asked for before it is out of date.
 var _marks_at: int = 0
@@ -236,6 +238,8 @@ func _forget_session() -> void:
 	if _day_timer != null:
 		_day_timer.stop()
 	contracts.reset()
+	_late_notices.clear()
+	notices.clear()
 	if _claiming:
 		_claiming = false
 		online_events.ev_contracts_failed.emit()
@@ -508,13 +512,16 @@ func _take_contracts(request: int, data: Dictionary) -> bool:
 			_log.warn("contracts_failed", {"error": data["error"]})
 			_ask_contracts_in(contracts_retry_sec)
 		return false
-	_take_balance(request, data)
 	if contracts.apply(data):
+		_take_balance(request, data)
 		_ask_contracts_in(contracts.seconds_left() + randf_range(day_jitter_sec.x, day_jitter_sec.y))
 		_log.info("contracts", {"day": contracts.day, "rev": contracts.rev, "done": contracts.done().count(true), "chest": contracts.chest})
 	var late := int(data.get("late", 0))
-	if late > 0:
-		online_events.ev_toast.emit("Вчерашний сундук · +%d" % late)
+	# Several previous days can settle in separate responses today.
+	var notice := "%s/%d/%d" % [data.get("day", ""), int(data.get("now", 0)), late]
+	if late > 0 and not _late_notices.has(notice):
+		_late_notices[notice] = true
+		notices.push("Награда за прошлые дни · +%d" % late, "contracts")
 	return true
 
 
@@ -542,6 +549,7 @@ func _on_claim_contracts(day: String) -> void:
 		return
 	_claiming = true
 	var epoch := _epoch
+	var request := _next_request()
 	_log.info("claim_contracts", {"day": day})
 	var data := await _client.rpc_async("bc_contracts_claim", {"day": day})
 	if epoch != _epoch or _closing:
@@ -549,12 +557,15 @@ func _on_claim_contracts(day: String) -> void:
 	var coins := int(data.get("coins", 0))
 	if data.has("error"):
 		_log.warn("claim_failed", {"error": data["error"], "day": day})
+		request = _next_request()
 		data = await _client.rpc_async("bc_contracts")
 		if epoch != _epoch or _closing:
 			return
-	# Asked for before the payment, an answer still on its way knows an older balance.
-	_take_contracts(_next_request(), data)
+	# A concurrent read could have sampled the wallet on either side of the commit.
+	_take_contracts(request, data)
 	_claiming = false
+	if request < maxi(_profile_at, _balance_at):
+		_load_contracts()
 	if contracts.is_ready() and contracts.day == day and contracts.chest == "claimed":
 		_log.info("claimed", {"day": day, "coins": coins})
 		online_events.ev_contracts_claimed.emit(coins)

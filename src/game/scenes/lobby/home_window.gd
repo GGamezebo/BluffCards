@@ -9,8 +9,8 @@ extends Control
 signal ev_play(mode: String, seats: int)
 ## The first acquaintance (intro) or the account's «Повторить» starts the first mission.
 signal ev_lesson
-## The row «Контракты дня».
-signal ev_contracts
+## The plaque: "contracts" or what its news tells of ("games").
+signal ev_plaque(target: String)
 
 @export var quick_cards: Array[TableCard] = []
 @export var status_label: Label
@@ -21,8 +21,9 @@ signal ev_contracts
 @export var intro: FirstIntro
 @export var hero: Control
 @export var tagline: Control
-## Stands in the place of the tagline once the lesson is done and the server has sent the contracts.
+## «Контракты дня» and the news of the menu, over the tables; comes with the end of the lesson.
 @export var contracts_row: ContractsRow
+@export var plaque: Control
 @export var scroll: ScrollContainer
 ## «Играть» of the contracts window: the two free tables swell in turn, this much and for this long.
 @export var point_scale: float = 1.05
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_base_hero_height = hero.custom_minimum_size.y
 	lesson_button.pressed.connect(func() -> void: ev_lesson.emit())
 	intro.ev_lesson.connect(func() -> void: ev_lesson.emit())
-	contracts_row.pressed.connect(ev_contracts.emit)
+	contracts_row.ev_open.connect(ev_plaque.emit)
 	contracts_row.contracts.changed.connect(_show_foot)
 	for card in quick_cards:
 		card.ev_play.connect(func(mode: String, seats: int) -> void: ev_play.emit(mode, seats))
@@ -90,10 +91,10 @@ func set_lesson_done(done: bool) -> void:
 	_show_foot()
 
 
-## The intro block of a newcomer covers this place: neither line would be read.
+## The plaque keeps its place while the server has not answered yet: the tables under it must not jump.
 func _show_foot() -> void:
-	contracts_row.visible = _lesson_done and not _newcomer and contracts_row.contracts.is_ready()
-	tagline.visible = not _newcomer and not contracts_row.visible
+	plaque.visible = _lesson_done and not _newcomer and contracts_row.contracts.state != DailyContracts.State.OFF
+	tagline.visible = not _newcomer
 
 
 ## Here are the tables: the choice between 4 and 6 stays with the player.

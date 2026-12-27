@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://src/common/log_settings.tres" id="6_log"]
 [ext_resource type="Script" uid="uid://bmsqjo5vtp2kp" path="res://addons/com.heroiclabs.nakama/Nakama.gd" id="7_nk"]
 [ext_resource type="Resource" path="res://src/common/contracts/daily_contracts.tres" id="8_contracts"]
+[ext_resource type="Resource" path="res://src/common/notices/notices.tres" id="9_notices"]
 
 [node name="Online" type="Node" unique_id=545200822 node_paths=PackedStringArray("nakama_node")]
 script = ExtResource("1_online")
@@ -16,6 +17,7 @@ online_config = ExtResource("3_cfg")
 online_link = ExtResource("4_link")
 profile = ExtResource("5_prof")
 contracts = ExtResource("8_contracts")
+notices = ExtResource("9_notices")
 log_settings = ExtResource("6_log")
 nakama_node = NodePath("Nakama")
 

@@ -7,6 +7,7 @@ extends IScene
 
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
+@export var notices: Notices
 @export var log_settings: LogSettings
 @export var root_events: RootEvents
 @export var app_bar: AppBar
@@ -91,7 +92,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
-	_listener.add(home_window.ev_contracts, func() -> void: add_event("ev.open_contracts", {"from": "lobby"}))
+	_listener.add(home_window.ev_plaque, _open_from_plaque)
+	_listener.add(home_window.visibility_changed, _tell_news)
+	_listener.add(notices.ev_pushed, _tell_news)
+	_listener.add(games_window.visibility_changed, _tell_news)
 	_listener.add(_challenge.ev_revealed, _offer_lesson)
 	_listener.add(_challenge.ev_picked, _prompt_box.drop)
 	_listener.add(_challenge.ev_picked, _backdrop.calm)
@@ -242,6 +246,7 @@ func _on_profile_changed() -> void:
 	home_window.set_first_visit(learning and not profile.lesson_done)
 	home_window.set_lesson_done(profile.lesson_done)
 	_greet_contracts()
+	_tell_news()
 	_welcome.visible = first
 	home_window.hero.modulate.a = 0.0 if first else 1.0
 	home_window.set_prizes(profile)
@@ -259,9 +264,30 @@ func _on_profile_changed() -> void:
 		_on_play("quick", 4)
 
 
+func _open_from_plaque(target: String) -> void:
+	_log.info("plaque", {"target": target})
+	if target == "contracts":
+		add_event("ev.open_contracts", {"from": "lobby"})
+	elif target == "games":
+		window_stack.open_stacked_window(games_window)
+
+
+## News wait for the menu, where the plaque takes them itself. Without the plaque (before the lesson, no
+## contracts on the server) they come as toasts.
+func _tell_news() -> void:
+	if games_window.is_visible_in_tree():
+		notices.drop("games")
+	if not profile.signed_in or not home_window.is_visible_in_tree() or home_window.plaque.visible:
+		return
+	var notice := notices.take()
+	while not notice.is_empty():
+		online_events.ev_toast.emit(notice["text"])
+		notice = notices.take()
+
+
 ## The row comes in once per account on this device, when it can be seen.
 func _greet_contracts() -> void:
-	if content.visible and home_window.contracts_row.is_visible_in_tree() \
+	if content.visible and home_window.contracts_row.is_visible_in_tree() and home_window.contracts_row.contracts.is_ready() \
 			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
 		home_window.contracts_row.arrive()
 

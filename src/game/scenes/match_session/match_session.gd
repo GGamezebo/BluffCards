@@ -13,7 +13,11 @@ const TABLE_SCREENS: Array[String] = ["ev.open_table", "ev.open_watch"]
 @export var online_events: OnlineEvents
 @export var online_link: OnlineLink
 @export var table_view: TableView
+@export var notices: Notices
 @export var log_settings: LogSettings
+
+## How long «the game goes on without you» stays true enough to tell.
+@export var leave_news_sec: float = 120.0
 
 var _listener := EventListener.new()
 var _socket_listener := EventListener.new()
@@ -197,5 +201,5 @@ func _leave(window: String) -> void:
 		_send(MatchOps.LEAVE, {})
 	_log.info("leave", {"match": _match_id, "phase": phase, "cost": table_view.leave_cost(), "watching": table_view.is_watching()})
 	if phase in ["playing", "interlude"] and table_view.me() >= 0:
-		online_events.ev_toast.emit("Вы сдались. Итог турнира появится в «Играх»" if table_view.leave_cost() == "surrender" else "Партия идёт без вас. Результат появится в «Играх»")
+		notices.push("Вы сдались. Итог турнира появится в «Играх»" if table_view.leave_cost() == "surrender" else "Партия идёт без вас. Результат появится в «Играх»", "games", leave_news_sec)
 	add_event("ev.open_menu", {"window": window})

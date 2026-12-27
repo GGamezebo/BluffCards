@@ -15,7 +15,7 @@ extends IScene
 @export var marks_path: String = "user://contracts.cfg"
 @export_group("Nodes")
 @export var app_bar: AppBar
-@export var close_button: Button
+@export var back_button: Button
 @export var letter: ContractLetter
 @export var clock: Label
 @export var clock_line: Control
@@ -69,7 +69,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(profile.changed, _show_profile)
 	_listener.add(online_events.ev_contracts_claimed, _on_claimed)
 	_listener.add(online_events.ev_contracts_failed, _on_failed)
-	_listener.add(close_button.pressed, _close.bind(false))
+	_listener.add(back_button.pressed, _close.bind(false))
 	_listener.add(app_bar.ev_home, _close.bind(false))
 	_listener.add(main_button.pressed, _on_main)
 	_listener.add(chest.pressed, _on_chest)

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/contracts_row.tscn" id="contracts_row"]
+[ext_resource type="Resource" path="res://src/common/notices/notices.tres" id="notices"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_lobby_frame.gd" id="97_frame"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_home_layout.gd" id="98_home_layout"]
 [ext_resource type="Script" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
@@ -108,6 +109,7 @@ theme = ExtResource("40_noir")
 script = ExtResource("1_lobby")
 online_events = ExtResource("3_oev")
 profile = ExtResource("4_prof")
+notices = ExtResource("notices")
 log_settings = ExtResource("5_log")
 app_bar = NodePath("Column/Frame/AppBar")
 window_stack = NodePath("WindowStack")
@@ -192,7 +194,7 @@ mouse_filter = 2
 texture = SubResource("noir_night_glow")
 expand_mode = 1
 
-[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("contracts_row", "scroll", "quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
+[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("contracts_row", "plaque", "scroll", "quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -210,7 +212,8 @@ hero = NodePath("Scroll/Box/Hero")
 tagline = NodePath("Scroll/Box/Hero/Tagline")
 masha = NodePath("Scroll/Box/Hero/Art/Masha")
 men = NodePath("Scroll/Box/Hero/Art/Men")
-contracts_row = NodePath("Scroll/Box/Hero/Contracts")
+contracts_row = NodePath("Scroll/Box/Plaque/Contracts")
+plaque = NodePath("Scroll/Box/Plaque")
 scroll = NodePath("Scroll")
 
 [node name="Night" type="ColorRect" parent="Column/Frame/Windows/Home"]
@@ -363,20 +366,6 @@ mouse_filter = 2
 texture = SubResource("noir_line_out")
 expand_mode = 1
 
-[node name="Contracts" parent="Column/Frame/Windows/Home/Scroll/Box/Hero" instance=ExtResource("contracts_row")]
-visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -96.0
-offset_right = -24.0
-offset_bottom = -4.0
-grow_horizontal = 2
-grow_vertical = 0
-
 [node name="Intro" parent="Column/Frame/Windows/Home/Scroll/Box/Hero" instance=ExtResource("56_intro")]
 visible = false
 layout_mode = 1
@@ -433,67 +422,14 @@ size_flags_vertical = 4
 theme_type_variation = &"NoirGoldButton"
 text = "Учебная проверка"
 
-[node name="QuickHeader" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+[node name="Plaque" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 16
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 24
 
-[node name="Row" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader"]
+[node name="Contracts" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque" instance=ExtResource("contracts_row")]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="LineLeft" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
-custom_minimum_size = Vector2(24, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-texture = SubResource("noir_line_in")
-expand_mode = 1
-
-[node name="DiamondLeft" type="Panel" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
-custom_minimum_size = Vector2(12, 12)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-rotation = 0.785398
-pivot_offset = Vector2(6, 6)
-theme_type_variation = &"NoirDiamond"
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
-layout_mode = 2
-theme_type_variation = &"NoirOrnament"
-text = "ОДНА ПАРТИЯ"
-
-[node name="DiamondRight" type="Panel" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
-custom_minimum_size = Vector2(12, 12)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-rotation = 0.785398
-pivot_offset = Vector2(6, 6)
-theme_type_variation = &"NoirDiamond"
-
-[node name="LineRight" type="TextureRect" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
-custom_minimum_size = Vector2(24, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-mouse_filter = 2
-texture = SubResource("noir_line_out")
-expand_mode = 1
-
-[node name="Tag" type="PanelContainer" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row"]
-layout_mode = 2
-mouse_filter = 2
-size_flags_vertical = 4
-theme_type_variation = &"NoirTag"
-
-[node name="Text" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/QuickHeader/Row/Tag"]
-layout_mode = 2
-theme_type_variation = &"NoirTagLabel"
-text = "Бесплатно"
 
 [node name="Quick" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/game/scenes/lobby/contracts_row.gd" id="s"]
 [ext_resource type="Resource" path="res://src/common/contracts/daily_contracts.tres" id="data"]
+[ext_resource type="Resource" path="res://src/common/notices/notices.tres" id="notices"]
 [ext_resource type="PackedScene" path="res://src/ui/components/gem_row/gem_row.tscn" id="gems"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/envelope.webp" id="env"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/chevron.svg" id="chev"]
@@ -18,7 +19,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.98, 0.5)
 
-[node name="ContractsRow" type="Button" node_paths=PackedStringArray("gems", "envelope", "glow")]
+[node name="ContractsRow" type="Button" node_paths=PackedStringArray("gems", "envelope", "glow", "chevron", "pages", "contracts_page", "news_label")]
 custom_minimum_size = Vector2(0, 92)
 offset_right = 672.0
 offset_bottom = 92.0
@@ -27,7 +28,12 @@ theme_type_variation = &"NoirTicketButton"
 accessibility_name = "Контракты дня"
 script = ExtResource("s")
 contracts = ExtResource("data")
-gems = NodePath("Row/Gems")
+notices = ExtResource("notices")
+gems = NodePath("Row/Pages/Contracts/Gems")
+chevron = NodePath("Row/Chevron")
+pages = NodePath("Row/Pages")
+contracts_page = NodePath("Row/Pages/Contracts")
+news_label = NodePath("Row/Pages/News")
 envelope = NodePath("Row/Envelope")
 glow = NodePath("Row/Envelope/Glow")
 
@@ -89,13 +95,43 @@ texture = ExtResource("env")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Title" type="Label" parent="Row"]
+[node name="Pages" type="Control" parent="Row"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Contracts" type="HBoxContainer" parent="Row/Pages"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="News" type="Label" parent="Row/Pages"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirNews"
+text = "Партия идёт без вас. Результат появится в «Играх»"
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 2
+
+[node name="Title" type="Label" parent="Row/Pages/Contracts"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirSubtitle"
 text = "Контракты дня"
 
-[node name="Gems" parent="Row" instance=ExtResource("gems")]
+[node name="Gems" parent="Row/Pages/Contracts" instance=ExtResource("gems")]
 layout_mode = 2
 
 [node name="Chevron" type="TextureRect" parent="Row"]

@@ -72,6 +72,12 @@ func _menu(dimensions: Vector2i) -> void:
 		scene.initialize(scene._default_data())
 		await create_timer(0.85).timeout
 		await _shot(state[0], dimensions)
+		if state[0] == "menu":
+			(load("res://src/common/notices/notices.tres") as Notices).push("Партия идёт без вас. Результат появится в «Играх»", "games")
+			await create_timer(0.12).timeout
+			await _shot("news-0", dimensions)
+			await create_timer(0.6).timeout
+			await _shot("news", dimensions)
 		await _drop(scene)
 
 

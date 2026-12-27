@@ -88,7 +88,7 @@ func _play_game(lobby: Node) -> void:
 		for goal in _contracts.goals:
 			if goal["id"] == step["id"]:
 				_check(goal["have"] == step["after"], "the day agrees with the result: " + step["id"])
-	window.close_button.pressed.emit()
+	window.back_button.pressed.emit()
 	await _frames(10)
 	_check(result.content.visible, "back on the result")
 	(result.get("home_button") as Button).pressed.emit()
