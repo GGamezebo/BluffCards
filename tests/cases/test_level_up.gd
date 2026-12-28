@@ -279,6 +279,34 @@ func test_reward_confirmation_batches() -> void:
 	_forget()
 
 
+func test_only_the_unconfirmed_batches_survive_a_restart() -> void:
+	_forget()
+	var online := _online()
+	online._refresh_profile()
+	online._client.answer("bc_profile", _answer([], []))
+	var keys: Array[String] = []
+	for i in 401:
+		keys.append("title:%d" % i)
+	online._on_rewards_seen(keys)
+	online._client.answer("bc_rewards_seen", {"unseen": []})
+	online._client.answer("bc_rewards_seen", {"error": "offline"})
+	expect_eq(online._rewards_unsent, keys.slice(200), "keep the failed batch and the tail")
+	online.free()
+	online = _online()
+	online._refresh_profile()
+	online._client.answer("bc_profile", _answer([], keys.slice(200)))
+	for start in [200, 400]:
+		var calls: Array = online._client.waiting("bc_rewards_seen")
+		expect_eq(calls.size(), 1, "one retry in flight")
+		if calls.is_empty():
+			break
+		expect_eq(calls[0].payload["keys"], keys.slice(start, start + 200), "skip confirmed keys")
+		online._client.answer("bc_rewards_seen", {"unseen": []})
+	expect(online._rewards_unsent.is_empty(), "remainder confirmed")
+	online.free()
+	_forget()
+
+
 func test_a_confirmation_survives_a_lost_connection() -> void:
 	_forget()
 	var online := _online()
