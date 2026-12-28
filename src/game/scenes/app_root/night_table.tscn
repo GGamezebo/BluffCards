@@ -6,15 +6,16 @@
 [ext_resource type="AudioStream" path="res://assets/audio/music/night_air.ogg" id="air"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/night_guitar.ogg" id="guitar"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/night_low.ogg" id="low"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/night_response.ogg" id="response"]
 
 [node name="Music" type="AudioStreamPlayer"]
 bus = &"Music"
-volume_db = -15.0
+volume_db = -9.0
 playback_type = 1
 script = ExtResource("1")
 events = ExtResource("2")
-layers = Array[AudioStream]([ExtResource("body"), ExtResource("air"), ExtResource("guitar"), ExtResource("low")])
+layers = Array[AudioStream]([ExtResource("body"), ExtResource("air"), ExtResource("guitar"), ExtResource("low"), ExtResource("response")])
 
 [node name="Reveal" type="Timer" parent="."]
-wait_time = 4.0
+wait_time = 1.65
 one_shot = true

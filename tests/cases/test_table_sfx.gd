@@ -270,9 +270,16 @@ func test_music_follows_displayed_hand_reveal_and_departure() -> void:
 	view.hand = view.hand.slice(0, 2)
 	await _play(scene, view, [])
 	expect_eq(music.get("mode"), 1, "two local cards")
-	scene.trick.ev_card_flipped.emit()
 	var timer := music.get_node("Reveal") as Timer
-	expect(not timer.is_stopped(), "visible flip starts reveal")
+	var order: Array[String] = []
+	var on_reveal := func() -> void: order.append("music")
+	scene.music_events.ev_music_reveal.connect(on_reveal)
+	scene.trick.ev_card_flipped.connect(func() -> void: order.append("flip"))
+	view.deal.phase = "reveal"
+	view.deal.reveal = {"card": 45, "truth": true, "checker": 0, "loser": 0, "count": 11}
+	await _play(scene, view, [view.deal.reveal.merged({"t": "reveal", "seat": 0, "rank": 11})])
+	scene.music_events.ev_music_reveal.disconnect(on_reveal)
+	expect_eq(order, ["music", "flip"], "music softens before the card turns")
 	seat.out = true
 	view.hand = []
 	await _play(scene, view, [])

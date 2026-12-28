@@ -10,6 +10,7 @@ const NightTable := preload("res://src/game/scenes/app_root/night_table.gd")
 
 
 func _ready() -> void:
+	%Response.toggled.connect(_toggle_response)
 	for i in modes.size():
 		modes[i].pressed.connect(_select.bind(i))
 	for i in switches.size():
@@ -25,6 +26,11 @@ func _select(mode: int) -> void:
 		modes[i].theme_type_variation = &"NoirGoldButton" if i == mode else &"NoirGhostButton"
 
 
+func _toggle_response(active: bool) -> void:
+	music.response_enabled = active
+	music.transition()
+
+
 func _toggle(index: int) -> void:
 	music.enabled[index] = float(switches[index].button_pressed)
 	music.transition()
@@ -37,8 +43,9 @@ func _process(_delta: float) -> void:
 
 
 func _reveal() -> void:
-	sfx.play(sfx.cues.card_flipped)
 	music.reveal()
+	await get_tree().create_timer(music.reveal_fade).timeout
+	sfx.play(sfx.cues.card_flipped)
 
 
 func _cue(key: String) -> void:

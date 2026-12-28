@@ -27,7 +27,7 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Panel/Rows"]
 layout_mode = 2
-text = "Night Table   /   A06"
+text = "Night Table   /   A07"
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 36
 
@@ -47,7 +47,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 64)
 disabled = true
 theme_override_font_sizes/font_size = 22
-text = "Середина"
+text = "Клавиши"
 
 [node name="Bass" type="CheckBox" parent="Panel/Rows/Layers"]
 unique_name_in_owner = true
@@ -55,7 +55,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 64)
 disabled = true
 theme_override_font_sizes/font_size = 22
-text = "Низ"
+text = "Бас"
 
 [node name="Pulse" type="CheckBox" parent="Panel/Rows/Layers"]
 unique_name_in_owner = true
@@ -63,7 +63,7 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 64)
 disabled = true
 theme_override_font_sizes/font_size = 22
-text = "Верх"
+text = "Щётки"
 
 [node name="Guitar" type="CheckBox" parent="Panel/Rows/Layers"]
 unique_name_in_owner = true
@@ -72,6 +72,14 @@ custom_minimum_size = Vector2(0, 64)
 disabled = true
 theme_override_font_sizes/font_size = 22
 text = "Гитара"
+
+[node name="Response" type="CheckBox" parent="Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 58)
+theme_override_font_sizes/font_size = 22
+button_pressed = true
+text = "Ответы баса при двух картах или меньше"
 
 [node name="Table" type="Button" parent="Panel/Rows"]
 layout_mode = 2
