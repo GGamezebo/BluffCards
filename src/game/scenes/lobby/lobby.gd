@@ -5,6 +5,8 @@ extends IScene
 ## one WindowStackManager; every request leaves through OnlineEvents (tables, rooms and data live in App/Online).
 ## Payload: {"window": "tournaments" | "friends" | "games" | ""} opens that window (e.g. after a cancelled search).
 
+const GiftPreview = preload("res://src/game/scenes/lobby/dev/gift_preview.gd")
+
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
 @export var notices: Notices
@@ -78,6 +80,8 @@ var _offered_to: String = ""
 ## A table is being looked for: the menu is about to go away.
 var _finding: bool = false
 ## Level before the dev command on its way.
+var _gift_preview: GiftPreview
+var _preview_owner := ""
 var _dev_level: int = 0
 
 
@@ -113,6 +117,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(settings_button.pressed, _open_settings)
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(dev_button.pressed, func() -> void: dev_dialog.open_tools(profile))
+	_listener.add(dev_dialog.ev_preview_gift, _preview_gift)
 	_listener.add(dev_dialog.ev_command, _on_dev_command)
 	_listener.add(online_events.ev_dev_answer, _on_dev_answer)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
@@ -321,6 +326,8 @@ func _on_profile_changed() -> void:
 	_show_unseen(profile.unseen_games)
 	app_bar.set_level(profile.level)
 	dev_button.visible = platform_caps.dev_build and profile.dev_tools
+	if is_instance_valid(_gift_preview) and (not dev_button.visible or _preview_owner != profile.user_id or not profile.active_match.is_empty()):
+		_gift_preview.close()
 	if dev_dialog.visible:
 		if dev_button.visible:
 			dev_dialog.refresh(profile)
@@ -400,6 +407,24 @@ func _greet_contracts() -> void:
 	if content.visible and home_window.contracts_row.is_visible_in_tree() and home_window.contracts_row.contracts.is_ready() \
 			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
 		home_window.contracts_row.arrive()
+
+
+func _preview_gift(mode: String, day: int) -> void:
+	if not dev_dialog.visible or not platform_caps.dev_build or not profile.dev_tools or day < 1 or day > 7:
+		return
+	_preview_owner = profile.user_id
+	_gift_preview = preload("res://src/game/scenes/lobby/dev/gift_preview.tscn").instantiate() as GiftPreview
+	dev_dialog.close()
+	add_child(_gift_preview)
+	_gift_preview.ev_closed.connect(_end_gift_preview, CONNECT_ONE_SHOT)
+	_gift_preview.preview(mode, day, gift_dialog.gift, app_bar.balance_label)
+
+
+func _end_gift_preview() -> void:
+	_gift_preview.queue_free()
+	_gift_preview = null
+	if profile.user_id == _preview_owner and dev_button.visible and profile.active_match.is_empty():
+		dev_dialog.open_tools(profile)
 
 
 func _on_dev_command(op: String, value: int) -> void:

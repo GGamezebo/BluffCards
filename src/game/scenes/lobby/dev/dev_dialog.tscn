@@ -72,6 +72,139 @@ script = ExtResource("action")
 op = "chips"
 value = -10000000
 
+[node name="GiftTitle" type="Label" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "Подарок клуба · без начисления"
+
+[node name="Gift" type="HBoxContainer" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="B1" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "1"
+script = ExtResource("action")
+op = "gift_day"
+value = 1
+
+[node name="B2" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "2"
+script = ExtResource("action")
+op = "gift_day"
+value = 2
+
+[node name="B3" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "3"
+script = ExtResource("action")
+op = "gift_day"
+value = 3
+
+[node name="B4" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "4"
+script = ExtResource("action")
+op = "gift_day"
+value = 4
+
+[node name="B5" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "5"
+script = ExtResource("action")
+op = "gift_day"
+value = 5
+
+[node name="B6" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "6"
+script = ExtResource("action")
+op = "gift_day"
+value = 6
+
+[node name="B7" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Gift"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "7"
+script = ExtResource("action")
+op = "gift_day"
+value = 7
+
+[node name="GiftModes" type="HBoxContainer" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="B1" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/GiftModes"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "Наклон"
+script = ExtResource("action")
+op = "gift_tilt"
+value = 3
+
+[node name="B2" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/GiftModes"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "Сбой"
+script = ExtResource("action")
+op = "gift_retry"
+value = 3
+
+[node name="B3" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/GiftModes"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+text = "Получен"
+script = ExtResource("action")
+op = "gift_done"
+value = 7
+
 [node name="LevelTitle" type="Label" parent="Center/Panel/Box/Content/Scroll/Actions"]
 layout_mode = 2
 theme_type_variation = &"NoirCaption"

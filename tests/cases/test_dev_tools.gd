@@ -100,3 +100,48 @@ func test_the_profile_is_read_before_the_answer() -> void:
 	online._client.answer("bc_profile", {"user_id": "u1", "named": true, "visited": true, "level": 7})
 	expect_eq(answers.back(), ["chips", "forbidden", 7], "a refusal is told")
 	online.free()
+
+
+func test_gift_preview_is_local() -> void:
+	var lobby := _lobby(true)
+	lobby.profile.apply(_answer())
+	var sent := []
+	lobby.online_events.ev_dev.connect(func(op: String, _v: int) -> void: sent.append(op))
+	var before: int = lobby.profile.balance
+	var dev: DevDialog = lobby.dev_dialog
+	lobby.dev_button.pressed.emit()
+	for day in range(1, 8):
+		dev.actions.get_node("Gift/B%d" % day).pressed.emit()
+		var dialog: GiftDialog = lobby._gift_preview
+		expect(dialog.visible and not dev.visible and dialog.gift.slot == day, "preview day %d" % day)
+		expect(dialog.events != lobby.gift_dialog.events and dialog.gift != lobby.gift_dialog.gift, "isolated")
+		if day == 7:
+			dialog.primary_button.pressed.emit()
+			expect(dialog.primary_button.disabled, "awaiting simulated claim")
+			await tree.create_timer(0.45).timeout
+			expect(dialog.gift.claimed and dialog.gift.amount == 40, "golden gift")
+		dialog.close()
+		await tree.process_frame
+		expect(dev.visible, "return to dev")
+	dev.actions.get_node("GiftModes/B2").pressed.emit()
+	var preview: GiftDialog = lobby._gift_preview
+	preview.primary_button.pressed.emit()
+	await tree.create_timer(0.45).timeout
+	expect_eq(preview.gift.state, ClubGift.State.RETRY, "failed claim")
+	preview.primary_button.pressed.emit()
+	expect_eq(preview.gift.state, ClubGift.State.READY, "retry")
+	preview.primary_button.pressed.emit()
+	await tree.create_timer(0.45).timeout
+	expect(preview.gift.claimed, "second attempt works")
+	preview.close()
+	dev.actions.get_node("GiftModes/B3").pressed.emit()
+	expect(lobby._gift_preview.gift.claimed, "already opened")
+	lobby._gift_preview.close()
+	dev.actions.get_node("GiftModes/B1").pressed.emit()
+	await tree.process_frame
+	await tree.process_frame
+	expect(lobby._gift_preview.tilt != lobby.gift_dialog.tilt and not lobby._gift_preview.tilt.lean.is_zero_approx(), "private tilt")
+	lobby.profile.apply(_answer({"dev": false}))
+	expect(lobby._gift_preview == null and not dev.visible, "permission lost")
+	expect(sent.is_empty() and lobby.profile.balance == before, "no commands or payment")
+	await _drop(lobby)

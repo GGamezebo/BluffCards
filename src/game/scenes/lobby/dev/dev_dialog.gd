@@ -5,6 +5,7 @@ extends ModalDialog
 ## Dev window: chips, level, experience, prestige, contracts, first games and rewards of the own account by one tap, for
 ## testing. It only asks (`ev_command`); the server decides whether it obeys (BC_DEV=1). One command at a time.
 
+signal ev_preview_gift(mode: String, day: int)
 signal ev_command(op: String, value: int)
 
 @export var state_label: Label
@@ -27,6 +28,9 @@ func _ready() -> void:
 			continue
 		_buttons.append(action)
 		action.pressed.connect(func() -> void:
+			if action.op.begins_with("gift_"):
+				ev_preview_gift.emit(action.op, action.value)
+				return
 			_lock(true)
 			ev_command.emit(action.op, action.value))
 	resized.connect(_fit)
