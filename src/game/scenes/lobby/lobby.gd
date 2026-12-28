@@ -35,6 +35,7 @@ extends IScene
 ## Name of the player: asked once after the first sign-in, changed from «Аккаунт».
 @export var name_dialog: ModalDialog
 @export var title_dialog: TitleDialog
+@export var gift_dialog: GiftDialog
 @export var avatar_dialog: AvatarDialog
 ## «Новые награды»: rewards of levels passed earlier that no window has shown yet.
 @export var reward_show: RewardShow
@@ -116,6 +117,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(online_events.ev_dev_answer, _on_dev_answer)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
+	_listener.add(gift_dialog.ev_closed, _offer_rewards)
+	_listener.add(home_window.ev_open_club_gift, func() -> void:
+		if _is_quiet():
+			gift_dialog.open_gift(app_bar.balance_label))
 	_listener.add(home_window.ev_plaque, _open_from_plaque)
 	_listener.add(home_window.visibility_changed, _tell_news)
 	_listener.add(notices.ev_pushed, _tell_news)
@@ -308,6 +313,8 @@ func _open_settings() -> void:
 
 
 func _on_profile_changed() -> void:
+	if gift_dialog.visible and (not profile.signed_in or not profile.active_match.is_empty()):
+		gift_dialog.close()
 	app_bar.set_balance(profile.balance)
 	app_bar.set_prestige(profile.prestige)
 	app_bar.set_portrait(profile.avatar)
@@ -334,7 +341,7 @@ func _on_profile_changed() -> void:
 	title_dialog.follow(profile)
 	avatar_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.
-	if not content.visible or fee_dialog.visible or reward_show.is_open():
+	if not content.visible or fee_dialog.visible or gift_dialog.visible or reward_show.is_open():
 		return
 	# The first invitation comes first: the name is asked after the lesson or the first game.
 	if profile.signed_in and not profile.named and not _name_asked and not _declined and (not first or _autoplay_quick):
@@ -380,7 +387,7 @@ func _open_from_plaque(target: String) -> void:
 func _tell_news() -> void:
 	if games_window.is_visible_in_tree():
 		notices.drop("games")
-	if not profile.signed_in or not home_window.is_visible_in_tree() or home_window.plaque.visible:
+	if not profile.signed_in or not home_window.is_visible_in_tree() or (home_window.plaque.visible and home_window.contracts_row.visible):
 		return
 	var notice := notices.take()
 	while not notice.is_empty():

@@ -174,6 +174,46 @@ var rpcContractsClaim: nkruntime.RpcFunction = function (ctx, logger, nk, payloa
   return contractsAnswer(nk, userId, claim.day, now, {coins: claim.coins});
 };
 
+function clubGiftAnswer(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, view: ClubGiftView, more: {[k: string]: any}): string {
+  var answer: {[k: string]: any} = {};
+  for (var k in view) answer[k] = (view as any)[k];
+  for (var m in more) answer[m] = more[m];
+  try {
+    answer.balance = chipsOf(nk, userId);
+  } catch (e) {
+    answer.balance = null; // Unknown, not zero: the client reads the profile.
+    logger.warn('club_gift balance_failed user=%s error=%s', userId, String(e));
+  }
+  return ok(answer);
+}
+
+/** Today's «Подарок клуба» of the caller; gives nothing. {error: 'off' | 'busy'}. */
+var rpcClubGift: nkruntime.RpcFunction = function (ctx, logger, nk) {
+  var userId = ctx.userId as string;
+  if (!loadTuning(ctx, nk, logger).values.clubGift) return fail('off');
+  var got = readGift(nk, logger, userId);
+  if (!got) return fail('busy');
+  var view = giftView(got.state, Date.now(), CLUB_GIFT_SCHEDULE);
+  if (!view) {
+    logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
+    return fail('busy');
+  }
+  return clubGiftAnswer(nk, logger, userId, view, {});
+};
+
+/** Today's envelope. Payload {day, scheduleId, expectedTotal} as shown by bc_club_gift; amount and slot come
+ *  from the server only. {credited} = chips added by this call (0 on a repeat). {error: 'off' | 'bad_request' |
+ *  'busy' | 'old_day' | 'stale'}. */
+var rpcClubGiftClaim: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  if (!loadTuning(ctx, nk, logger).values.clubGift) return fail('off');
+  var claim = giftClaimOf(parse(payload));
+  if (!claim) return fail('bad_request');
+  var result = claimGift(nk, logger, userId, claim, CLUB_GIFT_SCHEDULE);
+  if (result.error || !result.view) return fail(result.error || 'busy');
+  return clubGiftAnswer(nk, logger, userId, result.view, {credited: result.credited});
+};
+
 var rpcMarkVisited: nkruntime.RpcFunction = function (ctx, logger, nk) {
   updateProfile(nk, ctx.userId as string, function (p) { p.visited = true; });
   return ok({ok: true});

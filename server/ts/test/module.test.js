@@ -516,6 +516,36 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   nk.leaderboardRecordDelete('prestige_all', 'dev');
 }
 
+// ---- «Подарок клуба» in the built module: off by default, two sessions of one account, a week, day 8
+{
+  addPlayer('gift', 'Подарок', 1000);
+  expectEq([call('bc_club_gift', 'gift'), call('bc_club_gift_claim', 'gift')], [{error: 'off'}, {error: 'off'}], 'off until switched on');
+  box.TUNING.clubGift = 1;
+  const saved = clock.now;
+  clock.now = Date.UTC(2027, 0, 4, 12);
+  const multi = nk.multiUpdate;
+  const paid = [];
+  nk.multiUpdate = (a, w, d, wallets) => { multi(a, w, d, wallets); wallets.forEach((x) => { if (x.metadata.reason === 'club_gift') paid.push(x.changeset.chips); }); };
+  const seen = () => call('bc_club_gift', 'gift');
+  const claimOf = (v) => ({day: v.day, scheduleId: v.scheduleId, expectedTotal: v.total});
+  const a = seen();
+  const b = seen(); // the same account on a second device
+  const first = call('bc_club_gift_claim', 'gift', claimOf(a));
+  const second = call('bc_club_gift_claim', 'gift', claimOf(b));
+  expectEq([first.credited, second.credited, second.claimed, second.balance], [5, 0, true, 1005], 'two sessions: one envelope');
+  for (let day = 1; day < 8; day++) {
+    clock.now += 86400000;
+    call('bc_club_gift_claim', 'gift', claimOf(seen()));
+  }
+  expectEq([paid, accounts.get('gift').wallet.chips], [[5, 5, 10, 10, 15, 15, 40, 5], 1105], 'a week is 100, day 8 is 5 more');
+  clock.now += 3 * 86400000;
+  expectEq([seen().slot, seen().amount, accounts.get('gift').wallet.chips], [2, 5, 1105], 'days away cost nothing and add nothing');
+  expect(store.get('bluff|club_gift_v1|gift').read === 0, 'server-only');
+  nk.multiUpdate = multi;
+  clock.now = saved;
+  box.TUNING.clubGift = 0;
+}
+
 // ---- deleted account
 call('bc_delete_account', 'p5');
 expect(['chips', 'prestige_all', 'prestige_s1', 'prestige_s2'].every((b) => !board(b).has('p5')), 'no records of a deleted account');

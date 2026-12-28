@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/club_gift/gift_slot.gd" id="s"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/envelope.webp" id="env"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/check.svg" id="mark"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_gift/gold.tres" id="gold"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="coin"]
+
+[node name="GiftSlot" type="VBoxContainer" node_paths=PackedStringArray("frame", "picture", "mark", "price")]
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+script = ExtResource("s")
+frame = NodePath("Frame")
+picture = NodePath("Frame/Picture")
+mark = NodePath("Frame/Mark")
+price = NodePath("Cost/Price")
+special = ExtResource("gold")
+
+[node name="Frame" type="Panel" parent="."]
+custom_minimum_size = Vector2(0, 118)
+layout_mode = 2
+theme_type_variation = &"NoirTicket"
+
+[node name="Picture" type="TextureRect" parent="Frame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_right = -9.0
+offset_top = 10.0
+offset_bottom = -10.0
+texture = ExtResource("env")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Mark" type="TextureRect" parent="Frame"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -32.0
+offset_top = -25.0
+offset_right = 32.0
+offset_bottom = 39.0
+texture = ExtResource("mark")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Cost" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Chip" type="TextureRect" parent="Cost"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("coin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Price" type="Label" parent="Cost"]
+layout_mode = 2
+theme_type_variation = &"NoirPathPrize"
+text = "10"

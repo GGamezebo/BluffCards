@@ -63,6 +63,10 @@
 [ext_resource type="Script" path="res://src/game/scenes/lobby/comic_box.gd" id="90_comic"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/reward_show/reward_show.tscn" id="reward_show"]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_gift/gift_button.tscn" id="gift_button"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_gift/gift_dialog.tscn" id="gift_dialog"]
+[ext_resource type="Resource" path="res://src/common/club_gift/club_gift.tres" id="gift"]
+
 [sub_resource type="AtlasTexture" id="door_gold_cup"]
 atlas = ExtResource("47_awards")
 region = Rect2(1020, 28, 504, 454)
@@ -104,7 +108,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "path_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "title_dialog", "avatar_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog", "reward_show", "dev_button", "dev_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "path_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "title_dialog", "avatar_dialog", "gift_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog", "reward_show", "dev_button", "dev_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -136,6 +140,7 @@ company_name_edit = NodePath("CompanyDialog/Center/Panel/Box/Content/Name")
 delete_dialog = NodePath("DeleteDialog")
 name_dialog = NodePath("NameDialog")
 title_dialog = NodePath("TitleDialog")
+gift_dialog = NodePath("GiftDialog")
 avatar_dialog = NodePath("AvatarDialog")
 name_edit = NodePath("NameDialog/Center/Panel/Box/Content/Row/Name")
 name_random_button = NodePath("NameDialog/Center/Panel/Box/Content/Row/Random")
@@ -213,7 +218,7 @@ mouse_filter = 2
 texture = SubResource("noir_night_glow")
 expand_mode = 1
 
-[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("contracts_row", "plaque", "scroll", "quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
+[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("contracts_row", "gift_button", "plaque", "scroll", "quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -231,7 +236,9 @@ hero = NodePath("Scroll/Box/Hero")
 tagline = NodePath("Scroll/Box/Hero/Tagline")
 masha = NodePath("Scroll/Box/Hero/Art/Masha")
 men = NodePath("Scroll/Box/Hero/Art/Men")
-contracts_row = NodePath("Scroll/Box/Plaque/Contracts")
+gift = ExtResource("gift")
+gift_button = NodePath("Scroll/Box/Plaque/Offers/GiftButton")
+contracts_row = NodePath("Scroll/Box/Plaque/Offers/Contracts")
 plaque = NodePath("Scroll/Box/Plaque")
 scroll = NodePath("Scroll")
 
@@ -447,7 +454,17 @@ theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 24
 
-[node name="Contracts" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque" instance=ExtResource("contracts_row")]
+[node name="Offers" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="Contracts" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque/Offers" instance=ExtResource("contracts_row")]
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="GiftButton" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque/Offers" instance=ExtResource("gift_button")]
+visible = false
 layout_mode = 2
 
 [node name="Quick" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
@@ -1389,6 +1406,10 @@ offset_bottom = 118.0
 text = "Пропустить"
 
 [node name="TitleDialog" parent="." instance=ExtResource("title_dialog")]
+visible = false
+layout_mode = 1
+
+[node name="GiftDialog" parent="." instance=ExtResource("gift_dialog")]
 visible = false
 layout_mode = 1
 

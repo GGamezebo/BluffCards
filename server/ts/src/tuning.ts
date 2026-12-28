@@ -44,6 +44,7 @@ var TUNING_FIELDS: TuningField[] = [
   {key: 'contractMid', group: 'Контракты дня', label: 'Средняя цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
   {key: 'contractHard', group: 'Контракты дня', label: 'Сложная цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
   {key: 'contractChest', group: 'Контракты дня', label: 'Сундук за все три, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
+  {key: 'clubGift', group: 'Подарок клуба', label: 'Включён (1) или выключен (0)', unit: '', min: 0, max: 1, int: true},
 ];
 
 /** Pairs [low, high]: the value tables get for low may not exceed high. */

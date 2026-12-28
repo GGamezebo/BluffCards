@@ -129,6 +129,8 @@ max_lines_visible = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirSubtitle"
+clip_text = true
+text_overrun_behavior = 3
 text = "Контракты дня"
 
 [node name="Gems" parent="Row/Pages/Contracts" instance=ExtResource("gems")]

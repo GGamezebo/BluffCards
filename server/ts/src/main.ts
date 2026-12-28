@@ -17,6 +17,8 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_game_seen', rpcGameSeen);
   initializer.registerRpc('bc_contracts', rpcContracts);
   initializer.registerRpc('bc_contracts_claim', rpcContractsClaim);
+  initializer.registerRpc('bc_club_gift', rpcClubGift);
+  initializer.registerRpc('bc_club_gift_claim', rpcClubGiftClaim);
   initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
   initializer.registerRpc('bc_set_name', rpcSetName);
   initializer.registerRpc('bc_set_title', rpcSetTitle);

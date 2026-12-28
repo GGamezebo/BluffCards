@@ -9,6 +9,7 @@ extends IScene
 @export var online_config: OnlineConfig
 @export var online_link: OnlineLink
 @export var profile: PlayerProfile
+@export var gift: ClubGift
 @export var contracts: DailyContracts
 @export var notices: Notices
 @export var log_settings: LogSettings
@@ -78,6 +79,8 @@ var _recount: bool = false
 var _finding: bool = false
 var _connecting: bool = false
 var _retry_timer: Timer
+var _gift_timer: Timer
+var _gift_busy := false
 var _closing: bool = false
 
 
@@ -95,6 +98,13 @@ func initialize(_data: Dictionary) -> void:
 	_day_timer.timeout.connect(_load_contracts)
 	add_child(_day_timer)
 	contracts.reset()
+	_gift_timer = Timer.new()
+	_gift_timer.one_shot = true
+	_gift_timer.timeout.connect(_load_gift)
+	add_child(_gift_timer)
+	gift.clear()
+	_listener.add(online_events.ev_load_club_gift, _load_gift)
+	_listener.add(online_events.ev_claim_club_gift, _claim_gift)
 	_listener.add(online_events.ev_load_contracts, _load_contracts)
 	_listener.add(online_events.ev_claim_contracts, _on_claim_contracts)
 	_listener.add(online_events.ev_find_table, _on_find_table)
@@ -220,6 +230,7 @@ func _refresh_profile() -> void:
 		data["new_rewards"] = data["new_rewards"].filter(func(key: Variant) -> bool: return not _rewards_shown.has(str(key)))
 	profile.apply(data)
 	_load_contracts()
+	_load_gift()
 	if _lesson_unsent:
 		_on_lesson_done()
 	_send_seen()
@@ -271,6 +282,11 @@ func _forget_session() -> void:
 	if _day_timer != null:
 		_day_timer.stop()
 	contracts.reset()
+	if gift != null:
+		gift.clear()
+	_gift_busy = false
+	if _gift_timer != null:
+		_gift_timer.stop()
 	_late_notices.clear()
 	notices.clear()
 	if _claiming:
@@ -562,6 +578,80 @@ func _notification(what: int) -> void:
 		return
 	if online_link != null and online_link.is_online() and Time.get_ticks_msec() - _contracts_asked >= resume_gap_sec * 1000.0:
 		_load_contracts()
+		_load_gift()
+
+
+func _load_gift() -> void:
+	if gift == null or _closing or _gift_busy or _account.is_empty():
+		return
+	if not online_link.is_online():
+		_retry_gift()
+		return
+	_gift_busy = true
+	var epoch := _epoch
+	var request := _next_request()
+	gift.set_state(ClubGift.State.LOADING)
+	var data := await _client.rpc_async("bc_club_gift")
+	if epoch != _epoch or _closing:
+		return
+	_gift_busy = false
+	_take_gift(request, data)
+
+
+func _retry_gift() -> void:
+	gift.set_state(ClubGift.State.RETRY)
+	if _gift_timer != null:
+		_gift_timer.start(contracts_retry_sec)
+
+
+func _take_gift(request: int, data: Dictionary) -> bool:
+	if data.get("error") == "off" or (data.has("error") and _client.last_error.to_lower().contains("not found")):
+		gift.clear()
+		if _gift_timer != null:
+			_gift_timer.stop()
+		return false
+	if data.has("error") or not gift.apply_snapshot(data):
+		_retry_gift()
+		return false
+	_take_balance(request, data)
+	if _gift_timer != null:
+		_gift_timer.start(maxf(0.1, (gift.due_msec - Time.get_ticks_msec()) / 1000.0))
+	return true
+
+
+func _claim_gift(day: String, schedule: String, total: int, token: RefCounted) -> void:
+	if _closing or _gift_busy or gift.state != ClubGift.State.READY:
+		return
+	if day != gift.day or schedule != gift.schedule_id or total != gift.total or Time.get_ticks_msec() >= gift.due_msec:
+		_load_gift()
+		return
+	if not online_link.is_online():
+		_retry_gift()
+		return
+	_gift_busy = true
+	var epoch := _epoch
+	var request := _next_request()
+	gift.set_state(ClubGift.State.CLAIMING)
+	var data := await _client.rpc_async("bc_club_gift_claim", {"day": day, "scheduleId": schedule, "expectedTotal": total})
+	if epoch != _epoch or _closing:
+		return
+	var credited := int(data.get("credited", 0))
+	var reconcile := data.has("error")
+	if reconcile and data.error != "off":
+		gift.set_state(ClubGift.State.RECONCILING)
+		credited = 0
+		request = _next_request()
+		data = await _client.rpc_async("bc_club_gift")
+		if epoch != _epoch or _closing:
+			return
+	_gift_busy = false
+	if _take_gift(request, data) and gift.day == day:
+		if gift.claimed:
+			online_events.ev_club_gift_result.emit(token, credited)
+		elif reconcile and gift.schedule_id == schedule and gift.total == total:
+			_retry_gift()
+	if request < maxi(_profile_at, _balance_at):
+		_refresh_profile()
 
 
 func _load_contracts() -> void:

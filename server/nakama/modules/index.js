@@ -77,12 +77,15 @@ var TUNING = {
     contractMid: 10,
     contractHard: 15,
     contractChest: 10,
+    // Off until accepted; a local server switches it on with BC_CLUB_GIFT=1 or bc_admin_tuning.
+    clubGift: 0,
 };
 /** local.yml `runtime.env` names of the live settings it may preset. */
 var TUNING_ENV = {
     BC_SEARCH_SEC: 'searchSec',
     BC_BOT_DELAY_SCALE: 'botDelayScale',
     BC_REVEAL_SEC: 'revealSec',
+    BC_CLUB_GIFT: 'clubGift',
 };
 /** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
 function publicSizeFor(mode, size) {
@@ -164,6 +167,17 @@ var CONTRACTS = 'contracts';
 var CONTRACT_RECEIPTS = 'contract_receipts';
 /** Per user, key = game id: a game whose contracts could not be counted yet, {facts, ended}. Server-only. */
 var CONTRACT_PENDING = 'contract_pending';
+/** «Подарок клуба» (club_gift.ts): envelopes in a cycle and the catalogue of version 1. A claim names the id it
+ *  saw; a received envelope keeps the amount it was paid with. Not a level reward, opens no reaction. */
+var CLUB_GIFT_CYCLE = 7;
+var CLUB_GIFT_SCHEDULE = {
+    id: 'v1',
+    rewards: [5, 5, 10, 10, 15, 15, 40].map(function (n) { return { kind: 'chips', amount: n }; }),
+};
+/** Per user, in COLLECTION: the one ClubGiftState. Server-only. */
+var CLUB_GIFT_KEY = 'club_gift_v1';
+/** Claim attempts after a version conflict. */
+var CLUB_GIFT_ATTEMPTS = 3;
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;
@@ -202,6 +216,7 @@ var TUNING_FIELDS = [
     { key: 'contractMid', group: 'Контракты дня', label: 'Средняя цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
     { key: 'contractHard', group: 'Контракты дня', label: 'Сложная цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
     { key: 'contractChest', group: 'Контракты дня', label: 'Сундук за все три, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
+    { key: 'clubGift', group: 'Подарок клуба', label: 'Включён (1) или выключен (0)', unit: '', min: 0, max: 1, int: true },
 ];
 /** Pairs [low, high]: the value tables get for low may not exceed high. */
 var TUNING_ORDER = [['botMinSec', 'botMaxSec'], ['autoMinSec', 'autoMaxSec'], ['reactGapSec', 'reactWindowSec']];
@@ -1924,6 +1939,171 @@ function withContracts(nk, logger, userId, games) {
 }
 function countsForContracts(g) {
     return g.kind === 'public' && g.mode === 'quick' && !(g.fee > 0) && g.ended > 0;
+}
+// «Подарок клуба»: one envelope per UTC day, seven in a cycle; only a confirmed claim moves the player on,
+// missed days add nothing. Pure functions (no Nakama): the state, the view, the check of a claim.
+// Storage and money: club_gift_store.ts. The day comes from the server clock only.
+var CLUB_GIFT_VERSION = 1;
+var CLUB_GIFT_DAY = /^\d{4}-\d{2}-\d{2}$/;
+function newGiftState() {
+    return { version: CLUB_GIFT_VERSION, total: 0, lastDay: '', lastAmount: 0, lastScheduleId: '' };
+}
+function isWhole(n, min) {
+    return typeof n === 'number' && isFinite(n) && n % 1 === 0 && n >= min && n <= 9007199254740991;
+}
+/** The stored value checked field by field; null = damaged (never read as a fresh start). */
+function giftStateOf(value) {
+    if (!value || typeof value !== 'object')
+        return null;
+    if (value.version !== CLUB_GIFT_VERSION || !isWhole(value.total, 0) || !isWhole(value.lastAmount, 0))
+        return null;
+    if (typeof value.lastDay !== 'string' || typeof value.lastScheduleId !== 'string')
+        return null;
+    if (value.total === 0) {
+        if (value.lastDay !== '' || value.lastAmount !== 0 || value.lastScheduleId !== '')
+            return null;
+    }
+    else {
+        if (!CLUB_GIFT_DAY.test(value.lastDay) || !value.lastAmount || !value.lastScheduleId)
+            return null;
+        var start = contractDayStart(value.lastDay);
+        if (!isFinite(start) || contractDayOf(start) !== value.lastDay)
+            return null;
+    }
+    return { version: value.version, total: value.total, lastDay: value.lastDay, lastAmount: value.lastAmount, lastScheduleId: value.lastScheduleId };
+}
+/** Seven chip rewards, each a whole positive amount. */
+function giftScheduleValid(schedule) {
+    if (!schedule || typeof schedule.id !== 'string' || schedule.id === '' || !(schedule.rewards instanceof Array))
+        return false;
+    if (schedule.rewards.length !== CLUB_GIFT_CYCLE)
+        return false;
+    return schedule.rewards.every(function (r) { return r && r.kind === 'chips' && isWhole(r.amount, 1); });
+}
+function giftClaimedOn(state, day) {
+    return state.total > 0 && state.lastDay === day;
+}
+/** What the player sees now. null = the stored day is after today (the server clock went back). */
+function giftView(state, nowMs, schedule) {
+    var day = contractDayOf(nowMs);
+    if (state.lastDay > day)
+        return null;
+    var claimed = giftClaimedOn(state, day);
+    var slot = claimed ? (state.total - 1) % CLUB_GIFT_CYCLE + 1 : state.total % CLUB_GIFT_CYCLE + 1;
+    return {
+        day: day, serverNowMs: nowMs, nextUtcMs: contractDayStart(day) + DAY_MS, scheduleId: schedule.id,
+        rewards: schedule.rewards.map(function (r) { return { kind: r.kind, amount: r.amount }; }),
+        total: state.total, slot: slot, claimed: claimed,
+        amount: claimed ? state.lastAmount : schedule.rewards[slot - 1].amount,
+    };
+}
+/** The payload of bc_club_gift_claim, or null when a field is missing or of a wrong type. */
+function giftClaimOf(payload) {
+    if (!payload || typeof payload !== 'object')
+        return null;
+    if (typeof payload.day !== 'string' || !CLUB_GIFT_DAY.test(payload.day))
+        return null;
+    if (typeof payload.scheduleId !== 'string' || payload.scheduleId === '')
+        return null;
+    if (!isWhole(payload.expectedTotal, 0))
+        return null;
+    return { day: payload.day, scheduleId: payload.scheduleId, expectedTotal: payload.expectedTotal };
+}
+function giftDecision(error) {
+    return { error: error, repeat: false, amount: 0, slot: 0, next: null };
+}
+/** Checks a claim against the stored state, in this order: the clock, the day the player saw, a claim made
+ *  today already (a repeat, nothing more to pay), the catalogue, the count the player saw. Errors:
+ *  busy (stored day after today), old_day, stale. */
+function decideGift(state, claim, nowMs, schedule) {
+    var day = contractDayOf(nowMs);
+    if (state.lastDay > day)
+        return giftDecision('busy');
+    if (claim.day !== day)
+        return giftDecision('old_day');
+    if (giftClaimedOn(state, day)) {
+        return { error: '', repeat: true, amount: state.lastAmount, slot: (state.total - 1) % CLUB_GIFT_CYCLE + 1, next: null };
+    }
+    if (claim.scheduleId !== schedule.id || claim.expectedTotal !== state.total)
+        return giftDecision('stale');
+    var slot = state.total % CLUB_GIFT_CYCLE + 1;
+    var amount = schedule.rewards[slot - 1].amount;
+    return {
+        error: '', repeat: false, amount: amount, slot: slot,
+        next: { version: CLUB_GIFT_VERSION, total: state.total + 1, lastDay: day, lastAmount: amount, lastScheduleId: schedule.id },
+    };
+}
+// Storage and money of «Подарок клуба»: one object per player, written with its chips in one nk.multiUpdate,
+// version-checked ('*' when new). A conflict reads again and checks the claim again, so two sessions, a double
+// tap or a lost answer pay one envelope; a day change between attempts ends in old_day, never in tomorrow's.
+/** The player's object; a missing one is the start. null = unreadable or damaged (busy, never a new cycle). */
+function readGift(nk, logger, userId) {
+    var objects;
+    try {
+        objects = nk.storageRead([{ collection: COLLECTION, key: CLUB_GIFT_KEY, userId: userId }]) || [];
+    }
+    catch (e) {
+        logger.error('club_gift read_failed user=%s error=%s', userId, String(e));
+        return null;
+    }
+    if (objects.length === 0)
+        return { state: newGiftState(), version: '*' };
+    var state = giftStateOf(objects[0].value);
+    if (!state) {
+        logger.error('club_gift damaged user=%s', userId);
+        return null;
+    }
+    return { state: state, version: objects[0].version };
+}
+/** The state and the chips together or not at all; throws when the object changed since it was read. */
+function commitGift(nk, logger, userId, next, version, slot) {
+    var changeset = {};
+    changeset[WALLET_KEY] = next.lastAmount;
+    nk.multiUpdate([], [{
+            collection: COLLECTION, key: CLUB_GIFT_KEY, userId: userId, value: next, permissionRead: 0, permissionWrite: 0, version: version,
+        }], [], [{ userId: userId, changeset: changeset, metadata: { reason: 'club_gift', day: next.lastDay, slot: slot, scheduleId: next.lastScheduleId } }], true);
+    // Committed: a failure of the report below must not look like a failure of the payment.
+    try {
+        var balance = chipsOf(nk, userId);
+        logger.info('wallet change user=%s delta=%d balance=%d reason=club_gift', userId, next.lastAmount, balance);
+        writeChipsRecord(nk, userId, balance);
+    }
+    catch (e) {
+        logger.error('wallet leaderboard_failed user=%s error=%s', userId, String(e));
+    }
+}
+function giftFailed(error) {
+    return { error: error, view: null, credited: 0 };
+}
+/** Today's envelope for the claim the player saw. Errors: busy, old_day, stale. */
+function claimGift(nk, logger, userId, claim, schedule) {
+    var problem = '';
+    for (var attempt = 0; attempt < CLUB_GIFT_ATTEMPTS; attempt++) {
+        var now = Date.now();
+        var got = readGift(nk, logger, userId);
+        if (!got)
+            return giftFailed('busy');
+        var decision = decideGift(got.state, claim, now, schedule);
+        if (decision.error === 'busy')
+            logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
+        if (decision.error) {
+            logger.info('club_gift refused user=%s error=%s', userId, decision.error);
+            return giftFailed(decision.error);
+        }
+        if (decision.repeat || !decision.next)
+            return { error: '', view: giftView(got.state, now, schedule), credited: 0 };
+        try {
+            commitGift(nk, logger, userId, decision.next, got.version, decision.slot);
+        }
+        catch (e) {
+            problem = String(e); // A newer object, a refusal or a lost answer: the next read tells which.
+            continue;
+        }
+        logger.info('club_gift claim user=%s day=%s slot=%d amount=%d total=%d', userId, decision.next.lastDay, decision.slot, decision.amount, decision.next.total);
+        return { error: '', view: giftView(decision.next, now, schedule), credited: decision.amount };
+    }
+    logger.error('club_gift claim_failed user=%s error=%s', userId, problem);
+    return giftFailed('busy');
 }
 // Player progress in Nakama: the stored totals, the three club leaderboards and RPC bc_leaders.
 // Formulas: progress.ts. Boards: `prestige_s<N>` (one per season), `prestige_all`, `chips`.
@@ -3863,6 +4043,51 @@ var rpcContractsClaim = function (ctx, logger, nk, payload) {
         return fail('busy');
     return contractsAnswer(nk, userId, claim.day, now, { coins: claim.coins });
 };
+function clubGiftAnswer(nk, logger, userId, view, more) {
+    var answer = {};
+    for (var k in view)
+        answer[k] = view[k];
+    for (var m in more)
+        answer[m] = more[m];
+    try {
+        answer.balance = chipsOf(nk, userId);
+    }
+    catch (e) {
+        answer.balance = null; // Unknown, not zero: the client reads the profile.
+        logger.warn('club_gift balance_failed user=%s error=%s', userId, String(e));
+    }
+    return ok(answer);
+}
+/** Today's «Подарок клуба» of the caller; gives nothing. {error: 'off' | 'busy'}. */
+var rpcClubGift = function (ctx, logger, nk) {
+    var userId = ctx.userId;
+    if (!loadTuning(ctx, nk, logger).values.clubGift)
+        return fail('off');
+    var got = readGift(nk, logger, userId);
+    if (!got)
+        return fail('busy');
+    var view = giftView(got.state, Date.now(), CLUB_GIFT_SCHEDULE);
+    if (!view) {
+        logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
+        return fail('busy');
+    }
+    return clubGiftAnswer(nk, logger, userId, view, {});
+};
+/** Today's envelope. Payload {day, scheduleId, expectedTotal} as shown by bc_club_gift; amount and slot come
+ *  from the server only. {credited} = chips added by this call (0 on a repeat). {error: 'off' | 'bad_request' |
+ *  'busy' | 'old_day' | 'stale'}. */
+var rpcClubGiftClaim = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    if (!loadTuning(ctx, nk, logger).values.clubGift)
+        return fail('off');
+    var claim = giftClaimOf(parse(payload));
+    if (!claim)
+        return fail('bad_request');
+    var result = claimGift(nk, logger, userId, claim, CLUB_GIFT_SCHEDULE);
+    if (result.error || !result.view)
+        return fail(result.error || 'busy');
+    return clubGiftAnswer(nk, logger, userId, result.view, { credited: result.credited });
+};
 var rpcMarkVisited = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.visited = true; });
     return ok({ ok: true });
@@ -4429,6 +4654,8 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_game_seen', rpcGameSeen);
     initializer.registerRpc('bc_contracts', rpcContracts);
     initializer.registerRpc('bc_contracts_claim', rpcContractsClaim);
+    initializer.registerRpc('bc_club_gift', rpcClubGift);
+    initializer.registerRpc('bc_club_gift_claim', rpcClubGiftClaim);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
     initializer.registerRpc('bc_set_title', rpcSetTitle);

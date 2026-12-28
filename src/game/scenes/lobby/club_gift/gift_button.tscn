@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_gift/box.tres" id="box"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/contracts/check.svg" id="check"]
+
+[node name="GiftButton" type="Button"]
+custom_minimum_size = Vector2(106, 92)
+focus_mode = 2
+mouse_filter = 1
+theme_type_variation = &"NoirTicketButton"
+accessibility_name = "Подарок клуба"
+
+[node name="Back" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"NoirTicket"
+
+[node name="Box" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 8.0
+offset_bottom = -8.0
+mouse_filter = 2
+texture = ExtResource("box")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Check" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -44.0
+offset_top = -44.0
+offset_right = -8.0
+offset_bottom = -8.0
+mouse_filter = 2
+texture = ExtResource("check")
+expand_mode = 1
+stretch_mode = 5

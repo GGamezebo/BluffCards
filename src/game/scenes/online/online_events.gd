@@ -78,6 +78,10 @@ signal ev_delete_account
 
 ## «Контракты дня» (`DailyContracts` gets the answer).
 @warning_ignore("unused_signal")
+signal ev_load_club_gift
+signal ev_claim_club_gift(day: String, schedule_id: String, total: int, request: RefCounted)
+signal ev_club_gift_result(request: RefCounted, credited: int)
+
 signal ev_load_contracts
 ## Open the chest of this server day. Answered by `ev_contracts_claimed` or `ev_contracts_failed`.
 @warning_ignore("unused_signal")

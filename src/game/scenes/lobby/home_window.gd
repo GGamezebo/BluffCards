@@ -10,6 +10,7 @@ signal ev_play(mode: String, seats: int)
 ## The first acquaintance (intro) or the account's «Повторить» starts the first mission.
 signal ev_lesson
 ## The plaque: "contracts" or what its news tells of ("games").
+signal ev_open_club_gift
 signal ev_plaque(target: String)
 
 @export var quick_cards: Array[TableCard] = []
@@ -22,6 +23,8 @@ signal ev_plaque(target: String)
 @export var hero: Control
 @export var tagline: Control
 ## «Контракты дня» and the news of the menu, over the tables; comes with the end of the lesson.
+@export var gift_button: Button
+@export var gift: ClubGift
 @export var contracts_row: ContractsRow
 @export var plaque: Control
 @export var scroll: ScrollContainer
@@ -40,6 +43,7 @@ signal ev_plaque(target: String)
 @export var first_hero_height: float = 372.0
 
 var _base_hero_height: float = 0.0
+var _glinted_day := ""
 var _newcomer: bool = false
 var _lesson_done: bool = false
 var _pointing: Tween
@@ -49,6 +53,8 @@ func _ready() -> void:
 	_base_hero_height = hero.custom_minimum_size.y
 	lesson_button.pressed.connect(func() -> void: ev_lesson.emit())
 	intro.ev_lesson.connect(func() -> void: ev_lesson.emit())
+	gift_button.pressed.connect(ev_open_club_gift.emit)
+	gift.changed.connect(_show_foot)
 	contracts_row.ev_open.connect(ev_plaque.emit)
 	contracts_row.contracts.changed.connect(_show_foot)
 	for card in quick_cards:
@@ -82,6 +88,7 @@ func set_first_visit(first: bool) -> void:
 
 
 func _exit_tree() -> void:
+	gift.changed.disconnect(_show_foot)
 	contracts_row.contracts.changed.disconnect(_show_foot)
 
 
@@ -93,8 +100,18 @@ func set_lesson_done(done: bool) -> void:
 
 ## The plaque keeps its place while the server has not answered yet: the tables under it must not jump.
 func _show_foot() -> void:
-	plaque.visible = _lesson_done and not _newcomer and contracts_row.contracts.state != DailyContracts.State.OFF
+	gift_button.visible = gift.available()
+	contracts_row.set_compact(gift_button.visible)
+	gift_button.get_node("Check").visible = gift.claimed
+	contracts_row.visible = contracts_row.contracts.state != DailyContracts.State.OFF
+	plaque.visible = _lesson_done and not _newcomer and (gift_button.visible or contracts_row.visible)
 	tagline.visible = not _newcomer
+	if plaque.visible and gift.state == ClubGift.State.READY and gift.day != _glinted_day:
+		_glinted_day = gift.day
+		var glint := create_tween()
+		var box := gift_button.get_node("Box")
+		glint.tween_property(box, "modulate", Color(1.6, 1.5, 1.25), 0.24)
+		glint.tween_property(box, "modulate", Color.WHITE, 0.36)
 
 
 ## Here are the tables: the choice between 4 and 6 stays with the player.

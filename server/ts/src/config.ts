@@ -137,6 +137,8 @@ interface Tuning {
   contractMid: number;
   contractHard: number;
   contractChest: number;
+  /** «Подарок клуба»: 1 = on, 0 = off (both RPCs answer `off`, the client hides it). */
+  clubGift: number;
 }
 
 var TUNING: Tuning = {
@@ -165,6 +167,8 @@ var TUNING: Tuning = {
   contractMid: 10,
   contractHard: 15,
   contractChest: 10,
+  // Off until accepted; a local server switches it on with BC_CLUB_GIFT=1 or bc_admin_tuning.
+  clubGift: 0,
 };
 
 /** local.yml `runtime.env` names of the live settings it may preset. */
@@ -172,6 +176,7 @@ var TUNING_ENV: {[name: string]: string} = {
   BC_SEARCH_SEC: 'searchSec',
   BC_BOT_DELAY_SCALE: 'botDelayScale',
   BC_REVEAL_SEC: 'revealSec',
+  BC_CLUB_GIFT: 'clubGift',
 };
 
 /** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
@@ -266,6 +271,17 @@ var CONTRACTS = 'contracts';
 var CONTRACT_RECEIPTS = 'contract_receipts';
 /** Per user, key = game id: a game whose contracts could not be counted yet, {facts, ended}. Server-only. */
 var CONTRACT_PENDING = 'contract_pending';
+/** «Подарок клуба» (club_gift.ts): envelopes in a cycle and the catalogue of version 1. A claim names the id it
+ *  saw; a received envelope keeps the amount it was paid with. Not a level reward, opens no reaction. */
+var CLUB_GIFT_CYCLE = 7;
+var CLUB_GIFT_SCHEDULE: ClubGiftSchedule = {
+  id: 'v1',
+  rewards: [5, 5, 10, 10, 15, 15, 40].map(function (n) { return {kind: 'chips', amount: n}; }),
+};
+/** Per user, in COLLECTION: the one ClubGiftState. Server-only. */
+var CLUB_GIFT_KEY = 'club_gift_v1';
+/** Claim attempts after a version conflict. */
+var CLUB_GIFT_ATTEMPTS = 3;
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;
