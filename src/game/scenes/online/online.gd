@@ -108,6 +108,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_load_contracts, _load_contracts)
 	_listener.add(online_events.ev_claim_contracts, _on_claim_contracts)
 	_listener.add(online_events.ev_find_table, _on_find_table)
+	_listener.add(online_events.ev_open_rematch, _on_open_rematch)
 	_listener.add(online_events.ev_create_room, _on_create_room)
 	_listener.add(online_events.ev_join_room, _on_join_room)
 	_listener.add(online_events.ev_open_company, _on_open_company)
@@ -403,6 +404,12 @@ func _on_open_game(match_id: String) -> void:
 		return
 	_log.info("open_game", {"match": match_id})
 	_open_match({"match_id": match_id})
+
+
+## The new table of a rematch, over the result that asked for it.
+func _on_open_rematch(match_id: String) -> void:
+	_log.info("open_rematch", {"match": match_id})
+	_open_match({"match_id": match_id, "rematch": true})
 
 
 # ------------------------------------------------------------- lobby data

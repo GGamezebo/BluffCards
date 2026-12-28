@@ -18,6 +18,9 @@ signal ev_table_finished
 signal ev_reaction(data: Dictionary)
 @warning_ignore("unused_signal")
 signal ev_error(code: String)
+## «Реванш» of the finished game has changed (`TableView.rematch`); the result itself has not.
+@warning_ignore("unused_signal")
+signal ev_rematch
 ## Socket to the table lost (false) or back with a fresh snapshot (true).
 @warning_ignore("unused_signal")
 signal ev_connection(online: bool)

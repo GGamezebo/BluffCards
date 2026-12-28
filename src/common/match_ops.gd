@@ -16,10 +16,12 @@ const RESPECT := 9
 const AGAIN := 10
 const NEXT := 11
 const REMOVE_BOT := 12
+const REMATCH := 13
 # server → client
 const VIEW := 100
 const REACTION := 101
 const ERROR := 102
+const REMATCH_STATE := 103
 
 ## Free reactions by kind; the numbers after them are rewards (`ReactionSet.rewards`), the server checks the right.
 const PHRASES: Array[String] = ["Верю-верю…", "Ну-ну", "Проверяй, не бойся", "Чистая правда!", "Блефуешь!", "Ой, зря", "Быстрее!", "Хорошая игра"]
@@ -38,6 +40,7 @@ const ERRORS := {
 	"room_full": "Все места заняты",
 	"need_players": "Нужно хотя бы два игрока",
 	"not_host": "Это может только хозяин комнаты",
+	"rematch_closed": "Реванш уже недоступен",
 	"away": "Сначала нажми «Я тут»",
 }
 

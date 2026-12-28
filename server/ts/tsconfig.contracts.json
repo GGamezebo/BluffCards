@@ -32,6 +32,7 @@
     "./src/club_gift_store.ts",
     "./src/leaders.ts",
     "./src/match.ts",
+    "./src/rematch.ts",
     "./src/rpc.ts",
     "./test/sim.ts",
     "./test/contracts_balance.ts"

@@ -32,6 +32,10 @@ interface ServerConfig {
   prizeRetrySec: number;
   /** After this outage duration slow retries down, keeping unpersisted prizes alive. */
   prizeRetrySlowAfterSec: number;
+  /** «Реванш» (rematch.ts): no gathering starts when the finished table lives shorter than this, seconds. */
+  rematchMinLeftSec: number;
+  /** The new table waits this long for everybody who agreed, then deals. */
+  rematchJoinSec: number;
   /** «Бонусы мастерства» (awards.ts). */
   awards: AwardConfig;
   /** «Контракты дня» (contracts.ts): the pool a day's three goals are taken from, one of each tier. */
@@ -57,6 +61,8 @@ var CONFIG: ServerConfig = {
   momentMinPacket: 2,
   prizeRetrySec: 5,
   prizeRetrySlowAfterSec: 600,
+  rematchMinLeftSec: 5,
+  rematchJoinSec: 6,
   awards: {
     rules: [
       {id: 'series', coins: 3, limit: 1},
@@ -120,6 +126,8 @@ interface Tuning {
   interludeSec: number;
   /** Finished public table stays open for respect and results. */
   finishedSec: number;
+  /** «Реванш» after a free public quick game: seconds to gather, 0 switches it off. */
+  rematchSec: number;
   /** Empty friends room (or lobby) closes after this many seconds. */
   emptyRoomSec: number;
   /** Reactions anti-spam: min gap and max count in a window. */
@@ -156,6 +164,7 @@ var TUNING: Tuning = {
   botReactChance: 0.3,
   interludeSec: 15,
   finishedSec: 90,
+  rematchSec: 15,
   emptyRoomSec: 30,
   reactGapSec: 3,
   reactWindowSec: 10,

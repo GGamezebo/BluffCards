@@ -39,6 +39,9 @@ signal ev_game_seen(game_id: String)
 ## Back to a running game from the list: to the own seat or to watch, the server decides.
 @warning_ignore("unused_signal")
 signal ev_open_game(match_id: String)
+## «Реванш» has started: the new table that keeps a seat for this player.
+@warning_ignore("unused_signal")
+signal ev_open_rematch(match_id: String)
 ## Friend request, or the consent to theirs. Answered by `ev_friend_answer`.
 @warning_ignore("unused_signal")
 signal ev_add_friend(user_id: String)

@@ -16,10 +16,12 @@ var OP_RESPECT = 9;
 var OP_AGAIN = 10;
 var OP_NEXT = 11;
 var OP_REMOVE_BOT = 12;
+var OP_REMATCH = 13;
 /** Server → client. */
 var OP_VIEW = 100;
 var OP_REACTION = 101;
 var OP_ERROR = 102;
+var OP_REMATCH_STATE = 103;
 
 interface Seat {
   /** Nakama user id, or a generated id for a bot (bots look like players at public tables). */
@@ -154,6 +156,10 @@ interface TableState {
   /** Experience the finished game gave to each player, by seat; told to its owner only. */
   progress: {[seat: number]: ProgressShot};
   progressPending: PendingProgress[];
+  /** «Реванш» of the finished game (rematch.ts); null = not offered at this table. */
+  rematch: Rematch | null;
+  /** This table is a rematch: its seats belong to those who agreed, no search leads here. */
+  reserved: boolean;
   label: string;
   tick: number;
   /** Live settings read when the table was created: a change applies to new tables only. */
@@ -223,7 +229,7 @@ function leaveCost(state: TableState, seat: number): string {
 function updateLabel(state: TableState, dispatcher: nkruntime.MatchDispatcher): void {
   var label = JSON.stringify({
     k: state.kind, m: state.mode, s: state.size, f: state.fee,
-    o: state.kind === 'public' && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
+    o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
     u: humansSeated(state).map(function (s) { return s.id; }),
   });
   if (label !== state.label) {
@@ -268,10 +274,11 @@ function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat)
   }
 }
 
-function humanSeat(nk: nkruntime.Nakama, logger: nkruntime.Logger, presence: nkruntime.Presence): Seat {
-  var profile = readProfile(nk, presence.userId);
+/** `presence` null: the seat is kept for somebody on the way (a rematch). */
+function humanSeat(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, presence: nkruntime.Presence | null): Seat {
+  var profile = readProfile(nk, userId);
   var seat: Seat = {
-    id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
+    id: userId, name: displayNameOf(nk, userId), avatar: profile.avatar, bot: false,
     human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
     respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
   };
@@ -401,6 +408,8 @@ function viewFor(state: TableState, me: number, own: number): any {
     deal_no: state.series ? state.series.dealNo : 0,
     seats: seats, deal: d, hand: hand, history: state.history.slice(-CONFIG.historySize), result: res,
     watchers: state.watchers.map(function (w) { return w.name; }),
+    rematch: state.phase === 'finished' && state.rematch ? rematchFor(state, me) : undefined,
+    reserved: (state.reserved && state.phase === 'waiting') || undefined,
     next_left: state.phase === 'interlude' ? Math.max(0, (state.phaseDue - state.tick) / CONFIG.tickRate) : 0,
   };
 }
@@ -456,6 +465,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   state.shots = {};
   state.progress = {};
   state.endedAt = 0;
+  state.rematch = null;
   state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
   state.history = [];
   state.gameId = nk.uuidv4();
@@ -887,6 +897,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   }
   state.phase = 'finished';
   state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
+  state.rematch = newRematch(state);
   var last = series.lastResult;
   state.result = {
     standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, awards: awards, final: true,
@@ -981,6 +992,9 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
         logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
         sendViews(state, dispatcher, []);
       }
+      return;
+    case OP_REMATCH:
+      voteRematch(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
       return;
     case OP_NEXT:
       if (state.phase === 'interlude' && seat >= 0) {
@@ -1077,7 +1091,7 @@ function resetRoom(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Lo
   }
   while (state.watchers.length > 0 && state.seats.length < state.size) {
     var w = state.watchers.shift() as Watcher;
-    state.seats.push(humanSeat(nk, logger, w.presence));
+    state.seats.push(humanSeat(nk, logger, w.id, w.presence));
   }
   // The host may have left during the game: somebody has to be able to start the next one.
   var humans = humansSeated(state);
@@ -1123,7 +1137,11 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
   var s = state.seats[seat];
   var events: DealEvent[] = [];
   if (s.presence && s.presence.sessionId !== presence.sessionId) return;
-  if (state.phase === 'waiting') {
+  if (state.phase === 'waiting' && state.reserved && !voluntary) {
+    s.presence = null; // Agreed to this game: the seat waits for the way back.
+    logger.info('match reserved_lost match=%s seat=%d', ctx.matchId, seat);
+  } else if (state.phase === 'waiting') {
+    if (state.reserved) clearActiveMatch(nk, s.id, ctx.matchId as string);
     if (s.paid > 0) {
       try {
         changeChips(nk, logger, s.id, s.paid, 'fee_refund', {match: ctx.matchId});
@@ -1141,6 +1159,7 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
     events = quitGame(state, seat, nk, logger, ctx);
   } else {
     s.presence = null;
+    dropRematchVote(state, s.id);
     if (voluntary) clearActiveMatch(nk, s.id, ctx.matchId as string);
     logger.info('match disconnect match=%s seat=%d', ctx.matchId, seat);
     scheduleTurnIfActor(state, seat);
@@ -1165,17 +1184,18 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
   if (kind === 'public' && fee > 0) mode = 'series';
   var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
   var tuning = loadTuning(ctx, nk, logger);
+  var reserved = kind === 'public' ? reservedUsers(params) : [];
   var state: TableState = {
     kind: kind, mode: mode, fee: fee,
     size: size,
     timer: kind === 'public' ? tuning.values.turnSec : CONFIG.roomTimers[0],
-    phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
+    phase: 'waiting', seats: reserved.map(function (id) { return humanSeat(nk, logger, id, null); }), watchers: [], host: String(params.host || ''), code: String(params.code || ''),
     company: String(params.company || ''),
-    searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
+    searchDeadline: reserved.length > 0 ? secTicks(CONFIG.rematchJoinSec) : 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], label: '', tick: 0, cfg: tuning.values,
+    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], rematch: null, reserved: reserved.length > 0, label: '', tick: 0, cfg: tuning.values,
   };
-  state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
+  state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' && !state.reserved ? 1 : 0, u: reserved});
   logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
   return {state: state, tickRate: CONFIG.tickRate, label: state.label};
 };
@@ -1188,7 +1208,7 @@ var matchJoinAttempt: nkruntime.MatchJoinAttemptFunction<TableState> = function 
     return {state: state, accept: !left, rejectMessage: left ? 'left_early' : ''};
   }
   if (state.kind === 'public') {
-    if (state.phase !== 'waiting' || state.seats.length >= state.size) return {state: state, accept: false, rejectMessage: 'table_full'};
+    if (state.reserved || state.phase !== 'waiting' || state.seats.length >= state.size) return {state: state, accept: false, rejectMessage: 'table_full'};
     if (state.fee > 0 && chipsOf(nk, presence.userId) < state.fee) return {state: state, accept: false, rejectMessage: 'not_enough_chips'};
   }
   return {state: state, accept: true};
@@ -1212,13 +1232,14 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
         continue;
       }
       s.presence = p;
+      dropRematchVote(state, s.id); // Agreed before the connection was lost: that is not a yes now.
       refreshLook(nk, logger, s);
       logger.info('match rejoin match=%s seat=%d', ctx.matchId, seat);
       scheduleTurnIfActor(state, seat);
       continue;
     }
     if (state.phase === 'waiting' && state.seats.length < state.size) {
-      var ns = humanSeat(nk, logger, p);
+      var ns = humanSeat(nk, logger, p.userId, p);
       if (state.kind === 'public' && state.fee > 0) {
         try {
           changeChips(nk, logger, p.userId, -state.fee, 'table_fee', {match: ctx.matchId});
@@ -1239,7 +1260,7 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
     }
   }
   var events: DealEvent[] = [];
-  if (state.phase === 'waiting' && state.kind === 'public' && state.seats.length >= state.size) {
+  if (state.phase === 'waiting' && state.kind === 'public' && (state.reserved ? everybodyCame(state) : state.seats.length >= state.size)) {
     events = startTable(state, nk, logger, dispatcher, ctx);
   }
   updateLabel(state, dispatcher);
@@ -1271,6 +1292,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   state.reactQueue = state.reactQueue.filter(function (r) { return r.due > tick; });
   for (var q = 0; q < due.length; q++) broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
 
+  stepRematch(state, nk, logger, dispatcher, ctx);
   dropDeletedPlayers(state, nk, logger, ctx);
   retryPrizes(state, nk, logger, dispatcher, ctx);
   retryContracts(state, nk, logger, dispatcher, ctx);
@@ -1282,7 +1304,14 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
     case 'waiting':
       // A new table waits for its first player; an abandoned lobby closes.
       if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
-      if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
+      if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0
+        && (tick >= state.searchDeadline || (state.reserved && anyone && everybodyCame(state)))) {
+        if (state.reserved && !anyone) {
+          // Nobody made it: no game, no record, nothing to pay.
+          state.seats.forEach(function (s) { clearActiveMatch(nk, s.id, ctx.matchId as string); });
+          logger.info('rematch nobody_came match=%s seats=%d', ctx.matchId, state.seats.length);
+          return null;
+        }
         sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
         updateLabel(state, dispatcher);
       }

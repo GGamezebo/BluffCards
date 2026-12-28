@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/result/rematch_bar.gd" id="bar"]
+[ext_resource type="Script" path="res://src/ui/components/touch_button/touch_button.gd" id="touch"]
+[ext_resource type="PackedScene" uid="uid://be6vd5xqqcx31" path="res://src/ui/components/avatar/avatar.tscn" id="avatar"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="noir"]
+
+[node name="RematchBar" type="HBoxContainer" node_paths=PackedStringArray("call_button", "call_face", "call_seconds", "call_row", "wait_panel", "faces", "more", "wait_seconds", "cancel_button")]
+custom_minimum_size = Vector2(0, 88)
+offset_right = 664.0
+offset_bottom = 88.0
+size_flags_horizontal = 3
+theme = ExtResource("noir")
+theme_override_constants/separation = 12
+script = ExtResource("bar")
+call_button = NodePath("Call")
+call_face = NodePath("Call/Row/Face")
+call_seconds = NodePath("Call/Row/Seconds")
+call_row = NodePath("Call/Row")
+wait_panel = NodePath("Wait")
+faces = [NodePath("Wait/Row/Face1"), NodePath("Wait/Row/Face2"), NodePath("Wait/Row/Face3")]
+more = NodePath("Wait/Row/More")
+wait_seconds = NodePath("Wait/Row/Seconds")
+cancel_button = NodePath("Cancel")
+
+[node name="Call" type="Button" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
+script = ExtResource("touch")
+reach = Vector4(0, 12, 0, 0)
+
+[node name="Row" type="HBoxContainer" parent="Call"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Face" parent="Call/Row" instance=ExtResource("avatar")]
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Tick" type="Label" parent="Call/Row/Face"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 4.0
+offset_bottom = 4.0
+theme_type_variation = &"NoirVoteTick"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Word" type="Label" parent="Call/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirGoldInk"
+text = "Реванш"
+
+[node name="Seconds" type="Label" parent="Call/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirGoldInk"
+text = "12 с"
+
+[node name="Wait" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.6
+mouse_filter = 2
+theme_type_variation = &"NoirRematchWait"
+
+[node name="Row" type="HBoxContainer" parent="Wait"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Face1" parent="Wait/Row" instance=ExtResource("avatar")]
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Tick" type="Label" parent="Wait/Row/Face1"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 4.0
+offset_bottom = 4.0
+theme_type_variation = &"NoirVoteTick"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Face2" parent="Wait/Row" instance=ExtResource("avatar")]
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Tick" type="Label" parent="Wait/Row/Face2"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 4.0
+offset_bottom = 4.0
+theme_type_variation = &"NoirVoteTick"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Face3" parent="Wait/Row" instance=ExtResource("avatar")]
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Tick" type="Label" parent="Wait/Row/Face3"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 4.0
+offset_bottom = 4.0
+theme_type_variation = &"NoirVoteTick"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="More" type="Label" parent="Wait/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+text = "+2"
+
+[node name="Seconds" type="Label" parent="Wait/Row"]
+custom_minimum_size = Vector2(76, 0)
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+text = "12 с"
+horizontal_alignment = 1
+
+[node name="Cancel" type="Button" parent="."]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
+text = "Отмена"
+script = ExtResource("touch")
+reach = Vector4(0, 12, 0, 0)

@@ -35,6 +35,8 @@ const ChipFlight = preload("res://src/ui/components/chip_flight/chip_flight.gd")
 @export var award: Label
 @export var again_button: Button
 @export var home_button: Button
+## «Реванш» in the row of `again_button`, which becomes «Новый стол» beside it.
+@export var rematch: RematchBar
 ## When the game ended; only for a game from «Игры».
 @export var date_label: Label
 ## «Момент партии» under the places: shown only when the final view carries `result.moment`.
@@ -58,6 +60,8 @@ const ChipFlight = preload("res://src/ui/components/chip_flight/chip_flight.gd")
 @export var contract_cue: SfxCue
 ## The experience bar moves. (A new level sounds in `reward_show`.)
 @export var xp_cue: SfxCue
+## Somebody calls for a rematch.
+@export var call_cue: SfxCue
 @export_group("Experience")
 ## The bar moves after the place has been read.
 @export var xp_delay_sec: float = 0.55
@@ -99,6 +103,12 @@ var _new_level: int = 0
 var _level_wait: Tween
 ## The player is on the way to another screen: nothing opens any more.
 var _leaving: bool = false
+## The game on screen: views of the next one belong to the table.
+var _game: String = ""
+## «Реванш не собрался» has been said.
+var _missed_told: bool = false
+## Where the player goes once the server has taken the own vote back.
+var _way_out: Callable
 ## The game from «Игры» on screen, null for the table that has just ended.
 var _record: GameRecord
 
@@ -114,7 +124,16 @@ func initialize(data: Dictionary) -> void:
 		home_button.text = "Назад"
 		date_label.text = GameRecord.when_text(int(_record.data.get("ended", 0)))
 	else:
-		_listener.add(match_events.ev_view, func(_v: Dictionary, _e: Array) -> void: _render())
+		_game = str(table_view.data.get("game", ""))
+		_listener.add(match_events.ev_view, func(v: Dictionary, _e: Array) -> void:
+			if str(v.get("game", "")) == _game:
+				_render())
+		_listener.add(match_events.ev_rematch, _show_rematch)
+		_listener.add(match_events.ev_error, _on_error)
+		_listener.add(match_events.ev_connection, _on_connection)
+		_listener.add(rematch.ev_vote, _on_vote)
+		_listener.add(rematch.ev_called, func() -> void: sfx.play(call_cue))
+		_listener.add(rematch.ev_unlocked, _on_unlocked)
 	date_label.visible = _record != null
 	_opened_at = Time.get_ticks_msec()
 	_listener.add(contracts.changed, contract_strip.show_glow)
@@ -128,6 +147,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(again_button.pressed, _on_again)
 	_listener.add(online_events.ev_find_failed, func() -> void:
 		again_button.disabled = false
+		rematch.call_button.disabled = false
 		_leaving = false
 		_open_level())
 	_listener.add(home_button.pressed, _close)
@@ -313,7 +333,7 @@ func _close(window: String = "") -> void:
 	if _record != null:
 		add_event("ev.close_record", {"window": window})
 	else:
-		match_events.ev_leave.emit("")
+		_after_vote(match_events.ev_leave.emit.bind(""))
 
 
 func deinit() -> void:
@@ -441,6 +461,7 @@ func _render() -> void:
 		again_button.text = "В комнату" if _record == null else "Друзья"
 	else:
 		again_button.text = "Ещё раз"
+	_show_rematch()
 	_render_experience(res)
 	_render_contracts(res)
 	_render_moment(res)
@@ -524,7 +545,7 @@ func _mark_respected(button: Button) -> void:
 
 
 func _on_again() -> void:
-	if again_button.disabled:
+	if again_button.disabled or rematch.mode == RematchBar.Mode.STARTED:
 		return
 	_leaving = true
 	var view := table_view
@@ -540,4 +561,78 @@ func _on_again() -> void:
 	else:
 		# One search per press: back only if it fails (maybe at once, so it is locked before the request).
 		again_button.disabled = true
-		online_events.ev_find_table.emit(view.mode(), view.size(), 0)
+		rematch.call_button.disabled = true # Not two tables at once.
+		_after_vote(online_events.ev_find_table.emit.bind(view.mode(), view.size(), 0))
+
+
+# ------------------------------------------------------------- rematch
+
+## Only the first row of the dock changes; the result, its windows and its sounds know nothing of it.
+func _show_rematch() -> void:
+	if _record != null or table_view.phase() != "finished":
+		return
+	var data := table_view.rematch()
+	var people := {}
+	for seat: Variant in data.get("seats", []):
+		people[int(seat)] = table_view.seat(int(seat))
+	rematch.show_state(data, people, table_view.own_seat())
+	_fit_actions()
+	if data.get("missed", false) and not _missed_told:
+		_missed_told = true
+		online_events.ev_toast.emit("Реванш не собрался")
+	if rematch.mode == RematchBar.Mode.STARTED:
+		_leaving = true # The new game is certain: whatever the player was up to gives way to it.
+		_way_out = Callable()
+	elif not rematch.is_engaged():
+		_go_out()
+
+
+func _fit_actions() -> void:
+	var waiting := rematch.mode in [RematchBar.Mode.WAIT, RematchBar.Mode.STARTED]
+	again_button.visible = not waiting
+	if table_view.kind() == "public":
+		again_button.text = "Новый стол" if rematch.visible else "Ещё раз"
+	again_button.theme_type_variation = &"NoirLineButton" if rematch.visible else &"NoirGoldButton"
+
+
+func _on_vote(on: bool) -> void:
+	_log.info("rematch_vote", {"on": on})
+	match_events.ev_intent.emit(MatchOps.REMATCH, {"game": _game, "on": on})
+
+
+## Every way out takes the own yes back first: the player must not be seated at two tables. The server's word
+## decides: when the new game has started already, it is the way.
+func _after_vote(go: Callable) -> void:
+	if _record != null or not rematch.is_engaged():
+		go.call()
+		return
+	_way_out = go
+	rematch.withdraw()
+
+
+func _go_out() -> void:
+	if _way_out.is_valid():
+		var go := _way_out
+		_way_out = Callable()
+		go.call()
+
+
+func _on_unlocked() -> void:
+	_fit_actions()
+	_go_out()
+
+
+func _on_error(code: String) -> void:
+	if code != "rematch_closed" and not (code == "offline" and rematch.asked != 0):
+		return
+	if _way_out.is_null():
+		online_events.ev_toast.emit(MatchOps.error_text(code) if code == "rematch_closed" else "Нет связи с сервером")
+	rematch.clear()
+	_on_unlocked()
+
+
+## The vote is gone with the connection; the fresh view tells how things stand.
+func _on_connection(online: bool) -> void:
+	if not online:
+		rematch.clear()
+		_on_unlocked()

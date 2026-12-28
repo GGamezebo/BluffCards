@@ -1628,6 +1628,34 @@ texture_margin_top = 40.0
 texture_margin_right = 40.0
 texture_margin_bottom = 40.0
 
+[sub_resource type="StyleBoxFlat" id="rematch_wait"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.043, 0.11, 0.114, 0.55)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.62)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="vote_tick"]
+bg_color = Color(0.973, 0.91, 0.69, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.118, 0.086, 0.059, 1)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
 [sub_resource type="StyleBoxFlat" id="l_token"]
 content_margin_left = 0.0
 content_margin_top = 0.0
@@ -3068,6 +3096,17 @@ NoirLeaderRank/base_type = &"Label"
 NoirLeaderRank/colors/font_color = Color(0.804, 0.733, 0.608, 1)
 NoirLeaderRank/font_sizes/font_size = 28
 NoirLeaderRank/fonts/font = ExtResource("1_sans")
+NoirGoldInk/base_type = &"Label"
+NoirGoldInk/colors/font_color = Color(0.169, 0.106, 0.043, 1)
+NoirGoldInk/font_sizes/font_size = 24
+NoirGoldInk/fonts/font = ExtResource("1_sans")
+NoirRematchWait/base_type = &"PanelContainer"
+NoirRematchWait/styles/panel = SubResource("rematch_wait")
+NoirVoteTick/base_type = &"Label"
+NoirVoteTick/colors/font_color = Color(0.118, 0.086, 0.059, 1)
+NoirVoteTick/font_sizes/font_size = 16
+NoirVoteTick/fonts/font = ExtResource("1_sans")
+NoirVoteTick/styles/normal = SubResource("vote_tick")
 NoirLeaderInk/base_type = &"Label"
 NoirLeaderInk/colors/font_color = Color(0.169, 0.106, 0.043, 1)
 NoirLeaderInk/font_sizes/font_size = 28

@@ -114,6 +114,13 @@ func result() -> Dictionary:
 	return r if r is Dictionary else {}
 
 
+## «Реванш» of the finished game as this player may know it: {game, state: none | offer | open | started | closed,
+## left, voted, seats, missed, match}; {} = this table offers none (older server too).
+func rematch() -> Dictionary:
+	var r: Variant = data.get("rematch", null)
+	return r if r is Dictionary and str(r.get("game", "")) == str(data.get("game", "")) else {}
+
+
 func is_host() -> bool:
 	return bool(seat(me()).get("host", false))
 

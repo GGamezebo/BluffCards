@@ -19,6 +19,8 @@ var CONFIG = {
     momentMinPacket: 2,
     prizeRetrySec: 5,
     prizeRetrySlowAfterSec: 600,
+    rematchMinLeftSec: 5,
+    rematchJoinSec: 6,
     awards: {
         rules: [
             { id: 'series', coins: 3, limit: 1 },
@@ -66,6 +68,7 @@ var TUNING = {
     botReactChance: 0.3,
     interludeSec: 15,
     finishedSec: 90,
+    rematchSec: 15,
     emptyRoomSec: 30,
     reactGapSec: 3,
     reactWindowSec: 10,
@@ -229,6 +232,7 @@ var TUNING_FIELDS = [
     { key: 'botReactChance', group: 'Боты', label: 'Шанс реакции бота на вскрытие (0–1)', unit: '', min: 0, max: 1, int: false },
     { key: 'interludeSec', group: 'Стол', label: 'Пауза между раздачами серии', unit: 'с', min: 3, max: 120, int: false },
     { key: 'finishedSec', group: 'Стол', label: 'Стол открыт после конца', unit: 'с', min: 10, max: 600, int: false },
+    { key: 'rematchSec', group: 'Стол', label: 'Реванш: сбор игроков (0 — выключен)', unit: 'с', min: 0, max: 60, int: false },
     { key: 'emptyRoomSec', group: 'Стол', label: 'Пустая комната закрывается через', unit: 'с', min: 5, max: 600, int: false },
     { key: 'reactGapSec', group: 'Реакции', label: 'Реакции: пауза между двумя', unit: 'с', min: 0, max: 30, int: false },
     { key: 'reactWindowSec', group: 'Реакции', label: 'Реакции: окно подсчёта', unit: 'с', min: 1, max: 120, int: false },
@@ -2619,10 +2623,12 @@ var OP_RESPECT = 9;
 var OP_AGAIN = 10;
 var OP_NEXT = 11;
 var OP_REMOVE_BOT = 12;
+var OP_REMATCH = 13;
 /** Server → client. */
 var OP_VIEW = 100;
 var OP_REACTION = 101;
 var OP_ERROR = 102;
+var OP_REMATCH_STATE = 103;
 /** Nakama hands the match state back as Go-wrapped data on every call (its arrays are not JS
  *  arrays: concat / sort misbehave). Copy it into plain JS and put the class methods back. */
 function rehydrate(raw) {
@@ -2684,7 +2690,7 @@ function leaveCost(state, seat) {
 function updateLabel(state, dispatcher) {
     var label = JSON.stringify({
         k: state.kind, m: state.mode, s: state.size, f: state.fee,
-        o: state.kind === 'public' && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
+        o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
         u: humansSeated(state).map(function (s) { return s.id; }),
     });
     if (label !== state.label) {
@@ -2728,10 +2734,11 @@ function refreshLook(nk, logger, seat) {
         logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
     }
 }
-function humanSeat(nk, logger, presence) {
-    var profile = readProfile(nk, presence.userId);
+/** `presence` null: the seat is kept for somebody on the way (a rematch). */
+function humanSeat(nk, logger, userId, presence) {
+    var profile = readProfile(nk, userId);
     var seat = {
-        id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
+        id: userId, name: displayNameOf(nk, userId), avatar: profile.avatar, bot: false,
         human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
         respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
     };
@@ -2868,6 +2875,8 @@ function viewFor(state, me, own) {
         deal_no: state.series ? state.series.dealNo : 0,
         seats: seats, deal: d, hand: hand, history: state.history.slice(-CONFIG.historySize), result: res,
         watchers: state.watchers.map(function (w) { return w.name; }),
+        rematch: state.phase === 'finished' && state.rematch ? rematchFor(state, me) : undefined,
+        reserved: (state.reserved && state.phase === 'waiting') || undefined,
         next_left: state.phase === 'interlude' ? Math.max(0, (state.phaseDue - state.tick) / CONFIG.tickRate) : 0,
     };
 }
@@ -2927,6 +2936,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     state.shots = {};
     state.progress = {};
     state.endedAt = 0;
+    state.rematch = null;
     state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
     state.history = [];
     state.gameId = nk.uuidv4();
@@ -3403,6 +3413,7 @@ function finishTable(state, nk, logger, ctx) {
     }
     state.phase = 'finished';
     state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
+    state.rematch = newRematch(state);
     var last = series.lastResult;
     state.result = {
         standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, awards: awards, final: true,
@@ -3508,6 +3519,9 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
                 sendViews(state, dispatcher, []);
             }
             return;
+        case OP_REMATCH:
+            voteRematch(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
+            return;
         case OP_NEXT:
             if (state.phase === 'interlude' && seat >= 0) {
                 state.seats[seat].ready = true;
@@ -3611,7 +3625,7 @@ function resetRoom(state, nk, logger) {
     }
     while (state.watchers.length > 0 && state.seats.length < state.size) {
         var w = state.watchers.shift();
-        state.seats.push(humanSeat(nk, logger, w.presence));
+        state.seats.push(humanSeat(nk, logger, w.id, w.presence));
     }
     // The host may have left during the game: somebody has to be able to start the next one.
     var humans = humansSeated(state);
@@ -3660,7 +3674,13 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
     var events = [];
     if (s.presence && s.presence.sessionId !== presence.sessionId)
         return;
-    if (state.phase === 'waiting') {
+    if (state.phase === 'waiting' && state.reserved && !voluntary) {
+        s.presence = null; // Agreed to this game: the seat waits for the way back.
+        logger.info('match reserved_lost match=%s seat=%d', ctx.matchId, seat);
+    }
+    else if (state.phase === 'waiting') {
+        if (state.reserved)
+            clearActiveMatch(nk, s.id, ctx.matchId);
         if (s.paid > 0) {
             try {
                 changeChips(nk, logger, s.id, s.paid, 'fee_refund', { match: ctx.matchId });
@@ -3681,6 +3701,7 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
     }
     else {
         s.presence = null;
+        dropRematchVote(state, s.id);
         if (voluntary)
             clearActiveMatch(nk, s.id, ctx.matchId);
         logger.info('match disconnect match=%s seat=%d', ctx.matchId, seat);
@@ -3704,17 +3725,18 @@ var matchInit = function (ctx, logger, nk, params) {
         mode = 'series';
     var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
     var tuning = loadTuning(ctx, nk, logger);
+    var reserved = kind === 'public' ? reservedUsers(params) : [];
     var state = {
         kind: kind, mode: mode, fee: fee,
         size: size,
         timer: kind === 'public' ? tuning.values.turnSec : CONFIG.roomTimers[0],
-        phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
+        phase: 'waiting', seats: reserved.map(function (id) { return humanSeat(nk, logger, id, null); }), watchers: [], host: String(params.host || ''), code: String(params.code || ''),
         company: String(params.company || ''),
-        searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
+        searchDeadline: reserved.length > 0 ? secTicks(CONFIG.rematchJoinSec) : 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], label: '', tick: 0, cfg: tuning.values,
+        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], rematch: null, reserved: reserved.length > 0, label: '', tick: 0, cfg: tuning.values,
     };
-    state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
+    state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' && !state.reserved ? 1 : 0, u: reserved });
     logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
     return { state: state, tickRate: CONFIG.tickRate, label: state.label };
 };
@@ -3726,7 +3748,7 @@ var matchJoinAttempt = function (ctx, logger, nk, dispatcher, tick, state, prese
         return { state: state, accept: !left, rejectMessage: left ? 'left_early' : '' };
     }
     if (state.kind === 'public') {
-        if (state.phase !== 'waiting' || state.seats.length >= state.size)
+        if (state.reserved || state.phase !== 'waiting' || state.seats.length >= state.size)
             return { state: state, accept: false, rejectMessage: 'table_full' };
         if (state.fee > 0 && chipsOf(nk, presence.userId) < state.fee)
             return { state: state, accept: false, rejectMessage: 'not_enough_chips' };
@@ -3751,13 +3773,14 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
                 continue;
             }
             s.presence = p;
+            dropRematchVote(state, s.id); // Agreed before the connection was lost: that is not a yes now.
             refreshLook(nk, logger, s);
             logger.info('match rejoin match=%s seat=%d', ctx.matchId, seat);
             scheduleTurnIfActor(state, seat);
             continue;
         }
         if (state.phase === 'waiting' && state.seats.length < state.size) {
-            var ns = humanSeat(nk, logger, p);
+            var ns = humanSeat(nk, logger, p.userId, p);
             if (state.kind === 'public' && state.fee > 0) {
                 try {
                     changeChips(nk, logger, p.userId, -state.fee, 'table_fee', { match: ctx.matchId });
@@ -3782,7 +3805,7 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
         }
     }
     var events = [];
-    if (state.phase === 'waiting' && state.kind === 'public' && state.seats.length >= state.size) {
+    if (state.phase === 'waiting' && state.kind === 'public' && (state.reserved ? everybodyCame(state) : state.seats.length >= state.size)) {
         events = startTable(state, nk, logger, dispatcher, ctx);
     }
     updateLabel(state, dispatcher);
@@ -3814,6 +3837,7 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     state.reactQueue = state.reactQueue.filter(function (r) { return r.due > tick; });
     for (var q = 0; q < due.length; q++)
         broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
+    stepRematch(state, nk, logger, dispatcher, ctx);
     dropDeletedPlayers(state, nk, logger, ctx);
     retryPrizes(state, nk, logger, dispatcher, ctx);
     retryContracts(state, nk, logger, dispatcher, ctx);
@@ -3825,7 +3849,14 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
             // A new table waits for its first player; an abandoned lobby closes.
             if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
                 return null;
-            if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
+            if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0
+                && (tick >= state.searchDeadline || (state.reserved && anyone && everybodyCame(state)))) {
+                if (state.reserved && !anyone) {
+                    // Nobody made it: no game, no record, nothing to pay.
+                    state.seats.forEach(function (s) { clearActiveMatch(nk, s.id, ctx.matchId); });
+                    logger.info('rematch nobody_came match=%s seats=%d', ctx.matchId, state.seats.length);
+                    return null;
+                }
                 sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
                 updateLabel(state, dispatcher);
             }
@@ -3915,6 +3946,179 @@ var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     }
     return { state: state, data: '' };
 };
+// «Реванш»: the people of a finished free public quick game gather for one more, together. The old table only
+// collects the votes; the game itself is a new match with seats kept for those who agreed, so the result, the
+// held prizes and the respect of the old one stay as they were for everybody else.
+function newRematch(state) {
+    if (state.kind !== 'public' || state.mode !== 'quick' || state.fee !== 0 || !(state.cfg.rematchSec > 0))
+        return null;
+    var players = state.seats.filter(function (s) { return s.human && !s.left && !s.forfeit && !s.away; }).map(function (s) { return s.id; });
+    return { phase: 'idle', players: players, votes: [], due: 0, match: '', missed: [] };
+}
+/** Who can still say yes or no: in the right to vote and at the table now. */
+function rematchCandidates(state) {
+    var r = state.rematch;
+    if (!r)
+        return [];
+    return state.seats.filter(function (s) {
+        return s.human && !s.left && s.presence !== null && r.players.indexOf(s.id) >= 0;
+    }).map(function (s) { return s.id; });
+}
+function rematchTimeLeft(state) {
+    return state.phaseDue - state.tick;
+}
+function mayOpenRematch(state) {
+    return rematchTimeLeft(state) >= secTicks(CONFIG.rematchMinLeftSec) && rematchCandidates(state).length >= 2;
+}
+/** The gathering as the player of `seat` may know it: only who agreed, never how many people there are, who said
+ *  no or who is a bot. */
+function rematchFor(state, seat) {
+    var none = { game: state.gameId, state: 'none' };
+    var r = state.rematch;
+    if (state.phase !== 'finished' || !r || seat < 0)
+        return none;
+    var id = state.seats[seat].id;
+    if (r.players.indexOf(id) < 0 || !state.seats[seat].human)
+        return none;
+    if (r.phase === 'idle')
+        return mayOpenRematch(state) ? { game: state.gameId, state: 'offer' } : none;
+    var mine = r.votes.indexOf(id) >= 0;
+    var seats = r.votes.map(function (v) { return seatOfUser(state, v); });
+    if (r.phase === 'started' && mine)
+        return { game: state.gameId, state: 'started', match: r.match, voted: true, seats: seats };
+    if (r.phase === 'open') {
+        return {
+            game: state.gameId, state: 'open', voted: mine, seats: seats, total: state.cfg.rematchSec,
+            left: Math.max(0, r.due - state.tick) / CONFIG.tickRate,
+        };
+    }
+    return { game: state.gameId, state: 'closed', missed: r.missed.indexOf(id) >= 0 || undefined };
+}
+/** A message of its own, not a new view: nothing on the result screen has to be drawn again. */
+function sendRematch(state, dispatcher) {
+    if (!state.rematch)
+        return;
+    for (var i = 0; i < state.seats.length; i++) {
+        var s = state.seats[i];
+        if (!s.human || s.presence === null || state.rematch.players.indexOf(s.id) < 0)
+            continue;
+        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(rematchFor(state, i)), [s.presence]);
+    }
+}
+/** The account plays at another living table right now (a second device): it cannot be carried to a third. */
+function playsElsewhere(nk, logger, userId, matchId) {
+    try {
+        var active = activeMatchOf(nk, userId);
+        return active !== '' && active !== matchId && nk.matchGet(active) !== null;
+    }
+    catch (e) {
+        logger.warn('rematch active_read_failed user=%s error=%s', userId, String(e));
+        return true; // Not known: rather no rematch than two games at once.
+    }
+}
+/** OP_REMATCH {game, on}: the own vote, given or taken back. */
+function voteRematch(state, seat, sender, data, nk, logger, dispatcher, ctx) {
+    var r = state.rematch;
+    var s = seat >= 0 ? state.seats[seat] : null;
+    // Only the session that holds the seat now: an older device of the same account speaks for nobody.
+    if (state.phase !== 'finished' || !r || !s || !data || data.game !== state.gameId || typeof data.on !== 'boolean'
+        || !s.presence || s.presence.sessionId !== sender.sessionId || r.players.indexOf(s.id) < 0) {
+        return sendError(dispatcher, sender, 'rematch_closed');
+    }
+    var at = r.votes.indexOf(s.id);
+    var gathering = r.phase === 'open' && state.tick < r.due;
+    if (data.on && at < 0 && (gathering || (r.phase === 'idle' && mayOpenRematch(state)))) {
+        if (playsElsewhere(nk, logger, s.id, ctx.matchId))
+            return sendError(dispatcher, sender, 'rematch_closed');
+        if (r.phase === 'idle') {
+            r.phase = 'open';
+            r.due = state.tick + Math.min(secTicks(state.cfg.rematchSec), rematchTimeLeft(state));
+            logger.info('rematch open match=%s game=%s seat=%d ticks=%d', ctx.matchId, state.gameId, seat, r.due - state.tick);
+        }
+        r.votes.push(s.id);
+        logger.info('rematch vote match=%s seat=%d votes=%d', ctx.matchId, seat, r.votes.length);
+        sendRematch(state, dispatcher);
+    }
+    else if (!data.on && at >= 0 && gathering) {
+        logger.info('rematch cancel match=%s seat=%d', ctx.matchId, seat);
+        dropRematchVote(state, s.id);
+        sendRematch(state, dispatcher);
+    }
+    else {
+        // A repeat, or too late: the answer is how things stand (for who was carried over, the new match).
+        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(rematchFor(state, seat)), [sender]);
+    }
+}
+/** The vote of who left, lost the connection or came back as a new session. Nothing brings it back but a new tap. */
+function dropRematchVote(state, userId) {
+    var r = state.rematch;
+    if (!r || r.phase !== 'open')
+        return;
+    r.votes = r.votes.filter(function (v) { return v !== userId; });
+    if (r.votes.length === 0)
+        r.phase = 'closed';
+}
+function closeRematch(state, reason, logger, dispatcher, ctx) {
+    var r = state.rematch;
+    r.phase = 'closed';
+    r.missed = r.votes;
+    r.votes = [];
+    logger.info('rematch closed match=%s reason=%s waited=%d', ctx.matchId, reason, r.missed.length);
+    sendRematch(state, dispatcher);
+}
+/** Every tick of a finished table, after the messages: starts, waits or gives up. */
+function stepRematch(state, nk, logger, dispatcher, ctx) {
+    var r = state.rematch;
+    if (!r || state.phase !== 'finished')
+        return;
+    if (r.phase === 'idle' && rematchTimeLeft(state) < secTicks(CONFIG.rematchMinLeftSec))
+        closeRematch(state, 'table_closing', logger, dispatcher, ctx);
+    if (r.phase !== 'open')
+        return;
+    var here = rematchCandidates(state);
+    if (here.length < 2)
+        return closeRematch(state, 'alone', logger, dispatcher, ctx);
+    if (state.tick < r.due && r.votes.length < here.length)
+        return;
+    if (r.votes.length < 2)
+        return closeRematch(state, 'timeout', logger, dispatcher, ctx);
+    startRematch(state, r, nk, logger, dispatcher, ctx);
+}
+/** One new match for all who agreed. `started` is final: a repeat can only learn its id. */
+function startRematch(state, r, nk, logger, dispatcher, ctx) {
+    if (r.votes.some(function (id) { return playsElsewhere(nk, logger, id, ctx.matchId); })) {
+        return closeRematch(state, 'plays_elsewhere', logger, dispatcher, ctx);
+    }
+    try {
+        r.match = nk.matchCreate(MATCH_MODULE, { kind: 'public', mode: state.mode, size: state.size, fee: 0, rematch: JSON.stringify(r.votes) });
+    }
+    catch (e) {
+        logger.warn('rematch create_failed match=%s error=%s', ctx.matchId, String(e));
+        return closeRematch(state, 'create_failed', logger, dispatcher, ctx);
+    }
+    r.phase = 'started';
+    r.votes.forEach(function (id) {
+        try {
+            setActiveMatch(nk, id, r.match); // Who loses the connection right now comes back to this game.
+        }
+        catch (e) {
+            logger.warn('rematch active_failed match=%s user=%s error=%s', r.match, id, String(e));
+        }
+    });
+    logger.info('rematch start match=%s next=%s size=%d votes=%d', ctx.matchId, r.match, state.size, r.votes.length);
+    sendRematch(state, dispatcher);
+}
+// ---------------------------------------------------------------- the new table
+/** Users a new match keeps its seats for; [] = an ordinary table. */
+function reservedUsers(params) {
+    if (!params.rematch)
+        return [];
+    var ids = JSON.parse(String(params.rematch));
+    return Array.isArray(ids) ? ids.map(String) : [];
+}
+function everybodyCame(state) {
+    return state.seats.every(function (s) { return !s.human || s.presence !== null; });
+}
 // RPCs of the lobby (concept/design catalog): profile, tables, friends rooms and companies,
 // friends, report / block, account (leaderboards: leaders.ts). Payloads are JSON; errors come back as {error}.
 var NOTIFY_ROOM_INVITE = 100;
