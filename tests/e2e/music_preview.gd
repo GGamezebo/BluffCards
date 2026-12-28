@@ -6,19 +6,23 @@ enum Mode { TABLE, LOW, WATCH }
 @export var bed: AudioStream
 @export var pulse: AudioStream
 @export var guitar: AudioStream
+@export var bass: AudioStream
 ## Seconds to reach the next balance from the current one.
 @export_range(0.1, 8.0) var fade_seconds := 2.4
-## Linear gains for bed, pulse and guitar.
-@export var low_mix := Vector3(1, 0.35, 0)
-@export var watch_mix := Vector3(0.88, 0, 0)
+## Linear gains for bed, pulse, guitar and bass.
+@export var low_mix := Vector4(1, 0.35, 0, 1)
+@export var watch_mix := Vector4(0.88, 0, 0, 0.65)
 
 @onready var music: AudioStreamPlayer = $Music
 @onready var sfx: TableSfx = $TableSfx
 @onready var status: Label = $Panel/Rows/Status
 @onready var modes: Array[Button] = [$Panel/Rows/Table, $Panel/Rows/Low, $Panel/Rows/Watch]
+@onready var switches: Array[Button] = [
+	%Bed, %Pulse, %Guitar, %Bass,
+]
 
 var _mix := AudioStreamSynchronized.new()
-var _gain := Vector3.ZERO
+var _gain := Vector4.ZERO
 var _fade: Tween
 var _mode := Mode.TABLE
 
@@ -30,8 +34,8 @@ func _ready() -> void:
 	if bed == null:
 		status.text = "Нет Night Table • доступны звуки стола"
 		return
-	_mix.stream_count = 3
-	var layers: Array[AudioStream] = [bed, pulse, guitar]
+	var layers: Array[AudioStream] = [bed, pulse, guitar, bass]
+	_mix.stream_count = layers.size()
 	for i in layers.size():
 		if layers[i] == null:
 			continue
@@ -39,8 +43,13 @@ func _ready() -> void:
 			status.text = "Проверьте длительность слоёв"
 			return
 		_mix.set_sync_stream(i, layers[i])
+	for i in layers.size():
+		if layers[i] != null:
+			switches[i].disabled = false
+			switches[i].button_pressed = true
+			switches[i].pressed.connect(_transition)
 	music.stream = _mix
-	_apply(Vector3.ZERO)
+	_apply(Vector4.ZERO)
 	music.play()
 	_transition()
 
@@ -55,18 +64,21 @@ func _select(mode: Mode) -> void:
 func _transition() -> void:
 	if not music.playing:
 		return
-	var target := Vector3.ONE
+	var target := Vector4.ONE
 	if _mode == Mode.LOW:
 		target = low_mix
 	if _mode == Mode.WATCH or not $Reveal.is_stopped():
 		target = watch_mix
+	for i in switches.size():
+		if not switches[i].button_pressed:
+			target[i] = 0.0
 	if _fade:
 		_fade.kill()
 	_fade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_fade.tween_method(_apply, _gain, target, fade_seconds)
 
 
-func _apply(value: Vector3) -> void:
+func _apply(value: Vector4) -> void:
 	_gain = value
 	for i in _mix.stream_count:
 		_mix.set_sync_stream_volume(i, maxf(-80.0, linear_to_db(value[i])))

@@ -31,7 +31,7 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Panel/Rows"]
 layout_mode = 2
-text = "Night Table   /   0.1"
+text = "Night Table   /   0.2"
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 36
 
@@ -40,6 +40,42 @@ layout_mode = 2
 text = "Прослушивание"
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 23
+
+[node name="Layers" type="HBoxContainer" parent="Panel/Rows"]
+layout_mode = 2
+alignment = 1
+
+[node name="Bed" type="CheckBox" parent="Panel/Rows/Layers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+disabled = true
+theme_override_font_sizes/font_size = 22
+text = "Основа"
+
+[node name="Bass" type="CheckBox" parent="Panel/Rows/Layers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+disabled = true
+theme_override_font_sizes/font_size = 22
+text = "Бас"
+
+[node name="Pulse" type="CheckBox" parent="Panel/Rows/Layers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+disabled = true
+theme_override_font_sizes/font_size = 22
+text = "Пульс"
+
+[node name="Guitar" type="CheckBox" parent="Panel/Rows/Layers"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 64)
+disabled = true
+theme_override_font_sizes/font_size = 22
+text = "Гитара"
 
 [node name="Table" type="Button" parent="Panel/Rows"]
 layout_mode = 2
