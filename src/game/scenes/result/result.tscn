@@ -30,7 +30,7 @@
 [ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="sfx_2_sfxcue"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/win.wav" id="sfx_3_win"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/lose.wav" id="sfx_4_lose"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/pour.wav" id="sfx_5_pour"]
+[ext_resource type="Resource" path="res://src/features/sfx/reward_chips.tres" id="sfx_5_pour"]
 
 [sub_resource type="Gradient" id="noir_glow"]
 colors = PackedColorArray(0.11, 0.294, 0.294, 0.34, 0.11, 0.294, 0.294, 0)
@@ -70,17 +70,12 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_contract")])
 volume_db = -5.0
 
-[sub_resource type="Resource" id="payout_cue"]
-script = ExtResource("sfx_2_sfxcue")
-takes = Array[AudioStream]([ExtResource("sfx_5_pour")])
-volume_db = 3.0
-
 [sub_resource type="Resource" id="xp_cue"]
 script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_xp")])
 volume_db = -5.0
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_faces", "winner_names", "winner_sub", "level_badge", "experience_room", "experience", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "date_label", "moment_block", "reward_show")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_faces", "winner_names", "winner_sub", "level_badge", "experience_room", "experience", "places_box", "coins_line", "flying", "headers", "award", "again_button", "home_button", "date_label", "moment_block", "reward_show")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -107,6 +102,7 @@ level_badge = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Portra
 experience_room = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/ExperienceRoom")
 experience = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/ExperienceRoom/Experience")
 places_box = NodePath("Column/Frame/Paper/Scroll/Box/Places")
+flying = [NodePath("Payout0"), NodePath("Payout1"), NodePath("Payout2")]
 coins_line = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Summary/Payout")
 award = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Summary/Payout/Value")
 headers = NodePath("Column/Frame/Paper/Scroll/Box/Headers")
@@ -120,7 +116,7 @@ line_scene = ExtResource("12_line")
 sfx = NodePath("Sfx")
 win_cue = SubResource("win_cue")
 lose_cue = SubResource("lose_cue")
-payout_cue = SubResource("payout_cue")
+payout_cue = ExtResource("sfx_5_pour")
 contract_cue = SubResource("contract_cue")
 xp_cue = SubResource("xp_cue")
 reward_show = NodePath("RewardShow")
@@ -387,6 +383,36 @@ safe_column = NodePath("../Column")
 [node name="Sfx" type="Node" parent="."]
 script = ExtResource("sfx_1_sfxplayer")
 voice_count = 6
+
+[node name="Payout0" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 42.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Payout1" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 42.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Payout2" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 42.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="RewardShow" parent="." instance=ExtResource("reward_show")]
 layout_mode = 1

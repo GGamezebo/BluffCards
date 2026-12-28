@@ -1,5 +1,7 @@
 extends IScene
 
+const ChipFlight = preload("res://src/ui/components/chip_flight/chip_flight.gd")
+
 ## «Итог стола» (concept/design «final»): winners, places, chips, «уважение» to the opponents,
 ## «Ещё раз» (same format again / back to the friends room) and «На главную».
 ## The same screen shows a finished game from «Игры» (App/Lobby/Record): payload {"record": GameRecord.data}.
@@ -49,6 +51,7 @@ extends IScene
 @export var win_cue: SfxCue
 @export var lose_cue: SfxCue
 ## Won chips pour out this long after the first note.
+@export var flying: Array[TextureRect]
 @export var payout_cue: SfxCue
 @export var payout_delay_sec: float = 0.95
 ## A contract of the day is done: once per result, however many it has finished.
@@ -173,6 +176,18 @@ func _arrive(place: int) -> void:
 		_arrival.tween_property(crown, "position:y", 0.0, 0.48).from(-22.0).set_trans(Tween.TRANS_CUBIC)
 
 
+func _send_chips(duration: float) -> void:
+	if not coins_line.is_visible_in_tree() or not app_bar.balance_label.is_visible_in_tree() or reward_show.is_open():
+		return
+	var start := award.get_global_rect().get_center()
+	var end := app_bar.balance_label.get_global_rect().get_center()
+	if start.y <= end.y or duration <= 0:
+		return
+	var flight := create_tween().set_parallel()
+	for i in flying.size():
+		ChipFlight.add(flight, flying[i], start, end, Vector2((i - 1) * 70, -45), i * 0.045, duration)
+
+
 func _play_outcome(place: int, coins: int) -> void:
 	if place > 0:
 		sfx.play(win_cue if place == 1 else lose_cue)
@@ -180,7 +195,10 @@ func _play_outcome(place: int, coins: int) -> void:
 		_payout.kill()
 	if place > 0 and coins > 0 and is_inside_tree():
 		_payout = create_tween().set_trans(Tween.TRANS_SINE)
-		_payout.tween_interval(payout_delay_sec)
+		var duration := minf(0.48, payout_delay_sec)
+		_payout.tween_interval(payout_delay_sec - duration * ChipFlight.CONTACT)
+		_payout.tween_callback(_send_chips.bind(duration))
+		_payout.tween_interval(duration * ChipFlight.CONTACT)
 		_payout.tween_callback(sfx.play.bind(payout_cue))
 		_payout.tween_property(coins_line, "modulate", Color(1.35, 1.16, 0.68), 0.14)
 		_payout.tween_property(coins_line, "modulate", Color.WHITE, 0.32)

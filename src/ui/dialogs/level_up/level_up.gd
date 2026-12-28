@@ -391,6 +391,8 @@ func _play() -> void:
 	_from(rim, "material:shader_parameter/way", 0.0, 0.78, 0.6, Tween.TRANS_SINE)
 	for item: Control in [scene_art, person, picture, preview_box]:
 		_from(item, "modulate:a", 0.0, reward_at if item != person else reward_at + 0.04, reward_sec - 0.04, Tween.TRANS_SINE)
+	if reward.visible:
+		_from(reward_name, "self_modulate", Color(1.35, 1.16, 0.68), reward_at + 0.18, 0.32, Tween.TRANS_SINE)
 	_from(words, "modulate:a", 0.0, reward_at + 0.1, reward_sec - 0.1, Tween.TRANS_SINE)
 	_from(words, "position", words.position + Vector2(18.0, 0.0), reward_at + 0.06, reward_sec - 0.06, Tween.TRANS_CUBIC)
 	_from(choice, "modulate:a", 0.0, reward_at + 0.12, reward_sec - 0.12, Tween.TRANS_SINE)

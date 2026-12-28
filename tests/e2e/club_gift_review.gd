@@ -32,6 +32,7 @@ func _run() -> void:
 		var scene: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
 		var gift: ClubGift = scene.gift_dialog.gift
 		gift.clear()
+		scene.gift_dialog.tilt = Tilt.new()
 		root.add_child(scene)
 		scene.initialize(scene._default_data())
 		await create_timer(0.95).timeout
@@ -44,6 +45,10 @@ func _run() -> void:
 		scene.home_window.gift_button.pressed.emit()
 		await create_timer(0.4).timeout
 		await _shot("ready", dimensions)
+		scene.gift_dialog.tilt.lean = Vector2(1, -1)
+		await process_frame
+		await _shot("lean", dimensions)
+		scene.gift_dialog.tilt.lean = Vector2.ZERO
 		gift.set_state(ClubGift.State.RETRY)
 		await _shot("retry", dimensions)
 		gift.apply_snapshot(Fixture.snapshot(2))

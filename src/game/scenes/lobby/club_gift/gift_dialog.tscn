@@ -14,6 +14,15 @@
 [ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="cue"]
 [ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="player"]
 
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt"]
+[ext_resource type="Resource" path="res://src/features/sfx/reward_chips.tres" id="chips"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/seal.wav" id="paper"]
+
+[sub_resource type="Resource" id="seal"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("paper")])
+volume_db = -1.0
+
 [sub_resource type="CanvasItemMaterial" id="light"]
 blend_mode = 1
 
@@ -34,6 +43,9 @@ price = NodePath("Center/Panel/Box/Content/Amount/Value")
 coin = NodePath("FlyingChip")
 sfx = NodePath("Sfx")
 cue = SubResource("cue")
+seal_cue = SubResource("seal")
+chips_cue = ExtResource("chips")
+tilt = ExtResource("tilt")
 slots = [NodePath("Center/Panel/Box/Content/Top/Slot1"), NodePath("Center/Panel/Box/Content/Top/Slot2"), NodePath("Center/Panel/Box/Content/Top/Slot3"), NodePath("Center/Panel/Box/Content/Top/Slot4"), NodePath("Center/Panel/Box/Content/Bottom/Slot5"), NodePath("Center/Panel/Box/Content/Bottom/Slot6"), NodePath("Center/Panel/Box/Content/Bottom/Slot7")]
 
 [node name="Stage" type="Control" parent="Center/Panel/Box/Content"]

@@ -7,6 +7,9 @@ func test_gift_dialog() -> void:
 	var dialog: GiftDialog = load("res://src/game/scenes/lobby/club_gift/gift_dialog.tscn").instantiate()
 	dialog.events = OnlineEvents.new()
 	dialog.gift = ClubGift.new()
+	dialog.tilt = Tilt.new()
+	var heard := []
+	dialog.sfx.ev_played.connect(func(sound: SfxCue, _step: int) -> void: heard.append(sound))
 	dialog.hide()
 	tree.root.add_child(dialog)
 	var tokens := []
@@ -18,6 +21,14 @@ func test_gift_dialog() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	var rect := dialog.panel.get_global_rect()
+	expect(dialog.tilt.wanted, "listen while open")
+	dialog.tilt.lean = Vector2.ONE
+	await tree.process_frame
+	await tree.process_frame
+	expect(dialog.hero.offset_transform_position.x > 0 and dialog.rays.offset_transform_position.x < 0, "relative motion")
+	dialog.static_mode = true
+	expect(not dialog.tilt.wanted and dialog.hero.offset_transform_position == Vector2.ZERO, "static")
+	dialog.static_mode = false
 	expect_eq(dialog.price.text, "+10", "server amount")
 	expect(dialog.slots[1].mark.visible and not dialog.slots[2].mark.visible, "two collected")
 	dialog.primary_button.pressed.emit()
@@ -37,9 +48,13 @@ func test_gift_dialog() -> void:
 	dialog.primary_button.pressed.emit()
 	dialog.gift.apply_snapshot(Fixture.snapshot(7, true, 4))
 	dialog.events.ev_club_gift_result.emit(tokens.back(), 40)
-	expect_eq(dialog._effects.size(), 5, "seal and three chips")
+	expect_eq(dialog._effects.size(), 7, "seal and five chips for the final gift")
+	expect_eq(heard, [dialog.seal_cue], "paper on confirmed claim")
+	await tree.create_timer(1.0).timeout
+	expect_eq(heard, [dialog.seal_cue, dialog.cue, dialog.chips_cue], "opening then contact")
+	expect_eq(dialog.sfx.bus, &"SFX", "independent of music")
 	dialog.close()
-	expect(dialog._effects.is_empty(), "skip animation")
+	expect(dialog._effects.is_empty() and not dialog.tilt.wanted, "clean close")
 	dialog.gift.clear()
 	expect(not dialog.visible, "logout")
 	dialog.free()
