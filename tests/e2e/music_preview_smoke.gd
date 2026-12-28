@@ -45,6 +45,17 @@ func _run() -> void:
 		await create_timer(0.18).timeout
 		ok = ok and preview.music.gain.is_equal_approx(Vector4.ONE)
 	ok = ok and preview.music.get_playback_position() > start + 0.8
+	var length := preview.music.layers[0].get_length()
+	for layer in preview.music.layers:
+		ok = ok and is_equal_approx(layer.get_length(), length) and layer.has_loop()
+	# Let the transport cross the seam itself. The second pass rests both guitar phrases.
+	preview.music.seek(length - 0.6)
+	await create_timer(1.1).timeout
+	ok = ok and preview.music.playing and preview.music.get_playback_position() < 1.0
+	ok = ok and preview.music.gain.is_equal_approx(Vector4(1, 1, 0, 1))
+	preview.music.seek(preview.music.split_seconds + 1.0)
+	await create_timer(0.35).timeout
+	ok = ok and preview.music.gain.is_equal_approx(Vector4(1, 1, 0, 1))
 	print("music_preview ok=", ok, " start=", start, " end=", preview.music.get_playback_position(),
 		" cues=", played.size(), " size=", rows.size)
 	preview.queue_free()
