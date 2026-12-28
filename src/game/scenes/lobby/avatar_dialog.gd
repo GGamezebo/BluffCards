@@ -5,7 +5,7 @@ extends ModalDialog
 ## The picture of the player's character: every face of the club. A tap tries one on, the gold button asks
 ## the owner to save it; the dialog goes away only when the owner closes it on the server's word.
 
-signal ev_chosen(avatar: int)
+signal ev_chosen(avatar: int, request: RefCounted)
 
 @export var tile_scene: PackedScene
 @export var scroll: ScrollContainer
@@ -16,7 +16,7 @@ signal ev_chosen(avatar: int)
 @export var around: float = 380.0
 @export var min_height: float = 320.0
 @export var max_height: float = 900.0
-var _waiting := false
+var _request: RefCounted
 var _user: String = ""
 var _current: int = 0
 var _picked: int = 0
@@ -28,6 +28,7 @@ func _ready() -> void:
 		return
 	resized.connect(_fit)
 	ev_primary.connect(_confirm)
+	ev_closed.connect(func() -> void: _request = null)
 
 
 func open_avatars(profile: PlayerProfile) -> void:
@@ -38,7 +39,7 @@ func open_avatars(profile: PlayerProfile) -> void:
 			tile.setup(id)
 			tile.ev_picked.connect(_pick)
 	_user = profile.user_id
-	_waiting = false
+	_request = null
 	_current = posmod(profile.avatar, count)
 	_fit()
 	open_dialog("Ваш персонаж", "", "Выбрать")
@@ -51,39 +52,54 @@ func open_avatars(profile: PlayerProfile) -> void:
 
 ## Another account has signed in: it has its own face.
 func follow(profile: PlayerProfile) -> void:
-	if visible and profile.user_id != _user:
+	if not visible:
+		return
+	if profile.user_id != _user:
+		close()
+		return
+	# A refresh can confirm a save whose reply was lost. Keep the preview.
+	var current := posmod(profile.avatar, count)
+	if current != _current:
+		_current = current
+		_show()
+
+
+func saved(request: RefCounted) -> void:
+	if request != null and request == _request:
 		close()
 
 
 ## It was not saved: the player may try again.
-func release() -> void:
-	_waiting = false
-	if visible:
-		_show()
+func release(request: RefCounted) -> bool:
+	if request == null or request != _request:
+		return false
+	_request = null
+	_show()
+	return true
 
 
 func _pick(id: int) -> void:
-	if not _waiting:
+	if _request == null:
 		_picked = id
 	_show()
 
 
 func _confirm() -> void:
-	if _waiting:
+	if _request != null:
 		return
 	if _picked == _current:
 		close()
 		return
-	_waiting = true
+	_request = RefCounted.new()
 	_show()
-	ev_chosen.emit(_picked)
+	ev_chosen.emit(_picked, _request)
 
 
 func _show() -> void:
 	for tile: AvatarTile in grid.get_children():
 		tile.choose(tile.avatar == _picked)
-	primary_button.disabled = _waiting
-	primary_button.text = tr("Сохраняем…") if _waiting else tr("Готово") if _picked == _current else tr("Выбрать")
+	primary_button.disabled = _request != null
+	primary_button.text = tr("Сохраняем…") if primary_button.disabled else tr("Готово") if _picked == _current else tr("Выбрать")
 
 
 func _fit() -> void:

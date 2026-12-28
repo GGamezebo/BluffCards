@@ -162,8 +162,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(title_dialog.ev_chosen, func(id: String) -> void: online_events.ev_set_title.emit(id))
 	_listener.add(online_events.ev_title_saved, title_dialog.close)
 	_listener.add(account_window.ev_avatar, func() -> void: avatar_dialog.open_avatars(profile))
-	_listener.add(avatar_dialog.ev_chosen, func(id: int) -> void: online_events.ev_set_avatar.emit(id))
-	_listener.add(online_events.ev_avatar_saved, avatar_dialog.close)
+	_listener.add(avatar_dialog.ev_chosen, online_events.ev_set_avatar.emit)
+	_listener.add(online_events.ev_avatar_saved, avatar_dialog.saved)
 	_listener.add(online_events.ev_avatar_failed, _on_avatar_failed)
 	_listener.add(online_events.ev_find_table, func(_mode: String, _size: int, _fee: int) -> void: _finding = true)
 	_listener.add(online_events.ev_find_failed, func() -> void:
@@ -420,9 +420,9 @@ func _on_title_failed() -> void:
 	online_events.ev_toast.emit("Не удалось сохранить титул")
 
 
-func _on_avatar_failed() -> void:
-	avatar_dialog.release()
-	online_events.ev_toast.emit("Не удалось сменить персонажа")
+func _on_avatar_failed(request: RefCounted) -> void:
+	if avatar_dialog.release(request):
+		online_events.ev_toast.emit("Не удалось сменить персонажа")
 
 
 func _on_friend_answer(_user_id: String, state: String) -> void:

@@ -556,23 +556,24 @@ func test_character_is_chosen_by_the_servers_word() -> void:
 	var client: Sync.FakeClient = online._client
 	var profile: PlayerProfile = online.profile
 	var told: Array = []
-	online.online_events.ev_avatar_saved.connect(func() -> void: told.append("saved"))
-	online.online_events.ev_avatar_failed.connect(func() -> void: told.append("failed"))
+	var request := RefCounted.new()
+	online.online_events.ev_avatar_saved.connect(func(r: RefCounted) -> void: told.append("saved" if r == request else "wrong"))
+	online.online_events.ev_avatar_failed.connect(func(r: RefCounted) -> void: told.append("failed" if r == request else "wrong"))
 	online._refresh_profile()
 	client.answer("bc_profile", {"user_id": "u", "avatar": 3})
 	online._refresh_profile() # Asked before the choice: its answer is out of date.
-	online._on_set_avatar(40)
+	online._on_set_avatar(40, request)
 	expect_eq(profile.avatar, 3, "not before the answer")
 	client.answer("bc_set_avatar", {"avatar": 40})
 	expect_eq([profile.avatar, told], [40, ["saved"]], "the choice")
 	client.answer("bc_profile", {"user_id": "u", "avatar": 3})
 	expect_eq(profile.avatar, 40, "a late profile does not bring the old one back")
-	online._on_set_avatar(0)
+	online._on_set_avatar(0, request)
 	client.answer("bc_set_avatar", {"error": "busy"})
 	expect_eq([profile.avatar, told.back()], [40, "failed"], "a refusal keeps it")
 	client.answer("bc_profile", {"user_id": "u", "avatar": 0})
 	expect_eq(profile.avatar, 0, "saved with the answer lost: the profile tells")
-	online._on_set_avatar(7)
+	online._on_set_avatar(7, request)
 	online._epoch += 1
 	client.answer("bc_set_avatar", {"avatar": 7})
 	expect_eq([profile.avatar, told.back()], [0, "failed"], "nothing of one account goes to another")
@@ -589,7 +590,11 @@ func test_character_dialog_in_the_account() -> void:
 	viewport.add_child(lobby)
 	lobby.initialize(lobby._default_data())
 	var asked: Array = []
-	lobby.online_events.ev_set_avatar.connect(func(id: int) -> void: asked.append(id))
+	var attempts: Array[RefCounted] = []
+	lobby.online_events.ev_set_avatar.connect(func(id: int, request: RefCounted) -> void:
+		asked.append(id)
+		attempts.append(request)
+	)
 	var profile: PlayerProfile = lobby.profile
 	var account: AccountWindow = lobby.account_window
 	var dialog: AvatarDialog = lobby.avatar_dialog
@@ -610,17 +615,37 @@ func test_character_dialog_in_the_account() -> void:
 	dialog.primary_button.pressed.emit()
 	(tiles[9] as AvatarTile).pressed.emit()
 	expect_eq([asked, chosen.call(), dialog.visible, dialog.primary_button.disabled], [[5], [5], true, true], "one request, waiting")
-	lobby.online_events.ev_avatar_failed.emit()
+	lobby.online_events.ev_avatar_failed.emit(attempts.back())
 	expect(dialog.visible and not dialog.primary_button.disabled, "may be tried again")
 	dialog.primary_button.pressed.emit()
 	data.avatar = 5
 	profile.apply(data)
-	lobby.online_events.ev_avatar_saved.emit()
+	lobby.online_events.ev_avatar_saved.emit(attempts.back())
 	expect(not dialog.visible and account.visible, "saved, back at the profile")
 	expect_eq([asked, account.art.portrait.portrait_id], [[5, 5], 5], "the profile shows the new face")
 	account.person_button.pressed.emit()
 	dialog.primary_button.pressed.emit()
 	expect(not dialog.visible and asked.size() == 2, "the same face asks nothing")
+	account.person_button.pressed.emit()
+	(tiles[7] as AvatarTile).pressed.emit()
+	dialog.primary_button.pressed.emit()
+	var old := attempts.back() as RefCounted
+	dialog.close_button.pressed.emit()
+	account.person_button.pressed.emit()
+	(tiles[9] as AvatarTile).pressed.emit()
+	data.avatar = 7
+	profile.apply(data)
+	lobby.online_events.ev_avatar_saved.emit(old)
+	expect(dialog.visible and chosen.call() == [9], "a late save leaves the new preview open")
+	dialog.primary_button.pressed.emit()
+	lobby.online_events.ev_avatar_failed.emit(old)
+	expect(dialog.primary_button.disabled, "an old failure cannot unlock a newer save")
+	lobby.online_events.ev_avatar_failed.emit(attempts.back())
+	data.avatar = 9
+	profile.apply(data)
+	expect_eq(dialog.primary_button.text, dialog.tr("Готово"), "profile confirms a lost reply")
+	dialog.primary_button.pressed.emit()
+	expect(not dialog.visible and asked.size() == 4, "no duplicate save after refresh")
 	account.person_button.pressed.emit()
 	var back := InputEventAction.new()
 	back.action = &"ui_cancel"

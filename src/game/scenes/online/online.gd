@@ -720,7 +720,7 @@ func _on_set_title(title_id: String, request: RefCounted = null) -> void:
 	_title_result(request, true)
 
 
-func _on_set_avatar(avatar: int) -> void:
+func _on_set_avatar(avatar: int, request: RefCounted) -> void:
 	var epoch := _epoch
 	_avatar_at = _next_request()
 	var ticket := _avatar_at
@@ -730,14 +730,14 @@ func _on_set_avatar(avatar: int) -> void:
 	_avatar_at = _next_request()
 	if data.has("error"):
 		_log.warn("avatar_failed", {"error": data["error"]})
-		online_events.ev_avatar_failed.emit()
+		online_events.ev_avatar_failed.emit(request)
 		# It may have been saved with the answer lost.
 		_refresh_profile()
 		return
 	profile.avatar = int(data.get("avatar", avatar))
 	profile.emit_changed()
 	_log.info("avatar_saved", {"avatar": profile.avatar})
-	online_events.ev_avatar_saved.emit()
+	online_events.ev_avatar_saved.emit(request)
 
 
 func _on_create_company(company_name: String, members: Array) -> void:
