@@ -12,6 +12,7 @@ const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
 const LEAVE_FREE := "Выйти, результат позже"
 
 @export var table_view: TableView
+@export var music_events: RootEvents = preload("res://src/game/scenes/app_root/root_events.tres")
 @export var match_events: MatchEvents
 @export var online_events: OnlineEvents
 ## Whose rewards open the locked reactions (`profile.owns`).
@@ -399,6 +400,7 @@ func _connect_sounds() -> void:
 	_listener.add(motion.ev_token_landed, sfx.token_landed)
 	_listener.add(trick.ev_card_hovered, sfx.play.bind(cues.card_hovered))
 	_listener.add(trick.ev_card_drawn, sfx.play.bind(cues.card_hovered))
+	_listener.add(trick.ev_card_flipped, music_events.ev_music_reveal.emit)
 	_listener.add(trick.ev_card_flipped, sfx.play.bind(cues.card_flipped))
 	_listener.add(trick.ev_face_showing, _shine_penalty)
 	_listener.add(trick.ev_verdict, sfx.verdict)
@@ -443,6 +445,7 @@ func _deal_entrance(events: Array) -> void:
 
 
 func deinit() -> void:
+	music_events.ev_music_leave.emit()
 	_cancel_turn_fade()
 	_cancel_finish()
 	_stop_penalty()
@@ -598,6 +601,8 @@ func _apply(view: Dictionary, late: float = 0.0) -> void:
 	_pending_pick = -1
 	_move_pending = false
 	_view.set_view(view)
+	var watching := not _view.is_in_game() or bool(_view.seat(_view.me()).get("out", false))
+	music_events.ev_music_table.emit(_view.hand().size() if _view.phase() == "playing" else -1, watching)
 	if not _room_open and not _view.is_empty():
 		_open_room()
 	var d := _view.deal()

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/app_root/night_table.gd" id="1"]
+[ext_resource type="Resource" path="res://src/game/scenes/app_root/root_events.tres" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/night_body.ogg" id="body"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/night_air.ogg" id="air"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/night_guitar.ogg" id="guitar"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/night_low.ogg" id="low"]
+
+[node name="Music" type="AudioStreamPlayer"]
+bus = &"Music"
+volume_db = -15.0
+playback_type = 1
+script = ExtResource("1")
+events = ExtResource("2")
+layers = Array[AudioStream]([ExtResource("body"), ExtResource("air"), ExtResource("guitar"), ExtResource("low")])
+
+[node name="Reveal" type="Timer" parent="."]
+wait_time = 4.0
+one_shot = true

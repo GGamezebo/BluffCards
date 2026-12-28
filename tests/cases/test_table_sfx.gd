@@ -261,6 +261,34 @@ func test_last_cards_out_bluff_and_small_pile() -> void:
 	await _close(scene)
 
 
+func test_music_follows_displayed_hand_reveal_and_departure() -> void:
+	var music := preload("res://src/game/scenes/app_root/night_table.tscn").instantiate() as AudioStreamPlayer
+	tree.root.add_child(music)
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	var seat: Dictionary = view.seats[int(view.me)]
+	view.hand = view.hand.slice(0, 2)
+	await _play(scene, view, [])
+	expect_eq(music.get("mode"), 1, "two local cards")
+	scene.trick.ev_card_flipped.emit()
+	var timer := music.get_node("Reveal") as Timer
+	expect(not timer.is_stopped(), "visible flip starts reveal")
+	seat.out = true
+	view.hand = []
+	await _play(scene, view, [])
+	expect_eq(music.get("mode"), 2, "out of the deal")
+	seat.out = false
+	view.own = view.me
+	view.me = -1
+	await _play(scene, view, [])
+	expect_eq(music.get("mode"), 2, "spectator")
+	await _close(scene)
+	expect(timer.is_stopped() and music.playing, "leaving cancels reveal without stopping music")
+	expect_eq(music.get("mode"), 0, "normal mix outside the table")
+	music.queue_free()
+	await tree.process_frame
+
+
 func test_countdown_ticks_once_a_second() -> void:
 	var sfx := (load("res://src/game/scenes/table/table_sfx.tscn") as PackedScene).instantiate() as TableSfx
 	tree.root.add_child(sfx)
