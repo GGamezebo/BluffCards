@@ -1731,6 +1731,112 @@ opentype_features = {
 1819178349: 1
 }
 
+[sub_resource type="StyleBoxEmpty" id="profile_row"]
+content_margin_left = 28.0
+content_margin_top = 8.0
+content_margin_right = 60.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxEmpty" id="profile_back"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="profile_icon"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="face_tile"]
+bg_color = Color(0.016, 0.11, 0.102, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.45)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="face_tile_hover"]
+bg_color = Color(0.03, 0.17, 0.157, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.973, 0.91, 0.69, 0.9)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="face_tile_on"]
+bg_color = Color(0.043, 0.235, 0.212, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.98, 0.82, 0.5, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="face_mark"]
+bg_color = Color(0.95, 0.77, 0.45, 1)
+corner_radius_top_left = 19
+corner_radius_top_right = 19
+corner_radius_bottom_right = 19
+corner_radius_bottom_left = 19
+
+[sub_resource type="StyleBoxFlat" id="profile_pill"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 20.0
+content_margin_bottom = 5.0
+bg_color = Color(0.004, 0.055, 0.051, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9, 0.706, 0.4, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+shadow_color = Color(0, 0.02, 0.02, 0.5)
+shadow_size = 4
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="profile_xp_bg"]
+bg_color = Color(0.004, 0.047, 0.047, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.72, 0.42, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="profile_xp_fill"]
+bg_color = Color(0.03, 0.95, 0.86, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.004, 0.047, 0.047, 0)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+anti_aliasing_size = 1.2
+
 [sub_resource type="StyleBoxFlat" id="xp_bg"]
 bg_color = Color(0.012, 0.031, 0.035, 0.9)
 border_width_left = 2
@@ -1874,6 +1980,12 @@ opentype_features = {
 }
 spacing_glyph = -10
 
+[sub_resource type="FontVariation" id="profile_digits"]
+base_font = SubResource("serif")
+opentype_features = {
+1819178349: 1
+}
+
 [sub_resource type="FontVariation" id="lu_digits_long"]
 base_font = SubResource("serif")
 variation_transform = Transform2D(0.96, 0, 0, 1, 0, 0)
@@ -2013,40 +2125,6 @@ opentype_features = {
 }
 spacing_glyph = -1
 spacing_space = 2
-
-[sub_resource type="StyleBoxFlat" id="profile_line"]
-content_margin_left = 10.0
-content_margin_top = 12.0
-content_margin_right = 10.0
-content_margin_bottom = 14.0
-bg_color = Color(0.016, 0.035, 0.035, 0.92)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.851, 0.702, 0.4, 0.78)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-anti_aliasing_size = 1.2
-
-[sub_resource type="StyleBoxFlat" id="profile_line_hover"]
-content_margin_left = 10.0
-content_margin_top = 12.0
-content_margin_right = 10.0
-content_margin_bottom = 14.0
-bg_color = Color(0.031, 0.067, 0.067, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.973, 0.91, 0.69, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-anti_aliasing_size = 1.2
 
 [resource]
 default_font = ExtResource("1_sans")
@@ -3095,14 +3173,14 @@ NoirProfileButton/colors/icon_pressed_color = Color(1.1, 1.1, 1.1, 1)
 NoirProfileButton/colors/icon_disabled_color = Color(1, 1, 1, 1)
 NoirProfileButton/constants/h_separation = 22
 NoirProfileButton/constants/icon_max_width = 44
-NoirProfileButton/font_sizes/font_size = 30
+NoirProfileButton/font_sizes/font_size = 31
 NoirProfileButton/fonts/font = SubResource("serif_lining")
-NoirProfileButton/styles/disabled = SubResource("profile_line")
+NoirProfileButton/styles/disabled = SubResource("profile_row")
 NoirProfileButton/styles/focus = SubResource("empty")
-NoirProfileButton/styles/hover = SubResource("profile_line_hover")
-NoirProfileButton/styles/hover_pressed = SubResource("profile_line_hover")
-NoirProfileButton/styles/normal = SubResource("profile_line")
-NoirProfileButton/styles/pressed = SubResource("profile_line_hover")
+NoirProfileButton/styles/hover = SubResource("profile_row")
+NoirProfileButton/styles/hover_pressed = SubResource("profile_row")
+NoirProfileButton/styles/normal = SubResource("profile_row")
+NoirProfileButton/styles/pressed = SubResource("profile_row")
 NoirProfileDelete/base_type = &"Button"
 NoirProfileDelete/colors/font_color = Color(0.85, 0.39, 0.38, 1)
 NoirProfileDelete/colors/font_focus_color = Color(0.85, 0.39, 0.38, 1)
@@ -3123,29 +3201,35 @@ NoirProfileLink/colors/font_color = Color(0.851, 0.702, 0.4, 1)
 NoirProfileLink/font_sizes/font_size = 28
 NoirProfileLink/fonts/font = SubResource("serif_lining")
 NoirProfileSection/base_type = &"Label"
+NoirProfileSection/colors/font_shadow_color = Color(0, 0.02, 0.02, 0.8)
+NoirProfileSection/constants/shadow_offset_x = 0
+NoirProfileSection/constants/shadow_offset_y = 3
 NoirProfileSection/colors/font_color = Color(0.957, 0.882, 0.733, 1)
-NoirProfileSection/font_sizes/font_size = 40
+NoirProfileSection/font_sizes/font_size = 42
 NoirProfileSection/fonts/font = SubResource("serif_lining")
 NoirProfilePath/base_type = &"Label"
+NoirProfilePath/colors/font_shadow_color = Color(0, 0.02, 0.02, 0.8)
+NoirProfilePath/constants/shadow_offset_x = 0
+NoirProfilePath/constants/shadow_offset_y = 3
 NoirProfilePath/colors/font_color = Color(0.957, 0.882, 0.733, 1)
-NoirProfilePath/font_sizes/font_size = 46
+NoirProfilePath/font_sizes/font_size = 44
 NoirProfilePath/fonts/font = SubResource("serif_lining")
 NoirProfileLevel/base_type = &"Label"
 NoirProfileLevel/colors/font_color = Color(0.965, 0.898, 0.788, 1)
 NoirProfileLevel/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
 NoirProfileLevel/constants/shadow_offset_x = 2
 NoirProfileLevel/constants/shadow_offset_y = 3
-NoirProfileLevel/font_sizes/font_size = 66
-NoirProfileLevel/fonts/font = SubResource("lu_digits")
+NoirProfileLevel/font_sizes/font_size = 67
+NoirProfileLevel/fonts/font = SubResource("profile_digits")
 NoirProfileLevelLong/base_type = &"NoirProfileLevel"
-NoirProfileLevelLong/font_sizes/font_size = 48
+NoirProfileLevelLong/font_sizes/font_size = 50
 NoirProfileName/base_type = &"NoirCardName"
 NoirProfileName/colors/font_shadow_color = Color(0, 0, 0, 0.65)
 NoirProfileName/constants/shadow_offset_x = 0
 NoirProfileName/constants/shadow_offset_y = 4
-NoirProfileName/font_sizes/font_size = 72
+NoirProfileName/font_sizes/font_size = 74
 NoirProfileNameLong/base_type = &"NoirProfileName"
-NoirProfileNameLong/font_sizes/font_size = 28
+NoirProfileNameLong/font_sizes/font_size = 34
 NoirProfileHonor/base_type = &"NoirCardHonor"
 NoirProfileHonor/colors/font_shadow_color = Color(0, 0, 0, 0.6)
 NoirProfileHonor/constants/shadow_offset_y = 2
@@ -3153,15 +3237,49 @@ NoirProfileHonor/font_sizes/font_size = 38
 NoirProfileStat/base_type = &"NoirCardStat"
 NoirProfileStat/colors/font_shadow_color = Color(0, 0, 0, 0.6)
 NoirProfileStat/constants/shadow_offset_y = 3
-NoirProfileStat/font_sizes/font_size = 52
+NoirProfileStat/font_sizes/font_size = 50
 NoirProfileWord/base_type = &"NoirCardWord"
 NoirProfileWord/colors/font_shadow_color = Color(0, 0, 0, 0.6)
 NoirProfileWord/constants/shadow_offset_y = 2
 NoirProfileWord/font_sizes/font_size = 32
 
-NoirProfileProvider/base_type = &"NoirProfileButton"
-NoirProfileProvider/constants/h_separation = 8
-NoirProfileProvider/constants/icon_max_width = 32
-NoirProfileProvider/font_sizes/font_size = 26
+NoirProfileBack/base_type = &"NoirFlat"
+NoirProfileBack/constants/icon_max_width = 72
+NoirProfileBack/styles/hover = SubResource("profile_back")
+NoirProfileBack/styles/normal = SubResource("profile_back")
+NoirProfileBack/styles/pressed = SubResource("profile_back")
+NoirProfileIcon/base_type = &"NoirFlat"
+NoirProfileIcon/constants/icon_max_width = 36
+NoirProfileIcon/styles/hover = SubResource("profile_icon")
+NoirProfileIcon/styles/normal = SubResource("profile_icon")
+NoirProfileIcon/styles/pressed = SubResource("profile_icon")
+NoirProfilePill/base_type = &"PanelContainer"
+NoirProfilePill/styles/panel = SubResource("profile_pill")
+NoirProfileRow/base_type = &"NoirProfileSection"
+NoirProfileRow/font_sizes/font_size = 32
+NoirProfileProvider/base_type = &"NoirProfileSection"
+NoirProfileProvider/font_sizes/font_size = 28
+NoirProfileChip/base_type = &"NoirProfileSection"
+NoirProfileChip/font_sizes/font_size = 25
+NoirProfileXp/base_type = &"NoirProfileSection"
+NoirProfileXp/font_sizes/font_size = 30
+NoirProfileXpBar/base_type = &"ProgressBar"
+NoirProfileXpBar/styles/background = SubResource("profile_xp_bg")
+NoirProfileXpBar/styles/fill = SubResource("profile_xp_fill")
+NoirProfileNameMid/base_type = &"NoirProfileName"
+NoirProfileNameMid/font_sizes/font_size = 52
+NoirFaceMark/base_type = &"Label"
+NoirFaceMark/colors/font_color = Color(0.118, 0.086, 0.059, 1)
+NoirFaceMark/font_sizes/font_size = 24
+NoirFaceMark/fonts/font = ExtResource("1_sans")
+NoirFaceMark/styles/normal = SubResource("face_mark")
+NoirFaceTile/base_type = &"Button"
+NoirFaceTile/styles/disabled = SubResource("face_tile")
+NoirFaceTile/styles/focus = SubResource("empty")
+NoirFaceTile/styles/hover = SubResource("face_tile_hover")
+NoirFaceTile/styles/hover_pressed = SubResource("face_tile_on")
+NoirFaceTile/styles/normal = SubResource("face_tile")
+NoirFaceTile/styles/pressed = SubResource("face_tile_on")
+NoirProfileHonor/colors/font_color = Color(0.93, 0.72, 0.4, 1)
 NoirProfileHeading/base_type = &"NoirWindowTitle"
-NoirProfileHeading/font_sizes/font_size = 38
+NoirProfileHeading/font_sizes/font_size = 40

@@ -60,6 +60,9 @@ signal ev_set_name(player_name: String)
 ## The title shown to the others, "" = none. Answered by `ev_title_saved` or `ev_title_failed`.
 @warning_ignore("unused_signal")
 signal ev_set_title(title_id: String)
+## The picture of the player's character, a number of the portrait atlas. Answered by `ev_avatar_saved` or `ev_avatar_failed`.
+@warning_ignore("unused_signal")
+signal ev_set_avatar(avatar: int)
 signal ev_apply_reward_title(title_id: String, request: RefCounted)
 signal ev_reward_title_result(request: RefCounted, saved: bool)
 ## These rewards (`kind:id`) were on the player's screen: they are not announced again on any device.
@@ -135,6 +138,11 @@ signal ev_name_saved(player_name: String)
 ## The server refused the name; `message` says why, for the player.
 @warning_ignore("unused_signal")
 signal ev_name_failed(message: String)
+## The picture is saved (the profile already has it).
+@warning_ignore("unused_signal")
+signal ev_avatar_saved
+@warning_ignore("unused_signal")
+signal ev_avatar_failed
 ## The title is saved (the profile already has it).
 @warning_ignore("unused_signal")
 signal ev_title_saved

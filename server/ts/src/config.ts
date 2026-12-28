@@ -184,8 +184,10 @@ function publicSizeFor(mode: string, size: any): number {
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
 var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Саша', 'Ника', 'Олег', 'Яна', 'Вера',
   'Тимур', 'Аня', 'Боря', 'Зоя', 'Кирилл', 'Лиза', 'Миша', 'Нина', 'Паша', 'Рита'];
-/** Avatar ids known to the client (src/ui/components/avatar). */
+/** Avatar ids given by the server itself: to bots and to players who have not chosen a picture. */
 var AVATAR_COUNT = 10;
+/** Pictures a player may choose from: every cell of the portrait atlas (src/ui/components/portrait). */
+var AVATAR_CHOICE = 72;
 
 /** Levels, prestige and seasons (concept/economy.md; formulas in progress.ts). */
 var PROGRESS = {

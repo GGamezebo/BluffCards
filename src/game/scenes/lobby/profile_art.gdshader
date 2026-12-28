@@ -18,6 +18,9 @@ void fragment() {
 	uv.x += river * 0.0016 * ripple;
 	vec4 art = texture(TEXTURE, uv);
 	float shade = smoothstep(0.53, 0.67, UV.x) * (1.0 - smoothstep(0.69, 0.91, UV.y));
-	art.rgb *= (1.0 - 0.69 * shade) * (1.0 + river * ripple * 0.08);
+	art.rgb *= 1.0 + river * ripple * 0.08;
+	// Quiet teal night behind the words; the upper edge melts into the cloth of the screen.
+	art.rgb = mix(art.rgb, vec3(0.010, 0.078, 0.082) + art.rgb * 0.12, 0.74 * shade);
+	art.a *= smoothstep(0.0, 0.10, UV.y);
 	COLOR = art;
 }

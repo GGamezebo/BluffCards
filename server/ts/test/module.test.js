@@ -273,6 +273,27 @@ box.LEVEL_REWARDS = [];
 expectEq(items().length, 2, 'retiring an item keeps ownership');
 box.LEVEL_REWARDS = original;
 
+// ---- the picture of the character
+addPlayer('ava', 'Ава', 500);
+const face = () => call('bc_profile', 'ava').avatar;
+const born = face();
+expect(born >= 0 && born < 10, 'a picture from the start');
+expectEq([-1, 72, 1.5, '3', null, undefined, NaN, {a: 1}].map((id) => call('bc_set_avatar', 'ava', {id}).error),
+  Array(8).fill('bad_avatar'), 'only pictures of the atlas');
+expectEq(face(), born, 'a refusal changes nothing');
+expectEq(call('bc_set_avatar', 'ava', {id: 71, user_id: 'ann'}), {avatar: 71}, 'the last picture');
+expectEq(face(), 71, 'stays after signing in again');
+expect(box.readProfile(nk, 'ann').avatar !== 71, 'only the picture of the caller changes');
+expectEq(call('bc_leaders', 'ava', {board: 'rich'}).me.avatar, 71, 'the leaders show the new picture');
+call('bc_mark_visited', 'ava');
+expectEq(face(), 71, 'other changes of the profile keep it');
+profileConflicts = 2;
+expectEq(call('bc_set_avatar', 'ava', {id: 0}), {avatar: 0}, 'a version conflict is tried again; 0 is a picture too');
+profileConflicts = 3;
+expectEq(call('bc_set_avatar', 'ava', {id: 5}), {error: 'busy'}, 'not saved is not told as saved');
+profileConflicts = 0;
+expectEq(face(), 0, 'the old picture is kept');
+
 // ---- the chosen title
 addPlayer('tia', 'Тиа', 500);
 const title = () => { const p = call('bc_profile', 'tia'); return [p.title, p.title_auto]; };

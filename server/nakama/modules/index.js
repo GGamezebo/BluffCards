@@ -94,8 +94,10 @@ function publicSizeFor(mode, size) {
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
 var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Саша', 'Ника', 'Олег', 'Яна', 'Вера',
     'Тимур', 'Аня', 'Боря', 'Зоя', 'Кирилл', 'Лиза', 'Миша', 'Нина', 'Паша', 'Рита'];
-/** Avatar ids known to the client (src/ui/components/avatar). */
+/** Avatar ids given by the server itself: to bots and to players who have not chosen a picture. */
 var AVATAR_COUNT = 10;
+/** Pictures a player may choose from: every cell of the portrait atlas (src/ui/components/portrait). */
+var AVATAR_CHOICE = 72;
 /** Levels, prestige and seasons (concept/economy.md; formulas in progress.ts). */
 var PROGRESS = {
     /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
@@ -2186,7 +2188,8 @@ function deleteLeaderRecords(nk, logger, userId) {
         }
     }
 }
-/** Records → rows. Record usernames and avatars are snapshots; names come from the accounts (renames). */
+/** Records → rows. Record usernames and avatars are snapshots; names come from the accounts, pictures from the
+ *  profiles: both may have been changed since. */
 function leaderRows(nk, records, userId) {
     var names = {};
     if (records.length > 0) {
@@ -2194,9 +2197,21 @@ function leaderRows(nk, records, userId) {
         for (var u = 0; u < users.length; u++)
             names[users[u].userId] = users[u].displayName || users[u].username;
     }
+    var avatars = {};
+    if (records.length > 0) {
+        try {
+            nk.storageRead(records.map(function (r) { return { collection: COLLECTION, key: 'profile', userId: r.ownerId }; })).forEach(function (o) {
+                if (o.value.avatar !== undefined)
+                    avatars[o.userId] = Number(o.value.avatar);
+            });
+        }
+        catch (e) {
+            // The snapshot in the record is good enough.
+        }
+    }
     return records.map(function (r) {
         return { rank: Number(r.rank), user_id: r.ownerId, name: names[r.ownerId] || r.username || '', score: Number(r.score),
-            avatar: Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId };
+            avatar: avatars[r.ownerId] !== undefined ? avatars[r.ownerId] : Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId };
     });
 }
 /** Payload {board: season | hall | rich, scope: all | friends}; no board = rich (older clients).
@@ -3867,6 +3882,20 @@ var rpcSetName = function (ctx, logger, nk, payload) {
     logger.info('rpc set_name user=%s length=%d', userId, check.name.length);
     return ok({ name: check.name });
 };
+/** The picture of the player's character. Payload {id}: a number of the portrait atlas. {error: 'bad_avatar' | 'busy'}.
+ *  A table keeps the picture its player sat down with. */
+var rpcSetAvatar = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var id = parse(payload).id;
+    if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE)
+        return fail('bad_avatar');
+    if (!updateProfile(nk, userId, function (p) { p.avatar = id; })) {
+        logger.warn('rpc set_avatar_failed user=%s', userId);
+        return fail('busy');
+    }
+    logger.info('rpc set_avatar user=%s avatar=%d', userId, id);
+    return ok({ avatar: id });
+};
 /** The title shown to the others. Payload {id}: an owned title, '' = none. {error: 'bad_title' | 'locked' | 'busy'}. */
 var rpcSetTitle = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
@@ -4403,6 +4432,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
     initializer.registerRpc('bc_set_title', rpcSetTitle);
+    initializer.registerRpc('bc_set_avatar', rpcSetAvatar);
     initializer.registerRpc('bc_rewards_seen', rpcRewardsSeen);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);
     initializer.registerRpc('bc_find_table', rpcFindTable);

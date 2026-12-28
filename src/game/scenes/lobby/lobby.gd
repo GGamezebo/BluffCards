@@ -35,6 +35,7 @@ extends IScene
 ## Name of the player: asked once after the first sign-in, changed from «Аккаунт».
 @export var name_dialog: ModalDialog
 @export var title_dialog: TitleDialog
+@export var avatar_dialog: AvatarDialog
 ## «Новые награды»: rewards of levels passed earlier that no window has shown yet.
 @export var reward_show: RewardShow
 ## They are told this long after the menu has come to rest.
@@ -160,6 +161,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(path_window.ev_play, _play_from_path)
 	_listener.add(title_dialog.ev_chosen, func(id: String) -> void: online_events.ev_set_title.emit(id))
 	_listener.add(online_events.ev_title_saved, title_dialog.close)
+	_listener.add(account_window.ev_avatar, func() -> void: avatar_dialog.open_avatars(profile))
+	_listener.add(avatar_dialog.ev_chosen, func(id: int) -> void: online_events.ev_set_avatar.emit(id))
+	_listener.add(online_events.ev_avatar_saved, avatar_dialog.close)
+	_listener.add(online_events.ev_avatar_failed, _on_avatar_failed)
 	_listener.add(online_events.ev_find_table, func(_mode: String, _size: int, _fee: int) -> void: _finding = true)
 	_listener.add(online_events.ev_find_failed, func() -> void:
 		_finding = false
@@ -327,6 +332,7 @@ func _on_profile_changed() -> void:
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
 	title_dialog.follow(profile)
+	avatar_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.
 	if not content.visible or fee_dialog.visible or reward_show.is_open():
 		return
@@ -412,6 +418,11 @@ func _on_title_failed() -> void:
 		return # «Новые награды» asked and says it itself.
 	title_dialog.release()
 	online_events.ev_toast.emit("Не удалось сохранить титул")
+
+
+func _on_avatar_failed() -> void:
+	avatar_dialog.release()
+	online_events.ev_toast.emit("Не удалось сменить персонажа")
 
 
 func _on_friend_answer(_user_id: String, state: String) -> void:

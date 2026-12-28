@@ -280,16 +280,27 @@ function deleteLeaderRecords(nk: nkruntime.Nakama, logger: nkruntime.Logger, use
   }
 }
 
-/** Records → rows. Record usernames and avatars are snapshots; names come from the accounts (renames). */
+/** Records → rows. Record usernames and avatars are snapshots; names come from the accounts, pictures from the
+ *  profiles: both may have been changed since. */
 function leaderRows(nk: nkruntime.Nakama, records: nkruntime.LeaderboardRecord[], userId: string): LeaderRow[] {
   var names: {[id: string]: string} = {};
   if (records.length > 0) {
     var users = nk.usersGetId(records.map(function (r) { return r.ownerId; })) || [];
     for (var u = 0; u < users.length; u++) names[users[u].userId] = users[u].displayName || users[u].username;
   }
+  var avatars: {[id: string]: number} = {};
+  if (records.length > 0) {
+    try {
+      nk.storageRead(records.map(function (r) { return {collection: COLLECTION, key: 'profile', userId: r.ownerId}; })).forEach(function (o) {
+        if (o.value.avatar !== undefined) avatars[o.userId as string] = Number(o.value.avatar);
+      });
+    } catch (e) {
+      // The snapshot in the record is good enough.
+    }
+  }
   return records.map(function (r) {
     return {rank: Number(r.rank), user_id: r.ownerId, name: names[r.ownerId] || r.username || '', score: Number(r.score),
-      avatar: Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId};
+      avatar: avatars[r.ownerId] !== undefined ? avatars[r.ownerId] : Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId};
   });
 }
 

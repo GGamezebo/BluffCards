@@ -1,10 +1,21 @@
 extends SceneTree
 
-## Offline profile shots. godot --path . --script res://tests/e2e/profile_review.gd
+## Offline shots of «Мой профиль» and the choice of the character → build/profile-review/.
+## godot --path . --script res://tests/e2e/profile_review.gd -- --sizes=390x844,852x1846 --only=masha,avatars
 const OUT := "res://build/profile-review"
+
+var _sizes: Array[Vector2i] = [Vector2i(390, 844), Vector2i(320, 568), Vector2i(1280, 800), Vector2i(852, 1846)]
+var _only: PackedStringArray = []
 
 
 func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sizes="):
+			_sizes.clear()
+			for text in arg.trim_prefix("--sizes=").split(","):
+				_sizes.append(Vector2i(int(text.get_slice("x", 0)), int(text.get_slice("x", 1))))
+		elif arg.begins_with("--only="):
+			_only = arg.trim_prefix("--only=").split(",")
 	_run.call_deferred()
 
 
@@ -17,16 +28,29 @@ func _run() -> void:
 	lobby.initialize(lobby._default_data())
 	var data := {"user_id": "me", "name": "Маша", "named": true, "visited": true, "lesson_done": true,
 		"completed_games": 2, "balance": 1000, "respect": 127, "level_prestige_need": 0, "level": 12, "level_xp": 210,
-		"level_xp_need": 375, "title": "sharper", "title_auto": false, "avatar": 1,
+		"level_xp_need": 375, "title": "sharper", "title_auto": false, "avatar": 1, "prestige": 0, "provider": "guest",
 		"level_items": [{"level": 10, "kind": "title", "id": "sharper"}]}
 	lobby.profile.apply(data)
 	lobby.window_stack.open_stacked_window(lobby.account_window)
 	await create_timer(0.5).timeout
-	for dimensions: Vector2i in [Vector2i(390, 844), Vector2i(320, 568), Vector2i(1280, 800)]:
+	var states := {
+		"masha": {},
+		"veteran": {"level": 90, "level_xp": 1075, "level_xp_need": 1075, "level_prestige_need": 50,
+			"avatar": 22, "name": "Александра Великая", "balance": 1234567},
+		"guest": {"avatar": 0, "name": "Макс", "level": 1, "level_items": [], "title": "", "level_xp": 0, "level_xp_need": 100},
+		"top": {"avatar": 50, "name": "Николай", "level": 100, "level_xp": 0, "level_xp_need": 0, "prestige": 64, "provider": "google", "title": ""},
+	}
+	for dimensions in _sizes:
 		root.size = dimensions
+		for state: String in states:
+			if not _wanted(state):
+				continue
+			var shown := data.duplicate(true)
+			shown.merge(states[state], true)
+			lobby.profile.apply(shown)
+			await _shot(state)
 		lobby.profile.apply(data)
-		await _shot("masha")
-		if dimensions.x == 390:
+		if _wanted("tilt"):
 			var art: ProfileArt = lobby.account_window.art
 			art.tilt.watch(art, false)
 			art.tilt = Tilt.new()
@@ -35,19 +59,20 @@ func _run() -> void:
 			art.tilt.leaned(Vector2.RIGHT, 2.0)
 			await _shot("right")
 			art.tilt.reset()
-		var veteran := data.duplicate(true)
-		veteran.merge({"level": 90, "level_xp": 1075, "level_xp_need": 1075, "level_prestige_need": 50,
-			"avatar": 22, "name": "Александра Великая", "balance": 1234567}, true)
-		lobby.profile.apply(veteran)
-		await _shot("veteran")
-		var guest := data.duplicate(true)
-		guest.merge({"avatar": 0, "name": "Макс", "level": 1, "level_items": [], "title": "", "level_xp": 0, "level_xp_need": 100}, true)
-		lobby.profile.apply(guest)
-		await _shot("guest")
+		if _wanted("avatars"):
+			lobby.account_window.person_button.pressed.emit()
+			await _shot("avatars")
+			lobby.avatar_dialog.grid.get_child(6).pressed.emit()
+			await _shot("avatars-picked")
+			lobby.avatar_dialog.close()
 	lobby.deinit()
 	lobby.queue_free()
 	await process_frame
 	quit()
+
+
+func _wanted(label: String) -> bool:
+	return _only.is_empty() or label in _only
 
 
 func _shot(label: String) -> void:

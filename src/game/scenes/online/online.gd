@@ -48,6 +48,8 @@ var _unseen_at: int = 0
 var _balance_at: int = 0
 ## The last start or end of a title on its way: a profile asked for before it may still have the old one.
 var _title_at: int = 0
+## The same for the picture of the player.
+var _avatar_at: int = 0
 ## Friend requests without an answer yet: a second tap sends nothing.
 var _adding: Dictionary[String, bool] = {}
 ## When the contracts were last asked for, `Time.get_ticks_msec()`.
@@ -110,6 +112,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
 	_listener.add(online_events.ev_load_relation, _on_load_relation)
 	_listener.add(online_events.ev_set_title, _on_set_title)
+	_listener.add(online_events.ev_set_avatar, _on_set_avatar)
 	_listener.add(online_events.ev_apply_reward_title, _on_set_title)
 	_listener.add(online_events.ev_rewards_seen, _on_rewards_seen)
 	_listener.add(online_events.ev_create_company, _on_create_company)
@@ -211,6 +214,8 @@ func _refresh_profile() -> void:
 		data["balance"] = profile.balance
 	if request < _title_at and data.has("title"):
 		data.merge({"title": profile.title, "title_auto": profile.title_auto}, true)
+	if request < _avatar_at:
+		data["avatar"] = profile.avatar
 	if data.get("new_rewards") is Array:
 		data["new_rewards"] = data["new_rewards"].filter(func(key: Variant) -> bool: return not _rewards_shown.has(str(key)))
 	profile.apply(data)
@@ -713,6 +718,26 @@ func _on_set_title(title_id: String, request: RefCounted = null) -> void:
 	profile.emit_changed()
 	_log.info("title_saved", {"title": profile.title})
 	_title_result(request, true)
+
+
+func _on_set_avatar(avatar: int) -> void:
+	var epoch := _epoch
+	_avatar_at = _next_request()
+	var ticket := _avatar_at
+	var data := await _client.rpc_async("bc_set_avatar", {"id": avatar})
+	if epoch != _epoch or ticket != _avatar_at:
+		return
+	_avatar_at = _next_request()
+	if data.has("error"):
+		_log.warn("avatar_failed", {"error": data["error"]})
+		online_events.ev_avatar_failed.emit()
+		# It may have been saved with the answer lost.
+		_refresh_profile()
+		return
+	profile.avatar = int(data.get("avatar", avatar))
+	profile.emit_changed()
+	_log.info("avatar_saved", {"avatar": profile.avatar})
+	online_events.ev_avatar_saved.emit()
 
 
 func _on_create_company(company_name: String, members: Array) -> void:

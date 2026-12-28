@@ -195,6 +195,20 @@ var rpcSetName: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   return ok({name: check.name});
 };
 
+/** The picture of the player's character. Payload {id}: a number of the portrait atlas. {error: 'bad_avatar' | 'busy'}.
+ *  A table keeps the picture its player sat down with. */
+var rpcSetAvatar: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var id = parse(payload).id;
+  if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE) return fail('bad_avatar');
+  if (!updateProfile(nk, userId, function (p) { p.avatar = id; })) {
+    logger.warn('rpc set_avatar_failed user=%s', userId);
+    return fail('busy');
+  }
+  logger.info('rpc set_avatar user=%s avatar=%d', userId, id);
+  return ok({avatar: id});
+};
+
 /** The title shown to the others. Payload {id}: an owned title, '' = none. {error: 'bad_title' | 'locked' | 'busy'}. */
 var rpcSetTitle: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;

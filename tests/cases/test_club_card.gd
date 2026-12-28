@@ -551,6 +551,90 @@ func test_title_is_chosen_by_the_servers_word() -> void:
 	online.free()
 
 
+func test_character_is_chosen_by_the_servers_word() -> void:
+	var online := _online()
+	var client: Sync.FakeClient = online._client
+	var profile: PlayerProfile = online.profile
+	var told: Array = []
+	online.online_events.ev_avatar_saved.connect(func() -> void: told.append("saved"))
+	online.online_events.ev_avatar_failed.connect(func() -> void: told.append("failed"))
+	online._refresh_profile()
+	client.answer("bc_profile", {"user_id": "u", "avatar": 3})
+	online._refresh_profile() # Asked before the choice: its answer is out of date.
+	online._on_set_avatar(40)
+	expect_eq(profile.avatar, 3, "not before the answer")
+	client.answer("bc_set_avatar", {"avatar": 40})
+	expect_eq([profile.avatar, told], [40, ["saved"]], "the choice")
+	client.answer("bc_profile", {"user_id": "u", "avatar": 3})
+	expect_eq(profile.avatar, 40, "a late profile does not bring the old one back")
+	online._on_set_avatar(0)
+	client.answer("bc_set_avatar", {"error": "busy"})
+	expect_eq([profile.avatar, told.back()], [40, "failed"], "a refusal keeps it")
+	client.answer("bc_profile", {"user_id": "u", "avatar": 0})
+	expect_eq(profile.avatar, 0, "saved with the answer lost: the profile tells")
+	online._on_set_avatar(7)
+	online._epoch += 1
+	client.answer("bc_set_avatar", {"avatar": 7})
+	expect_eq([profile.avatar, told.back()], [0, "failed"], "nothing of one account goes to another")
+	online.free()
+
+
+func test_character_dialog_in_the_account() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(720, 1280)
+	tree.root.add_child(viewport)
+	var lobby: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	lobby.online_events = OnlineEvents.new()
+	lobby.profile = PlayerProfile.new()
+	viewport.add_child(lobby)
+	lobby.initialize(lobby._default_data())
+	var asked: Array = []
+	lobby.online_events.ev_set_avatar.connect(func(id: int) -> void: asked.append(id))
+	var profile: PlayerProfile = lobby.profile
+	var account: AccountWindow = lobby.account_window
+	var dialog: AvatarDialog = lobby.avatar_dialog
+	var data := {"user_id": "u", "named": true, "visited": true, "lesson_done": true, "avatar": 60}
+	profile.apply(data)
+	lobby.window_stack.open_stacked_window(account)
+	account.person_button.pressed.emit()
+	await _settle()
+	var tiles := dialog.grid.get_children()
+	var chosen := func() -> Array: return tiles.filter(func(t: AvatarTile) -> bool: return t.mark.visible).map(func(t: AvatarTile) -> int: return t.avatar)
+	expect_eq([tiles.size(), chosen.call()], [72, [60]], "every face, the mark at the own one")
+	expect(dialog.scroll.get_global_rect().encloses((tiles[60] as Control).get_global_rect()), "the own one is in sight")
+	expect(viewport.get_visible_rect().encloses(dialog.panel.get_global_rect()), "the window fits a low screen")
+	expect(swipe_blockers(dialog.scroll).is_empty(), "a finger over the faces scrolls")
+	(tiles[5] as AvatarTile).pressed.emit()
+	expect_eq([asked, chosen.call()], [[], [5]], "a tap only tries it on")
+	dialog.primary_button.pressed.emit()
+	dialog.primary_button.pressed.emit()
+	(tiles[9] as AvatarTile).pressed.emit()
+	expect_eq([asked, chosen.call(), dialog.visible, dialog.primary_button.disabled], [[5], [5], true, true], "one request, waiting")
+	lobby.online_events.ev_avatar_failed.emit()
+	expect(dialog.visible and not dialog.primary_button.disabled, "may be tried again")
+	dialog.primary_button.pressed.emit()
+	data.avatar = 5
+	profile.apply(data)
+	lobby.online_events.ev_avatar_saved.emit()
+	expect(not dialog.visible and account.visible, "saved, back at the profile")
+	expect_eq([asked, account.art.portrait.portrait_id], [[5, 5], 5], "the profile shows the new face")
+	account.person_button.pressed.emit()
+	dialog.primary_button.pressed.emit()
+	expect(not dialog.visible and asked.size() == 2, "the same face asks nothing")
+	account.person_button.pressed.emit()
+	var back := InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	viewport.push_input(back)
+	expect(not dialog.visible and account.visible, "Back closes the choice first, the profile stays")
+	account.person_button.pressed.emit()
+	profile.apply({"user_id": "other", "named": true})
+	expect(not dialog.visible, "another account has its own")
+	lobby.deinit()
+	viewport.queue_free()
+	await tree.process_frame
+
+
 func test_title_dialog_in_the_account() -> void:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(720, 1280)

@@ -6,8 +6,8 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/xp_bar/xp_bar.tscn" id="xp_bar"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="crown"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/fan.svg" id="fan"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/level.svg" id="level"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/fan.webp" id="fan"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/emblem.webp" id="emblem"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/club_card/thumb.svg" id="thumb"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/account/pencil.svg" id="pencil"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/account/chevron_down.svg" id="chevron_down"]
@@ -19,8 +19,94 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/account/cap.svg" id="cap"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="feedback"]
 
+[ext_resource type="PackedScene" path="res://src/ui/components/fine_frame/fine_frame.tscn" id="fine_frame"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/panel.webp" id="panel"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/engraving.webp" id="engraving"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/line.webp" id="line"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/cut.webp" id="cut"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/back.webp" id="back"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/profile/waves.webp" id="waves"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/grain.webp" id="grain"]
+[ext_resource type="Shader" path="res://core/shaders/vertical_tint.gdshader" id="tint"]
+
+[sub_resource type="ShaderMaterial" id="ivory"]
+shader = ExtResource("tint")
+shader_parameter/top = Color(1, 0.98, 0.93, 1)
+shader_parameter/bottom = Color(0.98, 0.91, 0.78, 1)
+shader_parameter/span = Vector2(12, 52)
+
+[sub_resource type="ShaderMaterial" id="ivory_big"]
+shader = ExtResource("tint")
+shader_parameter/top = Color(1, 0.98, 0.93, 1)
+shader_parameter/bottom = Color(0.97, 0.89, 0.75, 1)
+shader_parameter/span = Vector2(20, 84)
+
+[sub_resource type="ShaderMaterial" id="ivory_number"]
+shader = ExtResource("tint")
+shader_parameter/top = Color(1, 0.98, 0.92, 1)
+shader_parameter/bottom = Color(0.99, 0.89, 0.72, 1)
+shader_parameter/span = Vector2(46, 108)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("tint")
+shader_parameter/top = Color(1, 1, 1, 1)
+shader_parameter/bottom = Color(1, 0.95, 0.88, 1)
+shader_parameter/span = Vector2(6, 44)
+
+[sub_resource type="Gradient" id="rule_gold"]
+offsets = PackedFloat32Array(0, 0.18, 0.82, 1)
+colors = PackedColorArray(0.93, 0.74, 0.42, 0.15, 0.93, 0.74, 0.42, 1, 0.93, 0.74, 0.42, 1, 0.93, 0.74, 0.42, 0.15)
+
+[sub_resource type="GradientTexture2D" id="rule_down"]
+gradient = SubResource("rule_gold")
+width = 2
+height = 64
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="cloth"]
+offsets = PackedFloat32Array(0, 0.03, 0.1, 0.94, 1)
+colors = PackedColorArray(0.008, 0.055, 0.055, 1, 0.008, 0.063, 0.063, 1, 0.012, 0.098, 0.09, 1, 0.012, 0.09, 0.086, 1, 0.0196, 0.0314, 0.0392, 1)
+
+[sub_resource type="GradientTexture2D" id="cloth_down"]
+gradient = SubResource("cloth")
+width = 4
+height = 512
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="cloth_fade"]
+colors = PackedColorArray(0.012, 0.098, 0.09, 0, 0.012, 0.098, 0.09, 1)
+
+[sub_resource type="GradientTexture2D" id="cloth_side"]
+gradient = SubResource("cloth_fade")
+width = 64
+height = 4
+fill_from = Vector2(1, 0)
+fill_to = Vector2(0, 0)
+
+[sub_resource type="Gradient" id="night_side"]
+colors = PackedColorArray(0.0196, 0.0314, 0.0392, 1, 0.0196, 0.0314, 0.0392, 0)
+
+[sub_resource type="GradientTexture2D" id="night_in"]
+gradient = SubResource("night_side")
+width = 64
+height = 4
+
+[sub_resource type="StyleBoxFlat" id="chip_box"]
+bg_color = Color(0.008, 0.071, 0.063, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.72, 0.4, 0.85)
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+shadow_color = Color(0, 0.02, 0.02, 0.5)
+shadow_size = 6
+
 [sub_resource type="Gradient" id="gold_in"]
-colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1)
+colors = PackedColorArray(0.93, 0.74, 0.42, 0, 0.93, 0.74, 0.42, 1)
 
 [sub_resource type="GradientTexture2D" id="line_in"]
 gradient = SubResource("gold_in")
@@ -34,17 +120,14 @@ height = 2
 fill_from = Vector2(1, 0)
 fill_to = Vector2(0, 0)
 
-[sub_resource type="Gradient" id="night_fade"]
-colors = PackedColorArray(0.0196, 0.0314, 0.0392, 0, 0.0196, 0.0314, 0.0392, 1)
-
 [sub_resource type="GradientTexture2D" id="fade_down"]
-gradient = SubResource("night_fade")
+gradient = SubResource("cloth_fade")
 width = 8
 height = 64
 fill_from = Vector2(0, 0)
 fill_to = Vector2(0, 1)
 
-[node name="Account" type="Control" node_paths=PackedStringArray("scroll", "box", "stage", "art", "back_button", "balance_label", "prestige_label", "name_label", "rename_button", "title_button", "title_label", "title_chevron", "respect_label", "level_button", "level_number", "xp_label", "experience", "prestige_need", "provider_label", "link_label", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button")]
+[node name="Account" type="Control" node_paths=PackedStringArray("scroll", "box", "stage", "art", "back_button", "balance_label", "prestige_label", "name_label", "rename_button", "title_button", "title_label", "title_chevron", "respect_label", "level_button", "level_number", "xp_label", "experience", "prestige_need", "provider_label", "link_label", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button", "person_button", "path_margin", "section", "actions", "info", "foot", "wide_only")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -78,6 +161,108 @@ apple_button = NodePath("Scroll/Box/Actions/Box/Providers/Apple")
 telegram_button = NodePath("Scroll/Box/Actions/Box/Providers/Telegram")
 lesson_button = NodePath("Scroll/Box/Actions/Box/Lesson")
 delete_button = NodePath("Scroll/Box/Actions/Box/Delete")
+person_button = NodePath("Scroll/Box/Stage/Person")
+path_margin = NodePath("Scroll/Box/PathMargin")
+section = NodePath("Scroll/Box/Section")
+actions = NodePath("Scroll/Box/Actions/Box")
+info = NodePath("Scroll/Box/Stage/Info")
+foot = NodePath("Foot")
+wide_only = [NodePath("NightLeft"), NodePath("NightRight"), NodePath("Scroll/Box/Stage/SideLeft"), NodePath("Scroll/Box/Stage/SideRight")]
+
+[node name="Cloth" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("cloth_down")
+expand_mode = 1
+
+[node name="Grain" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("grain")
+stretch_mode = 1
+
+[node name="WaveTop" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0.8)
+layout_mode = 0
+offset_right = 230.0
+offset_bottom = 198.0
+mouse_filter = 2
+texture = ExtResource("waves")
+expand_mode = 1
+flip_v = true
+
+[node name="WaveLeft" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = -218.0
+offset_right = 230.0
+offset_bottom = -20.0
+grow_horizontal = 1
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("waves")
+expand_mode = 1
+
+[node name="WaveRight" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -218.0
+offset_right = 0.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("waves")
+expand_mode = 1
+flip_h = true
+
+[node name="NightLeft" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 220.0
+grow_horizontal = 1
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("night_in")
+expand_mode = 1
+
+[node name="NightRight" type="TextureRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -220.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("night_in")
+expand_mode = 1
+flip_h = true
 
 [node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
@@ -95,25 +280,30 @@ theme_override_constants/separation = 0
 
 [node name="Header" type="MarginContainer" parent="Scroll/Box"]
 layout_mode = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = -8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = -10
 
 [node name="Row" type="HBoxContainer" parent="Scroll/Box/Header"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Back" type="Button" parent="Scroll/Box/Header/Row"]
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-theme_type_variation = &"NoirRoundButton"
-text = "‹"
+texture_filter = 4
+tooltip_text = "Назад"
+theme_type_variation = &"NoirProfileBack"
+icon = ExtResource("back")
+icon_alignment = 1
+expand_icon = true
 
 [node name="Title" type="Label" parent="Scroll/Box/Header/Row"]
 unique_name_in_owner = true
+material = SubResource("ivory")
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirProfileHeading"
@@ -124,7 +314,7 @@ text_overrun_behavior = 3
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Фишки"
-theme_type_variation = &"NoirPill"
+theme_type_variation = &"NoirProfilePill"
 
 [node name="Box" type="HBoxContainer" parent="Scroll/Box/Header/Row/Chips"]
 layout_mode = 2
@@ -148,7 +338,7 @@ text = "1 000"
 layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "Престиж клуба — очки за призовые места в платных турнирах"
-theme_type_variation = &"NoirPill"
+theme_type_variation = &"NoirProfilePill"
 
 [node name="Box" type="HBoxContainer" parent="Scroll/Box/Header/Row/Prestige"]
 layout_mode = 2
@@ -170,7 +360,7 @@ theme_type_variation = &"NoirPrestige"
 text = "0"
 
 [node name="HeaderLine" type="HBoxContainer" parent="Scroll/Box"]
-custom_minimum_size = Vector2(0, 20)
+custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
@@ -186,7 +376,7 @@ expand_mode = 1
 
 [node name="Fan" type="TextureRect" parent="Scroll/Box/HeaderLine"]
 texture_filter = 4
-custom_minimum_size = Vector2(38, 32)
+custom_minimum_size = Vector2(42, 34)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -233,48 +423,124 @@ mouse_filter = 2
 texture = SubResource("fade_down")
 expand_mode = 1
 
-[node name="Info" type="VBoxContainer" parent="Scroll/Box/Stage"]
+[node name="SideLeft" type="TextureRect" parent="Scroll/Box/Stage"]
+visible = false
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 90.0
+grow_horizontal = 1
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("cloth_side")
+expand_mode = 1
+
+[node name="SideRight" type="TextureRect" parent="Scroll/Box/Stage"]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("cloth_side")
+expand_mode = 1
+flip_h = true
+
+[node name="Person" type="Button" parent="Scroll/Box/Stage"]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.575
-anchor_top = 0.08
-anchor_right = 0.985
-anchor_bottom = 0.83
+anchor_right = 0.55
+anchor_bottom = 1.0
+grow_vertical = 2
+tooltip_text = "Сменить персонажа"
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"NoirFlat"
+
+[node name="Chip" type="Panel" parent="Scroll/Box/Stage/Person"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -92.0
+offset_right = 204.0
+offset_bottom = -36.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("chip_box")
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Stage/Person/Chip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Stage/Person/Chip/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("person")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Word" type="Label" parent="Scroll/Box/Stage/Person/Chip/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirProfileChip"
+text = "Сменить"
+
+[node name="Info" type="VBoxContainer" parent="Scroll/Box/Stage"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.572
+anchor_top = 0.12
+anchor_right = 0.992
+anchor_bottom = 0.72
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = -6
 alignment = 1
 
 [node name="NameRow" type="HBoxContainer" parent="Scroll/Box/Stage/Info"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 0
 alignment = 1
 
 [node name="Name" type="Label" parent="Scroll/Box/Stage/Info/NameRow"]
 layout_mode = 2
-size_flags_horizontal = 3
+material = SubResource("ivory_big")
 theme_type_variation = &"NoirProfileName"
 text = "Маша"
 max_lines_visible = 2
 vertical_alignment = 1
-horizontal_alignment = 2
-text_overrun_behavior = 3
+horizontal_alignment = 1
 
 [node name="Rename" type="Button" parent="Scroll/Box/Stage/Info/NameRow"]
-custom_minimum_size = Vector2(56, 72)
+custom_minimum_size = Vector2(54, 88)
 layout_mode = 2
 mouse_filter = 1
 tooltip_text = "Изменить имя"
 focus_mode = 0
-theme_type_variation = &"NoirFlat"
+theme_type_variation = &"NoirProfileIcon"
 icon = ExtResource("pencil")
 icon_alignment = 1
 expand_icon = true
 
 [node name="TitleButton" type="Button" parent="Scroll/Box/Stage/Info"]
-custom_minimum_size = Vector2(0, 56)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 mouse_filter = 1
 focus_mode = 0
@@ -293,11 +559,9 @@ alignment = 1
 
 [node name="Title" type="Label" parent="Scroll/Box/Stage/Info/TitleButton/Row"]
 layout_mode = 2
-size_flags_horizontal = 3
-horizontal_alignment = 2
+material = SubResource("gold")
 theme_type_variation = &"NoirProfileHonor"
 text = "Без титула"
-text_overrun_behavior = 3
 
 [node name="Chevron" type="TextureRect" parent="Scroll/Box/Stage/Info/TitleButton/Row"]
 texture_filter = 4
@@ -352,7 +616,7 @@ alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Scroll/Box/Stage/Info/Respect"]
 texture_filter = 4
-custom_minimum_size = Vector2(52, 50)
+custom_minimum_size = Vector2(46, 46)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -361,6 +625,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Value" type="Label" parent="Scroll/Box/Stage/Info/Respect"]
+material = SubResource("ivory")
 layout_mode = 2
 theme_type_variation = &"NoirProfileStat"
 text = "0"
@@ -373,19 +638,19 @@ horizontal_alignment = 1
 
 [node name="PathMargin" type="MarginContainer" parent="Scroll/Box"]
 layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = -18
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_left = 13
+theme_override_constants/margin_top = -22
+theme_override_constants/margin_right = 13
+theme_override_constants/margin_bottom = 0
 
 [node name="LevelButton" type="Button" parent="Scroll/Box/PathMargin"]
-custom_minimum_size = Vector2(0, 196)
+custom_minimum_size = Vector2(0, 192)
 layout_mode = 2
 mouse_filter = 1
 focus_mode = 0
 theme_type_variation = &"NoirFlat"
 
-[node name="Card" type="PanelContainer" parent="Scroll/Box/PathMargin/LevelButton"]
+[node name="Card" type="Control" parent="Scroll/Box/PathMargin/LevelButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -393,32 +658,60 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_type_variation = &"NoirClubCard"
+
+[node name="Frame" parent="Scroll/Box/PathMargin/LevelButton/Card" instance=ExtResource("fine_frame")]
+layout_mode = 1
+texture = ExtResource("panel")
+corner = 100
+pad = 11.8
+
+[node name="Engraving" type="TextureRect" parent="Scroll/Box/PathMargin/LevelButton/Card"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("engraving")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Margin" type="MarginContainer" parent="Scroll/Box/PathMargin/LevelButton/Card"]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 38
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 34
-theme_override_constants/margin_bottom = 0
+theme_override_constants/margin_left = 33
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 12
 
 [node name="Row" type="HBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 14
 
 [node name="Emblem" type="TextureRect" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
 texture_filter = 4
-custom_minimum_size = Vector2(132, 122)
+custom_minimum_size = Vector2(154, 154)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-texture = ExtResource("level")
+texture = ExtResource("emblem")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="Number" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Emblem"]
+material = SubResource("ivory_number")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -430,21 +723,28 @@ text = "1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Rule" type="Panel" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
-custom_minimum_size = Vector2(2, 104)
+[node name="Rule" type="TextureRect" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
+custom_minimum_size = Vector2(2, 124)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_type_variation = &"NoirCardLine"
+texture = SubResource("rule_down")
+expand_mode = 1
+
+[node name="Gap" type="Control" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
+custom_minimum_size = Vector2(2, 0)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="Lines" type="VBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 3
 alignment = 1
 
 [node name="Title" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
+material = SubResource("ivory")
 layout_mode = 2
 theme_type_variation = &"NoirProfilePath"
 text = "Путь игрока"
@@ -458,7 +758,7 @@ theme_override_constants/separation = 12
 [node name="Xp" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/XpRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirCardWord"
+theme_type_variation = &"NoirProfileXp"
 text = "0 / 100 XP"
 text_overrun_behavior = 3
 
@@ -470,8 +770,16 @@ theme_type_variation = &"NoirCaption"
 text = "Престиж 0 / 0"
 
 [node name="Experience" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines" instance=ExtResource("xp_bar")]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 27)
 layout_mode = 2
+
+[node name="Under" type="Control" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Bar" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Experience" index="0"]
+theme_type_variation = &"NoirProfileXpBar"
 
 [node name="Arrow" type="TextureRect" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
 texture_filter = 4
@@ -509,6 +817,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Title" type="Label" parent="Scroll/Box/Section"]
+material = SubResource("ivory")
 layout_mode = 2
 theme_type_variation = &"NoirProfileSection"
 text = "Аккаунт"
@@ -535,21 +844,23 @@ expand_mode = 1
 [node name="Actions" type="MarginContainer" parent="Scroll/Box"]
 layout_mode = 2
 theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 8
+theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 4
+theme_override_constants/margin_bottom = 0
 
 [node name="Box" type="VBoxContainer" parent="Scroll/Box/Actions"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Provider" type="Button" parent="Scroll/Box/Actions/Box"]
-custom_minimum_size = Vector2(0, 82)
+[node name="Provider" type="Control" parent="Scroll/Box/Actions/Box"]
+custom_minimum_size = Vector2(0, 74)
 layout_mode = 2
 mouse_filter = 1
-focus_mode = 0
-theme_type_variation = &"NoirProfileButton"
-disabled = true
+
+[node name="Frame" parent="Scroll/Box/Actions/Box/Provider" instance=ExtResource("fine_frame")]
+layout_mode = 1
+texture = ExtResource("line")
+corner = 40
 
 [node name="Row" type="HBoxContainer" parent="Scroll/Box/Actions/Box/Provider"]
 layout_mode = 1
@@ -565,7 +876,7 @@ theme_override_constants/separation = 22
 
 [node name="Icon" type="TextureRect" parent="Scroll/Box/Actions/Box/Provider/Row"]
 texture_filter = 4
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -574,56 +885,163 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Name" type="Label" parent="Scroll/Box/Actions/Box/Provider/Row"]
+material = SubResource("ivory")
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirProfileSection"
+theme_type_variation = &"NoirProfileRow"
 text = "Гость"
 text_overrun_behavior = 3
 
-[node name="Link" type="Label" parent="Scroll/Box/Actions/Box/Provider/Row"]
+[node name="Link" type="HBoxContainer" parent="Scroll/Box/Actions/Box/Provider/Row"]
+layout_mode = 2
+tooltip_text = "Выберите способ входа ниже"
+mouse_filter = 1
+theme_override_constants/separation = 8
+
+[node name="Word" type="Label" parent="Scroll/Box/Actions/Box/Provider/Row/Link"]
 layout_mode = 2
 theme_type_variation = &"NoirProfileLink"
-text = "Привязать ↓"
+text = "Привязать"
+
+[node name="Down" type="TextureRect" parent="Scroll/Box/Actions/Box/Provider/Row/Link"]
+texture_filter = 4
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("chevron_down")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="Providers" type="HBoxContainer" parent="Scroll/Box/Actions/Box"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="Google" type="Button" parent="Scroll/Box/Actions/Box/Providers"]
-custom_minimum_size = Vector2(0, 86)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 focus_mode = 0
+theme_type_variation = &"NoirFlat"
+accessibility_name = "Войти через Google"
+
+[node name="Frame" parent="Scroll/Box/Actions/Box/Providers/Google" instance=ExtResource("fine_frame")]
+show_behind_parent = true
+layout_mode = 1
+texture = ExtResource("cut")
+corner = 38
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Actions/Box/Providers/Google"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Actions/Box/Providers/Google/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("google")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Word" type="Label" parent="Scroll/Box/Actions/Box/Providers/Google/Row"]
+layout_mode = 2
 theme_type_variation = &"NoirProfileProvider"
 text = "Google"
-icon = ExtResource("google")
-text_overrun_behavior = 1
 
 [node name="Apple" type="Button" parent="Scroll/Box/Actions/Box/Providers"]
-custom_minimum_size = Vector2(0, 86)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 focus_mode = 0
+theme_type_variation = &"NoirFlat"
+accessibility_name = "Войти через Apple"
+
+[node name="Frame" parent="Scroll/Box/Actions/Box/Providers/Apple" instance=ExtResource("fine_frame")]
+show_behind_parent = true
+layout_mode = 1
+texture = ExtResource("cut")
+corner = 38
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Actions/Box/Providers/Apple"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Actions/Box/Providers/Apple/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("apple")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Word" type="Label" parent="Scroll/Box/Actions/Box/Providers/Apple/Row"]
+layout_mode = 2
 theme_type_variation = &"NoirProfileProvider"
 text = "Apple"
-icon = ExtResource("apple")
-text_overrun_behavior = 1
 
 [node name="Telegram" type="Button" parent="Scroll/Box/Actions/Box/Providers"]
-custom_minimum_size = Vector2(0, 86)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 focus_mode = 0
+theme_type_variation = &"NoirFlat"
+accessibility_name = "Войти через Telegram"
+
+[node name="Frame" parent="Scroll/Box/Actions/Box/Providers/Telegram" instance=ExtResource("fine_frame")]
+show_behind_parent = true
+layout_mode = 1
+texture = ExtResource("cut")
+corner = 38
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Actions/Box/Providers/Telegram"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Actions/Box/Providers/Telegram/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("telegram")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Word" type="Label" parent="Scroll/Box/Actions/Box/Providers/Telegram/Row"]
+layout_mode = 2
 theme_type_variation = &"NoirProfileProvider"
 text = "Telegram"
-icon = ExtResource("telegram")
-text_overrun_behavior = 1
 
 [node name="Lesson" type="Button" parent="Scroll/Box/Actions/Box"]
-custom_minimum_size = Vector2(0, 82)
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 mouse_filter = 1
 focus_mode = 0
@@ -631,6 +1049,12 @@ theme_type_variation = &"NoirProfileButton"
 text = "Учебная раздача"
 icon = ExtResource("cap")
 alignment = 0
+
+[node name="Frame" parent="Scroll/Box/Actions/Box/Lesson" instance=ExtResource("fine_frame")]
+show_behind_parent = true
+layout_mode = 1
+texture = ExtResource("line")
+corner = 40
 
 [node name="Arrow" type="TextureRect" parent="Scroll/Box/Actions/Box/Lesson"]
 texture_filter = 4
@@ -652,13 +1076,80 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Delete" type="Button" parent="Scroll/Box/Actions/Box"]
-custom_minimum_size = Vector2(0, 82)
+custom_minimum_size = Vector2(320, 88)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 1
 focus_mode = 0
 theme_type_variation = &"NoirProfileDelete"
 text = "Удалить аккаунт"
+
+[node name="Foot" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -46.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Left" type="TextureRect" parent="Foot"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="Fan" type="TextureRect" parent="Foot"]
+texture_filter = 4
+custom_minimum_size = Vector2(42, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Right" type="TextureRect" parent="Foot"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="BackFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Header/Row/Back")
+
+[node name="PersonFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Stage/Person")
+lit_modulate = Color(1.12, 1.12, 1.12, 1)
+pressed_scale = 1.0
+
+[node name="GoogleFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Actions/Box/Providers/Google")
+
+[node name="AppleFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Actions/Box/Providers/Apple")
+
+[node name="TelegramFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Actions/Box/Providers/Telegram")
+
+[node name="LessonFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Actions/Box/Lesson")
 
 [node name="RenameFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
 script = ExtResource("feedback")
@@ -673,3 +1164,5 @@ script = ExtResource("feedback")
 button = NodePath("../Scroll/Box/PathMargin/LevelButton")
 lit_modulate = Color(1.1, 1.1, 1.1, 1)
 pressed_scale = 0.98
+
+[editable path="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Experience"]
