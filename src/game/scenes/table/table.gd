@@ -2044,13 +2044,13 @@ func _place_of(seat: int) -> Vector2:
 
 # ------------------------------------------------------------------ reactions
 
-## The compact sheet over the chat button: «Частые» as of now, categories behind «Ещё».
+## The one-scroll sheet over the chat button: frequent rows by real use, the catalog below them.
 func _open_reactions() -> void:
 	menu_dialog.close()
 	reaction_aim.cancel()
 	reaction_usage.ensure_loaded()
 	reactions_sheet.open_sheet(reaction_usage.top_icons(_may_react), reaction_usage.top_phrases(_may_react), func() -> Rect2:
-		return reactions_button.get_global_rect() if reactions_button.is_visible_in_tree() else Rect2(), profile.owns)
+		return reactions_button.get_global_rect() if reactions_button.is_visible_in_tree() else Rect2(), profile.owns, reaction_usage)
 
 
 ## Free, or earned by the account that plays now.

@@ -87,9 +87,11 @@ func _owner(online: OnlineEvents) -> void:
 	var items := _profile.level_items.size()
 	_check(items == 6, "all six prizes at once: %d" % items)
 	_table._open_reactions()
-	_table.reactions_sheet._set_expanded(true, false)
 	await _frames(10)
 	_shot("sheet")
+	_table.reactions_sheet.scroll.scroll_vertical = 100000
+	await _frames(10)
+	_shot("sheet-catalog")
 	_table.reactions_sheet.hide()
 	_table._send_reaction("phrase", 8, -1)
 	await create_timer(0.7).timeout

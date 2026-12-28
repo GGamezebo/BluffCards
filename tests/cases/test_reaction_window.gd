@@ -1,7 +1,8 @@
 extends TestCase
 
-## The reactions window at the table: «Частые» open in one tap, an emotion goes out at once, a throw
-## is aimed at a portrait (tap on a ring throws, Esc gives up), sent reactions climb into «Частые».
+## The reactions sheet at the table: frequent rows (amber emotions, garnet | jade throws, teal phrases)
+## and the catalog in one scroll, an emotion goes out at once, a throw is aimed at a portrait (tap on a
+## ring throws, Esc gives up), sent reactions climb to the front of their row, a press beside closes.
 
 const SAVE := "user://test_reaction_window.cfg"
 
@@ -37,8 +38,16 @@ func _intents(scene: Node) -> Array:
 	return sent
 
 
-func _chips(sheet: ReactionsSheet) -> Array[Node]:
-	return sheet.quick.icons_box.get_children()
+func _row(row: Control) -> Array[Button]:
+	var out: Array[Button] = []
+	for child in row.get_children():
+		if child is Button:
+			out.append(child)
+	return out
+
+
+func _metas(buttons: Array) -> Array:
+	return buttons.map(func(b: Button) -> String: return str(b.get_meta("reaction", "")))
 
 
 func test_quick_emoji_sends_at_once() -> void:
@@ -48,10 +57,27 @@ func test_quick_emoji_sends_at_once() -> void:
 	await tree.process_frame
 	var sheet: ReactionsSheet = scene.reactions_sheet
 	expect(sheet.visible, "the window opens")
-	expect_eq(_chips(sheet).size(), 6, "six quick icons")
-	expect_eq(sheet.quick.phrases_grid.get_child_count(), 4, "four quick phrases")
-	expect(not sheet.full_box.visible, "categories are folded")
-	(_chips(sheet)[0] as Button).pressed.emit()
+	expect_eq(sheet.scroll.scroll_vertical, 0, "opens at the top")
+	expect(sheet.catalog != null and not sheet.catalog_buttons().is_empty(), "the catalog is there")
+	expect_eq(_row(sheet.emoji_row).size(), 6, "six frequent emotions")
+	expect_eq(_row(sheet.tease_row).size(), 2, "two teasing throws")
+	expect(_row(sheet.treat_row).size() <= 4 and not _row(sheet.treat_row).is_empty(), "up to four pleasing throws")
+	expect_eq(_row(sheet.phrase_row).size(), 4, "four frequent phrases")
+	expect_eq((sheet.phrase_row as GridContainer).columns, 2, "phrases in two columns")
+	expect_eq(sheet.tease_row.get_parent(), sheet.treat_row.get_parent(), "all throws on one line")
+	expect(sheet.quick_buttons().all(func(b: Button) -> bool: return b.get_child_count(true) == 0 or b.find_children("*", "Label", true, false).is_empty()), "no counts on the buttons")
+	for b: Button in _row(sheet.emoji_row):
+		expect_eq(b.theme_type_variation, &"NoirReactionChipAmber", "amber emotions")
+	for b: Button in _row(sheet.tease_row):
+		expect_eq(b.theme_type_variation, &"NoirReactionChipGarnet", "garnet teasing throws")
+	for b: Button in _row(sheet.treat_row):
+		expect_eq(b.theme_type_variation, &"NoirReactionChipJade", "jade pleasing throws")
+	for b: Button in _row(sheet.phrase_row):
+		expect_eq(b.theme_type_variation, &"NoirPhraseButtonTeal", "teal phrases")
+	for b: Button in _row(sheet.tease_row):
+		expect(sheet.tease_throws.has(ReactionUsage.id_of(str(b.get_meta("reaction")))), "a teasing throw on the garnet side")
+	expect_eq(_metas(_row(sheet.emoji_row))[0], "emoji:0", "the first frequent emotion")
+	_row(sheet.emoji_row)[0].pressed.emit()
 	expect(not sheet.visible, "the window closes")
 	expect_eq(sent.size(), 1, "one reaction sent")
 	if sent.size() == 1:
@@ -59,17 +85,64 @@ func test_quick_emoji_sends_at_once() -> void:
 	await _close(scene)
 
 
-func test_more_opens_categories() -> void:
+## A finger drag that starts on a button scrolls the sheet and sends nothing; a plain tap sends at once.
+func test_finger_scrolls_over_buttons_and_a_tap_sends() -> void:
+	var scene: Node = await _open()
+	var sent := _intents(scene)
+	scene._open_reactions()
+	await tree.create_timer(0.4).timeout
+	var sheet: ReactionsSheet = scene.reactions_sheet
+	expect_eq(swipe_blockers(sheet.scroll), [] as Array[String], "nothing in the scroll swallows a swipe")
+	var panel_before := sheet.panel.get_global_rect()
+	var button := _row(sheet.emoji_row)[1]
+	await finger(button, -240.0)
+	expect(sheet.scroll.scroll_vertical > 0, "a finger over a button scrolls the sheet (%d)" % sheet.scroll.scroll_vertical)
+	expect(sent.is_empty() and sheet.visible, "a swipe sends nothing and keeps the sheet")
+	expect_eq(sheet.panel.get_global_rect(), panel_before, "the sheet stays where it is while scrolled")
+	sheet.scroll.scroll_vertical = 0
+	await tree.create_timer(0.3).timeout
+	await finger(_row(sheet.emoji_row)[1], 0.0)
+	expect_eq(sent.size(), 1, "a tap sends at once")
+	expect(not sheet.visible, "and closes the sheet")
+	await _close(scene)
+
+
+## The panel has the same size every time it opens, whatever the rows were before.
+func test_sheet_has_a_stable_size() -> void:
+	var scene: Node = await _open()
+	var sheet: ReactionsSheet = scene.reactions_sheet
+	var sizes: Array[Vector2] = []
+	for i in 2:
+		scene._open_reactions()
+		await tree.create_timer(0.3).timeout
+		sizes.append(sheet.panel.size)
+		sheet.hide()
+	expect(sizes[0].is_equal_approx(sizes[1]), "the first and the next opening are alike")
+	expect(absf(sheet.panel.position.x * 2.0 + sheet.panel.size.x - sheet.size.x) < 1.0, "centred with equal margins")
+	await _close(scene)
+
+
+func test_catalog_lists_every_open_reaction() -> void:
 	var scene: Node = await _open()
 	scene._open_reactions()
 	await tree.process_frame
 	var sheet: ReactionsSheet = scene.reactions_sheet
-	sheet.more_button.pressed.emit()
-	await tree.process_frame
-	expect(sheet.full_box.visible, "«Ещё» shows the categories")
-	expect_eq(sheet.grid.get_child_count(), 8, "eight phrases in the first tab")
-	sheet.tabs.ev_selected.emit(2)
-	expect_eq(sheet.grid.get_child_count(), MatchOps.THROW_COUNT, "the throws tab")
+	var metas := _metas(sheet.catalog_buttons())
+	expect_eq(metas.filter(func(m: String) -> bool: return m.begins_with("phrase:")).size(), 8, "eight phrases in the catalog")
+	expect_eq(metas.filter(func(m: String) -> bool: return m.begins_with("emoji:")).size(), 8, "every free emotion in the catalog")
+	await tree.create_timer(0.3).timeout
+	var inside := InputEventMouseButton.new()
+	inside.button_index = MOUSE_BUTTON_LEFT
+	inside.pressed = true
+	inside.position = sheet.panel.get_global_rect().get_center()
+	sheet.get_viewport().push_input(inside)
+	expect(sheet.visible, "a press on the sheet keeps it")
+	var outside := InputEventMouseButton.new()
+	outside.button_index = MOUSE_BUTTON_LEFT
+	outside.pressed = true
+	outside.position = Vector2(sheet.size.x * 0.5, sheet.panel.get_global_rect().position.y * 0.5)
+	sheet.get_viewport().push_input(outside)
+	expect(not sheet.visible, "a press beside the sheet closes it")
 	await _close(scene)
 
 
@@ -105,8 +178,8 @@ func test_used_reactions_climb_into_quick() -> void:
 		scene._send_reaction("emoji", 2, -1)
 	scene._open_reactions()
 	await tree.process_frame
-	var first := _chips(sheet)[0] as Button
-	expect(first.icon == scene.reaction_set.icon("emoji", 2), "the used emotion leads «Частые»")
+	var first := _row(sheet.emoji_row)[0]
+	expect_eq(str(first.get_meta("reaction", "")), "emoji:2", "the used emotion leads «Частые»")
 	var side_first := scene.quick_side.icons_box.get_child(0) as Button
 	expect(side_first.icon == scene.reaction_set.icon("emoji", 2), "the side panel follows")
 	await _close(scene)
@@ -148,13 +221,17 @@ func test_earned_reactions_at_the_table() -> void:
 	scene._open_reactions()
 	await tree.process_frame
 	var sheet: ReactionsSheet = scene.reactions_sheet
-	sheet.more_button.pressed.emit()
-	expect_eq(sheet.grid.get_child_count(), 8, "the phrase is not earned")
-	sheet.tabs.ev_selected.emit(1)
-	expect_eq(sheet.grid.get_child_count(), 9, "the wink is there")
-	sheet.tabs.ev_selected.emit(2)
-	expect_eq(sheet.grid.get_child_count(), 6, "the cake too")
-	(sheet.grid.get_child(5) as Button).pressed.emit()
+	var metas := _metas(sheet.catalog_buttons())
+	expect(not metas.has("phrase:8"), "the phrase is not earned")
+	expect(metas.has("emoji:8"), "the wink is there")
+	var cake: Button = null
+	for b: Button in _row(sheet.treat_row) + sheet.catalog_buttons():
+		if str(b.get_meta("reaction", "")) == "throw:5":
+			cake = b
+			break
+	expect(cake != null, "the cake too")
+	if cake != null:
+		cake.pressed.emit()
 	await tree.process_frame
 	expect(scene.reaction_aim.aiming() and sent.is_empty(), "a cake is aimed like any throw")
 	scene.reaction_aim.cancel()
