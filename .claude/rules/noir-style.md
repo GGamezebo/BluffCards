@@ -52,3 +52,4 @@ Motion and input:
 Art:
 - Glamour first: put luxurious, captivating women in art often, like the main menu (`hero.webp`, the veiled lady of `tournaments_door.webp`): evening gowns, pearls, veils, a sly look, warm half-light. Every hero/door/empty-state/result illustration considers one; she should charm at first glance. Elegant, not explicit (store age ratings).
 - New art in `assets/art/noir/` (+ line in its `README.md`): SVG drawn in gold/cream or white for tinting; raster cut from the atlas art. Big SVG shown large → raise its import `svg/scale`.
+- Own profile: `lobby/account_window.tscn` has its own header. `profile_art.tscn` maps avatar IDs to large illustrations with a masked atlas fallback. Shared Tilt shifts only the city and sky, the water shimmers below.

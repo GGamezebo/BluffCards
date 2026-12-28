@@ -75,6 +75,8 @@ func test_account_actions_clear_the_dock() -> void:
 	var scene := await _open("lobby")
 	var account := scene.account_window as AccountWindow
 	scene.window_stack.open_stacked_window(account)
+	expect(not scene.app_bar.visible, "the profile has its own header, no second bar")
+	expect_eq(account.balance_label.text, Cards.chips(scene.profile.balance), "the balance is in the profile header")
 	for height in [1280, 1558, 1280]:
 		scene.get_parent().size = Vector2i(720, height)
 		await _settle()
@@ -87,6 +89,9 @@ func test_account_actions_clear_the_dock() -> void:
 	await _settle()
 	for button: Button in [account.google_button, account.apple_button, account.telegram_button, account.delete_button]:
 		expect(account.get_global_rect().encloses(button.get_global_rect()), "all actions fit with title and prestige")
+	scene.window_stack.close_stacked_window()
+	await _settle()
+	expect(scene.app_bar.visible, "back home the bar returns")
 	await _close(scene)
 
 

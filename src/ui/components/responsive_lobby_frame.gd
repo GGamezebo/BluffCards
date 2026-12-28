@@ -14,7 +14,8 @@ func _notification(what: int) -> void:
 	var dock := get_node("Dock") as BoxContainer
 	var wide := size.x >= wide_min_width
 	dock.vertical = wide
-	var bar_height := bar.get_combined_minimum_size().y
+	# A window with its own header («Мой профиль») hides the bar: the room goes to the window.
+	var bar_height := bar.get_combined_minimum_size().y if bar.visible else 0.0
 	fit_child_in_rect(bar, Rect2(0, 0, size.x, bar_height))
 	if wide:
 		var top := bar_height + gap

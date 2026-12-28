@@ -585,7 +585,7 @@ func test_title_dialog_in_the_account() -> void:
 	profile.apply(data)
 	lobby.online_events.ev_title_saved.emit()
 	expect(not dialog.visible, "saved")
-	expect_eq([asked, account.club_title.value_text], [["guest", ""], "Без титула"], "taken off, the line stays to choose again")
+	expect_eq([asked, account.title_label.text], [["guest", ""], "Без титула"], "taken off, the line stays to choose again")
 	account.title_button.pressed.emit()
 	profile.apply({"user_id": "other", "named": true, "level_items": []})
 	expect(not dialog.visible and not account.title_button.visible, "another account has its own")

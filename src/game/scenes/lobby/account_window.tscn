@@ -1,0 +1,675 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="script"]
+[ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="noir"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/profile_art.tscn" id="profile_art"]
+[ext_resource type="PackedScene" path="res://src/ui/components/xp_bar/xp_bar.tscn" id="xp_bar"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="crown"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/fan.svg" id="fan"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/level.svg" id="level"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/thumb.svg" id="thumb"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/pencil.svg" id="pencil"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/chevron_down.svg" id="chevron_down"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/chevron_right.svg" id="chevron_right"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/person.svg" id="person"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/google.svg" id="google"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/apple.svg" id="apple"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/telegram.svg" id="telegram"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/account/cap.svg" id="cap"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="feedback"]
+
+[sub_resource type="Gradient" id="gold_in"]
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1)
+
+[sub_resource type="GradientTexture2D" id="line_in"]
+gradient = SubResource("gold_in")
+width = 64
+height = 2
+
+[sub_resource type="GradientTexture2D" id="line_out"]
+gradient = SubResource("gold_in")
+width = 64
+height = 2
+fill_from = Vector2(1, 0)
+fill_to = Vector2(0, 0)
+
+[sub_resource type="Gradient" id="night_fade"]
+colors = PackedColorArray(0.0196, 0.0314, 0.0392, 0, 0.0196, 0.0314, 0.0392, 1)
+
+[sub_resource type="GradientTexture2D" id="fade_down"]
+gradient = SubResource("night_fade")
+width = 8
+height = 64
+fill_from = Vector2(0, 0)
+fill_to = Vector2(0, 1)
+
+[node name="Account" type="Control" node_paths=PackedStringArray("scroll", "box", "stage", "art", "back_button", "balance_label", "prestige_label", "name_label", "rename_button", "title_button", "title_label", "title_chevron", "respect_label", "level_button", "level_number", "xp_label", "experience", "prestige_need", "provider_label", "link_label", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("noir")
+script = ExtResource("script")
+scroll = NodePath("Scroll")
+box = NodePath("Scroll/Box")
+stage = NodePath("Scroll/Box/Stage")
+art = NodePath("Scroll/Box/Stage/Art")
+back_button = NodePath("Scroll/Box/Header/Row/Back")
+balance_label = NodePath("Scroll/Box/Header/Row/Chips/Box/Balance")
+prestige_label = NodePath("Scroll/Box/Header/Row/Prestige/Box/Points")
+name_label = NodePath("Scroll/Box/Stage/Info/NameRow/Name")
+rename_button = NodePath("Scroll/Box/Stage/Info/NameRow/Rename")
+title_button = NodePath("Scroll/Box/Stage/Info/TitleButton")
+title_label = NodePath("Scroll/Box/Stage/Info/TitleButton/Row/Title")
+title_chevron = NodePath("Scroll/Box/Stage/Info/TitleButton/Row/Chevron")
+respect_label = NodePath("Scroll/Box/Stage/Info/Respect/Value")
+level_button = NodePath("Scroll/Box/PathMargin/LevelButton")
+level_number = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Emblem/Number")
+xp_label = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/XpRow/Xp")
+experience = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Experience")
+prestige_need = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/XpRow/PrestigeNeed")
+provider_label = NodePath("Scroll/Box/Actions/Box/Provider/Row/Name")
+link_label = NodePath("Scroll/Box/Actions/Box/Provider/Row/Link")
+google_button = NodePath("Scroll/Box/Actions/Box/Providers/Google")
+apple_button = NodePath("Scroll/Box/Actions/Box/Providers/Apple")
+telegram_button = NodePath("Scroll/Box/Actions/Box/Providers/Telegram")
+lesson_button = NodePath("Scroll/Box/Actions/Box/Lesson")
+delete_button = NodePath("Scroll/Box/Actions/Box/Delete")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="Box" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Header" type="MarginContainer" parent="Scroll/Box"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 6
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Header"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Back" type="Button" parent="Scroll/Box/Header/Row"]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"NoirRoundButton"
+text = "‹"
+
+[node name="Title" type="Label" parent="Scroll/Box/Header/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirProfileHeading"
+text = "Мой профиль"
+text_overrun_behavior = 3
+
+[node name="Chips" type="PanelContainer" parent="Scroll/Box/Header/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Фишки"
+theme_type_variation = &"NoirPill"
+
+[node name="Box" type="HBoxContainer" parent="Scroll/Box/Header/Row/Chips"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Header/Row/Chips/Box"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Balance" type="Label" parent="Scroll/Box/Header/Row/Chips/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+text = "1 000"
+
+[node name="Prestige" type="PanelContainer" parent="Scroll/Box/Header/Row"]
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Престиж клуба — очки за призовые места в платных турнирах"
+theme_type_variation = &"NoirPill"
+
+[node name="Box" type="HBoxContainer" parent="Scroll/Box/Header/Row/Prestige"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Header/Row/Prestige/Box"]
+self_modulate = Color(0.851, 0.702, 0.4, 1)
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("crown")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Points" type="Label" parent="Scroll/Box/Header/Row/Prestige/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirPrestige"
+text = "0"
+
+[node name="HeaderLine" type="HBoxContainer" parent="Scroll/Box"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Left" type="TextureRect" parent="Scroll/Box/HeaderLine"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="Fan" type="TextureRect" parent="Scroll/Box/HeaderLine"]
+texture_filter = 4
+custom_minimum_size = Vector2(38, 32)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Right" type="TextureRect" parent="Scroll/Box/HeaderLine"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="Stage" type="Control" parent="Scroll/Box"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 583)
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Art" parent="Scroll/Box/Stage" instance=ExtResource("profile_art")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fade" type="TextureRect" parent="Scroll/Box/Stage"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -64.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = SubResource("fade_down")
+expand_mode = 1
+
+[node name="Info" type="VBoxContainer" parent="Scroll/Box/Stage"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.575
+anchor_top = 0.08
+anchor_right = 0.985
+anchor_bottom = 0.83
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="NameRow" type="HBoxContainer" parent="Scroll/Box/Stage/Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Name" type="Label" parent="Scroll/Box/Stage/Info/NameRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirProfileName"
+text = "Маша"
+max_lines_visible = 2
+vertical_alignment = 1
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Rename" type="Button" parent="Scroll/Box/Stage/Info/NameRow"]
+custom_minimum_size = Vector2(56, 72)
+layout_mode = 2
+mouse_filter = 1
+tooltip_text = "Изменить имя"
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+icon = ExtResource("pencil")
+icon_alignment = 1
+expand_icon = true
+
+[node name="TitleButton" type="Button" parent="Scroll/Box/Stage/Info"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Stage/Info/TitleButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Title" type="Label" parent="Scroll/Box/Stage/Info/TitleButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_type_variation = &"NoirProfileHonor"
+text = "Без титула"
+text_overrun_behavior = 3
+
+[node name="Chevron" type="TextureRect" parent="Scroll/Box/Stage/Info/TitleButton/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("chevron_down")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Rule" type="HBoxContainer" parent="Scroll/Box/Stage/Info"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Left" type="TextureRect" parent="Scroll/Box/Stage/Info/Rule"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="Fan" type="TextureRect" parent="Scroll/Box/Stage/Info/Rule"]
+texture_filter = 4
+custom_minimum_size = Vector2(42, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Right" type="TextureRect" parent="Scroll/Box/Stage/Info/Rule"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="Respect" type="HBoxContainer" parent="Scroll/Box/Stage/Info"]
+layout_mode = 2
+tooltip_text = "Уважение соперников"
+mouse_filter = 1
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Stage/Info/Respect"]
+texture_filter = 4
+custom_minimum_size = Vector2(52, 50)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("thumb")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Scroll/Box/Stage/Info/Respect"]
+layout_mode = 2
+theme_type_variation = &"NoirProfileStat"
+text = "0"
+
+[node name="Word" type="Label" parent="Scroll/Box/Stage/Info"]
+layout_mode = 2
+theme_type_variation = &"NoirProfileWord"
+text = "Уважение"
+horizontal_alignment = 1
+
+[node name="PathMargin" type="MarginContainer" parent="Scroll/Box"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = -18
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 4
+
+[node name="LevelButton" type="Button" parent="Scroll/Box/PathMargin"]
+custom_minimum_size = Vector2(0, 196)
+layout_mode = 2
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+
+[node name="Card" type="PanelContainer" parent="Scroll/Box/PathMargin/LevelButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"NoirClubCard"
+
+[node name="Margin" type="MarginContainer" parent="Scroll/Box/PathMargin/LevelButton/Card"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 38
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 0
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="Emblem" type="TextureRect" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(132, 122)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("level")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Emblem"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirProfileLevel"
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rule" type="Panel" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
+custom_minimum_size = Vector2(2, 104)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"NoirCardLine"
+
+[node name="Lines" type="VBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Title" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
+layout_mode = 2
+theme_type_variation = &"NoirProfilePath"
+text = "Путь игрока"
+text_overrun_behavior = 3
+
+[node name="XpRow" type="HBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Xp" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/XpRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirCardWord"
+text = "0 / 100 XP"
+text_overrun_behavior = 3
+
+[node name="PrestigeNeed" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/XpRow"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"NoirCaption"
+text = "Престиж 0 / 0"
+
+[node name="Experience" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines" instance=ExtResource("xp_bar")]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="Arrow" type="TextureRect" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(28, 50)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("chevron_right")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Section" type="HBoxContainer" parent="Scroll/Box"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Left" type="TextureRect" parent="Scroll/Box/Section"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_in")
+expand_mode = 1
+
+[node name="FanLeft" type="TextureRect" parent="Scroll/Box/Section"]
+texture_filter = 4
+custom_minimum_size = Vector2(36, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Scroll/Box/Section"]
+layout_mode = 2
+theme_type_variation = &"NoirProfileSection"
+text = "Аккаунт"
+
+[node name="FanRight" type="TextureRect" parent="Scroll/Box/Section"]
+texture_filter = 4
+custom_minimum_size = Vector2(36, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Right" type="TextureRect" parent="Scroll/Box/Section"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("line_out")
+expand_mode = 1
+
+[node name="Actions" type="MarginContainer" parent="Scroll/Box"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 4
+
+[node name="Box" type="VBoxContainer" parent="Scroll/Box/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Provider" type="Button" parent="Scroll/Box/Actions/Box"]
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirProfileButton"
+disabled = true
+
+[node name="Row" type="HBoxContainer" parent="Scroll/Box/Actions/Box/Provider"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_right = -28.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 22
+
+[node name="Icon" type="TextureRect" parent="Scroll/Box/Actions/Box/Provider/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("person")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="Scroll/Box/Actions/Box/Provider/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirProfileSection"
+text = "Гость"
+text_overrun_behavior = 3
+
+[node name="Link" type="Label" parent="Scroll/Box/Actions/Box/Provider/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirProfileLink"
+text = "Привязать ↓"
+
+[node name="Providers" type="HBoxContainer" parent="Scroll/Box/Actions/Box"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Google" type="Button" parent="Scroll/Box/Actions/Box/Providers"]
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirProfileProvider"
+text = "Google"
+icon = ExtResource("google")
+text_overrun_behavior = 1
+
+[node name="Apple" type="Button" parent="Scroll/Box/Actions/Box/Providers"]
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirProfileProvider"
+text = "Apple"
+icon = ExtResource("apple")
+text_overrun_behavior = 1
+
+[node name="Telegram" type="Button" parent="Scroll/Box/Actions/Box/Providers"]
+custom_minimum_size = Vector2(0, 86)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirProfileProvider"
+text = "Telegram"
+icon = ExtResource("telegram")
+text_overrun_behavior = 1
+
+[node name="Lesson" type="Button" parent="Scroll/Box/Actions/Box"]
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirProfileButton"
+text = "Учебная раздача"
+icon = ExtResource("cap")
+alignment = 0
+
+[node name="Arrow" type="TextureRect" parent="Scroll/Box/Actions/Box/Lesson"]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -58.0
+offset_top = -24.0
+offset_right = -30.0
+offset_bottom = 24.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("chevron_right")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Delete" type="Button" parent="Scroll/Box/Actions/Box"]
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirProfileDelete"
+text = "Удалить аккаунт"
+
+[node name="RenameFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Stage/Info/NameRow/Rename")
+
+[node name="TitleFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/Stage/Info/TitleButton")
+
+[node name="PathFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Scroll/Box/PathMargin/LevelButton")
+lit_modulate = Color(1.1, 1.1, 1.1, 1)
+pressed_scale = 0.98

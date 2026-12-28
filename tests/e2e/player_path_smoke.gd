@@ -42,7 +42,7 @@ func _run() -> void:
 		await _tap_title(path, "Применить", "guest")
 		await _tap_title(path, "Снять", "")
 		await _tap_title(path, "Применить", "guest")
-		_check(_lobby.account_window.club_title.value_text == "Званый гость", "the account says the same")
+		_check(_lobby.account_window.title_label.text == "Званый гость", "the account says the same")
 	path.play.pressed.emit()
 	await create_timer(1.0).timeout
 	_check(_lobby.home_window.visible and not path.visible and _main.get_hfsm().get_mounted_scene("Search") == null, "«Играть»: the tables, no search")

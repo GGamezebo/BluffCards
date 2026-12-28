@@ -151,6 +151,9 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
 	_listener.add(leaders_window.ev_request, func(board: String, scope: String) -> void: online_events.ev_load_leaders.emit(board, scope))
 	_listener.add(leaders_window.ev_tournaments, _open_tournaments)
+	# «Мой профиль» has its own header with the balances: no second bar over it.
+	_listener.add(account_window.visibility_changed, _show_bar)
+	_show_bar()
 	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
 	_listener.add(account_window.ev_path, func() -> void: window_stack.open_stacked_window(path_window))
 	_listener.add(path_window.back.pressed, window_stack.close_stacked_window)
@@ -286,6 +289,10 @@ func _play_from_path() -> void:
 	_log.info("path_play")
 	window_stack.open_stacked_window(home_window)
 	home_window.point_at_tables()
+
+
+func _show_bar() -> void:
+	app_bar.visible = not account_window.visible
 
 
 func _open_settings() -> void:

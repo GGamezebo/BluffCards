@@ -100,7 +100,7 @@ func test_named_player_renames_from_account() -> void:
 	var dialog: ModalDialog = scene.name_dialog
 	expect(not dialog.visible, "a named player is not asked")
 	var account: AccountWindow = scene.account_window
-	expect_eq(account.name_line.value_text, "Маша", "account shows the name")
+	expect_eq(account.name_label.text, "Маша", "account shows the name")
 	account.rename_button.pressed.emit()
 	expect(dialog.visible, "«Изменить имя» opens the dialog")
 	expect_eq(scene.name_edit.text, "Маша", "the current name is prefilled")
