@@ -10,6 +10,7 @@ var schedule_id := ""
 var total := 0
 var slot := 0
 var amount := 0
+var bonus := 0
 var amounts: Array[int] = []
 var claimed := false
 var due_msec := 0
@@ -21,6 +22,7 @@ func clear() -> void:
 	total = 0
 	slot = 0
 	amount = 0
+	bonus = 0
 	claimed = false
 	amounts.clear()
 	due_msec = 0
@@ -37,6 +39,8 @@ func available() -> bool:
 
 
 func apply_snapshot(data: Dictionary) -> bool:
+	if not _whole(data.get("bonus", 0)) or data.get("bonus", 0) > 50:
+		return false
 	if not data.get("day") is String or not data.get("scheduleId") is String or data.scheduleId.is_empty():
 		return false
 	if not data.get("claimed") is bool or not data.get("rewards") is Array or data.rewards.size() != 7:
@@ -69,6 +73,7 @@ func apply_snapshot(data: Dictionary) -> bool:
 	claimed = data.claimed
 	slot = index + 1
 	amount = int(data.amount)
+	bonus = int(data.get("bonus", 0))
 	prices[index] = amount
 	amounts = prices
 	due_msec = Time.get_ticks_msec() + tomorrow - now

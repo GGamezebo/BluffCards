@@ -23,6 +23,7 @@ extends Resource
 @export var season_prestige: int = 0
 ## 1..100, counted by the server from experience (the last ten also ask for prestige).
 @export var level: int = 1
+var club_bonus := 0
 ## Experience inside the level and what the next one costs (0 at the top).
 @export var level_xp: int = 0
 @export var level_xp_need: int = 100
@@ -66,6 +67,7 @@ func apply(data: Dictionary) -> void:
 		level_items.clear()
 		level_grants.clear()
 		new_rewards.clear()
+	club_bonus = int(data.get("club_bonus", 0))
 	level_rewards = _dicts(data.get("level_rewards"), [])
 	if data.get("level_items") is Array:
 		level_items = _dicts(data["level_items"], [])

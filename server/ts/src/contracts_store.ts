@@ -76,6 +76,8 @@ function dayOrNew(nk: nkruntime.Nakama, userId: string, key: string, prices: Con
   } else {
     writes.push(contractWrite(userId, CONTRACTS, 'latest', {day: key, prev: ''}, '*'));
   }
+  // Freeze the offer on creation. Already shown days keep their original prices.
+  prices = bonusPrices(prices, playerClubPercent(nk, userId));
   return {day: newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key, last), prices), version: '*', writes: writes};
 }
 

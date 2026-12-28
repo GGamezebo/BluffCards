@@ -166,6 +166,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(account_window.visibility_changed, _show_bar)
 	_show_bar()
 	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
+	_listener.add(account_window.ev_club_bonus, func() -> void:
+		online_events.ev_toast.emit(tr("Подарки, контракты и мастерство · +%d%%") % profile.club_bonus))
 	_listener.add(account_window.ev_path, func() -> void: window_stack.open_stacked_window(path_window))
 	_listener.add(path_window.back.pressed, window_stack.close_stacked_window)
 	_listener.add(path_window.ev_play, _play_from_path)

@@ -12,6 +12,7 @@ signal ev_avatar
 ## The title line: choose what the others see.
 signal ev_title
 ## The card of the level: the way through the levels and their prizes.
+signal ev_club_bonus
 signal ev_path
 signal ev_link(provider: String)
 signal ev_lesson
@@ -39,6 +40,8 @@ signal ev_delete
 @export var title_label: Label
 @export var title_chevron: Control
 @export var respect_label: Label
+@export var path_label: Label
+@export var club_button: Button
 @export var level_button: Button
 @export var level_number: Label
 @export var xp_label: Label
@@ -67,6 +70,7 @@ func _ready() -> void:
 	scroll.resized.connect(_fit)
 	box.minimum_size_changed.connect(_fit)
 	_fit()
+	club_button.pressed.connect(ev_club_bonus.emit)
 	level_button.pressed.connect(func() -> void: ev_path.emit())
 	title_button.pressed.connect(func() -> void: ev_title.emit())
 	person_button.pressed.connect(func() -> void: ev_avatar.emit())
@@ -140,6 +144,12 @@ func setup(profile: PlayerProfile) -> void:
 	title_label.text = title if not title.is_empty() else tr("Без титула")
 	respect_label.text = Cards.chips(profile.respect)
 	var need := profile.level_xp_need
+	club_button.visible = profile.club_bonus > 0
+	if club_button.visible:
+		path_label.add_theme_font_size_override("font_size", 32)
+	else:
+		path_label.remove_theme_font_size_override("font_size")
+	club_button.text = "+%d%%" % profile.club_bonus
 	level_number.text = str(profile.level)
 	level_number.theme_type_variation = &"NoirProfileLevelLong" if profile.level >= 100 else &"NoirProfileLevel"
 	level_button.accessibility_name = tr("Путь игрока, уровень %d") % profile.level

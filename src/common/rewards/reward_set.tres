@@ -12,6 +12,30 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cake.webp" id="cake"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/rewards/your_move.webp" id="your_move"]
 
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/club_coin.svg" id="club_coin"]
+
+[sub_resource type="Resource" id="club"]
+script = ExtResource("look")
+kind = "club"
+caption = "Бонус клуба"
+kind_name = "Бонус клуба"
+names_kind = true
+note = "Подарки, контракты и мастерство"
+names = Dictionary[String, String]({
+"10": "+10%",
+"20": "+20%",
+"30": "+30%",
+"40": "+40%",
+"50": "+50%"
+})
+pictures = Dictionary[String, Texture2D]({
+"10": ExtResource("club_coin"),
+"20": ExtResource("club_coin"),
+"30": ExtResource("club_coin"),
+"40": ExtResource("club_coin"),
+"50": ExtResource("club_coin")
+})
+
 [sub_resource type="Resource" id="titles"]
 script = ExtResource("title")
 kind = "title"
@@ -73,4 +97,4 @@ preview = ExtResource("preview")
 
 [resource]
 script = ExtResource("set")
-looks = Array[ExtResource("look")]([SubResource("titles"), SubResource("phrases"), SubResource("emotions"), SubResource("throws")])
+looks = Array[ExtResource("look")]([SubResource("titles"), SubResource("phrases"), SubResource("emotions"), SubResource("throws"), SubResource("club")])

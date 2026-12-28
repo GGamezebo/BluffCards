@@ -139,6 +139,27 @@ var PROGRESS_RECEIPTS = 'progress_receipts';
 /** Per user, key = game id: a game whose experience or prestige boards are not written yet,
  *  {seat, parts, prestige, ended}; finished by settlePendingProgress. Server-only. */
 var PROGRESS_PENDING = 'progress_pending';
+// Permanent tiers replace one another. Only the server prices rewards.
+var CLUB_TIERS = [{ level: 3, percent: 10 }, { level: 10, percent: 20 }, { level: 20, percent: 30 },
+    { level: 30, percent: 40 }, { level: 50, percent: 50 }];
+function clubPercent(level) {
+    var percent = 0;
+    CLUB_TIERS.forEach(function (tier) { if (level >= tier.level)
+        percent = tier.percent; });
+    return percent;
+}
+// Round the running total, so two 5-chip envelopes at +10% pay 11, not 12.
+function clubAmount(base, percent) {
+    return base + Math.round(base * percent / 100);
+}
+function clubPrices(values, percent) {
+    var sum = 0;
+    return values.map(function (value) {
+        var before = clubAmount(sum, percent);
+        sum += value;
+        return clubAmount(sum, percent) - before;
+    });
+}
 var LEVEL_REWARDS = [
     { level: 2, kind: 'title', id: 'guest' },
     { level: 3, kind: 'phrase', id: 'your_move' },
@@ -148,6 +169,9 @@ var LEVEL_REWARDS = [
     { level: 10, kind: 'throw', id: 'cake' },
     { level: 15, kind: 'title', id: 'virtuoso' },
 ];
+CLUB_TIERS.forEach(function (tier) {
+    LEVEL_REWARDS.push({ level: tier.level, kind: 'club', id: String(tier.percent) });
+});
 /** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
 var LEVEL_ITEMS_KEY = 'level_items';
 /** Per user: counted prizes already paid and those not shown yet, {paid, unseen} (`GrantsBox`). */
@@ -941,6 +965,8 @@ function newAwards(cap) {
 function awardSeat(tracker, seat) {
     if (!tracker.seats[seat])
         tracker.seats[seat] = { streak: 0, moved: false, items: [], no: 0 };
+    if (tracker.bonuses && tracker.bonuses[seat])
+        tracker.seats[seat].bonus = tracker.bonuses[seat];
     return tracker.seats[seat];
 }
 function awardTotal(items) {
@@ -959,9 +985,15 @@ function giveAwards(who, earned, cap, cfg) {
                 has = who.items[k];
         if (has && has.count >= rule.limit)
             continue;
-        var coins = Math.min(rule.coins, cap - awardTotal(who.items));
-        if (coins <= 0)
+        var base = who.basePaid === undefined ? awardTotal(who.items) : who.basePaid;
+        var earnedBase = Math.min(rule.coins, cap - base);
+        if (earnedBase <= 0)
             continue;
+        var coins = earnedBase;
+        if (who.bonus) {
+            who.basePaid = base + earnedBase;
+            coins = clubAmount(who.basePaid, who.bonus) - clubAmount(base, who.bonus);
+        }
         if (!has) {
             has = { id: rule.id, count: 0, coins: 0 };
             who.items.push(has);
@@ -1077,8 +1109,13 @@ function contractDayOf(ms) {
 function contractDayStart(day) {
     return Date.parse(day + 'T00:00:00.000Z');
 }
-function contractPrices(cfg) {
-    return { tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest };
+function contractPrices(cfg, bonus) {
+    if (bonus === void 0) { bonus = 0; }
+    return bonusPrices({ tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest }, bonus);
+}
+function bonusPrices(prices, bonus) {
+    var values = clubPrices(prices.tiers.concat([prices.chest]), bonus);
+    return { tiers: values.slice(0, -1), chest: values[values.length - 1] };
 }
 function goalsMeet(a, b) {
     return CONTRACT_WORDS[a.kind].some(function (w) { return CONTRACT_WORDS[b.kind].indexOf(w) >= 0; });
@@ -1771,6 +1808,8 @@ function dayOrNew(nk, userId, key, prices) {
     else {
         writes.push(contractWrite(userId, CONTRACTS, 'latest', { day: key, prev: '' }, '*'));
     }
+    // Freeze the offer on creation. Already shown days keep their original prices.
+    prices = bonusPrices(prices, playerClubPercent(nk, userId));
     return { day: newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key, last), prices), version: '*', writes: writes };
 }
 /** Adds a finished game to the day it ended in and pays the goals it closed. Once per game: a repeat returns
@@ -1970,7 +2009,10 @@ function giftStateOf(value) {
         if (!isFinite(start) || contractDayOf(start) !== value.lastDay)
             return null;
     }
-    return { version: value.version, total: value.total, lastDay: value.lastDay, lastAmount: value.lastAmount, lastScheduleId: value.lastScheduleId };
+    var stored = { version: value.version, total: value.total, lastDay: value.lastDay, lastAmount: value.lastAmount, lastScheduleId: value.lastScheduleId };
+    if (isWhole(value.lastBonus, 1))
+        stored.lastBonus = value.lastBonus;
+    return stored;
 }
 /** Seven chip rewards, each a whole positive amount. */
 function giftScheduleValid(schedule) {
@@ -1991,6 +2033,7 @@ function giftView(state, nowMs, schedule) {
     var claimed = giftClaimedOn(state, day);
     var slot = claimed ? (state.total - 1) % CLUB_GIFT_CYCLE + 1 : state.total % CLUB_GIFT_CYCLE + 1;
     return {
+        bonus: claimed ? (state.lastBonus || 0) : schedule.bonus || 0,
         day: day, serverNowMs: nowMs, nextUtcMs: contractDayStart(day) + DAY_MS, scheduleId: schedule.id,
         rewards: schedule.rewards.map(function (r) { return { kind: r.kind, amount: r.amount }; }),
         total: state.total, slot: slot, claimed: claimed,
@@ -2030,7 +2073,7 @@ function decideGift(state, claim, nowMs, schedule) {
     var amount = schedule.rewards[slot - 1].amount;
     return {
         error: '', repeat: false, amount: amount, slot: slot,
-        next: { version: CLUB_GIFT_VERSION, total: state.total + 1, lastDay: day, lastAmount: amount, lastScheduleId: schedule.id },
+        next: { version: CLUB_GIFT_VERSION, total: state.total + 1, lastDay: day, lastAmount: amount, lastScheduleId: schedule.id, lastBonus: schedule.bonus },
     };
 }
 // Storage and money of «Подарок клуба»: one object per player, written with its chips in one nk.multiUpdate,
@@ -2124,6 +2167,10 @@ function ensureBoards(nk) {
 function readProgress(nk, userId) {
     var obj = readObject(nk, userId, PROGRESS_KEY);
     return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
+}
+function playerClubPercent(nk, userId) {
+    var progress = readProgress(nk, userId);
+    return clubPercent(levelOf(progress.xp, progress.prestige).level);
 }
 function rewardKey(item) {
     return item.kind + ':' + item.id;
@@ -2890,6 +2937,11 @@ function startTable(state, nk, logger, dispatcher, ctx) {
         if (!s.human || s.left)
             continue;
         refreshLook(nk, logger, s);
+        if (state.awards.cap > 0 && s.level) {
+            if (!state.awards.bonuses)
+                state.awards.bonuses = [];
+            state.awards.bonuses[h] = clubPercent(s.level);
+        }
         setActiveMatch(nk, s.id, ctx.matchId);
         saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, {}));
     }
@@ -3940,7 +3992,7 @@ var rpcProfile = function (ctx, logger, nk) {
         respect: profile.respect,
         prestige: progress.prestige,
         season_prestige: progress.seasonPrestige,
-        level: level.level,
+        level: level.level, club_bonus: clubPercent(level.level),
         level_xp: level.xp,
         level_xp_need: level.xpNeed,
         level_prestige_need: level.prestigeNeed,
@@ -4058,6 +4110,19 @@ function clubGiftAnswer(nk, logger, userId, view, more) {
     }
     return ok(answer);
 }
+function playerGiftSchedule(nk, userId) {
+    try {
+        var bonus = playerClubPercent(nk, userId);
+        if (!bonus)
+            return CLUB_GIFT_SCHEDULE;
+        var values = clubPrices(CLUB_GIFT_SCHEDULE.rewards.map(function (r) { return r.amount; }), bonus);
+        return { id: CLUB_GIFT_SCHEDULE.id + '-club' + bonus, bonus: bonus,
+            rewards: values.map(function (amount) { return { kind: 'chips', amount: amount }; }) };
+    }
+    catch (e) {
+        return null; // A failed progress read must never sell the player a lower tier.
+    }
+}
 /** Today's «Подарок клуба» of the caller; gives nothing. {error: 'off' | 'busy'}. */
 var rpcClubGift = function (ctx, logger, nk) {
     var userId = ctx.userId;
@@ -4066,7 +4131,10 @@ var rpcClubGift = function (ctx, logger, nk) {
     var got = readGift(nk, logger, userId);
     if (!got)
         return fail('busy');
-    var view = giftView(got.state, Date.now(), CLUB_GIFT_SCHEDULE);
+    var schedule = playerGiftSchedule(nk, userId);
+    if (!schedule)
+        return fail('busy');
+    var view = giftView(got.state, Date.now(), schedule);
     if (!view) {
         logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
         return fail('busy');
@@ -4083,7 +4151,10 @@ var rpcClubGiftClaim = function (ctx, logger, nk, payload) {
     var claim = giftClaimOf(parse(payload));
     if (!claim)
         return fail('bad_request');
-    var result = claimGift(nk, logger, userId, claim, CLUB_GIFT_SCHEDULE);
+    var schedule = playerGiftSchedule(nk, userId);
+    if (!schedule)
+        return fail('busy');
+    var result = claimGift(nk, logger, userId, claim, schedule);
     if (result.error || !result.view)
         return fail(result.error || 'busy');
     return clubGiftAnswer(nk, logger, userId, result.view, { credited: result.credited });
@@ -4541,7 +4612,7 @@ function devContracts(nk, logger, userId, cfg, op) {
         }
         else {
             var last = day.goals.map(function (g) { return g.id; });
-            day = newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key + '/' + rev, last), prices);
+            day = newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key + '/' + rev, last), contractPrices(cfg, playerClubPercent(nk, userId)));
         }
         day.rev = rev + 1;
         try {

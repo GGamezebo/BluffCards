@@ -9,6 +9,7 @@ interface ClubGiftReward {
 }
 
 interface ClubGiftSchedule {
+  bonus?: number;
   id: string;
   rewards: ClubGiftReward[];
 }
@@ -22,9 +23,11 @@ interface ClubGiftState {
   lastDay: string;
   lastAmount: number;
   lastScheduleId: string;
+  lastBonus?: number;
 }
 
 interface ClubGiftView {
+  bonus: number;
   day: string;
   serverNowMs: number;
   nextUtcMs: number;
@@ -75,7 +78,9 @@ function giftStateOf(value: any): ClubGiftState | null {
     var start = contractDayStart(value.lastDay);
     if (!isFinite(start) || contractDayOf(start) !== value.lastDay) return null;
   }
-  return {version: value.version, total: value.total, lastDay: value.lastDay, lastAmount: value.lastAmount, lastScheduleId: value.lastScheduleId};
+  var stored: ClubGiftState = {version: value.version, total: value.total, lastDay: value.lastDay, lastAmount: value.lastAmount, lastScheduleId: value.lastScheduleId};
+  if (isWhole(value.lastBonus, 1)) stored.lastBonus = value.lastBonus;
+  return stored;
 }
 
 /** Seven chip rewards, each a whole positive amount. */
@@ -96,6 +101,7 @@ function giftView(state: ClubGiftState, nowMs: number, schedule: ClubGiftSchedul
   var claimed = giftClaimedOn(state, day);
   var slot = claimed ? (state.total - 1) % CLUB_GIFT_CYCLE + 1 : state.total % CLUB_GIFT_CYCLE + 1;
   return {
+    bonus: claimed ? (state.lastBonus || 0) : schedule.bonus || 0,
     day: day, serverNowMs: nowMs, nextUtcMs: contractDayStart(day) + DAY_MS, scheduleId: schedule.id,
     rewards: schedule.rewards.map(function (r) { return {kind: r.kind, amount: r.amount}; }),
     total: state.total, slot: slot, claimed: claimed,
@@ -131,6 +137,6 @@ function decideGift(state: ClubGiftState, claim: ClubGiftClaim, nowMs: number, s
   var amount = schedule.rewards[slot - 1].amount;
   return {
     error: '', repeat: false, amount: amount, slot: slot,
-    next: {version: CLUB_GIFT_VERSION, total: state.total + 1, lastDay: day, lastAmount: amount, lastScheduleId: schedule.id},
+    next: {version: CLUB_GIFT_VERSION, total: state.total + 1, lastDay: day, lastAmount: amount, lastScheduleId: schedule.id, lastBonus: schedule.bonus},
   };
 }

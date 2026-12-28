@@ -30,7 +30,7 @@ blend_mode = 1
 script = ExtResource("cue")
 takes = Array[AudioStream]([ExtResource("sound")])
 
-[node name="GiftDialog" node_paths=PackedStringArray("hero", "rays", "price", "slots", "coin", "sfx") instance=ExtResource("modal")]
+[node name="GiftDialog" node_paths=PackedStringArray("hero", "rays", "price", "bonus_label", "slots", "coin", "sfx") instance=ExtResource("modal")]
 script = ExtResource("script")
 gift = ExtResource("gift")
 events = ExtResource("events")
@@ -39,6 +39,7 @@ opened = ExtResource("opened")
 golden = ExtResource("golden")
 hero = NodePath("Center/Panel/Box/Content/Stage/Hero")
 rays = NodePath("Center/Panel/Box/Content/Stage/Rays")
+bonus_label = NodePath("Center/Panel/Box/Content/Amount/Bonus")
 price = NodePath("Center/Panel/Box/Content/Amount/Value")
 coin = NodePath("FlyingChip")
 sfx = NodePath("Sfx")
@@ -93,6 +94,12 @@ stretch_mode = 5
 layout_mode = 2
 theme_type_variation = &"NoirLevelUpRewardMid"
 text = "+10"
+
+[node name="Bonus" type="Label" parent="Center/Panel/Box/Content/Amount"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirPathPrize"
+theme_override_colors/font_color = Color(1, 0.77, 0.34, 1)
 
 [node name="Top" type="HBoxContainer" parent="Center/Panel/Box/Content"]
 layout_mode = 2

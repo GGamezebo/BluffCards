@@ -82,3 +82,26 @@ func test_gift_is_independent_from_contracts() -> void:
 	home.contracts_row.contracts.reset()
 	expect(home.plaque.visible and home.contracts_row.chevron.visible, "full width restored")
 	scene.free()
+
+
+func test_club_bonus_uses_the_server_offer() -> void:
+	var dialog: GiftDialog = load("res://src/game/scenes/lobby/club_gift/gift_dialog.tscn").instantiate()
+	dialog.events = OnlineEvents.new()
+	dialog.gift = ClubGift.new()
+	tree.root.add_child(dialog)
+	var offer := Fixture.snapshot(6)
+	offer.bonus = 10
+	offer.amount = 44
+	offer.rewards[6].amount = 44
+	expect(dialog.gift.apply_snapshot(offer), "priced schedule")
+	dialog.open_gift(null)
+	expect_eq([dialog.price.text, dialog.bonus_label.text], ["+44", "↑10%"], "no double multiplication")
+	dialog.gift.apply_snapshot(Fixture.snapshot(6, false, 1))
+	expect(not dialog.bonus_label.visible, "legacy response")
+	dialog.free()
+	var profile := PlayerProfile.new()
+	profile.apply({"club_bonus": 20, "level": 10})
+	expect_eq(profile.club_bonus, 20, "server tier")
+	var looks: RewardSet = load("res://src/common/rewards/reward_set.tres")
+	for tier in [10, 20, 30, 40, 50]:
+		expect_eq(looks.words_of({"kind": "club", "id": str(tier)}), "+%d%%" % tier, "level bonus preview")

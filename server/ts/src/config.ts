@@ -243,6 +243,30 @@ interface LevelReward {
   /** Counted prizes only (chips…): how much. Permanent items have none. */
   amount?: number;
 }
+// Permanent tiers replace one another. Only the server prices rewards.
+var CLUB_TIERS = [{level: 3, percent: 10}, {level: 10, percent: 20}, {level: 20, percent: 30},
+  {level: 30, percent: 40}, {level: 50, percent: 50}];
+
+function clubPercent(level: number): number {
+  var percent = 0;
+  CLUB_TIERS.forEach(function (tier) { if (level >= tier.level) percent = tier.percent; });
+  return percent;
+}
+
+// Round the running total, so two 5-chip envelopes at +10% pay 11, not 12.
+function clubAmount(base: number, percent: number): number {
+  return base + Math.round(base * percent / 100);
+}
+
+function clubPrices(values: number[], percent: number): number[] {
+  var sum = 0;
+  return values.map(function (value) {
+    var before = clubAmount(sum, percent);
+    sum += value;
+    return clubAmount(sum, percent) - before;
+  });
+}
+
 var LEVEL_REWARDS: LevelReward[] = [
   {level: 2, kind: 'title', id: 'guest'},
   {level: 3, kind: 'phrase', id: 'your_move'},
@@ -252,6 +276,9 @@ var LEVEL_REWARDS: LevelReward[] = [
   {level: 10, kind: 'throw', id: 'cake'},
   {level: 15, kind: 'title', id: 'virtuoso'},
 ];
+CLUB_TIERS.forEach(function (tier) {
+  LEVEL_REWARDS.push({level: tier.level, kind: 'club', id: String(tier.percent)});
+});
 /** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
 var LEVEL_ITEMS_KEY = 'level_items';
 /** Per user: counted prizes already paid and those not shown yet, {paid, unseen} (`GrantsBox`). */

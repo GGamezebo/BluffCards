@@ -23,6 +23,11 @@ function readProgress(nk: nkruntime.Nakama, userId: string): Progress {
   return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
 }
 
+function playerClubPercent(nk: nkruntime.Nakama, userId: string): number {
+  var progress = readProgress(nk, userId);
+  return clubPercent(levelOf(progress.xp, progress.prestige).level);
+}
+
 /** What a player owns (`items`) and which of it no client has shown yet (`unseen`, keys of rewardKey). */
 interface RewardsBox {
   items: LevelReward[];

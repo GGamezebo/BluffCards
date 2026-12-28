@@ -9,6 +9,7 @@ const ChipFlight = preload("res://src/ui/components/chip_flight/chip_flight.gd")
 @export var hero: TextureRect
 @export var rays: TextureRect
 @export var price: Label
+@export var bonus_label: Label
 @export var slots: Array[GiftSlot]
 @export var sealed: Texture2D
 @export var opened: Texture2D
@@ -85,6 +86,8 @@ func _refresh() -> void:
 		return
 	hero.texture = opened if gift.claimed else golden if gift.slot == 7 else sealed
 	price.text = "+%d" % gift.amount
+	bonus_label.visible = gift.bonus > 0
+	bonus_label.text = "↑%d%%" % gift.bonus
 	for i in slots.size():
 		slots[i].setup(i + 1, gift)
 	primary_button.disabled = false

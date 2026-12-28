@@ -75,7 +75,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     respect: profile.respect,
     prestige: progress.prestige,
     season_prestige: progress.seasonPrestige,
-    level: level.level,
+    level: level.level, club_bonus: clubPercent(level.level),
     level_xp: level.xp,
     level_xp_need: level.xpNeed,
     level_prestige_need: level.prestigeNeed,
@@ -187,13 +187,27 @@ function clubGiftAnswer(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: 
   return ok(answer);
 }
 
+function playerGiftSchedule(nk: nkruntime.Nakama, userId: string): ClubGiftSchedule | null {
+  try {
+    var bonus = playerClubPercent(nk, userId);
+    if (!bonus) return CLUB_GIFT_SCHEDULE;
+    var values = clubPrices(CLUB_GIFT_SCHEDULE.rewards.map(function (r) { return r.amount; }), bonus);
+    return {id: CLUB_GIFT_SCHEDULE.id + '-club' + bonus, bonus: bonus,
+      rewards: values.map(function (amount) { return {kind: 'chips', amount: amount}; })};
+  } catch (e) {
+    return null; // A failed progress read must never sell the player a lower tier.
+  }
+}
+
 /** Today's «Подарок клуба» of the caller; gives nothing. {error: 'off' | 'busy'}. */
 var rpcClubGift: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var userId = ctx.userId as string;
   if (!loadTuning(ctx, nk, logger).values.clubGift) return fail('off');
   var got = readGift(nk, logger, userId);
   if (!got) return fail('busy');
-  var view = giftView(got.state, Date.now(), CLUB_GIFT_SCHEDULE);
+  var schedule = playerGiftSchedule(nk, userId);
+  if (!schedule) return fail('busy');
+  var view = giftView(got.state, Date.now(), schedule);
   if (!view) {
     logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
     return fail('busy');
@@ -209,7 +223,9 @@ var rpcClubGiftClaim: nkruntime.RpcFunction = function (ctx, logger, nk, payload
   if (!loadTuning(ctx, nk, logger).values.clubGift) return fail('off');
   var claim = giftClaimOf(parse(payload));
   if (!claim) return fail('bad_request');
-  var result = claimGift(nk, logger, userId, claim, CLUB_GIFT_SCHEDULE);
+  var schedule = playerGiftSchedule(nk, userId);
+  if (!schedule) return fail('busy');
+  var result = claimGift(nk, logger, userId, claim, schedule);
   if (result.error || !result.view) return fail(result.error || 'busy');
   return clubGiftAnswer(nk, logger, userId, result.view, {credited: result.credited});
 };

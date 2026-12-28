@@ -74,7 +74,7 @@ function devContracts(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: st
       day.chest.claimed = false;
     } else {
       var last = day.goals.map(function (g) { return g.id; });
-      day = newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key + '/' + rev, last), prices);
+      day = newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key + '/' + rev, last), contractPrices(cfg, playerClubPercent(nk, userId)));
     }
     day.rev = rev + 1;
     try {

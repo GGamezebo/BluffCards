@@ -25,6 +25,7 @@ func preview(mode: String, day: int, live: ClubGift, target: Control) -> void:
 		tilt = Tilt.new()
 	_fail_once = mode == "gift_retry"
 	gift.amounts.assign(live.amounts if live.amounts.size() == 7 else fallback)
+	gift.bonus = live.bonus
 	gift.slot = day
 	gift.amount = gift.amounts[day - 1]
 	gift.claimed = mode == "gift_done"

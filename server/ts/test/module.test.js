@@ -390,18 +390,18 @@ expect(!/new_rewards|unseen/.test(JSON.stringify(call('bc_social', 'rey'))), 'no
   addPlayer('ten', 'Десятый', 500);
   box.writeObject(nk, 'ten', box.PROGRESS_KEY, start(10));
   const ten = call('bc_profile', 'ten');
-  expectEq([ten.level, keys(ten.level_items)], [10, ['title:guest', 'phrase:your_move', 'title:regular', 'emoji:wink', 'title:sharper', 'throw:cake']], 'both prizes of the tenth level');
+  expectEq([ten.level, keys(ten.level_items)], [10, ['title:guest', 'phrase:your_move', 'title:regular', 'emoji:wink', 'title:sharper', 'throw:cake', 'club:10', 'club:20']], 'all prizes of the tenth level');
   expectEq([ten.new_rewards, ten.level_grants], [keys(ten.level_items), undefined], 'all to be shown, nothing counted');
   // An account of the version with titles only: the missing ones once, its title and choice stay.
   addPlayer('vet', 'Ветеран', 500);
   box.writeObject(nk, 'vet', box.PROGRESS_KEY, start(10));
   box.writeObject(nk, 'vet', box.LEVEL_ITEMS_KEY, {items: ['guest', 'regular', 'sharper'].map((id, i) => ({level: [2, 5, 10][i], kind: 'title', id})), unseen: [], defaultTitle: 'sharper'});
   const vet = call('bc_profile', 'vet');
-  expectEq([vet.new_rewards, vet.title], [['phrase:your_move', 'emoji:wink', 'throw:cake'], 'sharper'], 'an old player gets what was missed');
-  expectEq(call('bc_profile', 'vet').level_items.length, 6, 'and only once');
+  expectEq([vet.new_rewards, vet.title], [['phrase:your_move', 'emoji:wink', 'throw:cake', 'club:10', 'club:20'], 'sharper'], 'an old player gets what was missed');
+  expectEq(call('bc_profile', 'vet').level_items.length, 8, 'and only once');
   // Moved up beyond the player and then retired: still theirs.
   box.LEVEL_REWARDS = original.map((r) => r.id === 'cake' ? {...r, level: 40} : r).filter((r) => r.id !== 'wink');
-  expectEq(call('bc_profile', 'vet').level_items.length, 6, 'a moved or retired prize is kept');
+  expectEq(call('bc_profile', 'vet').level_items.length, 8, 'a moved or retired prize is kept');
   addPlayer('later', 'Позже', 500);
   box.writeObject(nk, 'later', box.PROGRESS_KEY, start(10));
   expect(!keys(call('bc_profile', 'later').level_items).includes('throw:cake'), 'a newcomer gets it on the new level');
@@ -412,10 +412,10 @@ expect(!/new_rewards|unseen/.test(JSON.stringify(call('bc_social', 'rey'))), 'no
   box.LEVEL_REWARDS = original.concat([{level: 4, kind: 'chips', id: 'test_a', amount: 70}, {level: 9, kind: 'chips', id: 'test_b', amount: 30},
     {level: 11, kind: 'chips', id: 'test_c', amount: 1000}, {level: 2, kind: 'ticket', id: 'later', amount: 1}, {level: 2, kind: 'chips', id: 'broken'}]);
   const paid = call('bc_profile', 'vet');
-  expectEq([paid.balance, keys(paid.level_grants), paid.level_items.length], [600, ['chips:test_a', 'chips:test_b'], 6], 'paid by the server and kept apart from the items');
+  expectEq([paid.balance, keys(paid.level_grants), paid.level_items.length], [600, ['chips:test_a', 'chips:test_b'], 8], 'paid by the server and kept apart from the items');
   expect(paid.new_rewards.includes('chips:test_a') && !paid.new_rewards.includes('ticket:later'), 'announced; an unknown counted kind is neither given nor announced');
   expectEq([call('bc_profile', 'vet').balance, call('bc_profile', 'vet').balance], [600, 600], 'once');
-  expectEq(call('bc_rewards_seen', 'vet', {keys: ['chips:test_a', 'emoji:wink']}).unseen, ['phrase:your_move', 'throw:cake', 'chips:test_b'], 'shown one by one');
+  expectEq(call('bc_rewards_seen', 'vet', {keys: ['chips:test_a', 'emoji:wink']}).unseen, ['phrase:your_move', 'throw:cake', 'club:10', 'club:20', 'chips:test_b'], 'shown one by one');
   expectEq(call('bc_profile', 'vet').balance, 600, 'showing pays nothing');
   box.LEVEL_REWARDS = box.LEVEL_REWARDS.map((r) => r.id === 'test_a' ? {...r, level: 8, amount: 500} : r);
   expectEq(call('bc_profile', 'vet').balance, 600, 'moved and changed: not paid again');
@@ -425,7 +425,7 @@ expect(!/new_rewards|unseen/.test(JSON.stringify(call('bc_social', 'rey'))), 'no
   nk.multiUpdate = () => { throw new Error('refused'); };
   addPlayer('unlucky', 'Невезучий', 500);
   box.writeObject(nk, 'unlucky', box.PROGRESS_KEY, start(10));
-  expectEq([call('bc_profile', 'unlucky').balance, call('bc_profile', 'unlucky').level_items.length], [500, 6], 'a failed payment leaves the rest working');
+  expectEq([call('bc_profile', 'unlucky').balance, call('bc_profile', 'unlucky').level_items.length], [500, 8], 'a failed payment leaves the rest working');
   nk.multiUpdate = multi;
   expectEq(call('bc_profile', 'unlucky').balance, 1030, 'and is made next time');
   box.LEVEL_REWARDS = original;
@@ -492,7 +492,7 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   call('bc_rewards_seen', 'dev', {keys: profile().new_rewards});
   call('bc_set_title', 'dev', {id: ''});
   dev('rewards');
-  expectEq([profile().new_rewards, profile().title_auto], [['title:guest', 'phrase:your_move', 'title:regular'], true], 'rewards of the level are new again');
+  expectEq([profile().new_rewards, profile().title_auto], [['title:guest', 'phrase:your_move', 'title:regular', 'club:10'], true], 'rewards of the level are new again');
   const day = () => call('bc_contracts', 'dev');
   const start = day();
   dev('contracts_done');
@@ -542,6 +542,30 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   expectEq([seen().slot, seen().amount, accounts.get('gift').wallet.chips], [2, 5, 1105], 'days away cost nothing and add nothing');
   expect(store.get('bluff|club_gift_v1|gift').read === 0, 'server-only');
   nk.multiUpdate = multi;
+  expectEq([1, 2, 3, 9, 10, 19, 20, 29, 30, 49, 50, 100].map(box.clubPercent),
+    [0, 0, 10, 10, 20, 20, 30, 30, 40, 40, 50, 50], 'club tiers replace one another');
+  const original = seen();
+  for (const tier of box.CLUB_TIERS) {
+    let xp = 0;
+    for (let l = 1; l < tier.level; l++) xp += box.xpToNext(l);
+    box.writeObject(nk, 'gift', box.PROGRESS_KEY, {xp, prestige: 100000});
+    const view = seen();
+    expectEq([view.bonus, view.rewards.reduce((s,r) => s + r.amount, 0), view.rewards[6].amount],
+      [tier.percent, 100 + tier.percent, 40 + tier.percent * 0.4], 'cycle total and gold ' + tier.level);
+  }
+  expectEq(call('bc_club_gift_claim', 'gift', claimOf(original)).error, 'stale', 'level changed before press');
+  const offer = seen();
+  const paidGift = call('bc_club_gift_claim', 'gift', {...claimOf(offer), bonus: 900});
+  expectEq([paidGift.credited, paidGift.balance], [offer.amount, 1105 + offer.amount], 'only server price');
+  box.writeObject(nk, 'gift', box.PROGRESS_KEY, {xp: 0, prestige: 0});
+  expectEq([seen().amount, seen().bonus], [offer.amount, 50], 'claimed gift keeps original percentage');
+  const prices = box.contractPrices(box.TUNING, 10);
+  expectEq([prices.tiers, prices.chest], [[6, 11, 16], 11], 'daily offer rounds once');
+  const seat = box.awardSeat(box.newAwards(10), 0);
+  seat.bonus = 50;
+  const cfg = {rules: [{id:'one', coins: 3, limit: 10}]};
+  const events = Array.from({length: 5}, () => box.giveAwards(seat, ['one'], 10, cfg));
+  expectEq([box.awardTotal(seat.items), events.flat().reduce((s,i)=>s+i.coins,0)], [15,15], 'live increments equal capped settlement');
   clock.now = saved;
   box.TUNING.clubGift = 0;
 }

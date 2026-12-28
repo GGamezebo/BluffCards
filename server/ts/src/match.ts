@@ -465,6 +465,10 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
     s.caught = 0;
     if (!s.human || s.left) continue;
     refreshLook(nk, logger, s);
+    if (state.awards.cap > 0 && s.level) {
+      if (!state.awards.bonuses) state.awards.bonuses = [];
+      state.awards.bonuses[h] = clubPercent(s.level);
+    }
     setActiveMatch(nk, s.id, ctx.matchId as string);
     saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, {}));
   }

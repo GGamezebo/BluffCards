@@ -127,7 +127,7 @@ height = 64
 fill_from = Vector2(0, 0)
 fill_to = Vector2(0, 1)
 
-[node name="Account" type="Control" node_paths=PackedStringArray("scroll", "box", "stage", "art", "back_button", "balance_label", "prestige_label", "name_label", "rename_button", "title_button", "title_label", "title_chevron", "respect_label", "level_button", "level_number", "xp_label", "experience", "prestige_need", "provider_label", "link_label", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button", "person_button", "path_margin", "section", "actions", "info", "foot", "wide_only")]
+[node name="Account" type="Control" node_paths=PackedStringArray("scroll", "box", "stage", "art", "back_button", "balance_label", "prestige_label", "name_label", "rename_button", "title_button", "title_label", "title_chevron", "respect_label", "level_button", "club_button", "path_label", "level_number", "xp_label", "experience", "prestige_need", "provider_label", "link_label", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button", "person_button", "path_margin", "section", "actions", "info", "foot", "wide_only")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -149,6 +149,8 @@ title_button = NodePath("Scroll/Box/Stage/Info/TitleButton")
 title_label = NodePath("Scroll/Box/Stage/Info/TitleButton/Row/Title")
 title_chevron = NodePath("Scroll/Box/Stage/Info/TitleButton/Row/Chevron")
 respect_label = NodePath("Scroll/Box/Stage/Info/Respect/Value")
+path_label = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Heading/Title")
+club_button = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Heading/Club")
 level_button = NodePath("Scroll/Box/PathMargin/LevelButton")
 level_number = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Emblem/Number")
 xp_label = NodePath("Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/XpRow/Xp")
@@ -743,12 +745,27 @@ mouse_filter = 2
 theme_override_constants/separation = 3
 alignment = 1
 
-[node name="Title" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
+[node name="Heading" type="HBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Heading"]
+size_flags_horizontal = 3
 material = SubResource("ivory")
 layout_mode = 2
 theme_type_variation = &"NoirProfilePath"
 text = "Путь игрока"
 text_overrun_behavior = 3
+
+[node name="Club" type="Button" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines/Heading"]
+visible = false
+layout_mode = 2
+mouse_filter = 1
+theme_type_variation = &"NoirPhraseButton"
+theme_override_constants/icon_max_width = 34
+icon = ExtResource("chip")
+text = "+10%"
+tooltip_text = "Бонус клуба"
 
 [node name="XpRow" type="HBoxContainer" parent="Scroll/Box/PathMargin/LevelButton/Card/Margin/Row/Lines"]
 layout_mode = 2
