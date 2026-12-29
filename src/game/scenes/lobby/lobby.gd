@@ -153,6 +153,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(friends_window.ev_create_room, func(ids: Array) -> void: online_events.ev_create_room.emit(ids))
 	_listener.add(friends_window.ev_open_company, func(id: String) -> void: online_events.ev_open_company.emit(id))
 	_listener.add(friends_window.ev_add_friend, func(id: String) -> void: online_events.ev_add_friend.emit(id))
+	_listener.add(friends_window.ev_gather_company, func(id: String, ids: Array) -> void: online_events.ev_gather_company.emit(id, ids))
 	_listener.add(friends_window.ev_new_company, _on_new_company)
 	_listener.add(company_dialog.ev_primary, _on_company_confirmed)
 	_listener.add(company_dialog.ev_secondary, company_dialog.close)
@@ -560,9 +561,15 @@ func _on_fee_confirmed() -> void:
 
 
 func _on_new_company(member_ids: Array) -> void:
+	if member_ids.size() > 9:
+		online_events.ev_toast.emit("Выберите до 9 друзей")
+		return
 	_pending_members = member_ids
 	company_name_edit.text = ""
-	company_dialog.open_dialog("Новая компания", "Постоянная ссылка компании всегда ведёт в её комнату. Отмеченные друзья войдут в компанию.", "Создать комнату", "Отмена")
+	var hint := "Постоянный код для вашей компании"
+	if not member_ids.is_empty():
+		hint = "Участников со мной · %d" % (member_ids.size() + 1)
+	company_dialog.open_dialog("Новая компания", hint, "Создать комнату", "Отмена")
 	company_name_edit.grab_focus()
 
 

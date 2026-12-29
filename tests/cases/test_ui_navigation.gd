@@ -207,3 +207,37 @@ func test_rank_stacks_one_to_thirteen() -> void:
 				hand._paint_at(point)
 				expect_eq(hand.selected(), [card.card], "painting hits the exposed card rather than a covered neighbour")
 		await _close(scene)
+
+
+func test_company_gather_only_online_members() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	scene.online_events.ev_social.emit({"friends": [
+		{"id": "online", "name": "А", "state": 0, "online": true},
+		{"id": "other", "name": "Б", "state": 0, "online": true},
+		{"id": "sent", "name": "В", "state": 1, "online": true},
+		{"id": "away", "name": "Г", "state": 0}],
+		"companies": [{"id": "team", "name": "Пятница", "code": "ABC123",
+			"members": ["online", "online", "away", "sent", "gone"]}]})
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	window._toggle_invite("online")
+	expect(window.new_company_button.visible, "save selected friends directly")
+	window.tabs.ev_selected.emit(1)
+	await _layout()
+	var calls := []
+	var opened := func(id: String) -> void: calls.append([id])
+	var gather := func(id: String, ids: Array) -> void: calls.append([id, ids])
+	scene.online_events.ev_open_company.connect(opened)
+	scene.online_events.ev_gather_company.connect(gather)
+	window.list.get_child(1).pressed.emit()
+	expect_eq(calls, [["team"]], "plain open sends nothing")
+	var button := window.list.find_child("Invite", true, false) as Button
+	expect(button != null, "gather shortcut for online members")
+	if button != null:
+		button.pressed.emit()
+	expect_eq(calls, [["team"], ["team", ["online"]]], "only unique online friends in this company")
+	scene.online_events.ev_friend_presence.emit("online", false)
+	expect(window.list.find_child("Invite", true, false) == null, "hide when nobody is available")
+	scene.online_events.ev_open_company.disconnect(opened)
+	scene.online_events.ev_gather_company.disconnect(gather)
+	await _close(scene)

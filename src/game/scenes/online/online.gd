@@ -116,6 +116,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_create_room, _on_create_room)
 	_listener.add(online_events.ev_join_room, _on_join_room)
 	_listener.add(online_events.ev_open_company, _on_open_company)
+	_listener.add(online_events.ev_gather_company, _on_open_company)
 	_listener.add(online_events.ev_lesson_done, _on_lesson_done)
 	_listener.add(online_events.ev_refresh_profile, _refresh_profile)
 	_listener.add(online_events.ev_mark_visited, _on_mark_visited)
@@ -414,14 +415,21 @@ func _on_join_room(code: String) -> void:
 	_open_match({"match_id": str(data["match_id"])})
 
 
-func _on_open_company(company_id: String) -> void:
-	if not _online_or_toast():
+func _on_open_company(company_id: String, invite_ids: Array = []) -> void:
+	if _creating_room or not _online_or_toast():
 		return
+	_creating_room = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_open_company", {"company_id": company_id})
+	_creating_room = false
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		online_events.ev_toast.emit("Компания не найдена")
 		return
 	_open_match({"match_id": str(data["match_id"])})
+	if not invite_ids.is_empty():
+		_on_invite(str(data["code"]), invite_ids, "")
 
 
 func _on_open_game(match_id: String) -> void:
@@ -925,9 +933,16 @@ func _on_set_avatar(avatar: int, request: RefCounted) -> void:
 
 
 func _on_create_company(company_name: String, members: Array) -> void:
+	if _creating_room or not _online_or_toast():
+		return
+	_creating_room = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_create_company", {"name": company_name, "members": members})
+	_creating_room = false
+	if epoch != _epoch:
+		return
 	if data.has("error"):
-		online_events.ev_toast.emit("Введите название")
+		online_events.ev_toast.emit("Не удалось создать компанию")
 		return
 	online_events.ev_company_created.emit(data["company"])
 	_on_open_company(str(data["company"]["id"]))

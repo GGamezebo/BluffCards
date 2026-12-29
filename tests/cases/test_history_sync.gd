@@ -345,3 +345,17 @@ func test_presence_two_devices_and_room_double_tap() -> void:
 	online._client.answer("bc_create_room", {"error": "offline"})
 	expect(not online._creating_room, "can retry")
 	online.free()
+
+
+func test_company_open_once_and_fail_without_invites() -> void:
+	var online := _online()
+	online._on_open_company("team", ["f"])
+	online._on_open_company("team", ["f"])
+	expect_eq(online._client.waiting("bc_open_company").size(), 1, "double tap opens once")
+	online._client.answer("bc_open_company", {"error": "offline"})
+	expect_eq(online._client.waiting("bc_invite").size(), 0, "no invite if room failed")
+	online._on_open_company("team", ["f"])
+	online._forget_session()
+	online._client.answer("bc_open_company", {"code": "CODE", "match_id": "m"})
+	expect_eq(online._client.waiting("bc_invite").size(), 0, "old account must not invite")
+	online.free()

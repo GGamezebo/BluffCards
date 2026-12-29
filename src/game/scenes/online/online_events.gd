@@ -15,6 +15,8 @@ signal ev_create_room(invite_ids: Array)
 signal ev_join_room(code: String)
 @warning_ignore("unused_signal")
 signal ev_open_company(company_id: String)
+@warning_ignore("unused_signal")
+signal ev_gather_company(company_id: String, invite_ids: Array)
 ## The first mission: no server needed, the app root opens its own branch (App/Lesson).
 @warning_ignore("unused_signal")
 signal ev_start_lesson

@@ -7,6 +7,7 @@ extends Control
 signal ev_refresh
 signal ev_create_room(invite_ids: Array)
 signal ev_open_company(company_id: String)
+signal ev_gather_company(company_id: String, invite_ids: Array)
 signal ev_new_company(member_ids: Array)
 signal ev_add_friend(user_id: String)
 
@@ -22,6 +23,7 @@ var _invited: Array[String] = []
 var _tab: int = 0
 var incoming := 0
 var online_count := 0
+var _online_ids := {}
 const INVITE := preload("res://src/game/scenes/lobby/invite_friend.tscn")
 var _accepting := {}
 
@@ -53,6 +55,7 @@ func setup(data: Dictionary) -> void:
 	var offline := []
 	var sent := []
 	var friends := {}
+	_online_ids.clear()
 	for f: Dictionary in _data.get("friends", []):
 		match int(f.get("state", 0)):
 			2: requests.append(f)
@@ -61,6 +64,7 @@ func setup(data: Dictionary) -> void:
 				friends[str(f["id"])] = true
 				if f.get("online", false):
 					online.append(f)
+					_online_ids[str(f["id"])] = true
 				else:
 					offline.append(f)
 	incoming = requests.size()
@@ -95,9 +99,7 @@ func _render() -> void:
 		1:
 			for c in _data.get("companies", []):
 				count += 1
-				var tile := _tile()
-				tile.setup(str(c["id"]), str(c["name"]), "Постоянная ссылка · %s · %d чел." % [c["code"], (c.get("members", []) as Array).size() + 1], "→")
-				tile.ev_tile_pressed.connect(func(key: String) -> void: ev_open_company.emit(key))
+				_add_company_tile(c)
 		2:
 			for r in _data.get("recent", []):
 				count += 1
@@ -108,8 +110,29 @@ func _render() -> void:
 	empty_label.text = ["Соберите свой стол\nСоздайте комнату и отправьте друзьям ссылку.",
 		"Ваша постоянная компания\nСоздайте комнату, в которую удобно возвращаться.",
 		"Знакомства начинаются за столом\nПосле игры здесь появятся ваши соперники."][_tab]
-	new_company_button.visible = _tab == 1
+	new_company_button.visible = _tab == 1 or (_tab == 0 and not _invited.is_empty())
+	new_company_button.text = "Сохранить компанию · %d" % _invited.size() if not _invited.is_empty() else "Создать компанию"
 	main_button.text = "Позвать выбранных · %d" % _invited.size() if not _invited.is_empty() else "Создать комнату"
+
+
+func _add_company_tile(company: Dictionary) -> void:
+	var tile := _tile()
+	var members: Array = company.get("members", [])
+	var targets: Array[String] = []
+	for id: String in members:
+		if _online_ids.has(id) and not targets.has(id):
+			targets.append(id)
+	var subtitle := "%s · %d чел." % [company["code"], members.size() + 1]
+	if not targets.is_empty():
+		subtitle += " · %d в сети" % targets.size()
+	tile.setup(str(company["id"]), str(company["name"]), subtitle, "→" if targets.is_empty() else "")
+	tile.ev_tile_pressed.connect(func(key: String) -> void: ev_open_company.emit(key))
+	if not targets.is_empty():
+		var gather := INVITE.instantiate() as Button
+		tile.get_node("Margin/Row").add_child(gather)
+		gather.text = "Собрать"
+		gather.accessibility_name = "Собрать · %s" % company["name"]
+		gather.pressed.connect(func() -> void: ev_gather_company.emit(tile.key, targets.duplicate()))
 
 
 func _add_friend_tile(f: Dictionary) -> void:
