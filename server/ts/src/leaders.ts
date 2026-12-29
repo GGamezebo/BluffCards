@@ -139,7 +139,7 @@ function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
 
 // Signed end timestamps by game id. Late losses can split a previously reported streak.
 // Always publish the current season snapshot, including on retries of old receipts.
-function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avatar: number}, game: string, ended: number, won: boolean): void {
+function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avatar: number}, game: string, ended: number, won: boolean, tournamentPoints?: number): void {
   var season = seasonAt(ended).number;
   var key = 'form_s' + season;
   for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
@@ -148,8 +148,12 @@ function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avat
     if (!games[game]) {
       games[game] = won ? ended : -ended;
       try {
-        nk.storageWrite([{collection: COLLECTION, key: key, userId: seat.id, value: {games: games},
-          version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0}]);
+        var form = obj ? obj.value : {};
+        form.games = games;
+        var writes: nkruntime.StorageWriteRequest[] = [{collection: COLLECTION, key: key, userId: seat.id, value: form,
+          version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0}];
+        if (tournamentPoints !== undefined) countTournament(writes, form, seat.id, ended, tournamentPoints);
+        nk.storageWrite(writes);
       } catch (e) {
         if (attempt + 1 === PROGRESS.writeAttempts) throw e;
         continue;
@@ -178,12 +182,12 @@ function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avat
   throw new Error('form_write_conflict');
 }
 
-function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean): ProgressOutcome {
+function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean, tournament?: boolean): ProgressOutcome {
   var result: ProgressOutcome = parts.length || prestige || won === undefined
     ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt)
     : {saved: true, boards: true, shot: null};
   if (won !== undefined) {
-    try { publishForm(nk, seat, gameId, endedAt, won); }
+    try { publishForm(nk, seat, gameId, endedAt, won, tournament ? prestige : undefined); }
     catch (e) {
       result.boards = false;
       logger.error('form failed game=%s user=%s error=%s', gameId, seat.id, String(e));
@@ -253,10 +257,10 @@ function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: 
 }
 
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean): boolean {
+function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean, tournament?: boolean): boolean {
   try {
     nk.storageWrite([{collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended, won: won}}]);
+      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament}}]);
     return true;
   } catch (e) {
     logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
@@ -287,7 +291,7 @@ function settlePendingProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, u
     var who = value.seat || {};
     try {
       var done = applyProgress(nk, logger, {id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0)},
-        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won);
+        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament);
       if (!done.saved || !done.boards) continue;
       logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
       dropParkedProgress(nk, logger, userId, objects[i].key);
@@ -417,8 +421,13 @@ var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
     }
   }
   logger.debug('rpc leaders user=%s board=%s scope=%s rows=%d near=%d', userId, board, scope, rows.length, near.length);
+  var prize;
+  if (board === 'season') {
+    try { prize = seasonForecast(nk, userId, season); }
+    catch (e) { logger.warn('season forecast_failed error=%s', String(e)); }
+  }
   return ok({
-    board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
+    prize: prize, board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
     season: {number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000))},
   });
 };

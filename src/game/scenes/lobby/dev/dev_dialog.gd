@@ -5,6 +5,7 @@ extends ModalDialog
 ## Dev window: chips, level, experience, prestige, contracts, first games and rewards of the own account by one tap, for
 ## testing. It only asks (`ev_command`); the server decides whether it obeys (BC_DEV=1). One command at a time.
 
+signal ev_preview_season(index: int)
 signal ev_preview_gift(mode: String, day: int)
 signal ev_command(op: String, value: int)
 
@@ -22,6 +23,9 @@ func _ready() -> void:
 	super._ready()
 	if Engine.is_editor_hint():
 		return
+	for i in 6:
+		var preview := actions.get_node("Season").get_child(i) as Button
+		preview.pressed.connect(ev_preview_season.emit.bind(i))
 	for node in actions.find_children("*", "Button", true, false):
 		var action := node as DevAction
 		if action == null:

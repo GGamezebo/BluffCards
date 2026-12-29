@@ -106,6 +106,7 @@ interface PendingProgress {
   seat: number;
   who: {id: string; name: string; avatar: number};
   won?: boolean;
+  tournament?: boolean;
   parts: XpPart[];
   prestige: number;
   ended: number;
@@ -272,6 +273,7 @@ function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat)
     var box = grantRewards(nk, logger, seat.id, level);
     if (box) seat.reactions = ownedReactions(box.items);
     seat.title = shownTitle(profile, box);
+    if (seat.title === KING_TITLE && !ownsSeasonTitle(nk, seat.id)) seat.title = box ? box.defaultTitle : '';
     seat.level = level;
   } catch (e) {
     logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
@@ -724,9 +726,10 @@ function retryContracts(state: TableState, nk: nkruntime.Nakama, logger: nkrunti
 function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige: number, won: boolean | undefined, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
   var s = state.seats[seat];
   if (!state.progressPending) state.progressPending = [];
-  state.progressPending.push({user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
+  var tournament = prizeTournament(state, s);
+  state.progressPending.push({tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
     parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
-    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won)});
+    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament)});
   logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
 }
 
@@ -739,7 +742,7 @@ function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntim
     if (state.tick < p.due) return true;
     var done: ProgressOutcome = {saved: false, boards: false, shot: null};
     try {
-      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won);
+      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament);
     } catch (e) {
       logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
     }
@@ -752,7 +755,7 @@ function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntim
       if (p.parked) dropParkedProgress(nk, logger, p.user, p.game);
       return false;
     }
-    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won);
+    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament);
     p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
     return true;
   });
@@ -880,7 +883,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
       var done: ProgressOutcome = {saved: false, boards: false, shot: null};
       try {
-        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won);
+        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s));
         if (done.shot) state.progress[i] = done.shot;
       } catch (e) {
         logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));

@@ -668,6 +668,69 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
 call('bc_delete_account', 'p5');
 expect(['chips', 'prestige_all', 'prestige_s1', 'prestige_s2'].every((b) => !board(b).has('p5')), 'no records of a deleted account');
 
+// ---- Monthly prizes: build a real qualified field, then replay a lost wallet acknowledgement.
+{
+  const before=clock.now;
+  clock.now=Date.UTC(2027,1,5);
+  const list=nk.storageList, del=nk.storageDelete, multi=nk.multiUpdate;
+  nk.storageList=(id,collection,limit,cursor)=>{
+    const requests=[...store.keys()].map(k=>k.split('|')).filter(([c,k,u])=>c===collection&&(!id||u===id))
+      .map(([collection,key,userId])=>({collection,key,userId}));
+    const start=Number(cursor||0),end=start+7;
+    return {objects:nk.storageRead(requests.slice(start,end)),cursor:end<requests.length?String(end):''};
+  };
+  nk.storageDelete=rs=>rs.forEach(r=>store.delete([r.collection,r.key,r.userId].join('|')));
+  for(let i=1;i<=100;i++){
+    const id='cup'+i;
+    addPlayer(id,id,1000);
+    const who={id,name:id,avatar:0};
+    for(let j=1;j<=10;j++){
+      box.publishForm(nk,who,'cup'+j,clock.now+j,true,i===2?100:101-i);
+      if(i===1&&j===9)expectEq(call('bc_leaders',id,{board:'season'}).prize.standing,null,'nine is not enough');
+    }
+    box.publishForm(nk,who,'cup10',clock.now+10,true,100);
+  }
+  const preview=(id,scope)=>call('bc_leaders',id,{board:'season',scope}).prize;
+  expectEq(preview('cup1','all').paid,10,'retry not counted');
+  expectEq(preview('cup2','friends').standing.chips,5000,'ties get the same global reward');
+  expectEq(preview('cup51','all').standing.need,10,'points needed to tie the threshold');
+  for(const [r,v] of [[1,5000],[3,2500],[5,2500],[6,1500],[10,1500],[11,800],[20,800],[21,400],[35,400],[36,200],[50,200],[51,0]])
+    expectEq(preview('cup'+r,'all').standing.chips,v,'tier '+r);
+  const state={kind:'public',mode:'series',fee:100};
+  expect(box.prizeTournament(state,{human:true,forfeit:false}),'paid knockout');
+  expect(!box.prizeTournament(state,{human:true,forfeit:true}) &&
+    !box.prizeTournament({...state,fee:0},{human:true}) &&
+    !box.prizeTournament({...state,kind:'friends'},{human:true}) &&
+    !box.prizeTournament(state,{human:false}),'no surrenders, free, private or bots');
+  const op = JSON.stringify({op:'season_test'});
+  const testDev = () => JSON.parse(box.rpcDev({userId:'cup10',env:{BC_DEV:'1'}},logger,nk,op));
+  expectEq(call('bc_dev','cup10',{op:'season_test'}).error,'forbidden','dev gate');
+  expect(testDev().ok && testDev().error==='already_paid','only one dev prize');
+  expectEq(box.chipsOf(nk,'cup10'),1200,'separate dev receipt');
+  expectEq(preview('cup10','all').history,[],'dev excluded from history');
+  const oldEnd=clock.now;
+  clock.now=box.seasonAt(clock.now).endsAt;
+  expect(!box.settleSeason(nk,logger,'cup1'),'settlement grace');
+  clock.now+=900000;
+  box.publishForm(nk,{id:'cup3',name:'cup3',avatar:0},'late',oldEnd,true,9999);
+  expectEq(box.readObject(nk,'cup3','form_s2').value.paid,10,'closed season rejects delayed prize changes');
+  nk.multiUpdate=(...args)=>{multi(...args);throw new Error('lost acknowledgement');};
+  box.settleSeason(nk,logger,'cup1');
+  nk.multiUpdate=multi;
+  const result=box.settleSeason(nk,logger,'cup1');
+  expectEq([result.chips,result.king,box.chipsOf(nk,'cup1')],[5000,true,6000],'exactly once');
+  expectEq(call('bc_set_title','cup1',{id:'season_king'}).title,'season_king','winner can wear title');
+  expectEq(call('bc_set_title','cup2',{id:'season_king'}).error,'locked','one title even on tie');
+  expectEq(preview('cup1','all').history[0],{season:2,games:10,points:1000,rank:1,total:100,top:1,chips:5000,king:true,pending:false},'personal history');
+  expect(preview('cup2','friends').history[0].pending,'history does not settle a prize');
+  call('bc_season_seen','cup1',{season:2});
+  expect(!box.settleSeason(nk,logger,'cup1'),'acknowledged');
+  clock.now=box.seasonAt(clock.now).endsAt;
+  expect(!box.ownsSeasonTitle(nk,'cup1'),'title expires');
+  expectEq(box.settleSeason(nk,logger,'cup2').chips,5000,'late login pays original season');
+  nk.storageList=list;nk.storageDelete=del;clock.now=before;
+}
+
 failures.forEach((f) => console.log('[FAIL] ' + f));
 console.log(`[module] ${checks} checks, ${failures.length} failures`);
 if (failures.length) process.exit(1);

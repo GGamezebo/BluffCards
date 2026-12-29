@@ -121,6 +121,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_lesson_done, _on_lesson_done)
 	_listener.add(online_events.ev_refresh_profile, _refresh_profile)
 	_listener.add(online_events.ev_mark_visited, _on_mark_visited)
+	_listener.add(online_events.ev_season_seen, _on_season_seen)
 	_listener.add(online_events.ev_load_leaders, _on_load_leaders)
 	_listener.add(online_events.ev_load_social, _on_load_social)
 	_listener.add(online_events.ev_load_games, _on_load_games)
@@ -476,6 +477,15 @@ func _on_lesson_done() -> void:
 	if epoch == _epoch and data.has("error"):
 		_lesson_unsent = true
 		_log.warn("lesson_done_unsent", {"error": data["error"]})
+
+
+func _on_season_seen(owner: String, season: int) -> void:
+	if owner != profile.user_id or not profile.signed_in:
+		return
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_season_seen", {"season": season})
+	if epoch == _epoch and data.has("error"):
+		_log.warn("season_seen_failed", {"season": season})
 
 
 func _on_load_leaders(board: String, scope: String) -> void:

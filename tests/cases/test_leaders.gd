@@ -178,3 +178,50 @@ func test_monthly_boards() -> void:
 	expect_eq(window.podiums[2].places[0].score_label.text, "48,39%", "percent on podium")
 	expect_eq(window.boards[2].score_text(10000), "100%", "perfect score")
 	await _close(scene)
+
+
+func test_season_envelope() -> void:
+	var scene := await _open(Vector2i(720, 1280))
+	var window: LeadersWindow = scene.leaders_window
+	var dialog = scene.season_dialog
+	var result := {"season":2, "rank":127, "top":20, "chips":800, "king":false, "need":34, "target":10}
+	var data := Demo.answer("season","all","far")
+	data.prize = {"season":2, "starts":2, "paid":10, "required":10, "standing":result, "tiers":[]}
+	for pair in [[1,5000],[5,2500],[10,1500],[20,800],[35,400],[50,200]]:
+		data.prize.tiers.append({"top":pair[0], "chips":pair[1]})
+	data.prize.history = [{"season":2,"rank":127,"total":1000,"games":18,"points":70,"top":20,"king":false,"chips":800,"pending":false}]
+	window.setup(data)
+	expect(window.prize_button.visible, "forecast from server")
+	window.prize_button.pressed.emit()
+	await _layout()
+	expect(dialog.visible and dialog.summary.text.contains("800") and dialog.hint.text.contains("34"), "next tier")
+	expect(dialog.panel.size.y <= 1280 and dialog.panel.size.x <= 720,"fits phone")
+	dialog.secondary_button.pressed.emit()
+	expect(dialog.history.visible and dialog.history.get_node("List").get_child(0).text.contains("800"), "private season archive")
+	dialog.secondary_button.pressed.emit()
+	expect(dialog.tiers.visible and not dialog.history.visible, "return to forecast")
+	dialog.close()
+	var seen := []
+	dialog.ev_seen.connect(func(id: String, number: int) -> void: seen.append([id,number]))
+	dialog.present(result,"tester",true)
+	dialog.primary_button.pressed.emit()
+	dialog.primary_button.pressed.emit()
+	expect(seen.is_empty(), "demo cannot acknowledge")
+	dialog.present(result,"tester")
+	dialog.primary_button.pressed.emit()
+	expect(dialog.summary.text.contains("800"), "opened envelope")
+	dialog.primary_button.pressed.emit()
+	expect_eq(seen,[["tester",2]],"one confirmation")
+	dialog.present({"season":3,"rank":77,"king":false,"top":0,"chips":0},"tester")
+	expect(not dialog.hero.get_parent().visible and dialog.primary_button.text == "Понятно", "no coins outside top half")
+	dialog.primary_button.pressed.emit()
+	expect_eq(seen.back(),["tester",3],"acknowledge result without chips")
+	dialog.forecast(data.prize)
+	expect(dialog.hero.get_parent().visible, "forecast restores the envelope")
+	dialog.close()
+	var player := PlayerProfile.new()
+	player.apply({"season_king":true,"title":"season_king"})
+	expect_eq(player.club_title(),"Король сезона","temporary title")
+	player.apply({"season_king":false,"title":""})
+	expect(not player.owned_titles().has("season_king"),"expires")
+	await _close(scene)

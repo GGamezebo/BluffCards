@@ -5,6 +5,10 @@ extends IScene
 ## one WindowStackManager; every request leaves through OnlineEvents (tables, rooms and data live in App/Online).
 ## Payload: {"window": "tournaments" | "friends" | "games" | ""} opens that window (e.g. after a cancelled search).
 
+const SeasonDialog = preload("res://src/game/scenes/lobby/leaders/season_dialog.gd")
+@onready var season_dialog: SeasonDialog = $SeasonDialog
+var _season_shown := ""
+
 const GiftPreview = preload("res://src/game/scenes/lobby/dev/gift_preview.gd")
 
 @export var online_events: OnlineEvents
@@ -126,6 +130,17 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(settings_button.pressed, _open_settings)
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
 	_listener.add(dev_button.pressed, func() -> void: dev_dialog.open_tools(profile))
+	_listener.add(leaders_window.ev_prize, season_dialog.forecast)
+	_listener.add(season_dialog.ev_seen, func(owner: String, season: int) -> void:
+		if owner == profile.user_id:
+			if int(profile.season_envelope.get("season", 0)) == season:
+				profile.season_envelope = {}
+			online_events.ev_season_seen.emit(owner, season))
+	_listener.add(dev_dialog.ev_preview_season, func(index: int) -> void:
+		if profile.dev_tools and dev_dialog.visible:
+			dev_dialog.close()
+			var top: int = [1, 5, 10, 20, 35, 50][index]
+			season_dialog.present({"season":2, "rank":top, "top":top, "chips":[5000,2500,1500,800,400,200][index], "king":index == 0}, profile.user_id, true))
 	_listener.add(dev_dialog.ev_preview_gift, _preview_gift)
 	_listener.add(dev_dialog.ev_command, _on_dev_command)
 	_listener.add(online_events.ev_dev_answer, _on_dev_answer)
@@ -389,6 +404,8 @@ func _open_settings() -> void:
 
 
 func _on_profile_changed() -> void:
+	if season_dialog.visible and (not profile.signed_in or not season_dialog.recipient.is_empty() and season_dialog.recipient != profile.user_id):
+		season_dialog.close()
 	if gift_dialog.visible and (not profile.signed_in or not profile.active_match.is_empty()):
 		gift_dialog.close()
 	app_bar.set_balance(profile.balance)
@@ -442,6 +459,14 @@ func _is_quiet() -> bool:
 
 ## Asked again after the pause: by then another player or window may be here.
 func _offer_rewards() -> void:
+	if _is_quiet() and not profile.season_envelope.is_empty():
+		var envelope_key := "%s/%d" % [profile.user_id, profile.season_envelope.season]
+		if _season_shown != envelope_key:
+			_season_shown = envelope_key
+			var envelope := profile.season_envelope.duplicate(true)
+			envelope.king = envelope.king and profile.season_king
+			season_dialog.present(envelope, profile.user_id)
+			return
 	if _offered_to == profile.user_id or not _is_quiet() or reward_show.waiting().is_empty() or _rewards_wait != null and _rewards_wait.is_running():
 		return
 	_rewards_wait = create_tween()
@@ -507,7 +532,12 @@ func _on_dev_command(op: String, value: int) -> void:
 ## The profile is fresh already. A higher level is celebrated as after a game.
 func _on_dev_answer(op: String, error: String) -> void:
 	dev_dialog.release()
-	if not error.is_empty():
+	if op == "season_test" and error == "already_paid":
+		online_events.ev_toast.emit("Тестовая награда уже получена")
+	elif op == "season_test" and error.is_empty():
+		dev_dialog.close()
+		season_dialog.present({"season":0, "rank":50, "top":50, "chips":200, "king":false}, profile.user_id, true)
+	elif not error.is_empty():
 		online_events.ev_toast.emit("Dev: сервер отказал · %s" % error)
 	elif op == "newcomer":
 		online_events.ev_toast.emit("Вы новичок · перезапустите игру")

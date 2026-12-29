@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/season_dialog.tscn" id="season_dialog"]
+
 [ext_resource type="Script" path="res://src/game/scenes/lobby/company_controls.gd" id="company_controls"]
 
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_window.tscn" id="path_window"]
@@ -1486,6 +1488,10 @@ offset_bottom = 118.0
 text = "Пропустить"
 
 [node name="TitleDialog" parent="." instance=ExtResource("title_dialog")]
+visible = false
+layout_mode = 1
+
+[node name="SeasonDialog" parent="." instance=ExtResource("season_dialog")]
 visible = false
 layout_mode = 1
 

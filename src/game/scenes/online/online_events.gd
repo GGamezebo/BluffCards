@@ -119,6 +119,7 @@ signal ev_status(text: String)
 signal ev_toast(text: String)
 ## The answer of bc_leaders with its board and scope; {error} when it failed.
 @warning_ignore("unused_signal")
+signal ev_season_seen(owner: String, season: int)
 signal ev_leaders(data: Dictionary)
 @warning_ignore("unused_signal")
 signal ev_social(data: Dictionary)

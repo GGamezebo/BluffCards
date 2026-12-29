@@ -37,12 +37,14 @@ var level_grants: Array[Dictionary] = []
 var new_rewards: Array[String] = []
 
 ## The title shown to the others: the player's choice ("" = none) or the server default.
+var season_envelope: Dictionary = {}
+var season_king := false
 var title: String = ""
 var title_auto: bool = true
 ## The server lets the player choose (an older one says nothing about titles).
 var title_choice: bool = false
 
-const TITLES := {"guest": "Званый гость", "regular": "Завсегдатай", "sharper": "Шулер", "virtuoso": "Виртуоз"}
+const TITLES := {"season_king": "Король сезона", "guest": "Званый гость", "regular": "Завсегдатай", "sharper": "Шулер", "virtuoso": "Виртуоз"}
 ## "guest" | "Google" | "Apple" | "Telegram"
 @export var provider: String = "guest"
 ## Table the player still sits at (rejoin after a restart), "" = none.
@@ -74,6 +76,8 @@ func apply(data: Dictionary) -> void:
 	level_grants = _dicts(data.get("level_grants"), [])
 	if data.get("new_rewards") is Array:
 		new_rewards.assign(data["new_rewards"].map(func(key: Variant) -> String: return str(key)))
+	season_envelope = data.season_envelope.duplicate(true) if data.get("season_envelope") is Dictionary else {}
+	season_king = bool(data.get("season_king", false))
 	title_choice = data.has("title")
 	title_auto = not title_choice or bool(data.get("title_auto", true))
 	title = str(data.get("title", ""))
@@ -158,6 +162,8 @@ func owned_titles() -> Array[String]:
 		return item.get("kind") == "title" and TITLES.has(str(item.get("id", ""))) and int(item.get("level", 0)) > 0)
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["level"]) > int(b["level"]))
 	var out: Array[String] = []
+	if season_king:
+		out.append("season_king")
 	for item in items:
 		out.append(str(item["id"]))
 	return out

@@ -104,7 +104,18 @@ var rpcDev: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var value = req.value === undefined ? 0 : req.value;
   if (typeof value !== 'number' || value % 1 !== 0 || Math.abs(value) > DEV_MAX) return fail('bad_value');
   var done = false;
-  if (op === 'chips') {
+  if (op === 'season_test') {
+    var key = 'dev_season_test_v1';
+    if (readObject(nk, userId, key)) return fail('already_paid');
+    var tier = PROGRESS.prizeTiers[PROGRESS.prizeTiers.length - 1];
+    try {
+      commitSeason(nk, logger, userId, key, {season: 0, chips: tier.chips, top: tier.top}, true);
+      done = true;
+    } catch (e) {
+      if (readObject(nk, userId, key)) return fail('already_paid');
+      return fail('busy');
+    }
+  } else if (op === 'chips') {
     try {
       changeChips(nk, logger, userId, Math.max(value, -chipsOf(nk, userId)), 'dev', {});
       done = true;

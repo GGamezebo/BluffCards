@@ -56,6 +56,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
   settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
   settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
+  var envelope = settleSeason(nk, logger, userId);
   var progress = readProgress(nk, userId);
   var level = levelOf(progress.xp, progress.prestige);
   var rewards = grantRewards(nk, logger, userId, level.level);
@@ -64,6 +65,8 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var profile = readProfile(nk, userId);
   var catalog = tableCatalog(CONFIG.publicSizes);
   var items = rewards && rewards.items;
+  var king = ownsSeasonTitle(nk, userId);
+  var expired = profile.title === KING_TITLE && !king;
   return ok({
     user_id: userId,
     name: account.user.displayName || account.user.username,
@@ -86,8 +89,9 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     level_grants: grants && grants.paid.length ? grants.paid : undefined, // Counted prizes, already paid.
     // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
     new_rewards: rewards ? rewards.unseen.concat(grants ? grants.unseen : []) : undefined,
-    title: shownTitle(profile, rewards),
-    title_auto: profile.title === undefined,
+    season_envelope: envelope, season_king: king,
+    title: expired ? (rewards ? rewards.defaultTitle : '') : shownTitle(profile, rewards),
+    title_auto: expired || profile.title === undefined,
     provider: providerOf(account),
     active_match: liveActiveMatch(nk, userId),
     dev: devAllowed(ctx.env) || undefined, // The dev window may be offered (dev.ts).
@@ -272,7 +276,9 @@ var rpcSetTitle: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;
   var id = parse(payload).id;
   if (typeof id !== 'string') return fail('bad_title');
-  if (id !== '') {
+  if (id === KING_TITLE) {
+    if (!ownsSeasonTitle(nk, userId)) return fail('locked');
+  } else if (id !== '') {
     var progress = readProgress(nk, userId);
     var items = levelRewards(nk, logger, userId, levelOf(progress.xp, progress.prestige).level);
     if (!items) return fail('busy');

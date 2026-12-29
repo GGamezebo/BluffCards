@@ -213,6 +213,11 @@ var PROGRESS = {
   /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
   xpFinish: 30,
   masteryGames: 30,
+  prizeFirstSeason: 2,
+  prizeMinTournaments: 10,
+  prizeGraceMs: 15 * 60000,
+  prizeTiers: [{top: 1, chips: 5000}, {top: 5, chips: 2500}, {top: 10, chips: 1500},
+    {top: 20, chips: 800}, {top: 35, chips: 400}, {top: 50, chips: 200}],
   xpPlaces: [40, 20, 10],
   xpCaught: 5,
   xpCaughtMax: 3,

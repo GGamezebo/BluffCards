@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_gift/closed.tres" id="prize"]
+
 [ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_streak.tres" id="streak"]
 [ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_mastery.tres" id="mastery"]
 
@@ -91,7 +93,7 @@ theme_override_constants/separation = 12
 
 [node name="Header" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
-theme_override_constants/separation = 18
+theme_override_constants/separation = 10
 
 [node name="Back" type="Button" parent="Margin/Box/Header"]
 custom_minimum_size = Vector2(80, 80)
@@ -104,8 +106,21 @@ text = "‹"
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"NoirWindowTitle"
+theme_override_font_sizes/font_size = 36
 text = "Лидеры"
 text_overrun_behavior = 3
+
+[node name="Prize" type="Button" parent="Margin/Box/Header"]
+visible = false
+custom_minimum_size = Vector2(88, 76)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "Награды сезона"
+icon = ExtResource("prize")
+flat = true
+icon_alignment = 1
+expand_icon = true
 
 [node name="Scope" parent="Margin/Box/Header" instance=ExtResource("3_seg")]
 custom_minimum_size = Vector2(270, 0)

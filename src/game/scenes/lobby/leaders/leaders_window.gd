@@ -8,6 +8,9 @@ extends Control
 
 signal ev_request(board: String, scope: String)
 signal ev_tournaments
+signal ev_prize(data: Dictionary)
+
+@onready var prize_button: Button = $Margin/Box/Header/Prize
 
 const SCOPES: Array[String] = ["all", "friends"]
 
@@ -59,6 +62,10 @@ func _ready() -> void:
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 44)
+	prize_button.pressed.connect(func() -> void:
+		var data: Dictionary = _answers.get(_key(), {})
+		if _style().board == "season" and data.get("prize") is Dictionary:
+			ev_prize.emit(data.prize))
 	scope_switch.ev_selected.connect(func(_index: int) -> void: _open_table())
 	tabs.ev_selected.connect(func(_index: int) -> void: _open_table())
 	tournaments_button.pressed.connect(func() -> void: ev_tournaments.emit())
@@ -114,6 +121,7 @@ func _clear() -> void:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
+	prize_button.hide()
 	dock.hide()
 	note_label.hide()
 
@@ -123,6 +131,7 @@ func _render() -> void:
 	var data: Dictionary = _answers.get(_key(), {})
 	var rows: Array = data.get("rows", [])
 	_clear()
+	prize_button.visible = style.board == "season" and data.get("prize") is Dictionary
 	_render_heading(style, data.get("season", {}))
 	for i in podiums.size():
 		podiums[i].visible = i == tabs.selected

@@ -114,6 +114,11 @@ var PROGRESS = {
     /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
     xpFinish: 30,
     masteryGames: 30,
+    prizeFirstSeason: 2,
+    prizeMinTournaments: 10,
+    prizeGraceMs: 15 * 60000,
+    prizeTiers: [{ top: 1, chips: 5000 }, { top: 5, chips: 2500 }, { top: 10, chips: 1500 },
+        { top: 20, chips: 800 }, { top: 35, chips: 400 }, { top: 50, chips: 200 }],
     xpPlaces: [40, 20, 10],
     xpCaught: 5,
     xpCaughtMax: 3,
@@ -2159,6 +2164,174 @@ function claimGift(nk, logger, userId, claim, schedule) {
     logger.error('club_gift claim_failed user=%s error=%s', userId, problem);
     return giftFailed('busy');
 }
+// Season prizes. The result, wallet change and optional temporary title share a single transaction.
+var KING_TITLE = 'season_king';
+var SEASON_TICKETS = 'season_tickets';
+function prizeTournament(state, s) {
+    return state.kind === 'public' && state.mode === 'series' && state.fee > 0 && s.human && !s.forfeit;
+}
+// Called inside the versioned game-id journal write. A retry cannot add another tournament.
+function countTournament(writes, form, id, ended, points) {
+    var season = seasonAt(ended);
+    if (season.number < PROGRESS.prizeFirstSeason || Date.now() >= season.endsAt + PROGRESS.prizeGraceMs)
+        return;
+    var qualified = form.paid >= PROGRESS.prizeMinTournaments && form.points > 0;
+    form.paid = (form.paid || 0) + 1;
+    form.points = (form.points || 0) + points;
+    if (points)
+        form.reached = Math.max(form.reached || 0, ended);
+    writes.push({ collection: COLLECTION, key: 'season_summary_' + season.number, userId: id,
+        value: { season: season.number, paid: form.paid, points: form.points }, permissionRead: 0, permissionWrite: 0 });
+    if (form.paid < PROGRESS.prizeMinTournaments || !form.points || (qualified && !points))
+        return;
+    writes.push({ collection: 'season_field_' + season.number, key: 'score', userId: id,
+        value: { points: form.points, reached: form.reached }, permissionRead: 0, permissionWrite: 0 });
+    if (!qualified)
+        writes.push({ collection: SEASON_TICKETS, userId: id, key: String(season.number),
+            value: { due: season.endsAt + PROGRESS.prizeGraceMs }, version: '*', permissionRead: 0, permissionWrite: 0 });
+}
+function prizeField(nk, number, freeze) {
+    var key = 'season_final_' + number;
+    var saved = freeze && readObject(nk, SYSTEM_USER, key);
+    if (saved)
+        return saved.value.rows;
+    var rows = [], cursor = '';
+    do {
+        var page = nk.storageList(undefined, 'season_field_' + number, 100, cursor);
+        (page.objects || []).forEach(function (obj) {
+            rows.push({ id: obj.userId, points: obj.value.points, reached: obj.value.reached });
+        });
+        cursor = page.cursor || '';
+    } while (cursor);
+    rows.sort(function (a, b) {
+        return b.points - a.points || a.reached - b.reached || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+    });
+    if (freeze) {
+        try {
+            nk.storageWrite([{ collection: COLLECTION, userId: SYSTEM_USER, key: key, value: { rows: rows },
+                    version: '*', permissionRead: 0, permissionWrite: 0 }]);
+        }
+        catch (e) {
+            var winner = readObject(nk, SYSTEM_USER, key);
+            if (!winner)
+                throw e;
+            return winner.value.rows;
+        }
+    }
+    return rows;
+}
+function seasonStanding(rows, id, number) {
+    var i = 0;
+    while (i < rows.length && rows[i].id !== id)
+        i++;
+    if (i === rows.length)
+        return null;
+    var first = i;
+    while (first > 0 && rows[first - 1].points === rows[i].points)
+        first--;
+    var result = { season: number, rank: i + 1, total: rows.length, top: 0, chips: 0, king: i === 0, need: 0, target: 0 };
+    for (var j = 0; j < PROGRESS.prizeTiers.length; j++) {
+        var tier = PROGRESS.prizeTiers[j];
+        var count = Math.floor(tier.top * rows.length / 100);
+        if (first < count) {
+            result.top = tier.top;
+            result.chips = tier.chips;
+            break;
+        }
+        if (count > 0) {
+            result.target = tier.top;
+            result.need = rows[count - 1].points - rows[i].points;
+        }
+    }
+    return result;
+}
+// Keep the private game journal out of history reads and never issue prizes from a view.
+function seasonHistory(nk, id, current) {
+    var requests = [];
+    for (var n = current - 1; n >= Math.max(PROGRESS.prizeFirstSeason, current - 12); n--) {
+        requests.push({ collection: COLLECTION, key: 'season_summary_' + n, userId: id }, { collection: COLLECTION, key: 'season_paid_' + n, userId: id });
+    }
+    if (!requests.length)
+        return [];
+    var fields = {};
+    nk.storageRead(requests).forEach(function (o) { fields[o.key] = o.value; });
+    var rows = [];
+    for (var i = 0; i < requests.length; i += 2) {
+        var summary = fields[requests[i].key], paid = fields[requests[i + 1].key];
+        if (!summary && !paid)
+            continue;
+        rows.push({ season: (summary || paid).season, games: summary ? summary.paid : 0,
+            points: summary ? summary.points : 0, rank: paid ? paid.rank : 0, total: paid ? paid.total : 0,
+            top: paid ? paid.top : 0, chips: paid ? paid.chips : 0, king: !!(paid && paid.king),
+            pending: !paid && summary.paid >= PROGRESS.prizeMinTournaments && summary.points > 0 });
+    }
+    return rows;
+}
+function seasonForecast(nk, id, season) {
+    var form = readObject(nk, id, 'form_s' + season.number);
+    var paid = form ? form.value.paid || 0 : 0;
+    var qualified = paid >= PROGRESS.prizeMinTournaments && form && form.value.points > 0;
+    return { history: seasonHistory(nk, id, season.number), season: season.number, starts: PROGRESS.prizeFirstSeason, paid: paid, required: PROGRESS.prizeMinTournaments,
+        tiers: PROGRESS.prizeTiers, standing: qualified ? seasonStanding(prizeField(nk, season.number, false), id, season.number) : null };
+}
+function ownsSeasonTitle(nk, id) {
+    var previous = seasonAt(Date.now()).number - 1;
+    if (previous < PROGRESS.prizeFirstSeason)
+        return false;
+    var receipt = readObject(nk, id, 'season_paid_' + previous);
+    return !!receipt && receipt.value.king === true;
+}
+function commitSeason(nk, logger, id, key, result, dev) {
+    var chips = {};
+    chips[WALLET_KEY] = result.chips;
+    nk.multiUpdate([], [{ collection: COLLECTION, key: key, userId: id, version: '*',
+            permissionRead: 0, permissionWrite: 0, value: result }], [], result.chips ? [{ userId: id,
+            changeset: chips, metadata: { reason: dev ? 'dev_season' : 'season_prize', season: result.season } }] : [], true);
+    if (result.chips) {
+        try {
+            writeChipsRecord(nk, id, chipsOf(nk, id));
+        }
+        catch (e) {
+            logger.warn('season balance board delayed user=%s error=%s', id, String(e));
+        }
+    }
+}
+// Issue at most one envelope per login. The ticket is removed only when the client acknowledges it.
+function settleSeason(nk, logger, id) {
+    var now = Date.now();
+    if (seasonAt(now).number <= PROGRESS.prizeFirstSeason)
+        return null;
+    try {
+        var tickets = nk.storageList(id, SEASON_TICKETS, 100, '').objects || [];
+        tickets.sort(function (a, b) { return Number(a.key) - Number(b.key); });
+        for (var i = 0; i < tickets.length; i++) {
+            var t = tickets[i], number = Number(t.key);
+            if (now < t.value.due || number >= seasonAt(now).number)
+                continue;
+            var key = 'season_paid_' + number;
+            var saved = readObject(nk, id, key);
+            if (saved)
+                return saved.value;
+            var result = seasonStanding(prizeField(nk, number, true), id, number);
+            if (!result)
+                throw new Error('season entrant missing');
+            commitSeason(nk, logger, id, key, result, false);
+            return result;
+        }
+    }
+    catch (e) {
+        logger.warn('season settlement deferred user=%s error=%s', id, String(e));
+    }
+    return null;
+}
+var rpcSeasonSeen = function (ctx, logger, nk, payload) {
+    var number = Number(parse(payload).season);
+    var id = ctx.userId;
+    if (!readObject(nk, id, 'season_paid_' + number))
+        return fail('unknown_season');
+    nk.storageDelete([{ collection: SEASON_TICKETS, key: String(number), userId: id }]);
+    return ok({});
+};
 // Player progress in Nakama: the stored totals, the club leaderboards and RPC bc_leaders.
 // Formulas: progress.ts. Boards: `prestige_s<N>` (one per season), `prestige_all`, `chips`.
 // Prestige records hold the player's running total (BEST), so a missed write heals with the next one.
@@ -2273,7 +2446,7 @@ function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
 }
 // Signed end timestamps by game id. Late losses can split a previously reported streak.
 // Always publish the current season snapshot, including on retries of old receipts.
-function publishForm(nk, seat, game, ended, won) {
+function publishForm(nk, seat, game, ended, won, tournamentPoints) {
     var season = seasonAt(ended).number;
     var key = 'form_s' + season;
     for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
@@ -2282,8 +2455,13 @@ function publishForm(nk, seat, game, ended, won) {
         if (!games[game]) {
             games[game] = won ? ended : -ended;
             try {
-                nk.storageWrite([{ collection: COLLECTION, key: key, userId: seat.id, value: { games: games },
-                        version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0 }]);
+                var form = obj ? obj.value : {};
+                form.games = games;
+                var writes = [{ collection: COLLECTION, key: key, userId: seat.id, value: form,
+                        version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0 }];
+                if (tournamentPoints !== undefined)
+                    countTournament(writes, form, seat.id, ended, tournamentPoints);
+                nk.storageWrite(writes);
             }
             catch (e) {
                 if (attempt + 1 === PROGRESS.writeAttempts)
@@ -2319,13 +2497,13 @@ function publishForm(nk, seat, game, ended, won) {
     }
     throw new Error('form_write_conflict');
 }
-function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won) {
+function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won, tournament) {
     var result = parts.length || prestige || won === undefined
         ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt)
         : { saved: true, boards: true, shot: null };
     if (won !== undefined) {
         try {
-            publishForm(nk, seat, gameId, endedAt, won);
+            publishForm(nk, seat, gameId, endedAt, won, tournament ? prestige : undefined);
         }
         catch (e) {
             result.boards = false;
@@ -2397,10 +2575,10 @@ function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
     return { saved: true, boards: boards, shot: total.shot || null };
 }
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won) {
+function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won, tournament) {
     try {
         nk.storageWrite([{ collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won } }]);
+                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament } }]);
         return true;
     }
     catch (e) {
@@ -2432,7 +2610,7 @@ function settlePendingProgress(nk, logger, userId) {
             continue;
         var who = value.seat || {};
         try {
-            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won);
+            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament);
             if (!done.saved || !done.boards)
                 continue;
             logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
@@ -2574,8 +2752,17 @@ var rpcLeaders = function (ctx, logger, nk, payload) {
         }
     }
     logger.debug('rpc leaders user=%s board=%s scope=%s rows=%d near=%d', userId, board, scope, rows.length, near.length);
+    var prize;
+    if (board === 'season') {
+        try {
+            prize = seasonForecast(nk, userId, season);
+        }
+        catch (e) {
+            logger.warn('season forecast_failed error=%s', String(e));
+        }
+    }
     return ok({
-        board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
+        prize: prize, board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
         season: { number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000)) },
     });
 };
@@ -2809,6 +2996,8 @@ function refreshLook(nk, logger, seat) {
         if (box)
             seat.reactions = ownedReactions(box.items);
         seat.title = shownTitle(profile, box);
+        if (seat.title === KING_TITLE && !ownsSeasonTitle(nk, seat.id))
+            seat.title = box ? box.defaultTitle : '';
         seat.level = level;
     }
     catch (e) {
@@ -3295,9 +3484,10 @@ function holdProgress(state, seat, parts, prestige, won, nk, logger, ctx) {
     var s = state.seats[seat];
     if (!state.progressPending)
         state.progressPending = [];
-    state.progressPending.push({ user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
+    var tournament = prizeTournament(state, s);
+    state.progressPending.push({ tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
         parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
-        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won) });
+        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament) });
     logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
 }
 /** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
@@ -3311,7 +3501,7 @@ function retryProgress(state, nk, logger, dispatcher, ctx) {
             return true;
         var done = { saved: false, boards: false, shot: null };
         try {
-            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won);
+            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament);
         }
         catch (e) {
             logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
@@ -3327,7 +3517,7 @@ function retryProgress(state, nk, logger, dispatcher, ctx) {
             return false;
         }
         if (!p.parked)
-            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won);
+            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament);
         p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
         return true;
     });
@@ -3466,7 +3656,7 @@ function finishTable(state, nk, logger, ctx) {
         if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
             var done = { saved: false, boards: false, shot: null };
             try {
-                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won);
+                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s));
                 if (done.shot)
                     state.progress[i] = done.shot;
             }
@@ -4301,6 +4491,7 @@ var rpcProfile = function (ctx, logger, nk) {
     settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
     settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
     settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
+    var envelope = settleSeason(nk, logger, userId);
     var progress = readProgress(nk, userId);
     var level = levelOf(progress.xp, progress.prestige);
     var rewards = grantRewards(nk, logger, userId, level.level);
@@ -4309,6 +4500,8 @@ var rpcProfile = function (ctx, logger, nk) {
     var profile = readProfile(nk, userId);
     var catalog = tableCatalog(CONFIG.publicSizes);
     var items = rewards && rewards.items;
+    var king = ownsSeasonTitle(nk, userId);
+    var expired = profile.title === KING_TITLE && !king;
     return ok({
         user_id: userId,
         name: account.user.displayName || account.user.username,
@@ -4331,8 +4524,9 @@ var rpcProfile = function (ctx, logger, nk) {
         level_grants: grants && grants.paid.length ? grants.paid : undefined, // Counted prizes, already paid.
         // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
         new_rewards: rewards ? rewards.unseen.concat(grants ? grants.unseen : []) : undefined,
-        title: shownTitle(profile, rewards),
-        title_auto: profile.title === undefined,
+        season_envelope: envelope, season_king: king,
+        title: expired ? (rewards ? rewards.defaultTitle : '') : shownTitle(profile, rewards),
+        title_auto: expired || profile.title === undefined,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
         dev: devAllowed(ctx.env) || undefined, // The dev window may be offered (dev.ts).
@@ -4529,7 +4723,11 @@ var rpcSetTitle = function (ctx, logger, nk, payload) {
     var id = parse(payload).id;
     if (typeof id !== 'string')
         return fail('bad_title');
-    if (id !== '') {
+    if (id === KING_TITLE) {
+        if (!ownsSeasonTitle(nk, userId))
+            return fail('locked');
+    }
+    else if (id !== '') {
         var progress = readProgress(nk, userId);
         var items = levelRewards(nk, logger, userId, levelOf(progress.xp, progress.prestige).level);
         if (!items)
@@ -5280,7 +5478,22 @@ var rpcDev = function (ctx, logger, nk, payload) {
     if (typeof value !== 'number' || value % 1 !== 0 || Math.abs(value) > DEV_MAX)
         return fail('bad_value');
     var done = false;
-    if (op === 'chips') {
+    if (op === 'season_test') {
+        var key = 'dev_season_test_v1';
+        if (readObject(nk, userId, key))
+            return fail('already_paid');
+        var tier = PROGRESS.prizeTiers[PROGRESS.prizeTiers.length - 1];
+        try {
+            commitSeason(nk, logger, userId, key, { season: 0, chips: tier.chips, top: tier.top }, true);
+            done = true;
+        }
+        catch (e) {
+            if (readObject(nk, userId, key))
+                return fail('already_paid');
+            return fail('busy');
+        }
+    }
+    else if (op === 'chips') {
         try {
             changeChips(nk, logger, userId, Math.max(value, -chipsOf(nk, userId)), 'dev', {});
             done = true;
@@ -5374,6 +5587,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_join_room', rpcJoinRoom);
     initializer.registerRpc('bc_lesson_done', rpcLessonDone);
     initializer.registerRpc('bc_leaders', rpcLeaders);
+    initializer.registerRpc('bc_season_seen', rpcSeasonSeen);
     initializer.registerRpc('bc_social', rpcSocial);
     initializer.registerRpc('bc_relation', rpcRelation);
     initializer.registerRpc('bc_add_friend', rpcAddFriend);

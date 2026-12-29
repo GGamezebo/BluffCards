@@ -72,6 +72,77 @@ script = ExtResource("action")
 op = "chips"
 value = -10000000
 
+[node name="SeasonTitle" type="Label" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+theme_type_variation = &"NoirCaption"
+text = "Конверты · без начисления"
+
+[node name="Season" type="HBoxContainer" parent="Center/Panel/Box/Content/Scroll/Actions"]
+layout_mode = 2
+
+[node name="Top1" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Season"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 23
+text = "1%"
+
+[node name="Top5" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Season"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 23
+text = "5%"
+
+[node name="Top10" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Season"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 23
+text = "10%"
+
+[node name="Top20" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Season"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 23
+text = "20%"
+
+[node name="Top35" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Season"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 23
+text = "35%"
+
+[node name="Top50" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions/Season"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 23
+text = "50%"
+
+[node name="TestSeason" type="Button" parent="Center/Panel/Box/Content/Scroll/Actions"]
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_filter = 1
+theme_type_variation = &"NoirLineButton"
+text = "Выплата +200 · один раз"
+script = ExtResource("action")
+op = "season_test"
+
 [node name="GiftTitle" type="Label" parent="Center/Panel/Box/Content/Scroll/Actions"]
 layout_mode = 2
 theme_type_variation = &"NoirCaption"

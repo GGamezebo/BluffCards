@@ -1,35 +1,73 @@
 <!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>BluffCards · Награды сезона</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#061114;color:#f8e7c8;font:16px system-ui}main{max-width:830px;margin:5vh auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}article{border:1px solid #bc9448;padding:20px;border-radius:24px;background:radial-gradient(ellipse at 50% 30%,#265443,#092524 58%,#071919);text-align:center}h1,h2{font:700 27px Georgia;margin:0 0 12px}small{color:#b9cec7}img{display:block;width:100%;height:145px;object-fit:contain;margin:8px auto}b,output{color:#ffce6b}section{display:flex;justify-content:space-between;padding:11px 10px;border-bottom:1px solid #d6be802e}section.active{border-radius:10px;outline:1px solid #e8b554;background:#a778283b}button{width:100%;background:#e7b962;color:#20190a;border:0;border-radius:14px;padding:14px;font:bold 17px system-ui;cursor:pointer;margin-top:16px}aside{padding:10px}label{display:block;margin:17px 0}input[type=number],select{display:block;margin-top:6px;width:100%;border-radius:10px;border:1px solid #8a774b;color:inherit;background:#102526;font:inherit;padding:10px}output{font:bold 28px Georgia;display:block;margin:6px 0}#personal{font-size:18px}#tiers{margin-top:12px}#seal{margin:24px 0} @media(max-width:680px){main{grid-template-columns:1fr;margin:0 auto;max-width:440px;gap:14px}}
+section{gap:10px;align-items:center;font-size:14px}section span:first-child{width:68px;text-align:left;color:var(--tone)}section span:nth-child(2){flex:1;text-align:left}section.active{outline-color:var(--tone)}#personal small{display:block;font-size:14px;margin-top:6px}#crown{font:bold 19px Georgia;color:#ffdb8a;margin:8px}img{height:110px;filter:drop-shadow(0 4px 12px var(--glow,#0000))}#count{line-height:1.6}article{min-width:0}#settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}#settings label{margin:4px 0;font-size:14px}input{min-width:0}body.embedded main{display:block;margin:0;padding:0}body.embedded aside{display:none}body.embedded article{border:none;padding:6px}body.embedded img{height:76px}
 </style>
-<main><article><h1 id="heading">Награды сезона</h1><small id="caption"></small><img src="../../../assets/art/noir/contracts/envelope.webp" alt="Конверт клуба"><div id="personal"></div><div id="tiers"></div><button id="toggle">Посмотреть вручение</button></article>
-<aside><small>BLUFFCARDS · 4.3 · МАКЕТ</small><h2>Баланс сезона</h2><label>Участников с престижем<input type=number id="players" min=1 max=1000000 value=250></label><label>Ваше общее место<input type=number min=1 id="place" value=27></label><label>Призовые места<select id="mode"><option value="share">Лучшие 20%, до 100 мест</option><option value="fixed">Первые 100 мест</option></select></label><div id="seal"><small>Общий фонд</small><output id="sum"></output><div id="count"></div></div><small>Демонстрация с условными суммами. Изменение места и открытие конверта не затрагивают игровой баланс.</small></aside></main>
+<main><article><h1 id="heading">Награды сезона</h1><small id="caption"></small>
+<img src="../../../assets/art/noir/contracts/envelope.webp" alt="Конверт клуба">
+<div id="personal" aria-live="polite"></div><div id="crown"></div><div id="tiers"></div>
+<button id="toggle">Посмотреть итоги</button></article>
+<aside><small>BLUFFCARDS · 4.3 · МАКЕТ</small><h2>Баланс сезона</h2>
+<label>Допущено к наградам<input type=number id="players" min=0 max=1000000 value=1000></label>
+<div id="settings"><label>Ваша позиция<input type=number min=1 id="place" value=127></label>
+<label>Платных турниров<input type=number id="played" min=0 value=12></label>
+<label>Первый с тем же счётом<input type=number id="first" min=1 placeholder="Как у вас"></label>
+<label>Последний с тем же счётом<input type=number id="last" min=1 placeholder="Как у вас"></label></div>
+<label><input type=checkbox id="prestige" checked> Есть сезонный престиж</label>
+<div id="seal"><small>Общий фонд</small><output id="sum"></output><div id="count"></div></div>
+<small>Расчёт по участникам с престижем и 10 платными турнирами. Учитывается одна группа с равным счётом. Игровой баланс не меняется.</small></aside></main>
 <script>
-const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ru-RU'),ladder=[[1,5000],[3,2500],[10,1000],[50,500],[100,200]]
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ru-RU')
+const ladder=[[1,5000,'Легендарная','#ffd078'],[5,2500,'Бриллиантовая','#80eee6'],[10,1500,'Золотая','#ffc44b'],[20,800,'Серебряная','#cedeee'],[35,400,'Бронзовая','#e79762'],[50,200,'Участник','#91bf94']]
+const tier=(n,r)=>n>0&&r>0?ladder.find(([p])=>r*100<=p*n):undefined
+function calculate(n,first,last){
+ let total=0,count=0,prev=0
+ const shared=tier(n,first)
+ for(const [p,amount] of ladder){
+  const end=Math.floor(n*p/100)
+  const overlap=Math.max(0,Math.min(last,end)-Math.max(first-1,prev))
+  const slots=end-prev-overlap
+  total+=slots*amount
+  count+=slots
+  prev=end
+ }
+ if(shared){total+=(last-first+1)*shared[1];count+=last-first+1}
+ return {total,count}
+}
+const input=(id,min,max,def=min)=>Math.max(min,Math.min(max,$(id).value===''?def:Math.floor(Number($(id).value))))
+const query=new URLSearchParams(location.search)
+if(query.has('embed')){document.body.classList.add('embedded');$('place').value=27;$('players').value=200}
 let final=false
 function render(){
- const n=Math.max(1,Math.min(1000000,Math.floor(+$('players').value)||1)),rank=Math.max(1,Math.min(n,Math.floor(+$('place').value)||1))
- $('place').max=n
- const limit=Math.min(100,$('mode').value==='share'?Math.ceil(n/5):n)
- let total=0,prize=0,first=1,html=''
- for(const [to,amount] of ladder){
-  if(first>limit)break
-  const last=Math.min(to,limit),mine=rank>=first&&rank<=last
-  if(mine)prize=amount
-  total+=(last-first+1)*amount
-  html+='<section class="'+(mine?'active':'')+'"><span>'+(first===last?first:first+'–'+last)+(mine?' · Вы':'')+'</span><b>'+fmt(amount)+' ●</b></section>'
-  first=last+1
- }
+ const n=input('players',0,1000000),played=input('played',0,1000000)
+ const eligible=n>0&&played>=10&&$('prestige').checked
+ const rank=input('place',1,Math.max(n,1)),first=eligible?input('first',1,rank,rank):rank,last=eligible?input('last',rank,n,rank):rank
+ for(const id of ['place','first','last'])$(id).disabled=!eligible
+ $('place').max=Math.max(1,n);$('first').max=rank;$('last').min=rank;$('last').max=n
+ const {total,count}=calculate(n,first,last)
+ const prize=eligible?tier(n,first):null
+ const next=ladder.slice().reverse().find(([p])=>Math.floor(p*n/100)>0&&p*n<first*100)
+ let hint=''
+ if(!n)hint='Пока нет участников'
+ else if(played<10)hint='Платные турниры · '+played+'/10'
+ else if(!$('prestige').checked)hint='Нужен сезонный престиж'
+ else if(!final&&next)hint='Топ '+next[0]+'% · цель — '+fmt(Math.floor(next[0]*n/100))+' место или выше'
+ else if(!final&&prize)hint='Высшая доступная награда'
  $('heading').textContent=final?'Итоги сезона':'Награды сезона'
  $('caption').textContent=final?'Чемпионы · Сезон 2':'Прогноз · Ещё 12 дней'
- $('tiers').innerHTML=final?'':html
- $('personal').innerHTML=fmt(rank)+' место<output>'+(prize?'+'+fmt(prize)+' ●':final?'Без награды':'Цель · топ-'+limit)+'</output>'
+ $('personal').innerHTML=(eligible?fmt(rank)+' место'+(prize?' · Топ '+prize[0]+'%':''):'')+
+  (prize?'<output>+'+fmt(prize[1])+' ●</output>':final?'<output>Без награды</output>':'')+'<small>'+hint+'</small>'
+ $('crown').textContent=eligible&&rank===1?'♛ Король сезона · на месяц':''
+ document.body.style.setProperty('--glow',prize?prize[3]+'66':'#0000')
+ $('tiers').innerHTML=final?'':ladder.map(t=>'<section style="--tone:'+t[3]+'" class="'+(t===prize?'active':'')+'"><span>Топ '+t[0]+'%</span><span>'+t[2]+'</span><b>'+fmt(t[1])+'</b></section>').join('')
  $('sum').textContent=fmt(total)+' фишек'
- $('count').textContent='Призовых мест · '+limit+' из '+fmt(n)
+ $('count').textContent='С наградой · '+fmt(count)+' из '+fmt(n)
  $('toggle').textContent=final?'К прогнозу':'Посмотреть итоги'
 }
 $('toggle').onclick=()=>{final=!final;render()}
-for(const id of ['players','place','mode'])$(id).oninput=render
-$('players').onchange=()=>{$('place').value=Math.min(+$('place').max,Math.max(1,+$('place').value));render()}
+for(const id of ['players','place','played','first','last','prestige']){
+ $(id).oninput=()=>{if(id==='place'||id==='players'){$('first').value='';$('last').value=''}render()}
+ $(id).onchange=()=>{if($(id).type==='number'&&$(id).value!=='')$(id).value=input(id,+$(id).min,+$(id).max||1000000);render()}
+}
 render()
 </script></html>
