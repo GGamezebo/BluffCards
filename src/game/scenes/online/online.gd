@@ -77,6 +77,7 @@ var _rewards_sending: bool = false
 var _recount: bool = false
 ## A table search waits for its answer.
 var _finding: bool = false
+var _find_request := 0
 var _connecting: bool = false
 var _retry_timer: Timer
 var _gift_timer: Timer
@@ -354,14 +355,19 @@ func _on_find_table(mode: String, size: int, fee: int) -> void:
 		return
 	_log.info("find_table", {"mode": mode, "size": size, "fee": fee})
 	_finding = true
+	_find_request += 1
+	var request := _find_request
 	var epoch := _epoch
 	var data := await _client.rpc_async("bc_find_table", {"mode": mode, "size": size, "fee": fee})
-	if epoch != _epoch:
+	if epoch != _epoch or request != _find_request:
 		return
 	_finding = false
 	if data.has("error"):
 		online_events.ev_toast.emit(MatchOps.error_text(str(data["error"])) if data["error"] == "not_enough_chips" else "Не удалось найти стол")
 		online_events.ev_find_failed.emit()
+		return
+	if data.get("active", false):
+		_open_match({"match_id": str(data["match_id"])})
 		return
 	_open_match({"match_id": str(data["match_id"]), "mode": mode, "size": size, "fee": fee})
 
@@ -408,6 +414,8 @@ func _on_open_game(match_id: String) -> void:
 
 ## The new table of a rematch, over the result that asked for it.
 func _on_open_rematch(match_id: String) -> void:
+	_find_request += 1
+	_finding = false
 	_log.info("open_rematch", {"match": match_id})
 	_open_match({"match_id": match_id, "rematch": true})
 

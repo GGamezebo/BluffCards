@@ -597,7 +597,7 @@ func _fit_actions() -> void:
 
 func _on_vote(on: bool) -> void:
 	_log.info("rematch_vote", {"on": on})
-	match_events.ev_intent.emit(MatchOps.REMATCH, {"game": _game, "on": on})
+	match_events.ev_intent.emit(MatchOps.REMATCH, {"game": _game, "on": on, "request": rematch.request_id})
 
 
 ## Every way out takes the own yes back first: the player must not be seated at two tables. The server's word
@@ -619,7 +619,11 @@ func _go_out() -> void:
 
 func _on_unlocked() -> void:
 	_fit_actions()
-	_go_out()
+	if _way_out.is_valid():
+		# An unanswered withdrawal cannot authorize another search.
+		_way_out = Callable()
+		online_events.ev_toast.emit("Нет связи с сервером")
+		match_events.ev_leave.emit("")
 
 
 func _on_error(code: String) -> void:

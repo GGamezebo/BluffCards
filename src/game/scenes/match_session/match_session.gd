@@ -136,6 +136,11 @@ func _on_match_state(state: NakamaRTAPI.MatchData) -> void:
 		MatchOps.ERROR:
 			var code := str(parsed.get("error", ""))
 			_log.info("server_error", {"code": code})
+			if code == "rematch_empty" and _reserved and not _leaving:
+				_leaving = true
+				online_events.ev_toast.emit("Реванш не собрался")
+				add_event("ev.open_menu")
+				return
 			match_events.ev_error.emit(code)
 
 

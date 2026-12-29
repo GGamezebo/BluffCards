@@ -62,7 +62,7 @@ var CONFIG: ServerConfig = {
   prizeRetrySec: 5,
   prizeRetrySlowAfterSec: 600,
   rematchMinLeftSec: 5,
-  rematchJoinSec: 6,
+  rematchJoinSec: 10,
   awards: {
     rules: [
       {id: 'series', coins: 3, limit: 1},

@@ -1303,13 +1303,15 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   switch (state.phase) {
     case 'waiting':
       // A new table waits for its first player; an abandoned lobby closes.
-      if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
-      if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0
+      if (!state.reserved && !holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
+      if (state.kind === 'public' && (state.reserved || state.seats.length > 0) && state.searchDeadline > 0
         && (tick >= state.searchDeadline || (state.reserved && anyone && everybodyCame(state)))) {
-        if (state.reserved && !anyone) {
-          // Nobody made it: no game, no record, nothing to pay.
+        if (state.reserved && connectedHumans(state).length < 2) {
+          connectedHumans(state).forEach(function (s) {
+            sendError(dispatcher, s.presence as nkruntime.Presence, 'rematch_empty');
+          });
           state.seats.forEach(function (s) { clearActiveMatch(nk, s.id, ctx.matchId as string); });
-          logger.info('rematch nobody_came match=%s seats=%d', ctx.matchId, state.seats.length);
+          logger.info('rematch too_few match=%s seats=%d', ctx.matchId, state.seats.length);
           return null;
         }
         sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));

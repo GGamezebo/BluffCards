@@ -3,6 +3,7 @@ extends "res://tests/e2e/awards_smoke.gd"
 ## Live «Реванш» against a LOCAL server (never the host): every copy plays one public quick game, then follows
 ## its role on the result with real presses. Copies of one group start together and meet at one table.
 ##   --role=yes      double-taps «Реванш» at once, must land at a new table with another player
+##   --finish        local QA only, with yes: finish both games and verify both wallet deltas
 ##   --role=late     answers the call of another one, 5 s later
 ##   --role=drop     votes, loses the connection, checks that the vote is gone, votes again
 ##   --role=dropstart as «yes», and loses the connection as soon as the start is fixed: comes back to the new game
@@ -11,6 +12,7 @@ extends "res://tests/e2e/awards_smoke.gd"
 ##   --role=alone    plays with bots only: no offer
 ## --six = six seats. Prints [rematch] lines with the ids of games; compare them between the copies.
 
+var _finish := false
 var _role := "yes"
 var _view_data: TableView = load("res://src/common/table_view.tres")
 var _profile: PlayerProfile = load("res://src/common/player_profile.tres")
@@ -22,6 +24,13 @@ func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--role="):
 			_role = arg.trim_prefix("--role=")
+	_finish = "--finish" in OS.get_cmdline_user_args()
+	if _finish:
+		var config := OnlineConfig.new()
+		config.load_overrides()
+		if config.address() != "127.0.0.1:7360" or config.use_ssl or not config.profile.begins_with("qa") or _role != "yes":
+			quit(1)
+			return
 	_started_ms = Time.get_ticks_msec()
 	DisplayServer.window_set_size(Vector2i(390, 844))
 	_main = (load("res://main.tscn") as PackedScene).instantiate()
@@ -45,9 +54,11 @@ func _run() -> void:
 	var first := str(_view_data.data.get("game"))
 	var result := JSON.stringify(_view_data.result().get("placements"))
 	var coins := int(_view_data.result().get("coins", 0))
-	# The prize and the contracts of the day; from here on nothing more may come.
-	await _wait(func() -> bool: return _profile.balance >= before + coins, "the wallet after the first game")
+	var expected := before + coins + _contract_coins()
+	await _wait(func() -> bool: return _profile.balance >= expected, "the wallet after the first game")
 	var settled := _profile.balance
+	if _finish:
+		_check(settled == expected, "first payout including contracts")
 	print("[rematch] first game=", first, " seat=", _view_data.me(), " rematch=", _view_data.rematch())
 	_shot("result")
 	var bar: RematchBar = _result.rematch
@@ -71,7 +82,8 @@ func _run() -> void:
 		_:
 			await _agree(bar)
 			await _second_game(first)
-	_check(_profile.balance == settled, "nothing is paid twice: %d, now %d" % [settled, _profile.balance])
+	if not _finish:
+		_check(_profile.balance == settled, "nothing is paid twice: %d, now %d" % [settled, _profile.balance])
 	print("[rematch] user=", _profile.user_id, " wallet ", before, " → ", settled, " (prize ", coins, ") → ", _profile.balance)
 	for problem in _wrong:
 		print("[rematch] BAD ", problem)
@@ -79,6 +91,14 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	print("[e2e] OK" if _wrong.is_empty() else "[e2e] FAIL")
 	quit(0 if _wrong.is_empty() else 1)
+
+
+func _contract_coins() -> int:
+	var total := 0
+	for step: Dictionary in _view_data.result().get("contracts", {}).get("steps", []):
+		if step.before < step.need and step.after >= step.need:
+			total += int(step.coins)
+	return total
 
 
 func _check(good: bool, what: String) -> void:
@@ -122,16 +142,31 @@ func _second_game(first: String) -> void:
 	_shot("second")
 	print("[rematch] second game=", _view_data.data.get("game"), " size=", _view_data.size(), " names=", _view_data.seats().map(func(s: Dictionary) -> String: return str(s["name"])))
 	_check(_view_data.size() == (6 if _six else 4), "the same size")
-	# Give the others time to sit down, then leave: what is checked is the start.
-	await create_timer(12.0).timeout
-	_view_data.changed.emit()
-	(load("res://src/game/scenes/match_session/match_events.tres") as MatchEvents).ev_leave.emit("")
+	if _finish:
+		var before := _profile.balance
+		await _hurry()
+		_result = await _wait_scene("Result", 60.0)
+		var coins := int(_view_data.result().get("coins", 0))
+		var expected := before + coins + _contract_coins()
+		await _wait(func() -> bool: return _profile.balance >= expected, "second payout")
+		await create_timer(2.0).timeout
+		_check(_profile.balance == expected, "second payout including contracts")
+		print("[rematch] second prize=", coins, " wallet=", _profile.balance)
+		_shot("second_result")
+		_result.home_button.pressed.emit()
+	else:
+		# Give the others time to sit down, then leave: what is checked is the start.
+		await create_timer(12.0).timeout
+		_view_data.changed.emit()
+		(load("res://src/game/scenes/match_session/match_events.tres") as MatchEvents).ev_leave.emit("")
 	var lobby := await _wait_scene("Lobby")
 	var games: GamesWindow = lobby.games_window
 	lobby.window_stack.open_stacked_window(games)
 	await _wait(func() -> bool: return games._tiles.size() >= 2, "two records")
 	await _frames(20)
 	_shot("games")
+	if _finish:
+		_check(games._tiles.size() == 2, "exactly two records for a fresh QA profile")
 	print("[rematch] records=", games._tiles.size())
 
 

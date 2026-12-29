@@ -126,7 +126,7 @@ func test_double_taps_answers_and_a_lost_answer() -> void:
 	bar.cancel_button.pressed.emit()
 	bar.cancel_button.pressed.emit()
 	expect_eq(_votes, [true, false], "one cancel")
-	await _say(scene, open([3], false))
+	await _say(scene, open([3], false).merged({"ack": bar.request_id}))
 	bar.call_button.pressed.emit()
 	await tree.create_timer(0.3).timeout
 	bar.call_button.pressed.emit()
@@ -157,6 +157,10 @@ func test_ways_out_take_the_vote_back_first() -> void:
 		go.call(scene)
 		expect_eq([gone.call(), _votes], [0, [false]], way + ": the cancel goes first")
 		await _say(scene, open([3], false))
+		expect_eq(gone.call(), 0, way + ": unrelated update")
+		await _say(scene, open([3], false).merged({"ack": scene.rematch.request_id - 1}))
+		expect_eq(gone.call(), 0, way + ": stale answer")
+		await _say(scene, open([3], false).merged({"ack": scene.rematch.request_id}))
 		expect_eq(gone.call(), 1, way + ": out after the answer")
 		await _drop(scene)
 
@@ -171,13 +175,29 @@ func test_ways_out_take_the_vote_back_first() -> void:
 		scene.rematch.answer_sec = 0.1
 		go.call(scene)
 		await tree.create_timer(0.25).timeout
-		expect_eq(gone.call(), 1, way + ": no answer holds nobody")
+		expect_eq([_leaves, _searches], [1, 0], way + ": timeout returns home")
+		await _say(scene, open([3], false).merged({"ack": scene.rematch.request_id}))
+		expect_eq(_searches, 0, way + ": late answer cannot start a search")
 		await _drop(scene)
 
 		scene = await _open(Vector2i(720, 1280), open([0, 3], true).merged({"game": GAME}))
 		scene.match_events.ev_connection.emit(false)
 		expect(not scene.rematch.visible and scene.again_button.visible, "no connection: the vote is gone")
 		await _drop(scene)
+
+
+func test_search_after_unconfirmed_vote() -> void:
+	var scene := await _open()
+	scene.rematch.answer_sec = 0.1
+	scene.rematch.call_button.pressed.emit()
+	await tree.create_timer(0.25).timeout
+	scene.again_button.pressed.emit()
+	expect_eq([_votes, _searches], [[true, false], 0], "a lost yes must be withdrawn before search")
+	await _say(scene, open([3], false))
+	expect_eq(_searches, 0, "another vote cannot authorize search")
+	await _say(scene, {"state": "started", "seats": [0, 3], "voted": true, "match": "m2"})
+	expect_eq([_leaves, _searches], [0, 0], "the committed rematch wins after a lost yes")
+	await _drop(scene)
 
 
 func test_no_vote_while_the_search_runs() -> void:

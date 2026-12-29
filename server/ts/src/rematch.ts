@@ -62,12 +62,14 @@ function rematchFor(state: TableState, seat: number): any {
 }
 
 /** A message of its own, not a new view: nothing on the result screen has to be drawn again. */
-function sendRematch(state: TableState, dispatcher: nkruntime.MatchDispatcher): void {
+function sendRematch(state: TableState, dispatcher: nkruntime.MatchDispatcher, actor = -1, request?: number): void {
   if (!state.rematch) return;
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human || s.presence === null || state.rematch.players.indexOf(s.id) < 0) continue;
-    dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(rematchFor(state, i)), [s.presence]);
+    var info = rematchFor(state, i);
+    if (i === actor && typeof request === 'number') info.ack = request;
+    dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(info), [s.presence]);
   }
 }
 
@@ -106,10 +108,12 @@ function voteRematch(state: TableState, seat: number, sender: nkruntime.Presence
   } else if (!data.on && at >= 0 && gathering) {
     logger.info('rematch cancel match=%s seat=%d', ctx.matchId, seat);
     dropRematchVote(state, s.id);
-    sendRematch(state, dispatcher);
+    sendRematch(state, dispatcher, seat, data.request);
   } else {
     // A repeat, or too late: the answer is how things stand (for who was carried over, the new match).
-    dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(rematchFor(state, seat)), [sender]);
+    var answer = rematchFor(state, seat);
+    if (!data.on && typeof data.request === 'number') answer.ack = data.request;
+    dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(answer), [sender]);
   }
 }
 
@@ -176,5 +180,5 @@ function reservedUsers(params: {[key: string]: any}): string[] {
 }
 
 function everybodyCame(state: TableState): boolean {
-  return state.seats.every(function (s) { return !s.human || s.presence !== null; });
+  return connectedHumans(state).length >= 2 && state.seats.every(function (s) { return !s.human || s.presence !== null; });
 }

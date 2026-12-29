@@ -150,7 +150,10 @@ test('rematch: a vote alone, cancel, leaving and a lost connection', function ()
   h = new RematchHall(['a', 'b', 'c']);
   h.vote('a');
   h.vote('b');
-  h.vote('a', false);
+  h.vote('a', false, {request: 17});
+  expectEq([h.told['a'].ack, h.told['b'].ack], [17, undefined], 'only the cancelling player gets the receipt');
+  h.vote('a', false, {request: 18});
+  expectEq(h.told['a'].ack, 18, 'a repeated withdrawal gets its own receipt');
   expectEq([h.told['a'].voted, h.told['a'].seats, h.told['a'].state], [false, [1], 'open'], 'the own vote is gone, the other stays');
   h.vote('a');
   h.vote('c', false);
@@ -257,6 +260,21 @@ test('rematch: the new table cannot be made, one or nobody comes, a seat waits f
   h.vote('b');
   var next = h.made[0].table;
   next.join('a');
+  var found = JSON.parse(rpcFindTable({userId: 'a'} as any, h.old.server.logger, h.old.server.nk, '{}') as string);
+  expectEq(found.match_id, 'next1', 'search returns the reserved table');
+  expect(loopLater(next, secTicks(10) - next.tick - 2), 'waiting for b');
+  expectEq(next.state.phase, 'waiting', 'not dealt alone');
+  var held = h.owned('a');
+  expect(!loopLater(next, 0), 'closed at ten seconds');
+  expectEq(h.errors['a'], ['rematch_empty'], 'remaining client told to go home');
+  expectEq(h.owned('a'), held, 'no payout or progress for a cancelled table');
+  expectEq([readGames(h.old.server.nk, 'a').length, activeMatchOf(h.old.server.nk, 'a'), activeMatchOf(h.old.server.nk, 'b')], [1, '', ''], 'both released');
+
+  h = new RematchHall(['a', 'b', 'c']);
+  ['a', 'b', 'c'].forEach(function (id) { h.vote(id); });
+  next = h.made[0].table;
+  next.join('a');
+  next.join('c');
   for (var i = 0; i < secTicks(CONFIG.rematchJoinSec) + 1; i++) next.loop([]);
   expectEq([next.state.phase, next.state.seats[1].presence, liveActiveMatch(h.old.server.nk, 'b')], ['playing', null, 'next1'], 'dealt without b, the seat is still theirs');
   expect(next.mayJoin('b'), 'and they may come back');
@@ -270,6 +288,8 @@ test('rematch: the new table cannot be made, one or nobody comes, a seat waits f
   next.join('a');
   next.state = (matchLeave(next.ctx, next.server.logger, next.server.nk, next.server.dispatcher, next.tick, next.state, [next.presence('a')]) as any).state;
   expectEq(next.state.seats.length, 2, 'a connection lost before the deal keeps the seat');
+  next.state.cfg = JSON.parse(JSON.stringify(next.state.cfg));
+  next.state.cfg.emptyRoomSec = 5;
   var closed = false;
   for (var k = 0; k < secTicks(CONFIG.rematchJoinSec) + 1 && !closed; k++) closed = !loopLater(next, 1);
   expectEq([closed, readGames(h.old.server.nk, 'a').length, activeMatchOf(h.old.server.nk, 'a')], [true, 1, ''], 'nobody came: no game, no record');

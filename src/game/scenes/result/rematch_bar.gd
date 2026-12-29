@@ -36,6 +36,8 @@ enum Mode {NONE, OFFER, CALL, WAIT, STARTED}
 var mode: Mode = Mode.NONE
 ## The own vote sent and not answered yet: 1 = yes, -1 = cancel, 0 = nothing on the way.
 var asked: int = 0
+var request_id := 0
+var _uncertain := false
 var _ends_ms: int = 0
 var _asked_ms: int = 0
 var _known: Array = []
@@ -55,7 +57,10 @@ func show_state(data: Dictionary, people: Dictionary, own: int) -> void:
 	var voted := bool(data.get("voted", false))
 	var votes: Array = data.get("seats", []).map(func(s: Variant) -> int: return int(s))
 	# Another player's vote may arrive before the answer to the own one.
-	if state != "open" or voted == (asked > 0):
+	if state in ["closed", "started"] or (not voted and int(data.get("ack", -1)) == request_id):
+		_uncertain = false
+		asked = 0
+	elif asked > 0 and voted:
 		asked = 0
 	match state:
 		"offer": mode = Mode.OFFER
@@ -88,12 +93,13 @@ func show_state(data: Dictionary, people: Dictionary, own: int) -> void:
 
 ## The offer is gone (no connection, refused).
 func clear() -> void:
+	asked = 0
 	show_state({}, {}, -1)
 
 
 ## The own yes is given or on its way: leaving has to take it back first.
 func is_engaged() -> bool:
-	return mode == Mode.WAIT or asked != 0
+	return _uncertain or mode == Mode.WAIT or asked != 0
 
 
 ## Sends the cancel for a way out, whatever is on the way already.
@@ -107,8 +113,10 @@ func seconds_left() -> int:
 
 
 func _ask(on: bool) -> void:
-	if asked != 0 or mode == Mode.STARTED or mode == Mode.NONE:
+	if asked != 0 or mode == Mode.STARTED or (mode == Mode.NONE and on):
 		return
+	request_id += 1
+	_uncertain = true
 	asked = 1 if on else -1
 	_asked_ms = Time.get_ticks_msec()
 	_draw_state()

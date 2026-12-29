@@ -38,13 +38,14 @@ function providerOf(account: nkruntime.Account): string {
 }
 
 /** Still-seated table of the player (rejoin after a restart), else ''. */
-function liveActiveMatch(nk: nkruntime.Nakama, userId: string): string {
+function liveActiveMatch(nk: nkruntime.Nakama, userId: string, strict = false): string {
   var matchId = activeMatchOf(nk, userId);
   if (!matchId) return '';
   try {
     if (nk.matchGet(matchId) === null) return '';
     return nk.matchSignal(matchId, 'seated:' + userId) === 'yes' ? matchId : '';
   } catch (e) {
+    if (strict) throw e; // Search must not create another table when the active seat is uncertain.
     return '';
   }
 }
@@ -306,6 +307,13 @@ var rpcSuggestName: nkruntime.RpcFunction = function () {
 
 /** Matchmaking: an open table of this kind without blocked players, else a new one. */
 var rpcFindTable: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  try {
+    var active = liveActiveMatch(nk, ctx.userId as string, true);
+    if (active) return ok({match_id: active, active: true});
+  } catch (e) {
+    logger.warn('find_table active check failed: %s', e);
+    return fail('already_playing');
+  }
   var req = parse(payload);
   var userId = ctx.userId as string;
   var mode = req.mode === 'series' ? 'series' : 'quick';

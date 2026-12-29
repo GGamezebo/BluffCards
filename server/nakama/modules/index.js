@@ -20,7 +20,7 @@ var CONFIG = {
     prizeRetrySec: 5,
     prizeRetrySlowAfterSec: 600,
     rematchMinLeftSec: 5,
-    rematchJoinSec: 6,
+    rematchJoinSec: 10,
     awards: {
         rules: [
             { id: 'series', coins: 3, limit: 1 },
@@ -3847,14 +3847,16 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     switch (state.phase) {
         case 'waiting':
             // A new table waits for its first player; an abandoned lobby closes.
-            if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
+            if (!state.reserved && !holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
                 return null;
-            if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0
+            if (state.kind === 'public' && (state.reserved || state.seats.length > 0) && state.searchDeadline > 0
                 && (tick >= state.searchDeadline || (state.reserved && anyone && everybodyCame(state)))) {
-                if (state.reserved && !anyone) {
-                    // Nobody made it: no game, no record, nothing to pay.
+                if (state.reserved && connectedHumans(state).length < 2) {
+                    connectedHumans(state).forEach(function (s) {
+                        sendError(dispatcher, s.presence, 'rematch_empty');
+                    });
                     state.seats.forEach(function (s) { clearActiveMatch(nk, s.id, ctx.matchId); });
-                    logger.info('rematch nobody_came match=%s seats=%d', ctx.matchId, state.seats.length);
+                    logger.info('rematch too_few match=%s seats=%d', ctx.matchId, state.seats.length);
                     return null;
                 }
                 sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
@@ -3995,14 +3997,18 @@ function rematchFor(state, seat) {
     return { game: state.gameId, state: 'closed', missed: r.missed.indexOf(id) >= 0 || undefined };
 }
 /** A message of its own, not a new view: nothing on the result screen has to be drawn again. */
-function sendRematch(state, dispatcher) {
+function sendRematch(state, dispatcher, actor, request) {
+    if (actor === void 0) { actor = -1; }
     if (!state.rematch)
         return;
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         if (!s.human || s.presence === null || state.rematch.players.indexOf(s.id) < 0)
             continue;
-        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(rematchFor(state, i)), [s.presence]);
+        var info = rematchFor(state, i);
+        if (i === actor && typeof request === 'number')
+            info.ack = request;
+        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(info), [s.presence]);
     }
 }
 /** The account plays at another living table right now (a second device): it cannot be carried to a third. */
@@ -4042,11 +4048,14 @@ function voteRematch(state, seat, sender, data, nk, logger, dispatcher, ctx) {
     else if (!data.on && at >= 0 && gathering) {
         logger.info('rematch cancel match=%s seat=%d', ctx.matchId, seat);
         dropRematchVote(state, s.id);
-        sendRematch(state, dispatcher);
+        sendRematch(state, dispatcher, seat, data.request);
     }
     else {
         // A repeat, or too late: the answer is how things stand (for who was carried over, the new match).
-        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(rematchFor(state, seat)), [sender]);
+        var answer = rematchFor(state, seat);
+        if (!data.on && typeof data.request === 'number')
+            answer.ack = data.request;
+        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(answer), [sender]);
     }
 }
 /** The vote of who left, lost the connection or came back as a new session. Nothing brings it back but a new tap. */
@@ -4117,7 +4126,7 @@ function reservedUsers(params) {
     return Array.isArray(ids) ? ids.map(String) : [];
 }
 function everybodyCame(state) {
-    return state.seats.every(function (s) { return !s.human || s.presence !== null; });
+    return connectedHumans(state).length >= 2 && state.seats.every(function (s) { return !s.human || s.presence !== null; });
 }
 // RPCs of the lobby (concept/design catalog): profile, tables, friends rooms and companies,
 // friends, report / block, account (leaderboards: leaders.ts). Payloads are JSON; errors come back as {error}.
@@ -4157,7 +4166,8 @@ function providerOf(account) {
     return 'guest';
 }
 /** Still-seated table of the player (rejoin after a restart), else ''. */
-function liveActiveMatch(nk, userId) {
+function liveActiveMatch(nk, userId, strict) {
+    if (strict === void 0) { strict = false; }
     var matchId = activeMatchOf(nk, userId);
     if (!matchId)
         return '';
@@ -4167,6 +4177,8 @@ function liveActiveMatch(nk, userId) {
         return nk.matchSignal(matchId, 'seated:' + userId) === 'yes' ? matchId : '';
     }
     catch (e) {
+        if (strict)
+            throw e; // Search must not create another table when the active seat is uncertain.
         return '';
     }
 }
@@ -4438,6 +4450,15 @@ var rpcSuggestName = function () {
 };
 /** Matchmaking: an open table of this kind without blocked players, else a new one. */
 var rpcFindTable = function (ctx, logger, nk, payload) {
+    try {
+        var active = liveActiveMatch(nk, ctx.userId, true);
+        if (active)
+            return ok({ match_id: active, active: true });
+    }
+    catch (e) {
+        logger.warn('find_table active check failed: %s', e);
+        return fail('already_playing');
+    }
     var req = parse(payload);
     var userId = ctx.userId;
     var mode = req.mode === 'series' ? 'series' : 'quick';
