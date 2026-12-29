@@ -75,6 +75,8 @@ var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
 var _badge_pop: Tween
+@onready var online_dot: Panel = $Column/Frame/Dock/Friends/Online
+@onready var requests_badge: Label = $Column/Frame/Dock/Friends/Requests
 var _rewards_wait: Tween
 var _offered_to: String = ""
 ## A table is being looked for: the menu is about to go away.
@@ -206,13 +208,19 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(delete_dialog.ev_secondary, delete_dialog.close)
 	_listener.add(online_events.ev_status, home_window.set_status)
 	_listener.add(online_events.ev_leaders, leaders_window.setup)
-	_listener.add(online_events.ev_social, friends_window.setup)
+	_listener.add(online_events.ev_social, _show_social)
+	_listener.add(online_events.ev_friend_presence, func(id: String, connected: bool) -> void:
+		friends_window.set_presence(id, connected)
+		_show_requests())
+	_listener.add(online_events.ev_social_changed, func() -> void: online_events.ev_load_social.emit())
 	_listener.add(online_events.ev_account_deleted, _on_account_deleted)
 	_listener.add(name_dialog.ev_closed, func() -> void: _autoplay_quick = false)
 	var window := str(data.get("window", ""))
 	_autoplay_quick = window == "lesson_quick"
 	_on_profile_changed()
 	online_events.ev_refresh_profile.emit()
+	if window != "friends" and profile.signed_in:
+		online_events.ev_load_social.emit()
 	if window == "tournaments":
 		window_stack.open_stacked_window(tournaments_window)
 	elif window == "friends":
@@ -280,6 +288,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		if reward_show.window.visible:
 			return
 		root_events.ev_exit.emit()
+
+
+func _show_social(data: Dictionary) -> void:
+	friends_window.setup(data)
+	_show_requests()
+
+
+func _show_requests() -> void:
+	var count := friends_window.incoming
+	requests_badge.visible = count > 0
+	online_dot.visible = count == 0 and friends_window.online_count > 0
+	requests_badge.text = str(count) if count < 100 else "99+"
 
 
 func _show_unseen(count: int) -> void:
@@ -459,7 +479,9 @@ func _on_avatar_failed(request: RefCounted) -> void:
 		online_events.ev_toast.emit("Не удалось сменить персонажа")
 
 
-func _on_friend_answer(_user_id: String, state: String) -> void:
+func _on_friend_answer(user_id: String, state: String) -> void:
+	if friends_window.finish_request(user_id, state):
+		_show_requests()
 	online_events.ev_toast.emit({"sent": "Заявка отправлена", "friend": "Теперь вы друзья"}.get(state, "Не получилось. Попробуйте ещё раз"))
 	online_events.ev_load_social.emit()
 

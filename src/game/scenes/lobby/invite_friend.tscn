@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[node name="Invite" type="Button"]
+custom_minimum_size = Vector2(156, 74)
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
+theme_override_font_sizes/font_size = 28
+text = "Позвать"

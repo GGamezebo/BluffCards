@@ -41,6 +41,9 @@ var _lesson_unsent: bool = false
 var _account: String = ""
 ## Grows with every change of account: an answer asked for before it is dropped.
 var _epoch: int = 0
+var _social_request := 0
+var _followed := {}
+var _creating_room := false
 ## Number of the last request; the `_*_at` below hold numbers of requests to tell old answers from new.
 var _request: int = 0
 var _profile_at: int = 0
@@ -170,9 +173,11 @@ func _connect() -> void:
 		return
 	socket.closed.connect(_on_socket_closed.bind(socket))
 	socket.received_notification.connect(_on_notification)
+	socket.received_status_presence.connect(_friend_presence.bind(socket))
 	_connecting = false
 	online_link.set_socket(socket)
 	online_events.ev_status.emit("")
+	online_events.ev_social_changed.emit()
 	_log.info("connected", {"server": online_config.address()})
 	await _refresh_profile()
 	var active := profile.active_match
@@ -194,6 +199,9 @@ func _on_socket_closed(socket: NakamaSocket) -> void:
 	if online_link.socket != socket or _closing:
 		return
 	_log.warn("socket_closed")
+	_social_request += 1
+	_followed.clear()
+	online_events.ev_friend_presence.emit("", false)
 	online_link.set_socket(null)
 	online_events.ev_status.emit("Связь потеряна · переподключаемся…")
 	_retry_timer.start(online_config.retry_sec)
@@ -270,6 +278,7 @@ func _use_account(user_id: String) -> void:
 func _forget_session() -> void:
 	_epoch += 1
 	_account = ""
+	_follow_friends([])
 	_lesson_unsent = false
 	_seen_unsent.clear()
 	_seen.clear()
@@ -295,6 +304,7 @@ func _forget_session() -> void:
 		_claiming = false
 		online_events.ev_contracts_failed.emit()
 	online_events.ev_games.emit([])
+	online_events.ev_social.emit({})
 	if _finding:
 		_finding = false
 		online_events.ev_find_failed.emit()
@@ -321,6 +331,10 @@ func _save_marks(section: String, marks: Array[String]) -> void:
 
 
 func _on_notification(note: NakamaAPI.ApiNotification) -> void:
+	# Nakama system notifications for a friend request or acceptance.
+	if note.code in [-2, -3]:
+		online_events.ev_social_changed.emit()
+		return
 	var content: Variant = JSON.parse_string(note.content)
 	if not content is Dictionary:
 		return
@@ -373,9 +387,14 @@ func _on_find_table(mode: String, size: int, fee: int) -> void:
 
 
 func _on_create_room(invite_ids: Array) -> void:
-	if not _online_or_toast():
+	if _creating_room or not _online_or_toast():
 		return
+	_creating_room = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_create_room")
+	_creating_room = false
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		online_events.ev_toast.emit("Не удалось создать комнату")
 		return
@@ -456,9 +475,69 @@ func _on_load_leaders(board: String, scope: String) -> void:
 
 func _on_load_social() -> void:
 	var epoch := _epoch
+	_social_request += 1
+	var request := _social_request
 	var data := await _client.rpc_async("bc_social")
-	if epoch == _epoch:
+	if epoch == _epoch and request == _social_request and data.get("friends") is Array:
 		online_events.ev_social.emit(data)
+		_follow_friends(data["friends"])
+
+
+## Keep one subscription per confirmed friend and one entry per device.
+func _follow_friends(friends: Array) -> void:
+	var socket := online_link.socket
+	if socket == null:
+		_followed.clear()
+		return
+	var added := PackedStringArray()
+	var removed := PackedStringArray()
+	var confirmed := {}
+	for f: Dictionary in friends:
+		if int(f.get("state", 0)) != 0:
+			continue
+		var id := str(f["id"])
+		confirmed[id] = true
+		if not _followed.has(id):
+			_followed[id] = {}
+			added.append(id)
+	for id: String in _followed.keys():
+		if not confirmed.has(id):
+			_followed.erase(id)
+			removed.append(id)
+	if not removed.is_empty():
+		socket.unfollow_users_async(removed)
+	if added.is_empty():
+		return
+	var snapshot := await socket.follow_users_async(added, PackedStringArray())
+	if socket != online_link.socket:
+		return
+	# Nakama omits an empty presences array. The SDK may reject that initial
+	# snapshot even though subsequent presence events are already subscribed.
+	if snapshot == null or snapshot.is_exception():
+		_log.debug("presence_snapshot_missing", {"count": added.size()})
+		return
+	for presence in snapshot.presences:
+		if _followed.has(presence.user_id):
+			_followed[presence.user_id][presence.session_id] = true
+	for id in added:
+		if _followed.has(id):
+			online_events.ev_friend_presence.emit(id, not _followed[id].is_empty())
+
+
+func _friend_presence(event: NakamaRTAPI.StatusPresenceEvent, socket: NakamaSocket) -> void:
+	if socket != online_link.socket:
+		return
+	var changed := {}
+	for presence in event.leaves:
+		if _followed.has(presence.user_id):
+			_followed[presence.user_id].erase(presence.session_id)
+			changed[presence.user_id] = true
+	for presence in event.joins:
+		if _followed.has(presence.user_id):
+			_followed[presence.user_id][presence.session_id] = true
+			changed[presence.user_id] = true
+	for id: String in changed:
+		online_events.ev_friend_presence.emit(id, not _followed[id].is_empty())
 
 
 func _on_load_games() -> void:

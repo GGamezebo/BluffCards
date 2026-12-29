@@ -118,6 +118,10 @@ signal ev_toast(text: String)
 signal ev_leaders(data: Dictionary)
 @warning_ignore("unused_signal")
 signal ev_social(data: Dictionary)
+## Let a mounted lobby reload the list without interrupting a match.
+signal ev_social_changed
+## Empty ID clears every online status on disconnect.
+signal ev_friend_presence(user_id: String, connected: bool)
 ## Rows of RPC bc_games (GameRecord reads them).
 @warning_ignore("unused_signal")
 signal ev_games(games: Array)

@@ -20,6 +20,10 @@ signal ev_add_friend(user_id: String)
 var _data: Dictionary = {}
 var _invited: Array[String] = []
 var _tab: int = 0
+var incoming := 0
+var online_count := 0
+const INVITE := preload("res://src/game/scenes/lobby/invite_friend.tscn")
+var _accepting := {}
 
 
 func _ready() -> void:
@@ -32,13 +36,48 @@ func _ready() -> void:
 
 
 func on_window_enter() -> void:
+	if incoming > 0 or online_count > 0:
+		_tab = 0
+		tabs.select(0)
+		(list.get_parent() as ScrollContainer).scroll_vertical = 0
 	_render()
 	ev_refresh.emit()
 
 
 func setup(data: Dictionary) -> void:
-	_data = data
+	if data.is_empty():
+		_accepting.clear()
+	_data = data.duplicate(true)
+	var requests := []
+	var online := []
+	var offline := []
+	var sent := []
+	var friends := {}
+	for f: Dictionary in _data.get("friends", []):
+		match int(f.get("state", 0)):
+			2: requests.append(f)
+			1: sent.append(f)
+			0:
+				friends[str(f["id"])] = true
+				if f.get("online", false):
+					online.append(f)
+				else:
+					offline.append(f)
+	incoming = requests.size()
+	online_count = online.size()
+	_data["friends"] = requests + online + offline + sent
+	_invited = _invited.filter(func(id: String) -> bool: return friends.has(id))
 	_render()
+
+
+func set_presence(id: String, connected: bool) -> void:
+	var changed := false
+	for f: Dictionary in _data.get("friends", []):
+		if (id.is_empty() or id == f["id"]) and int(f.get("state", 0)) == 0 and bool(f.get("online", false)) != connected:
+			f["online"] = connected
+			changed = true
+	if changed:
+		setup(_data)
 
 
 func _render() -> void:
@@ -83,12 +122,36 @@ func _add_friend_tile(f: Dictionary) -> void:
 			var online := "В сети" if bool(f.get("online", false)) else "Не в сети"
 			tile.setup(id, str(f["name"]), "Выбран для приглашения" if picked else online, "✓" if picked else "+", picked)
 			tile.ev_tile_pressed.connect(_toggle_invite)
+			if f.get("online", false) and _invited.is_empty():
+				var invite := INVITE.instantiate() as Button
+				tile.get_node("Margin/Row").add_child(invite)
+				invite.accessibility_name = "Позвать %s" % f["name"]
+				invite.pressed.connect(func() -> void: ev_create_room.emit([id]))
+				tile.subtitle_label.add_theme_color_override("font_color", Color("71d9ab"))
 		1:
 			tile.setup(id, str(f["name"]), "Заявка отправлена", "…")
 			tile.disabled = true
-		_:
-			tile.setup(id, str(f["name"]), "Хочет дружить · принять", "+")
-			tile.ev_tile_pressed.connect(func(key: String) -> void: ev_add_friend.emit(key))
+		2:
+			tile.setup(id, str(f["name"]), "Принять заявку", "✓")
+			tile.disabled = _accepting.has(id)
+			tile.ev_tile_pressed.connect(func(key: String) -> void:
+				if _accepting.has(key):
+					return
+				_accepting[key] = true
+				tile.disabled = true
+				ev_add_friend.emit(key))
+
+
+## Apply the confirmed state even if the following list refresh fails.
+func finish_request(id: String, state: String) -> bool:
+	if not _accepting.erase(id):
+		return false
+	if state == "friend":
+		for f: Dictionary in _data.get("friends", []):
+			if f["id"] == id:
+				f["state"] = 0
+	setup(_data)
+	return true
 
 
 func _toggle_invite(id: String) -> void:

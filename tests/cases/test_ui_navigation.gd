@@ -53,6 +53,67 @@ func test_match_slots_phone_and_desktop() -> void:
 			expect(scene.declare_button.get_global_rect().position.y >= scene.hand.get_global_rect().end.y - 1.0, "declare sits in the bottom bar under the hand")
 		await _close(scene)
 
+func test_online_friend_shortcut() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	var data := {"friends": [{"id": "f", "state": 0, "name": "Александра Сокол"},
+		{"id": "s", "state": 1, "name": "Исходящая", "online": true}]}
+	scene.online_events.ev_social.emit(data)
+	expect(not scene.online_dot.visible, "outgoing is not a friend")
+	scene.online_events.ev_friend_presence.emit("f", true)
+	expect(scene.online_dot.visible, "online friend marks the dock")
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	await _layout()
+	var calls := []
+	window.ev_create_room.connect(func(ids: Array) -> void: calls.append(ids))
+	var invite := window.list.find_child("Invite", true, false) as Button
+	expect(invite != null and invite.is_visible_in_tree(), "online friend can be invited")
+	invite.pressed.emit()
+	expect_eq(calls, [["f"]], "only one target")
+	window._toggle_invite("f")
+	expect(window.list.find_child("Invite", true, false) == null, "separate group selection")
+	window.main_button.pressed.emit()
+	expect_eq(calls, [["f"], ["f"]], "group action kept")
+	scene.online_events.ev_friend_presence.emit("", false)
+	expect(not scene.online_dot.visible and window._invited.has("f"), "disconnect hides the dot and keeps the selection")
+	await _close(scene)
+
+
+func test_requests_badge_and_order() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	var friends := [{"id":"sent", "name":"А", "state":1}, {"id":"off", "name":"Б", "state":0},
+		{"id":"on", "name":"В", "state":0, "online":true}, {"id":"in", "name":"Г", "state":2}]
+	scene.online_events.ev_social.emit({"friends": friends})
+	expect(not scene.online_dot.visible and scene.requests_badge.visible and scene.requests_badge.text == "1", "only incoming requests count")
+	window.tabs.ev_selected.emit(2)
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	await _layout()
+	expect_eq(window.tabs.selected, 0, "badge opens friends")
+	var keys := []
+	for child in window.list.get_children():
+		if child is Tile:
+			keys.append(child.key)
+	expect_eq(keys, ["in", "on", "off", "sent"], "requests, online, offline, outgoing")
+	expect(scene.requests_badge.visible, "viewing does not accept")
+	window._toggle_invite("on")
+	var answers := []
+	var receive := func(id: String) -> void: answers.append(id)
+	window.ev_add_friend.connect(receive)
+	var tile: Tile = window.list.get_child(1)
+	tile.pressed.emit()
+	tile.pressed.emit()
+	expect_eq(answers, ["in"], "one accept per request")
+	scene.online_events.ev_friend_answer.emit("in", "")
+	expect(scene.requests_badge.visible and not window.list.get_child(1).disabled, "failure lets the player retry")
+	window.list.get_child(1).pressed.emit()
+	scene.online_events.ev_friend_answer.emit("in", "friend")
+	expect(not scene.requests_badge.visible and window._invited.has("on"), "accepted, existing invitations kept")
+	scene.online_events.ev_social.emit({})
+	expect(window._invited.is_empty(), "old account selection cleared")
+	await _close(scene)
+
+
 func test_navigation_and_foreground_escape() -> void:
 	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
 	var dock := scene.get_node("Column/Frame/Dock")
