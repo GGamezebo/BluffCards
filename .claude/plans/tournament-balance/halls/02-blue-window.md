@@ -1,0 +1,5 @@
+# Синий бархат · Комиксный интерьер
+
+Встроенный imagegen. [Интерьер](02-blue-comic.png) и [вид за окном](02-blue.png).
+
+Use image 1 (graphic novel version) as the master. Preserve its entire inked foreground AND interior precisely, including its cup, sharp graphic blue velvet folds, angular tabletop reflections, bold black outlines on lamp, armchair, wall panels, plants and all window frames. Change ONLY the view through the window panes. Replace the flat teal illustrated skyline, moon, sky and clouds inside the window with the atmospheric deep midnight navy blue skyline seen through the windows of image 2. Reproduce the softly glowing detailed golden skyscraper windows, hazy depth, luminous crescent with wispy clouds and painterly cinematic softness of that distant view. Keep that exterior at lower contrast so it recedes. Window mullions must stay solid sharp black ink in front. No realistic textures whatsoever on anything indoors. Everything in the room must be just as boldly drawn, cel shaded and graphic as image 1. Single landscape 16:9 illustration no text no UI.
