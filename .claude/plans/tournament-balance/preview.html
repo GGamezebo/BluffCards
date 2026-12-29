@@ -7,14 +7,14 @@
 *{box-sizing:border-box}
 body{margin:0;background:#050a0c;color:#fff0ce;font:16px system-ui;text-align:center}
 main{max-width:430px;margin:auto;background:linear-gradient(#06111500,#061115 48%),var(--tone);padding:0 14px 18px}
-header{background:linear-gradient(#04111588,transparent 40%,var(--tone)),url(../../../assets/art/noir/menu/source/tournaments_door.webp) center 42%/cover;margin:0 -14px;padding:20px 0 4px}
+header{background:linear-gradient(#020c12bf,transparent 40%,var(--tone)),var(--scene) center/cover;margin:0 -14px;padding:20px 0 4px}
 small,caption{font-size:12px;color:#dac99e;letter-spacing:2px;text-transform:uppercase}
-img{display:block;height:clamp(100px,21vh,200px);max-width:90%;object-fit:contain;margin:auto;filter:drop-shadow(0 6px 12px #000)}
+svg{display:block;height:clamp(110px,22vh,210px);width:auto;max-width:95%;padding:0;object-fit:contain;margin:auto;filter:drop-shadow(0 6px 12px #000)}
 h1{font: bold 34px Georgia;margin:0;text-shadow:0 2px 6px #000}
 nav{display:flex;gap:4px;margin:12px auto;justify-content:center}
 button,b{font:bold 15px system-ui;border:0;border-radius:12px;padding:12px 2px;flex:1;color:inherit;background:#ffffff0d;cursor:pointer}
 button[aria-pressed=true],b{background:linear-gradient(#ffe3a2,#ce943e);color:#231707}
-#size{max-width:260px}
+#fee{flex-wrap:wrap}#fee button{min-width:29%}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td{padding:9px 0;border-bottom:1px solid #fff2;font-weight:600}
 td:nth-child(2){color:#ffcf75}td.loss{color:#ffa497}
@@ -24,23 +24,24 @@ aside{padding:16px}
 </style>
 <main>
 <header><small>Турниры · На вылет</small>
-<img src="../../../assets/art/noir/trophy.webp" alt="">
+<svg aria-hidden="true" overflow="hidden"><image width="1536" height="1024" href="../../../assets/art/noir/cups/club_awards.webp"/></svg>
 <h1></h1></header>
-<nav id="size" aria-label="Размер стола"></nav>
+<p>Отбор · 6 игроков　→　Финал · 4 игрока</p>
 <small>Вход</small><nav id="fee" aria-label="Ставка"></nav>
-<table><caption></caption><thead><tr><th>Место</th><th>После входа</th><th>Престиж</th></tr></thead>
+<table><caption></caption><thead><tr><th>Место</th><th>Итог в фишках</th><th>Престиж</th></tr></thead>
 <tbody></tbody></table>
-<p>При ничьей приз делится</p>
+<p id="note"></p>
 <b></b>
 </main>
-<aside><label><input type="checkbox"> Макет · 50 / 30 / 20 вместо 55 / 30 / 15</label></aside>
 <script>
 const $ = selector => document.querySelector(selector)
 const fmt = n => n.toLocaleString('ru-RU')
-const fees = [100,500,2500,10000,50000]
-const halls = ['Зелёное сукно','Синий бархат','Янтарный зал','Красная роза','Чёрный бриллиант']
-const colors = ['#10453b','#153357','#674118','#611f32','#352651']
-let size = 6, tier = 0
+const fees = [0,100,500,2500,10000,50000]
+const halls = ['Клубная гостиная','Зелёное сукно','Синий бархат','Янтарный зал','Красная роза','Чёрный бриллиант']
+const cups = ['0 0 1536 1024','17 105 495 377','544 4 448 478','1020 28 504 454','34 484 456 531','544 484 450 531']
+const scenes = ['menu/quick_4_far.webp','menu/source/quick_4.webp','profile/city.png','menu/masha_city.webp','menu/source/tournaments_door.webp','menu/source/quick_6.webp']
+const colors = ['#57352b','#10453b','#153357','#674118','#611f32','#352651']
+let size = 6, tier = Math.max(0,fees.indexOf(Number(location.hash.slice(1))))
 function choices(id,labels,select){
   labels.forEach((label,index)=>{
     const button = document.createElement('button')
@@ -51,24 +52,23 @@ function choices(id,labels,select){
 }
 function render(){
   const fee = fees[tier], bank = fee*size
-  const shares = size===4 ? [70,30] : $('input').checked ? [50,30,20] : [55,30,15]
-  const points = size===4 ? [8,3] : [10,5,2]
-  $('aside').hidden = size===4
+  const payouts = fee ? [0.5,0.3,0.2].map(x=>Math.round(bank*x)-fee) : [180,90,45]
+  const points = [12,6,3]
+  $('image').setAttribute('href','../../../assets/art/noir/'+(fee?'cups/club_awards.webp':'trophy.webp'))
   $('main').style.setProperty('--tone',colors[tier])
+  $('header').style.setProperty('--scene','url(../../../assets/art/noir/'+scenes[tier]+')')
+  $('svg').setAttribute('viewBox',cups[tier])
   $('h1').textContent = halls[tier]
-  $('caption').textContent = 'Банк · '+fmt(bank)
-  for(const [id,selected] of [['#fee',tier],['#size',size===4?0:1]]){
-    Array.from($(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',String(selected===i)))
-  }
-  $('tbody').innerHTML = shares.map((share,i)=>{
-    const net = bank*share/100-fee
-    return '<tr><td>'+(i+1)+'</td><td class="'+(net<0?'loss':'')+'">'+(net>0?'+':'')+fmt(net)+'</td><td>+'+Math.round(points[i]*(1+tier/2))+'</td></tr>'
-  }).join('')+'<tr><td>'+(shares.length+1)+'–'+size+'</td><td class="loss">−'+fmt(fee)+'</td><td>—</td></tr>'
-  $('b').textContent = 'Играть за '+fmt(fee)
+  $('caption').textContent = fee ? 'Банк · '+fmt(bank) : 'Без взноса'
+  Array.from($('#fee').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(tier===i)))
+  $('tbody').innerHTML = payouts.map((net,i)=>{
+    const score = fee ? '+'+Math.round(points[i]*(1+(tier-1)/2)) : '—'
+    return '<tr><td>'+(i+1)+'</td><td>+'+fmt(net)+'</td><td>'+score+'</td></tr>'
+  }).join('')+'<tr><td>4–6</td><td class="'+(fee?'loss':'')+'">'+(fee?'−'+fmt(fee):'+15')+'</td><td>—</td></tr>'
+  $('#note').textContent = fee ? 'Вход уже вычтен' : 'Фишки за каждое место'
+  $('b').textContent = fee ? 'Играть за '+fmt(fee) : 'Играть бесплатно'
 }
-choices('#size',['4 игрока','6 игроков'],i=>size=4+i*2)
-choices('#fee',fees.map(fmt),i=>tier=i)
-$('input').onchange = render
+choices('#fee',fees.map(n=>n?fmt(n):'Бесплатно'),i=>tier=i)
 render()
 </script>
 </html>

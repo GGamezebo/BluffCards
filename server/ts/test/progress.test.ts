@@ -136,7 +136,7 @@ test('progress: a free exit keeps it, quitting, surrender and absence give nothi
   expectEq([t.game('early').extra!.progress, readProgress(t.server.nk, 'early').xp], [undefined, 0], 'quit with cards');
   expectEq([t.game('gone').extra!.progress, readProgress(t.server.nk, 'gone').xp], [undefined, 0], 'the server played for them');
 
-  var cup = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['s', 'away']);
+  var cup = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['s', 'away']);
   cup.leave('s');
   cup.state.seats[1].away = true;
   finishAs(cup, [[1], [2], [3], [0]]);
@@ -276,7 +276,7 @@ test('progress: storage that fails stops neither the prize nor the result and pr
   expectEq(errors.filter(function (e) { return e.indexOf('award_failed') >= 0; }).length, 1, 'the log says so');
 
   // The totals are committed, only the club board fails.
-  var cup = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['me']);
+  var cup = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['me']);
   cup.server.nk.leaderboardRecordWrite = function (id: string) { if (id !== LEADERBOARD_CHIPS) throw new Error('board down'); };
   cup.server.logger.error = function (text: string) { errors.push(text); };
   finishAs(cup, [[0], [1], [2], [3]]);
@@ -332,7 +332,7 @@ test('progress: storage down at the end waits at the table, then in storage, and
 });
 
 test('progress: a board that failed heals without a new win, once, on the boards of the game\'s season', function () {
-  var cup = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['me']);
+  var cup = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['me']);
   var boards: {[id: string]: number} = {};
   var boardsDown = true;
   cup.server.nk.leaderboardRecordWrite = function (id: string, owner: string, _n: string, score: number) {

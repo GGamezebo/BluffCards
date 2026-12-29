@@ -96,6 +96,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     active_match: liveActiveMatch(nk, userId),
     dev: devAllowed(ctx.env) || undefined, // The dev window may be offered (dev.ts).
     fees: PAID_FEES,
+    tournament_rewards: tournamentRewards(),
     free_tables: catalog.free_tables,
     paid_tables: catalog.paid_tables,
   });

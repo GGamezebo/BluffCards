@@ -95,6 +95,8 @@ function publicSizeFor(mode, size) {
     if (!size)
         return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
     var seats = Number(size);
+    if (mode === 'series' && seats !== 6)
+        return 0;
     return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
 }
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
@@ -130,7 +132,7 @@ var PROGRESS = {
     /** Lifetime prestige for the last levels (91..100). */
     levelPrestige: [50, 125, 225, 350, 500, 675, 875, 1100, 1350, 1625],
     /** Prestige by place per table size, and its multiplier by entry fee (paid club only). */
-    prestige: { 4: [8, 3], 6: [10, 5, 2] },
+    prestige: { 4: [8, 3], 6: [12, 6, 3] },
     prestigeFee: { 100: 1, 500: 1.5, 2500: 2, 10000: 2.5, 50000: 3 },
     /** Leaders screen: rows of the top; rows when the player is among them; neighbours above and below. */
     topRows: 10,
@@ -731,13 +733,15 @@ var Deal = /** @class */ (function () {
 }());
 /** One table: a quick game (one deal) or a series to one winner («На вылет»). */
 var Series = /** @class */ (function () {
-    function Series(mode, seats) {
+    function Series(mode, seats, publicTable) {
+        if (publicTable === void 0) { publicTable = false; }
         /** Eliminated groups in order (first group left first). */
         this.eliminated = [];
         this.dealNo = 0;
         this.firstSeat = -1;
         this.lastResult = null;
         this.quickOrder = [];
+        this.cup = publicTable && mode === 'series' && seats.length === 6;
         this.mode = mode;
         this.seats = seats.slice();
         this.alive = seats.slice();
@@ -760,12 +764,44 @@ var Series = /** @class */ (function () {
         }
         this.firstSeat = this.alive[first];
         this.dealNo++;
-        return new Deal(this.alive, first, rng, deck, this.seats.length);
+        return new Deal(this.alive, first, rng, deck, this.cup && this.dealNo === 2 ? 4 : this.seats.length);
+    };
+    /** Only at a resolved round boundary. Each unburned rank can add one minus.
+     * An exited player cannot gain any and wins a tie against any active player.
+     * In qualifying only the order inside the top four may still change. */
+    Series.prototype.stopIfDecided = function (deal) {
+        if (!this.cup || deal.phase !== 'open' || deal.rounds === 0 || deal.pile.length)
+            return false;
+        var left = RANK_COUNT - deal.minRank - deal.dead().length;
+        var alive = this.alive;
+        var order = deal.standings().filter(function (s) { return alive.indexOf(s.seat) >= 0; });
+        for (var j = this.dealNo === 1 ? 4 : 1; j < order.length; j++) {
+            for (var i = 0; i < j; i++) {
+                var better = order[i];
+                if (better.exit >= 1000 && better.minus + left >= order[j].minus)
+                    return false;
+            }
+        }
+        if (deal.events.length && deal.events[deal.events.length - 1].t === 'turn')
+            deal.events.pop();
+        deal.phase = 'done';
+        deal.events.push({ t: 'done', seat: -1 });
+        return true;
     };
     Series.prototype.finishDeal = function (deal) {
         var standings = deal.standings();
         var out = [];
-        if (this.mode === 'series') {
+        if (this.cup) {
+            var eligible = this.alive;
+            var ranked = standings.filter(function (s) { return eligible.indexOf(s.seat) >= 0; });
+            var keep = this.dealNo === 1 ? 4 : 1;
+            for (var k = ranked.length - 1; k >= keep; k--) {
+                out.push(ranked[k].seat);
+                this.eliminated.push([ranked[k].seat]);
+            }
+            this.alive = eligible.filter(function (seat) { return out.indexOf(seat) < 0; });
+        }
+        else if (this.mode === 'series') {
             // A seat surrendered during the deal is already out: a bot only played its cards.
             var alive = this.alive;
             var rated = standings.filter(function (s) { return alive.indexOf(s.seat) >= 0; });
@@ -819,7 +855,7 @@ var FREE_PRIZES = {
 /** Paid club: the bank is every seat's fee; shares of it by place, per seat count. */
 var PAID_SHARES = {
     4: [0.7, 0.3],
-    6: [0.55, 0.3, 0.15],
+    6: [0.5, 0.3, 0.2],
 };
 var PAID_FEES = [100, 500, 2500, 10000, 50000];
 /**
@@ -862,11 +898,15 @@ function tableCatalog(sizes) {
     var modes = ['quick', 'series'];
     for (var m = 0; m < modes.length; m++) {
         for (var i = 0; i < sizes.length; i++) {
+            if (!publicSizeFor(modes[m], sizes[i]))
+                continue;
             var prizes = (FREE_PRIZES[modes[m]] || {})[sizes[i]] || [];
             free.push({ mode: modes[m], size: sizes[i], prize: prizes[0] || 0 });
         }
     }
     for (var j = 0; j < sizes.length; j++) {
+        if (!publicSizeFor('series', sizes[j]))
+            continue;
         var shares = PAID_SHARES[sizes[j]] || [];
         paid.push({ size: sizes[j], shares: shares.map(function (x) { return Math.round(x * 100); }) });
     }
@@ -881,6 +921,17 @@ function placeOf(placements, seat) {
         start += placements[g].length;
     }
     return 0;
+}
+/** Net chips and prestige for each place, using the same calculation as settlement. */
+function tournamentRewards() {
+    var order = [[0], [1], [2], [3], [4], [5]];
+    return [0].concat(PAID_FEES).map(function (fee) {
+        var chips = prizesFor(order, 'public', 'series', fee, 6);
+        var prestige = prestigeFor(order, 'public', fee, 6);
+        return { fee: fee, places: order.map(function (_, seat) {
+                return { net: chips[seat] - fee, prestige: prestige[seat] };
+            }) };
+    });
 }
 // «Момент партии»: one public episode of a finished public quick game, shown under its result.
 // A check opened the only card of the claimed rank in a mixed packet. Pure logic over the deal;
@@ -3201,7 +3252,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     var order = [];
     for (var i = 0; i < state.seats.length; i++)
         order.push(i);
-    state.series = new Series(state.mode, order);
+    state.series = new Series(state.mode, order, state.kind === 'public');
     state.result = null;
     state.moment = null;
     state.personal = newPersonal();
@@ -4182,6 +4233,7 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     if (deal.phase === 'reveal') {
         if (state.revealDue > 0 && tick >= state.revealDue) {
             deal.settle();
+            state.series.stopIfDecided(deal);
             afterAction(state, nk, logger, dispatcher, ctx);
         }
         return;
@@ -4531,6 +4583,7 @@ var rpcProfile = function (ctx, logger, nk) {
         active_match: liveActiveMatch(nk, userId),
         dev: devAllowed(ctx.env) || undefined, // The dev window may be offered (dev.ts).
         fees: PAID_FEES,
+        tournament_rewards: tournamentRewards(),
         free_tables: catalog.free_tables,
         paid_tables: catalog.paid_tables,
     });

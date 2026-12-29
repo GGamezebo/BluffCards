@@ -236,7 +236,7 @@ test('rematch: who and where may not', function () {
   h.vote('a');
   expectEq([h.view('a').state, h.errors['a']], ['none', undefined], 'one person and bots: no offer');
   expectEq(h.made.length, 0, 'and no table');
-  [{kind: 'public', mode: 'series', size: 4}, {kind: 'public', mode: 'series', size: 6, fee: 100}].forEach(function (params) {
+  [{kind: 'public', mode: 'series', size: 6}, {kind: 'public', mode: 'series', size: 6, fee: 100}].forEach(function (params) {
     h = new RematchHall(['a', 'b'], params);
     h.vote('a');
     expectEq([h.old.state.rematch, h.errors['a']], [null, ['rematch_closed']], 'not in ' + JSON.stringify(params));

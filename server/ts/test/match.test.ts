@@ -190,7 +190,7 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   t.join('first');
   expect(t.state.watchers.length === 0, 'a surrendered player is not let in as a watcher');
 
-  // Two bots, then «third» drop out on minuses: 3rd place of six pays 15 % of the bank.
+  // Two bots, then «third» drop out on minuses: 3rd place of six pays 20 % of the bank.
   (t.state.series as Series).eliminated.push([4], [5], [1]);
   (t.state.series as Series).alive = [2, 3];
   sendViews(t.state, t.server.dispatcher, []);
@@ -209,13 +209,13 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   t.leave('second');
   expectEq(t.state.phase, 'finished', 'surrender in a duel ends the tournament');
   expectEq((t.state.result as TableResult).placements, [[3], [2], [1], [5], [4], [0]], 'places');
-  expectEq([t.server.chips['third'], t.server.chips['second'], t.server.chips['first']], [990, 900, 900], 'only the eliminated player is paid');
+  expectEq([t.server.chips['third'], t.server.chips['second'], t.server.chips['first']], [1020, 900, 900], 'only the eliminated player is paid');
   expectEq(t.game('second').place, 2, 'the place stays in the list');
   var earned = ['third', 'second', 'first'].map(function (id) {
     var p = readProgress(t.server.nk, id);
     return [p.xp, p.prestige];
   });
-  expectEq(earned, [[40, 2], [0, 0], [0, 0]], 'experience and prestige go the way of the prize');
+  expectEq(earned, [[40, 3], [0, 0], [0, 0]], 'experience and prestige go the way of the prize');
 });
 
 function completedOf(t: FakeTable, id: string): number {
@@ -551,7 +551,7 @@ test('«Игры»: two games end at once, a version conflict loses neither the 
 });
 
 test('«Игры»: surrender, series and friends carry no moment or numbers and still wait to be seen', function () {
-  var series = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['me', 'pal']);
+  var series = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['me', 'pal']);
   series.leave('me');
   series.runToEnd();
   var g = series.game('me');

@@ -163,7 +163,7 @@ let expected = {ann: {xp: 0, prestige: 0}, bob: {xp: 0, prestige: 0}};
 const games = 6;
 let caughtTotal = 0;
 for (let g = 0; g < games; g++) {
-  const size = g % 2 ? 4 : 6;
+  const size = 6;
   const {state} = playTable(['ann', 'bob'], {kind: 'public', mode: 'series', size, fee: 500});
   expect(state && state.phase === 'finished', 'table plays to the end');
   if (!state) continue;

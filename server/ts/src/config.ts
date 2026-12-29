@@ -192,6 +192,7 @@ var TUNING_ENV: {[name: string]: string} = {
 function publicSizeFor(mode: string, size: any): number {
   if (!size) return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
   var seats = Number(size);
+  if (mode === 'series' && seats !== 6) return 0;
   return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
 }
 
@@ -229,7 +230,7 @@ var PROGRESS = {
   /** Lifetime prestige for the last levels (91..100). */
   levelPrestige: [50, 125, 225, 350, 500, 675, 875, 1100, 1350, 1625],
   /** Prestige by place per table size, and its multiplier by entry fee (paid club only). */
-  prestige: {4: [8, 3], 6: [10, 5, 2]} as {[seats: number]: number[]},
+  prestige: {4: [8, 3], 6: [12, 6, 3]} as {[seats: number]: number[]},
   prestigeFee: {100: 1, 500: 1.5, 2500: 2, 10000: 2.5, 50000: 3} as {[fee: number]: number},
   /** Leaders screen: rows of the top; rows when the player is among them; neighbours above and below. */
   topRows: 10,

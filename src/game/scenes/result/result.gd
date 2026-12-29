@@ -618,7 +618,8 @@ func _on_again() -> void:
 	if _record != null and view.kind() == "friends":
 		_close("friends")
 	elif _record != null and view.fee() > 0:
-		add_event("ev.close_record", {"window": "tournaments", "fee": view.fee(), "size": view.size()})
+		add_event("ev.close_record", {"window": "tournaments", "fee": view.fee(),
+			"size": profile.offered_size(view.mode(), view.size(), view.fee())})
 	elif view.kind() == "friends":
 		match_events.ev_intent.emit(MatchOps.AGAIN, {})
 	elif view.fee() > 0:
@@ -627,7 +628,7 @@ func _on_again() -> void:
 		# One search per press: back only if it fails (maybe at once, so it is locked before the request).
 		again_button.disabled = true
 		rematch.call_button.disabled = true # Not two tables at once.
-		_after_vote(online_events.ev_find_table.emit.bind(view.mode(), view.size(), 0))
+		_after_vote(online_events.ev_find_table.emit.bind(view.mode(), profile.offered_size(view.mode(), view.size(), 0), 0))
 
 
 # ------------------------------------------------------------- rematch

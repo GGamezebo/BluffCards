@@ -285,7 +285,8 @@ func test_again_from_history() -> void:
 	var searches: Array = []
 	var note := func(mode: String, size: int, fee: int) -> void: searches.append([mode, size, fee])
 	lobby.online_events.ev_find_table.connect(note)
-	for step in [[_record({"mode": "series", "size": 6}), null], [_record({"mode": "series", "fee": 100}), true], [_record({"mode": "series", "fee": 2500}), false], [_record({"kind": "friends"}), null]]:
+	# Records without a size are on four seats: tournaments of the time before 6 → 4.
+	for step in [[_record({"mode": "series"}), null], [_record({"mode": "series", "fee": 100}), true], [_record({"mode": "series", "fee": 2500}), false], [_record({"kind": "friends"}), null]]:
 		hfsm.add_event("ev.open_record", {"record": step[0]})
 		await _wait()
 		var scene: Node = hfsm.get_mounted_scene("Record")

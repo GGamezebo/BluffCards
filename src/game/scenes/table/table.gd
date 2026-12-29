@@ -644,6 +644,8 @@ func _render() -> void:
 	if v.is_lesson():
 		title_label.text = "Избавься от карт"
 	deal_label.text = "Раздача %d" % deal_no if v.mode() == "series" else ""
+	if v.kind() == "public" and v.mode() == "series":
+		deal_label.text = "Отбор" if deal_no == 1 else "Финал"
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
@@ -2370,6 +2372,8 @@ func _round_title() -> String:
 	var title := "Вы выбыли" if out.has(float(_view.me())) or out.has(_view.me()) else "Раздача %d" % int(_view.data.get("deal_no", 0))
 	if not _view.is_in_game() and not out.has(float(_view.me())):
 		title = "Наблюдение · раздача %d" % int(_view.data.get("deal_no", 0))
+	if _view.kind() == "public" and _view.is_in_game():
+		title = "Вы в финале"
 	return "%s · дальше через %d с" % [title, int(ceilf(_next_left))]
 
 
@@ -2403,6 +2407,12 @@ func _open_round() -> void:
 	var summary := "Все номиналы собраны. Выбывают игроки с наибольшим числом минусов."
 	if out.is_empty():
 		summary = "Минусов поровну. Все остаются за столом."
+	if v.kind() == "public":
+		summary = "При равных минусах выше тот, кто раньше сбросил карты."
+		if not alive:
+			primary = "Смотреть финал"
+		elif not is_ready and _round_ready_sent != deal_no:
+			primary = "В финал"
 	round_dialog.open_dialog(_round_title(), summary, primary, LEAVE_FREE if not alive else "")
 	round_dialog.primary_button.disabled = alive and (is_ready or _round_ready_sent == deal_no)
 

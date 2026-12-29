@@ -284,8 +284,8 @@ test('prizes: free, paid, ties, friends', function () {
   expectEq(prizesFor([[0], [1], [2], [3, 4, 5]], 'public', 'series', 0, 6),
     {0: 180, 1: 90, 2: 45, 3: 15, 4: 15, 5: 15}, 'free series 6, last three share');
   var paid = prizesFor([[4], [1, 2], [0], [3], [5]], 'public', 'series', 100, 6);
-  expectEq(paid[4], 330, 'paid 6: first = 55% of 600');
-  expectEq(paid[1] + paid[2], 180 + 90, 'tie shares 2nd and 3rd');
+  expectEq(paid[4], 300, 'paid 6: first = 50% of 600');
+  expectEq(paid[1] + paid[2], 180 + 120, 'tie shares 2nd and 3rd');
   expectEq(paid[0] || 0, 0, '4th gets nothing');
   var paid4 = prizesFor([[2], [0], [1, 3]], 'public', 'series', 500, 4);
   expectEq(paid4, {2: 1400, 0: 600, 1: 0, 3: 0}, 'paid 4: bank 2000 split 70/30');
@@ -298,9 +298,9 @@ test('lobby catalog lists every public table', function () {
   var catalog = tableCatalog([4, 6]);
   expectEq(catalog.free_tables, [
     {mode: 'quick', size: 4, prize: 30}, {mode: 'quick', size: 6, prize: 40},
-    {mode: 'series', size: 4, prize: 120}, {mode: 'series', size: 6, prize: 180},
+    {mode: 'series', size: 6, prize: 180},
   ], 'first prizes of free tables');
-  expectEq(catalog.paid_tables, [{size: 4, shares: [70, 30]}, {size: 6, shares: [55, 30, 15]}], 'paid shares in percent');
+  expectEq(catalog.paid_tables, [{size: 6, shares: [50, 30, 20]}], 'paid shares in percent');
 });
 
 test('player names: limits, characters, moderation', function () {
@@ -424,8 +424,8 @@ test('experience for a game', function () {
 
 test('prestige: paid prize places only, ties share', function () {
   expectEq(prestigeFor([[3], [0], [1], [2]], 'public', 100, 4), {3: 8, 0: 3, 1: 0, 2: 0}, 'four seats');
-  expectEq(prestigeFor([[0], [1], [2], [3], [4], [5]], 'public', 50000, 6), {0: 30, 1: 15, 2: 6, 3: 0, 4: 0, 5: 0}, 'six seats, top table');
-  expectEq(prestigeFor([[0], [1, 2], [3], [4], [5]], 'public', 100, 6), {0: 10, 1: 4, 2: 4, 3: 0, 4: 0, 5: 0}, 'tie shares 5 + 2');
+  expectEq(prestigeFor([[0], [1], [2], [3], [4], [5]], 'public', 50000, 6), {0: 36, 1: 18, 2: 9, 3: 0, 4: 0, 5: 0}, 'six seats, top table');
+  expectEq(prestigeFor([[0], [1, 2], [3], [4], [5]], 'public', 100, 6), {0: 12, 1: 5, 2: 5, 3: 0, 4: 0, 5: 0}, 'tie shares 6 + 3');
   expectEq(prestigeFor([[0], [1], [2], [3]], 'public', 0, 4), {0: 0, 1: 0, 2: 0, 3: 0}, 'free table');
   expectEq(prestigeFor([[0], [1], [2], [3]], 'friends', 100, 4), {0: 0, 1: 0, 2: 0, 3: 0}, 'friends room');
   for (var i = 0; i < PAID_FEES.length; i++) expect(PROGRESS.prestigeFee[PAID_FEES[i]] > 0, 'multiplier of fee ' + PAID_FEES[i]);
@@ -443,4 +443,42 @@ test('goal: one more than the row above', function () {
   expectEq(nextGoal(rows, rows[3]), {place: 3, need: 44}, 'usual');
   expectEq(nextGoal(rows, rows[2]), {place: 2, need: 1}, 'equal scores');
   expectEq([nextGoal(rows, rows[0]), nextGoal(rows, null)], [null, null], 'top, not in the table');
+});
+
+test('public cup: six start, four play one short final, only settled certainty can stop it', function () {
+  var seats = [0, 1, 2, 3, 4, 5];
+  var cup = new Series('series', seats, true);
+  var d = cup.nextDeal(makeRng(73));
+  expectEq([publicSizeFor('series', 4), publicSizeFor('quick', 4), d.minRank], [0, 4, 0], 'only public cups require six');
+  d.rounds = 1;
+  // One remaining minus. Fourth may still tie fifth and lose on exit.
+  d.players.forEach(function (p, i) { p.minus = new Array([0,1,1,2,3,5][i]); });
+  expect(!cup.stopIfDecided(d), 'possible tie blocks early finish');
+  d.players[3].exit = 1;
+  expect(!new Series('quick', seats, true).stopIfDecided(d), 'no quick shortcut');
+  expect(!new Series('series', seats).stopIfDecided(d), 'no private shortcut');
+  d.phase = 'reveal';
+  expect(!cup.stopIfDecided(d), 'pending reveal');
+  d.phase = 'open';
+  expect(cup.stopIfDecided(d), 'both losing positions locked');
+  expectEq(cup.finishDeal(d).out, [5,4], 'only bottom two leave');
+  var f = cup.nextDeal(makeRng(74));
+  expectEq([f.players.length, f.minRank, f.handSize], [4, SIX_RANK, 6], 'short final');
+  f.rounds = 1;
+  f.players.forEach(function (p,i) { p.minus = new Array([1,1,2,4][i]); });
+  expect(!cup.stopIfDecided(f), 'last is known but podium can change');
+  f.players[1].exit = 1;
+  f.players[0].exit = 2;
+  expect(cup.stopIfDecided(f), 'entire podium locked');
+  cup.finishDeal(f);
+  expectEq(cup.placements(), [[1],[0],[2],[3],[4],[5]], 'earliest exit breaks tie');
+  expect(cup.isOver(), 'no duel');
+});
+
+test('cup preview shows net chips and prestige', function () {
+  var rows = tournamentRewards();
+  expectEq(rows.map(function (r) { return r.fee; }), [0].concat(PAID_FEES), 'all entries');
+  expectEq(rows[0].places[0], {net:180, prestige:0}, 'free');
+  expectEq(rows[1].places[1], {net:80, prestige:6}, 'second after fee');
+  expectEq(rows[1].places[5], {net:-100, prestige:0}, 'lost entry');
 });

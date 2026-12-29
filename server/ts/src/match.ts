@@ -465,7 +465,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   while (state.seats.length < state.size) state.seats.push(newBot(state, nk));
   var order: number[] = [];
   for (var i = 0; i < state.seats.length; i++) order.push(i);
-  state.series = new Series(state.mode, order);
+  state.series = new Series(state.mode, order, state.kind === 'public');
   state.result = null;
   state.moment = null;
   state.personal = newPersonal();
@@ -1370,6 +1370,7 @@ function loopPlaying(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   if (deal.phase === 'reveal') {
     if (state.revealDue > 0 && tick >= state.revealDue) {
       deal.settle();
+      (state.series as Series).stopIfDecided(deal);
       afterAction(state, nk, logger, dispatcher, ctx);
     }
     return;

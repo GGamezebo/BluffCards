@@ -327,7 +327,7 @@ test('contracts at the table: surrender gives nothing, a free exit keeps its dee
   t.runToEnd();
   expectEq(storedDay(t.server, 'out', contractDayOf(t.state.endedAt)).goals[0].have, 5, 'left with empty hands: counted');
   expectEq(storedDay(t.server, 'early', contractDayOf(t.state.endedAt)).goals[0].have, 0, 'left with cards: burned');
-  [{kind: 'public', mode: 'series', size: 6, fee: 100}, {kind: 'public', mode: 'series', size: 4}].forEach(function (params) {
+  [{kind: 'public', mode: 'series', size: 6, fee: 100}, {kind: 'public', mode: 'series', size: 6}].forEach(function (params) {
     var other = new FakeTable(params, ['a']);
     other.leave('a');
     other.runToEnd();

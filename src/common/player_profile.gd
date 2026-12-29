@@ -52,15 +52,16 @@ const TITLES := {"season_king": "Король сезона", "guest": "Зван�
 ## The server runs with its dev flag and obeys the dev window.
 @export var dev_tools: bool = false
 ## Entry fees of the club of professionals.
+var tournament_rewards: Array[Dictionary] = []
 @export var fees: Array[int] = [100, 500, 2500, 10000, 50000]
 ## Free public tables from the server catalog: {mode, size, prize} (prize = first place, chips).
 @export var free_tables: Array[Dictionary] = [
 	{"mode": "quick", "size": 4, "prize": 30}, {"mode": "quick", "size": 6, "prize": 40},
-	{"mode": "series", "size": 4, "prize": 120}, {"mode": "series", "size": 6, "prize": 180},
+	{"mode": "series", "size": 6, "prize": 180},
 ]
 ## Seat counts of the paid club from the server catalog: {size, shares} (bank shares by place, percent).
 @export var paid_tables: Array[Dictionary] = [
-	{"size": 4, "shares": [70, 30]}, {"size": 6, "shares": [55, 30, 15]},
+	{"size": 6, "shares": [50, 30, 20]},
 ]
 
 
@@ -107,6 +108,7 @@ func apply(data: Dictionary) -> void:
 		for f in fee_list:
 			parsed.append(int(f))
 		fees = parsed
+	tournament_rewards = _dicts(data.get("tournament_rewards"), tournament_rewards)
 	free_tables = _dicts(data.get("free_tables", null), free_tables)
 	paid_tables = _dicts(data.get("paid_tables", null), paid_tables)
 	emit_changed()
@@ -126,6 +128,17 @@ func paid_sizes() -> Array[int]:
 	for table in paid_tables:
 		out.append(int(table.get("size", 0)))
 	return out
+
+
+## Seats to play this format again: an old game may name a table the catalog has no more.
+func offered_size(mode: String, size: int, fee: int) -> int:
+	var sizes := paid_sizes()
+	if fee <= 0:
+		sizes.clear()
+		for table in free_tables:
+			if str(table.get("mode", "")) == mode:
+				sizes.append(int(table.get("size", 0)))
+	return size if size in sizes or sizes.is_empty() else sizes[0]
 
 
 ## Bank shares (percent, by place) of a paid table with this many seats; [] when unknown.
