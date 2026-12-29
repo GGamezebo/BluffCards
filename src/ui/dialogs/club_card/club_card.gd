@@ -103,7 +103,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if tilt != null:
+	if not Engine.is_editor_hint() and tilt != null:
 		tilt.watch(self, false)
 
 
