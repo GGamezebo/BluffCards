@@ -17,18 +17,21 @@ func _run() -> void:
 	await create_timer(0.3).timeout
 	var start := preview.music.get_playback_position()
 	var ok := start > 0 and preview.music.gain.is_equal_approx(Vector4.ONE)
-	ok = ok and is_equal_approx(preview.music.volume_db, -9.0)
-	ok = ok and preview.music.layers.size() == 5 and is_zero_approx(preview.music.response_gain)
+	ok = ok and is_equal_approx(preview.music.volume_db, -1.5)
+	ok = ok and preview.music.layers.size() == 6 and preview.music.piano_gain > 0 and is_zero_approx(preview.music.response_gain)
+	preview.music.events.ev_music_table.emit(2, false)
+	await create_timer(0.2).timeout
+	ok = ok and preview.music.response_gain > 0
 	rows.get_node("Watch").pressed.emit()
 	await create_timer(0.2).timeout
-	ok = ok and preview.music.gain.is_equal_approx(preview.music.watch_mix)
+	ok = ok and preview.music.gain.is_equal_approx(preview.music.watch_mix) and preview.music.piano_gain > 1.0
 	ok = ok and is_zero_approx(preview.music.response_gain)
 	for button in ["Low", "Watch", "Table", "Low"]:
 		rows.get_node(button).pressed.emit()
 		await create_timer(0.03).timeout
 		ok = ok and preview.music.get_playback_position() >= start
 	await create_timer(0.2).timeout
-	ok = ok and preview.music.gain.is_equal_approx(preview.music.low_mix)
+	ok = ok and preview.music.gain.is_equal_approx(preview.music.low_mix) and is_zero_approx(preview.music.piano_gain)
 	ok = ok and is_equal_approx(preview.music.response_gain, 1.0)
 	rows.get_node("Response").button_pressed = false
 	await create_timer(0.18).timeout

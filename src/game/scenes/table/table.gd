@@ -601,7 +601,8 @@ func _apply(view: Dictionary, late: float = 0.0) -> void:
 	_move_pending = false
 	_view.set_view(view)
 	var watching := not _view.is_in_game() or bool(_view.seat(_view.me()).get("out", false))
-	music_events.ev_music_table.emit(_view.hand().size() if _view.phase() == "playing" else -1, watching)
+	var playing := _view.phase() == "playing"
+	music_events.ev_music_table.emit(_view.hand().size() if playing else -1, watching)
 	if not _room_open and not _view.is_empty():
 		_open_room()
 	var d := _view.deal()

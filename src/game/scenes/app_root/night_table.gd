@@ -1,6 +1,6 @@
 extends AudioStreamPlayer
 
-## All five renders run on the same sample clock, even when inaudible.
+## All six renders run on the same sample clock, even when inaudible.
 enum Mode { TABLE, LOW, WATCH }
 
 @export var events: RootEvents
@@ -8,13 +8,13 @@ enum Mode { TABLE, LOW, WATCH }
 ## Number of local cards at which the extra bass responses enter.
 @export_range(1, 6) var low_cards := 2
 ## Duration of a full change in balance.
-@export_range(0.1, 8.0) var fade_seconds := 2.4
+@export_range(0.1, 8.0) var fade_seconds := 1.35
 ## Gains in render order: keys, brushes, guitar, bass.
-@export var low_mix := Vector4(1, 0.38, 0, 0.87)
+@export var low_mix := Vector4(0.74, 0, 0, 0.69)
 ## Keep a little bass under the keys when watching.
-@export var watch_mix := Vector4(1.32, 0, 0, 0.23)
+@export var watch_mix := Vector4(1.48, 0, 0, 0.12)
 ## Brief breath before the card turns.
-@export var reveal_mix := Vector4(0.62, 0, 0, 0.09)
+@export var reveal_mix := Vector4(0.45, 0, 0, 0.04)
 ## Time to clear space for the flip and verdict.
 @export_range(0.1, 1.0) var reveal_fade := 0.28
 ## Extra bass responses, only near the end of the local hand.
@@ -27,6 +27,7 @@ enum Mode { TABLE, LOW, WATCH }
 var mode := Mode.TABLE
 var gain := Vector4.ZERO
 var enabled := Vector4.ONE
+var piano_gain := 0.0
 var response_gain := 0.0
 var response_enabled := true
 var _listener := EventListener.new()
@@ -86,7 +87,9 @@ func _process(_delta: float) -> void:
 		_pass += 1
 	_previous = pos
 	if _second != (pos >= split_seconds):
-		_second = not _second
+		_second = pos >= split_seconds
+		if mode != Mode.TABLE or not reveal_timer.is_stopped():
+			return
 		transition()
 
 
@@ -105,11 +108,23 @@ func transition() -> void:
 		var mask := phrases[_pass % phrases.size()]
 		if (mask & (2 if _second else 1)) == 0:
 			target.z = 0
+	# Let the electric piano take the foreground while the guitar rests.
+	var piano := 0.72 if target.z > 0 else 1.12
+	if mode == Mode.WATCH:
+		piano = 1.28
+	if revealing or mode == Mode.LOW:
+		piano = 0.0
 	if _fade:
 		_fade.kill()
 	_fade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_fade.tween_method(_apply, gain, target * enabled, duration)
 	_fade.parallel().tween_method(_apply_response, response_gain, response, duration)
+	_fade.parallel().tween_method(_apply_piano, piano_gain, piano * enabled.x, duration)
+
+
+func _apply_piano(value: float) -> void:
+	piano_gain = value
+	_mix.set_sync_stream_volume(5, maxf(-80.0, linear_to_db(value)))
 
 
 func _apply(value: Vector4) -> void:
@@ -120,4 +135,4 @@ func _apply(value: Vector4) -> void:
 
 func _apply_response(value: float) -> void:
 	response_gain = value
-	_mix.set_sync_stream_volume(4, maxf(-80.0, linear_to_db(value)))
+	_mix.set_sync_stream_volume(4, maxf(-80.0, linear_to_db(value * 1.65)))

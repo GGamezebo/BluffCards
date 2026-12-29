@@ -22,12 +22,14 @@ func _run() -> void:
 		for second in period:
 			if second % 30 == 12:
 				player._apply(player.low_mix)
+				player._apply_piano(0.0)
 				player._apply_response(player.response_level)
 			elif second == 0 or second == int(player.split_seconds) or second % 30 == 21:
 				var bit := 1 if second < player.split_seconds else 2
 				var guitar := float((player.phrases[cycle] & bit) != 0)
 				player._apply(Vector4(1, 1, guitar, 1))
 				player._apply_response(0.0)
+				player._apply_piano(0.72 if guitar > 0 else 1.12)
 			var remaining := rate
 			var energy := 0.0
 			while remaining > 0:
