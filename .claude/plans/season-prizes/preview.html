@@ -1,0 +1,35 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>BluffCards · Награды сезона</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061114;color:#f8e7c8;font:16px system-ui}main{max-width:830px;margin:5vh auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}article{border:1px solid #bc9448;padding:20px;border-radius:24px;background:radial-gradient(ellipse at 50% 30%,#265443,#092524 58%,#071919);text-align:center}h1,h2{font:700 27px Georgia;margin:0 0 12px}small{color:#b9cec7}img{display:block;width:100%;height:145px;object-fit:contain;margin:8px auto}b,output{color:#ffce6b}section{display:flex;justify-content:space-between;padding:11px 10px;border-bottom:1px solid #d6be802e}section.active{border-radius:10px;outline:1px solid #e8b554;background:#a778283b}button{width:100%;background:#e7b962;color:#20190a;border:0;border-radius:14px;padding:14px;font:bold 17px system-ui;cursor:pointer;margin-top:16px}aside{padding:10px}label{display:block;margin:17px 0}input[type=number],select{display:block;margin-top:6px;width:100%;border-radius:10px;border:1px solid #8a774b;color:inherit;background:#102526;font:inherit;padding:10px}output{font:bold 28px Georgia;display:block;margin:6px 0}#personal{font-size:18px}#tiers{margin-top:12px}#seal{margin:24px 0} @media(max-width:680px){main{grid-template-columns:1fr;margin:0 auto;max-width:440px;gap:14px}}
+</style>
+<main><article><h1 id="heading">Награды сезона</h1><small id="caption"></small><img src="../../../assets/art/noir/contracts/envelope.webp" alt="Конверт клуба"><div id="personal"></div><div id="tiers"></div><button id="toggle">Посмотреть вручение</button></article>
+<aside><small>BLUFFCARDS · 4.3 · МАКЕТ</small><h2>Баланс сезона</h2><label>Участников с престижем<input type=number id="players" min=1 max=1000000 value=250></label><label>Ваше общее место<input type=number min=1 id="place" value=27></label><label>Призовые места<select id="mode"><option value="share">Лучшие 20%, до 100 мест</option><option value="fixed">Первые 100 мест</option></select></label><div id="seal"><small>Общий фонд</small><output id="sum"></output><div id="count"></div></div><small>Демонстрация с условными суммами. Изменение места и открытие конверта не затрагивают игровой баланс.</small></aside></main>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ru-RU'),ladder=[[1,5000],[3,2500],[10,1000],[50,500],[100,200]]
+let final=false
+function render(){
+ const n=Math.max(1,Math.min(1000000,Math.floor(+$('players').value)||1)),rank=Math.max(1,Math.min(n,Math.floor(+$('place').value)||1))
+ $('place').max=n
+ const limit=Math.min(100,$('mode').value==='share'?Math.ceil(n/5):n)
+ let total=0,prize=0,first=1,html=''
+ for(const [to,amount] of ladder){
+  if(first>limit)break
+  const last=Math.min(to,limit),mine=rank>=first&&rank<=last
+  if(mine)prize=amount
+  total+=(last-first+1)*amount
+  html+='<section class="'+(mine?'active':'')+'"><span>'+(first===last?first:first+'–'+last)+(mine?' · Вы':'')+'</span><b>'+fmt(amount)+' ●</b></section>'
+  first=last+1
+ }
+ $('heading').textContent=final?'Итоги сезона':'Награды сезона'
+ $('caption').textContent=final?'Чемпионы · Сезон 2':'Прогноз · Ещё 12 дней'
+ $('tiers').innerHTML=final?'':html
+ $('personal').innerHTML=fmt(rank)+' место<output>'+(prize?'+'+fmt(prize)+' ●':final?'Без награды':'Цель · топ-'+limit)+'</output>'
+ $('sum').textContent=fmt(total)+' фишек'
+ $('count').textContent='Призовых мест · '+limit+' из '+fmt(n)
+ $('toggle').textContent=final?'К прогнозу':'Посмотреть итоги'
+}
+$('toggle').onclick=()=>{final=!final;render()}
+for(const id of ['players','place','mode'])$(id).oninput=render
+$('players').onchange=()=>{$('place').value=Math.min(+$('place').max,Math.max(1,+$('place').value));render()}
+render()
+</script></html>

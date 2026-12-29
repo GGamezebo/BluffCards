@@ -65,3 +65,4 @@
 - [Колода на четверых](../plans/short-deck/README.md)
 - [4.1 · Календарные сезоны](../plans/monthly-seasons/README.md)
 - [4.2 · Лидеры клуба](../plans/monthly-leaders/README.md)
+- [4.3 · Награды сезона](../plans/season-prizes/README.md)
