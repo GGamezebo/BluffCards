@@ -1,5 +1,6 @@
 [gd_scene format=3 uid="uid://cmxai151jj7db"]
 
+[ext_resource type="PackedScene" path="res://src/ui/dialogs/club_card/club_card.tscn" id="club_card"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/personal_stats.tscn" id="stats"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/award_strip.tscn" id="awards"]
 [ext_resource type="Resource" path="res://src/common/awards/award_set.tres" id="award_set"]
@@ -438,4 +439,9 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="RewardShow" parent="." instance=ExtResource("reward_show")]
+layout_mode = 1
+
+[node name="ClubCard" parent="." instance=ExtResource("club_card")]
+z_index = 80
+visible = false
 layout_mode = 1

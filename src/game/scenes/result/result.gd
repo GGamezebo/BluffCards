@@ -111,6 +111,11 @@ var _missed_told: bool = false
 var _way_out: Callable
 ## The game from «Игры» on screen, null for the table that has just ended.
 var _record: GameRecord
+@onready var club_card: ClubCard = $ClubCard
+var _contact := ""
+var _relation_request := 0
+var _pending_friends := {}
+var _relations := {}
 
 
 func initialize(data: Dictionary) -> void:
@@ -150,6 +155,12 @@ func initialize(data: Dictionary) -> void:
 		rematch.call_button.disabled = false
 		_leaving = false
 		_open_level())
+	_listener.add(club_card.ev_friend, _request_friend)
+	_listener.add(club_card.ev_closed, func() -> void:
+		_contact = ""
+		_open_level())
+	_listener.add(online_events.ev_relation, _on_relation)
+	_listener.add(online_events.ev_friend_answer, _friend_answer)
 	_listener.add(home_button.pressed, _close)
 	_listener.add(profile.changed, func() -> void:
 		app_bar.set_balance(profile.balance)
@@ -290,7 +301,7 @@ func _on_experience_rested(level: int) -> void:
 
 ## Once, only over this result and nothing else. The rewards are in the profile as soon as it knows the level.
 func _open_level(waited: bool = false) -> void:
-	if _new_level <= 0 or _leaving or not content.visible or not is_inside_tree():
+	if _new_level <= 0 or _leaving or club_card.visible or not content.visible or not is_inside_tree():
 		return
 	if not waited and profile.level < _new_level and _level_wait.is_running():
 		return
@@ -337,6 +348,9 @@ func _close(window: String = "") -> void:
 
 
 func deinit() -> void:
+	_leaving = true
+	# Shutdown can detach the audio player before the registry releases this scene.
+	club_card.hide()
 	if _arrival != null:
 		_arrival.kill()
 	if _payout != null:
@@ -431,6 +445,12 @@ func _render() -> void:
 			var face := cells.get_node("Avatar") as Avatar
 			face.setup(int(info.get("avatar", 0)), view.seat_name(seat))
 			face.dimmed = bool(info.get("forfeit", false))
+			var target := str(info.get("id", ""))
+			if not own and not target.is_empty() and target != profile.user_id and not view.is_lesson() and not info.get("bot", false):
+				var open_card := face.get_node("OpenCard") as Button
+				open_card.visible = true
+				open_card.accessibility_name = view.seat_name(seat)
+				open_card.pressed.connect(_open_card.bind(seat, target, int(penalties.get(seat, 0))))
 			cells.get_node("Name").text = _name_of(seat)
 			var minus := cells.get_node("Minus") as Label
 			minus.visible = not penalties.is_empty()
@@ -521,6 +541,51 @@ func _name_of(seat: int) -> String:
 	return "Вы" if seat == table_view.own_seat() else table_view.seat_name(seat)
 
 
+func _open_card(seat: int, target: String, minus: int) -> void:
+	var info := table_view.seat(seat)
+	if _leaving or str(info.get("id", "")) != target:
+		return
+	_contact = target
+	var player := {"name": table_view.seat_name(seat), "avatar": info.get("avatar", 0), "minus": minus,
+		"title": PlayerProfile.title_name(str(info.get("title", ""))), "level": info.get("level", 0)}
+	if info.has("respect"):
+		player["respect"] = info["respect"]
+	club_card.show_player(player)
+	club_card.set_actions(true, false, false)
+	club_card.set_relation(_relations.get(target, ClubCard.UNKNOWN), _pending_friends.has(target))
+	club_card.open_card()
+	if not _pending_friends.has(target):
+		_relation_request = Time.get_ticks_usec()
+		online_events.ev_load_relation.emit(target, _relation_request)
+
+
+func _on_relation(target: String, state: String, request: int) -> void:
+	if target != _contact or request != _relation_request or state.is_empty() or _pending_friends.has(target):
+		return
+	_relations[target] = state
+	club_card.set_relation(state)
+
+
+func _request_friend() -> void:
+	if _contact.is_empty() or _pending_friends.has(_contact) or club_card.friend_button.disabled:
+		return
+	_relation_request = -1
+	_pending_friends[_contact] = true
+	club_card.set_relation(club_card.relation, true)
+	online_events.ev_add_friend.emit(_contact)
+
+
+func _friend_answer(target: String, state: String) -> void:
+	if not _pending_friends.erase(target):
+		return
+	if not state.is_empty():
+		_relations[target] = state
+	if target == _contact:
+		club_card.set_relation(_relations.get(target, ClubCard.UNKNOWN))
+		if state.is_empty():
+			online_events.ev_toast.emit("Не получилось. Попробуйте ещё раз")
+
+
 func _on_respect(seat: int, button: Button) -> void:
 	if button.disabled or _respected.has(seat) or table_view.me() < 0 or seat == table_view.own_seat():
 		return
@@ -581,7 +646,8 @@ func _show_rematch() -> void:
 		_missed_told = true
 		online_events.ev_toast.emit("Реванш не собрался")
 	if rematch.mode == RematchBar.Mode.STARTED:
-		_leaving = true # The new game is certain: whatever the player was up to gives way to it.
+		_leaving = true
+		club_card.close()
 		_way_out = Callable()
 	elif not rematch.is_engaged():
 		_go_out()

@@ -167,6 +167,13 @@ test('quick game: cards gone â†’ free exit with the prize later; cards in hand â
   expectEq([t.game('early').place, t.game('early').coins, t.game('early').forfeit], [placeOf(placements, 1), 0, true], 'place without a prize');
   expectEq(t.server.chips['early'], 1000, 'the prize burned');
   expectEq(t.server.notes['out'].coins, prize, 'the result finds the player in the lobby');
+  var ref = 'game:' + t.game('out').id + ':1';
+  var ask = JSON.stringify({user_id: ref});
+  expectEq(friendTarget(t.server.nk, 'out', ask), 'early', 'history uses original seat');
+  expectEq(friendTarget(t.server.nk, 'early', ask), '', 'no self request');
+  expectEq(friendTarget(t.server.nk, 'other', ask), '', 'no other account access');
+  var history = JSON.parse(rpcGames({userId: 'out'} as any, t.server.logger, t.server.nk, '{}') as string);
+  expectEq(history.games[0].contacts, undefined, 'private history links stay on server');
   t.game('out').players.forEach(function (p) {
     var paid = p.forfeit ? 0 : (FREE_PRIZES['quick'][4][p.place - 1] || 0) + awardTotal(p.awards || []);
     expectEq(p.coins, paid, 'every row says what its place brought: ' + p.name);

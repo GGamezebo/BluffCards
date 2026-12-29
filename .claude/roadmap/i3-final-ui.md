@@ -1,6 +1,12 @@
 # И3. Финальный UI
 
-Социальное удержание 3.1 — [Реванш](../plans/rematch/README.md) · реализовано, [отчёт на ревью](../plans/rematch/REPORT.md).
+Социальное удержание 3.4 — [Друг онлайн](../plans/online-friends/README.md) · проверено локально.
+
+Социальное удержание 3.3 — [Входящие заявки](../plans/friend-requests/README.md) · проверено локально.
+
+Социальное удержание 3.2 — [Друзья из итогов партии](../plans/result-friends/README.md) · реализовано, проверено локально.
+
+Социальное удержание 3.1 — [Реванш](../plans/rematch/README.md) · проверено, [отчёт и исправления](../plans/rematch/REPORT.md).
 
 Удержание 2.3 — [Подарок клуба](../plans/club-gift/README.md) · дизайн согласован, [архитектура и шаги](../plans/club-gift/04-implementation.md) утверждены. [Реализовано, ждёт приёмки](../plans/club-gift/REPORT.md).
 

@@ -1414,7 +1414,7 @@ function readObject(nk, userId, key) {
 }
 function writeObject(nk, userId, key, value, version) {
     var req = {
-        collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: 1, permissionWrite: 0,
+        collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: key === 'games' ? 0 : 1, permissionWrite: 0,
     };
     if (version !== undefined)
         req.version = version;
@@ -1585,7 +1585,7 @@ function payAndSaveGame(nk, logger, userId, record, meta) {
         try {
             nk.multiUpdate([], [{
                     collection: COLLECTION, key: 'games', userId: userId, value: { games: putGame(list, record, CONFIG.gamesKept) },
-                    permissionRead: 1, permissionWrite: 0, version: obj ? obj.version : '*',
+                    permissionRead: 0, permissionWrite: 0, version: obj ? obj.version : '*',
                 }, {
                     collection: PRIZE_RECEIPTS, key: record.id, userId: userId, value: { coins: record.coins, match: record.match },
                     permissionRead: 0, permissionWrite: 0, version: '*',
@@ -3099,6 +3099,9 @@ function gameRecord(state, matchId, me, placements, prizes, awards) {
             minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
             coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
         };
+        if (placements && i !== me && (state.kind === 'public' || s.human)) {
+            player.card = { level: s.level, title: s.title, respect: s.respect };
+        }
         if (awards[i])
             player.awards = awards[i];
         return player;
@@ -3120,6 +3123,9 @@ function reportResults(state, placements, prizes, awards, nk, logger, ctx) {
         // One player's storage failure never stops the others' results.
         try {
             var record = gameRecord(state, ctx.matchId, i, placements, prizes, awards);
+            record.contacts = state.seats.map(function (player, seat) {
+                return seat !== i && (state.kind === 'public' || player.human) ? player.id : '';
+            });
             record.extra = resultExtra(state, i);
             record.seen = false;
             if (record.coins > 0) {
@@ -4249,7 +4255,8 @@ var rpcGames = function (ctx, logger, nk) {
     var games = withProgress(nk, logger, userId, withContracts(nk, logger, userId, readGames(nk, userId))).map(function (g) {
         var row = {};
         for (var key in g)
-            row[key] = g[key];
+            if (key !== 'contacts')
+                row[key] = g[key];
         row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
         return row;
     });
@@ -4568,12 +4575,30 @@ function relationOf(nk, userId, target) {
     } while (cursor);
     return readUnanswered(nk, userId).ids.indexOf(target) >= 0 ? 'sent' : 'none';
 }
+/** A history reference only resolves inside the caller's own finished games. */
+function friendTarget(nk, owner, payload) {
+    var ref = String(parse(payload).user_id || '');
+    if (ref.length > 64)
+        return '';
+    if (ref.indexOf('game:') !== 0)
+        return ref;
+    var parts = ref.split(':');
+    if (parts.length !== 3 || !parts[1] || !/^[0-9]$/.test(parts[2]))
+        return '';
+    var games = readGames(nk, owner);
+    for (var i = 0; i < games.length; i++) {
+        var g = games[i];
+        if (g.id === parts[1] && g.ended > 0 && g.contacts)
+            return g.contacts[Number(parts[2])] || '';
+    }
+    return '';
+}
 /** Payload {user_id} → {state}, see relationOf. */
 var rpcRelation = function (ctx, logger, nk, payload) {
-    var target = String(parse(payload).user_id || '');
-    if (!target || target === ctx.userId)
-        return fail('bad_user');
     try {
+        var target = friendTarget(nk, ctx.userId, payload);
+        if (!target || target === ctx.userId)
+            return fail('bad_user');
         return ok({ state: relationOf(nk, ctx.userId, target) });
     }
     catch (e) {
@@ -4585,10 +4610,10 @@ var rpcRelation = function (ctx, logger, nk, payload) {
  *  never a guess. Nothing is sent again to a friend or while a request waits. {error: 'bad_user' | 'busy'}. */
 var rpcAddFriend = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
-    var target = String(parse(payload).user_id || '').slice(0, 64);
-    if (!target || target === userId)
-        return fail('bad_user');
     try {
+        var target = friendTarget(nk, userId, payload);
+        if (!target || target === userId)
+            return fail('bad_user');
         var state = relationOf(nk, userId, target);
         if (state === 'friend' || state === 'sent')
             return ok({ ok: true, state: state });

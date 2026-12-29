@@ -116,7 +116,7 @@ var rpcGames: nkruntime.RpcFunction = function (ctx, logger, nk) {
   settlePendingProgress(nk, logger, userId);
   var games = withProgress(nk, logger, userId, withContracts(nk, logger, userId, readGames(nk, userId))).map(function (g) {
     var row: any = {};
-    for (var key in g) row[key] = (g as any)[key];
+    for (var key in g) if (key !== 'contacts') row[key] = (g as any)[key];
     row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
     return row;
   });
@@ -421,11 +421,26 @@ function relationOf(nk: nkruntime.Nakama, userId: string, target: string): strin
   return readUnanswered(nk, userId).ids.indexOf(target) >= 0 ? 'sent' : 'none';
 }
 
+/** A history reference only resolves inside the caller's own finished games. */
+function friendTarget(nk: nkruntime.Nakama, owner: string, payload: string): string {
+  var ref = String(parse(payload).user_id || '');
+  if (ref.length > 64) return '';
+  if (ref.indexOf('game:') !== 0) return ref;
+  var parts = ref.split(':');
+  if (parts.length !== 3 || !parts[1] || !/^[0-9]$/.test(parts[2])) return '';
+  var games = readGames(nk, owner);
+  for (var i = 0; i < games.length; i++) {
+    var g = games[i];
+    if (g.id === parts[1] && g.ended > 0 && g.contacts) return g.contacts[Number(parts[2])] || '';
+  }
+  return '';
+}
+
 /** Payload {user_id} → {state}, see relationOf. */
 var rpcRelation: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
-  var target = String(parse(payload).user_id || '');
-  if (!target || target === ctx.userId) return fail('bad_user');
   try {
+    var target = friendTarget(nk, ctx.userId as string, payload);
+    if (!target || target === ctx.userId) return fail('bad_user');
     return ok({state: relationOf(nk, ctx.userId as string, target)});
   } catch (e) {
     logger.warn('rpc relation_failed user=%s error=%s', ctx.userId, String(e));
@@ -437,9 +452,9 @@ var rpcRelation: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
  *  never a guess. Nothing is sent again to a friend or while a request waits. {error: 'bad_user' | 'busy'}. */
 var rpcAddFriend: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;
-  var target = String(parse(payload).user_id || '').slice(0, 64);
-  if (!target || target === userId) return fail('bad_user');
   try {
+    var target = friendTarget(nk, userId, payload);
+    if (!target || target === userId) return fail('bad_user');
     var state = relationOf(nk, userId, target);
     if (state === 'friend' || state === 'sent') return ok({ok: true, state: state});
     if (nk.usersGetId([target]).length > 0) {

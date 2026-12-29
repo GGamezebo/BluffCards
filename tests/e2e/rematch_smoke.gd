@@ -3,6 +3,7 @@ extends "res://tests/e2e/awards_smoke.gd"
 ## Live «Реванш» against a LOCAL server (never the host): every copy plays one public quick game, then follows
 ## its role on the result with real presses. Copies of one group start together and meet at one table.
 ##   --role=yes      double-taps «Реванш» at once, must land at a new table with another player
+##   --contacts      with --finish: two fresh profiles send from Result and accept from Record
 ##   --finish        local QA only, with yes: finish both games and verify both wallet deltas
 ##   --role=late     answers the call of another one, 5 s later
 ##   --role=drop     votes, loses the connection, checks that the vote is gone, votes again
@@ -12,6 +13,8 @@ extends "res://tests/e2e/awards_smoke.gd"
 ##   --role=alone    plays with bots only: no offer
 ## --six = six seats. Prints [rematch] lines with the ids of games; compare them between the copies.
 
+var _contacts := false
+var _sender := false
 var _finish := false
 var _role := "yes"
 var _view_data: TableView = load("res://src/common/table_view.tres")
@@ -25,6 +28,10 @@ func _run() -> void:
 		if arg.begins_with("--role="):
 			_role = arg.trim_prefix("--role=")
 	_finish = "--finish" in OS.get_cmdline_user_args()
+	_contacts = "--contacts" in OS.get_cmdline_user_args()
+	if _contacts and not _finish:
+		quit(1)
+		return
 	if _finish:
 		var config := OnlineConfig.new()
 		config.load_overrides()
@@ -61,6 +68,18 @@ func _run() -> void:
 		_check(settled == expected, "first payout including contracts")
 	print("[rematch] first game=", first, " seat=", _view_data.me(), " rematch=", _view_data.rematch())
 	_shot("result")
+	if _contacts:
+		_sender = _view_data.me() == 0
+		if _sender:
+			var card := _opponent(_result)
+			await _wait(func() -> bool: return card.relation == ClubCard.NONE, "new opponent")
+			await create_timer(0.45).timeout
+			_shot("live_card")
+			card.friend_button.pressed.emit()
+			await _wait(func() -> bool: return card.relation == ClubCard.SENT, "sent")
+			card.close()
+		else:
+			await create_timer(4.0).timeout
 	var bar: RematchBar = _result.rematch
 	match _role:
 		"alone":
@@ -114,6 +133,8 @@ func _agree(bar: RematchBar) -> void:
 	_check(bar.visible, "the offer")
 	bar.call_button.pressed.emit()
 	bar.call_button.pressed.emit()
+	if _contacts and _sender:
+		_opponent(_result)
 	if _role == "drop":
 		await _wait(func() -> bool: return bar.mode == RematchBar.Mode.WAIT, "the own vote")
 		(load("res://src/features/online/online_link.tres") as OnlineLink).socket.close()
@@ -168,6 +189,37 @@ func _second_game(first: String) -> void:
 	if _finish:
 		_check(games._tiles.size() == 2, "exactly two records for a fresh QA profile")
 	print("[rematch] records=", games._tiles.size())
+	if _contacts:
+		games._on_pressed(1)
+		var record := await _wait_scene("Record")
+		await _frames(20)
+		var card := _opponent(record)
+		if not _sender:
+			await _wait(func() -> bool: return card.relation == ClubCard.INCOMING, "incoming in history")
+			await create_timer(0.45).timeout
+			_shot("history_card")
+			card.friend_button.pressed.emit()
+		else:
+			for i in 12:
+				await create_timer(1.0).timeout
+				if card.relation == ClubCard.FRIEND:
+					break
+				card.close()
+				_opponent(record)
+		await _wait(func() -> bool: return card.relation == ClubCard.FRIEND, "friends in history")
+		await create_timer(0.45).timeout
+		_shot("friends")
+		print("[contacts] friends confirmed")
+
+
+func _opponent(result: Node) -> ClubCard:
+	for row in result.places_box.get_children():
+		if row.get_meta("seat", -1) == (1 if _sender else 0):
+			var button := row.get_node("Body/Cells/Avatar/OpenCard") as Button
+			_check(button.is_visible_in_tree(), "opponent avatar")
+			button.pressed.emit()
+			break
+	return result.club_card
 
 
 ## Moves go straight to the server and the pictures run faster: only the way to the result matters here.

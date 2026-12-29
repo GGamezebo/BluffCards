@@ -34,7 +34,7 @@ function readObject(nk: nkruntime.Nakama, userId: string, key: string): {value: 
 
 function writeObject(nk: nkruntime.Nakama, userId: string, key: string, value: any, version?: string): void {
   var req: nkruntime.StorageWriteRequest = {
-    collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: 1, permissionWrite: 0,
+    collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: key === 'games' ? 0 : 1, permissionWrite: 0,
   };
   if (version !== undefined) req.version = version;
   nk.storageWrite([req]);
@@ -222,7 +222,7 @@ function payAndSaveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: 
     try {
       nk.multiUpdate([], [{
         collection: COLLECTION, key: 'games', userId: userId, value: {games: putGame(list, record, CONFIG.gamesKept)},
-        permissionRead: 1, permissionWrite: 0, version: obj ? obj.version : '*',
+        permissionRead: 0, permissionWrite: 0, version: obj ? obj.version : '*',
       }, {
         collection: PRIZE_RECEIPTS, key: record.id, userId: userId, value: {coins: record.coins, match: record.match},
         permissionRead: 0, permissionWrite: 0, version: '*',

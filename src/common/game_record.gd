@@ -93,6 +93,12 @@ func to_view() -> Dictionary:
 		var seat: int = by_seat[i] if not by_seat.is_empty() else i
 		seats[seat] = {"seat": seat, "name": str(player.get("name", "")), "avatar": int(player.get("avatar", 0)),
 			"forfeit": bool(player.get("forfeit", false))}
+		if player.get("card") is Dictionary and not by_seat.is_empty() and not str(data.get("id", "")).is_empty():
+			var card: Dictionary = player["card"]
+			seats[seat]["id"] = "game:%s:%d" % [data["id"], seat]
+			for key: String in ["level", "title", "respect"]:
+				if card.has(key):
+					seats[seat][key] = card[key]
 		groups.get_or_add(int(player.get("place", 0)), []).append(seat)
 		if int(player.get("minus", -1)) >= 0:
 			standings.append({"seat": seat, "minus": int(player["minus"])})

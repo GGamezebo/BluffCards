@@ -615,6 +615,9 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
       minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
       coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
     };
+    if (placements && i !== me && (state.kind === 'public' || s.human)) {
+      player.card = {level: s.level, title: s.title, respect: s.respect};
+    }
     if (awards[i]) player.awards = awards[i];
     return player;
   });
@@ -635,6 +638,9 @@ function reportResults(state: TableState, placements: number[][], prizes: {[seat
     // One player's storage failure never stops the others' results.
     try {
       var record = gameRecord(state, ctx.matchId as string, i, placements, prizes, awards);
+      record.contacts = state.seats.map(function (player, seat) {
+        return seat !== i && (state.kind === 'public' || player.human) ? player.id : '';
+      });
       record.extra = resultExtra(state, i);
       record.seen = false;
       if (record.coins > 0) {
