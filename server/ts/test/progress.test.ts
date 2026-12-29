@@ -109,7 +109,10 @@ test('progress: a shared win, a tournament and a friends room', function () {
   finishAs(room, [[1], [0], [2], [3]]);
   var first = shotOf(room, 'a');
   expectEq([first.xp, first.prestige, room.game('a').extra!.progress], [50, 0, first], 'a friends room gives experience, no prestige');
+  room.join('third');
   room.send('a', OP_AGAIN, {});
+  expectEq(humansSeated(room.state).map(function (s) {return s.id;}), ['a','b','third'], 'friends stay together and a watcher takes a bot seat');
+  expectEq(JSON.parse(room.state.label).p, 'waiting', 'company visible again');
   room.send('a', OP_START, {});
   expect(JSON.stringify(room.server.views).indexOf('"progress"') < 0, 'the next game of the room starts clean');
   finishAs(room, [[0], [1], [2], [3]]);

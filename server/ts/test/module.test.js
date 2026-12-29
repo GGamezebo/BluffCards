@@ -600,6 +600,13 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
     if (n === 5) expect(call('bc_edit_company','captain',{company_id:team.id,action:'add',revision:0,target:'p6'}).error === 'full','no seventh player');
   }
   const first = open('one');
+  const live = active.get(first.match_id);
+  live.label = JSON.stringify({k:'friends', p:'waiting', n:2, s:4, u:['one','guest'], a:[7,8]});
+  const table = call('bc_social','two').tables[0];
+  expect(table && table.join && table.avatars.join() === '7' && table.match_id === first.match_id,'only seated company faces');
+  expect(!call('bc_social','other').tables.length,'no table outside company');
+  live.label = JSON.stringify({k:'friends', p:'playing', n:4, s:4, u:['one'], a:[7]});
+  expect(!call('bc_social','two').tables[0].join,'watch running table');
   expect(first.code === c.code && active.get(first.match_id).host === 'one' && open('two').match_id === first.match_id, 'shared table without owner');
   active.clear();
   box.clearRoomMatch(nk, c.code, first.match_id);

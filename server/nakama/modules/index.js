@@ -2683,6 +2683,9 @@ function leaveCost(state, seat) {
 }
 function updateLabel(state, dispatcher) {
     var label = JSON.stringify({
+        p: state.kind === 'friends' ? state.phase : undefined,
+        n: state.kind === 'friends' ? state.seats.length : undefined,
+        a: state.kind === 'friends' ? humansSeated(state).map(function (s) { return s.presence ? s.avatar : -1; }) : undefined,
         k: state.kind, m: state.mode, s: state.size, f: state.fee,
         o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
         u: humansSeated(state).map(function (s) { return s.id; }),
@@ -2875,6 +2878,8 @@ function viewFor(state, me, own) {
     };
 }
 function sendViews(state, dispatcher, events) {
+    if (state.kind === 'friends')
+        updateLabel(state, dispatcher);
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         if (!s.human || s.presence === null)
@@ -3623,6 +3628,11 @@ function resetRoom(state, nk, logger) {
         s.ready = false;
         s.respected = [];
     }
+    // Keep seated players first, then waiting friends, then fill remaining places with existing bots.
+    var bots = state.seats.filter(function (s) { return !s.human; });
+    var excess = Math.min(bots.length, Math.max(0, state.seats.length + state.watchers.length - state.size));
+    if (excess)
+        state.seats = state.seats.filter(function (s) { return s.human || excess-- <= 0; });
     while (state.watchers.length > 0 && state.seats.length < state.size) {
         var w = state.watchers.shift();
         state.seats.push(humanSeat(nk, logger, w.id, w.presence));
@@ -4652,7 +4662,33 @@ var rpcSocial = function (ctx, logger, nk) {
                 connected.push(u.userId);
         });
     }
-    return ok({ friends: friends, recent: readRecent(nk, userId), companies: companies, company_names: names, company_online: connected });
+    var tables = [];
+    if (companies.length) {
+        var rooms = nk.storageRead(companies.map(function (c) {
+            return { collection: ROOM_CODES, key: c.code, userId: SYSTEM_USER };
+        }));
+        rooms.forEach(function (room) {
+            var id = room.value.matchId;
+            var company = companies.filter(function (c) { return c.code === room.key && c.owner === room.value.owner; })[0];
+            if (!company || !id || room.value.closed)
+                return;
+            var match = nk.matchGet(id);
+            if (!match || !match.label)
+                return;
+            var label = parse(match.label);
+            if (label.k !== 'friends' || !label.a || label.p === 'finished')
+                return;
+            var faces = [];
+            label.u.forEach(function (uid, index) {
+                if (company.members.indexOf(uid) >= 0 && label.a[index] >= 0)
+                    faces.push(label.a[index]);
+            });
+            if (faces.length)
+                tables.push({ company_id: company.id, match_id: id, name: company.name,
+                    avatars: faces, seats: label.n, size: label.s, join: label.p === 'waiting' && label.n < label.s });
+        });
+    }
+    return ok({ friends: friends, recent: readRecent(nk, userId), companies: companies, tables: tables, company_names: names, company_online: connected });
 };
 /** Requests to players who have no account (a public table's bot, a deleted one): kept for the sender only
  *  in server-only storage, so such a player answers like any other who has not accepted yet. */

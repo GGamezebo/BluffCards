@@ -308,3 +308,25 @@ func test_company_management_rights_and_confirmation() -> void:
 	ui.panel.primary_button.pressed.emit()
 	expect_eq(calls.back().action, "close", "last member can close group")
 	await _close(scene)
+
+
+func test_live_company_tables() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var opened := []
+	var capture := func(id: String) -> void: opened.append(id)
+	scene.online_events.ev_open_game.connect(capture)
+	var table := {"name":"Вечерняя компания длинное имя", "match_id":"live", "avatars":[0,1,2], "seats":3, "size":6, "join":true}
+	scene._show_tables([table])
+	await _layout()
+	var row: Button = scene.live_tables.get_child(1)
+	expect_eq(row.get_node("Row/Action").text, "За стол", "free seats")
+	expect(row.get_node("Row/Action").get_global_rect().end.x <= 720, "fits phone")
+	row.pressed.emit()
+	expect_eq(opened, ["live"], "opens current match")
+	table.join = false
+	scene._show_tables([table])
+	expect_eq(scene.live_tables.get_child(1).get_node("Row/Action").text, "Смотреть", "playing")
+	scene._show_tables([])
+	expect(not scene.live_tables.visible, "closed rooms disappear")
+	scene.online_events.ev_open_game.disconnect(capture)
+	await _close(scene)

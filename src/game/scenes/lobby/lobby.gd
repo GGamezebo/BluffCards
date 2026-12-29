@@ -75,6 +75,11 @@ var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
 var _badge_pop: Tween
+const LIVE_TABLE := preload("res://src/game/scenes/lobby/live_table.tscn")
+@onready var live_tables: VBoxContainer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables
+@onready var _table_refresh: Timer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables/Refresh
+var _tables: Array = []
+
 @onready var online_dot: Panel = $Column/Frame/Dock/Friends/Online
 const CompanyControls := preload("res://src/game/scenes/lobby/company_controls.gd")
 @onready var company_controls: CompanyControls = $ManageCompany/Center/Panel/Box/Content/Controls
@@ -216,6 +221,9 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(online_events.ev_status, home_window.set_status)
 	_listener.add(online_events.ev_leaders, leaders_window.setup)
 	_listener.add(online_events.ev_social, _show_social)
+	_listener.add(_table_refresh.timeout, func() -> void:
+		if profile.signed_in and home_window.is_visible_in_tree() and not _finding:
+			online_events.ev_load_social.emit())
 	_listener.add(online_events.ev_friend_presence, func(id: String, connected: bool) -> void:
 		friends_window.set_presence(id, connected)
 		_show_requests())
@@ -238,6 +246,7 @@ func initialize(data: Dictionary) -> void:
 
 
 func deinit() -> void:
+	_table_refresh.stop()
 	_listener.deinit()
 	if _rewards_wait != null:
 		_rewards_wait.kill()
@@ -297,7 +306,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		root_events.ev_exit.emit()
 
 
+func _show_tables(tables: Array) -> void:
+	if tables == _tables:
+		return
+	_tables = tables.duplicate(true)
+	for child in live_tables.get_children():
+		if child is Button:
+			live_tables.remove_child(child)
+			child.queue_free()
+	live_tables.visible = not tables.is_empty()
+	for table: Dictionary in tables:
+		var row := LIVE_TABLE.instantiate() as Button
+		live_tables.add_child(row)
+		var faces := row.get_node("Row/Faces")
+		for i in faces.get_child_count():
+			var face := faces.get_child(i) as Avatar
+			face.visible = i < table.avatars.size()
+			if face.visible:
+				face.avatar_id = int(table.avatars[i])
+		var count := "● %d/%d" % [table.seats, table.size]
+		var action := "За стол" if table.join else "Смотреть"
+		row.get_node("Row/Company").text = table.name
+		row.get_node("Row/Count").text = count
+		row.get_node("Row/Action").text = action
+		row.accessibility_name = "%s %s %s" % [table.name, count, action]
+		row.pressed.connect(online_events.ev_open_game.emit.bind(str(table.match_id)))
+
+
 func _show_social(data: Dictionary) -> void:
+	if data.get("companies", []).is_empty():
+		_table_refresh.stop()
+	elif _table_refresh.is_stopped():
+		_table_refresh.start()
+	_show_tables(data.get("tables", []))
 	company_controls.check_revision(data)
 	friends_window.setup(data)
 	_show_requests()

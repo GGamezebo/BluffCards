@@ -478,7 +478,7 @@ func _render() -> void:
 			button.pressed.connect(_on_respect.bind(seat, button))
 		start += (group as Array).size()
 	if view.kind() == "friends":
-		again_button.text = "В комнату" if _record == null else "Друзья"
+		again_button.text = "Ещё вместе" if _record == null else "Друзья"
 	else:
 		again_button.text = "Ещё раз"
 	_show_rematch()

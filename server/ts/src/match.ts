@@ -228,6 +228,9 @@ function leaveCost(state: TableState, seat: number): string {
 
 function updateLabel(state: TableState, dispatcher: nkruntime.MatchDispatcher): void {
   var label = JSON.stringify({
+    p: state.kind === 'friends' ? state.phase : undefined,
+    n: state.kind === 'friends' ? state.seats.length : undefined,
+    a: state.kind === 'friends' ? humansSeated(state).map(function (s) { return s.presence ? s.avatar : -1; }) : undefined,
     k: state.kind, m: state.mode, s: state.size, f: state.fee,
     o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
     u: humansSeated(state).map(function (s) { return s.id; }),
@@ -415,6 +418,7 @@ function viewFor(state: TableState, me: number, own: number): any {
 }
 
 function sendViews(state: TableState, dispatcher: nkruntime.MatchDispatcher, events: DealEvent[]): void {
+  if (state.kind === 'friends') updateLabel(state, dispatcher);
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human || s.presence === null) continue;
@@ -1095,6 +1099,10 @@ function resetRoom(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Lo
     s.ready = false;
     s.respected = [];
   }
+  // Keep seated players first, then waiting friends, then fill remaining places with existing bots.
+  var bots = state.seats.filter(function (s) { return !s.human; });
+  var excess = Math.min(bots.length, Math.max(0, state.seats.length + state.watchers.length - state.size));
+  if (excess) state.seats = state.seats.filter(function (s) { return s.human || excess-- <= 0; });
   while (state.watchers.length > 0 && state.seats.length < state.size) {
     var w = state.watchers.shift() as Watcher;
     state.seats.push(humanSeat(nk, logger, w.id, w.presence));

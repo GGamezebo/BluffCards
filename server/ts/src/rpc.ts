@@ -479,7 +479,28 @@ var rpcSocial: nkruntime.RpcFunction = function (ctx, logger, nk) {
       if (u.online) connected.push(u.userId);
     });
   }
-  return ok({friends: friends, recent: readRecent(nk, userId), companies: companies, company_names: names, company_online: connected});
+  var tables: any[] = [];
+  if (companies.length) {
+    var rooms = nk.storageRead(companies.map(function (c) {
+      return {collection: ROOM_CODES, key: c.code, userId: SYSTEM_USER};
+    }));
+    rooms.forEach(function (room) {
+      var id = room.value.matchId;
+      var company = companies.filter(function (c) { return c.code === room.key && c.owner === room.value.owner; })[0];
+      if (!company || !id || room.value.closed) return;
+      var match = nk.matchGet(id);
+      if (!match || !match.label) return;
+      var label = parse(match.label);
+      if (label.k !== 'friends' || !label.a || label.p === 'finished') return;
+      var faces: number[] = [];
+      label.u.forEach(function (uid: string, index: number) {
+        if (company.members.indexOf(uid) >= 0 && label.a[index] >= 0) faces.push(label.a[index]);
+      });
+      if (faces.length) tables.push({company_id: company.id, match_id: id, name: company.name,
+        avatars: faces, seats: label.n, size: label.s, join: label.p === 'waiting' && label.n < label.s});
+    });
+  }
+  return ok({friends: friends, recent: readRecent(nk, userId), companies: companies, tables: tables, company_names: names, company_online: connected});
 };
 
 /** Requests to players who have no account (a public table's bot, a deleted one): kept for the sender only
