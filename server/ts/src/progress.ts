@@ -11,9 +11,14 @@ interface Season {
 
 /** The season running at this moment (before the first one starts: season 1). */
 function seasonAt(nowMs: number): Season {
-  var length = PROGRESS.seasonDays * 86400000;
-  var index = Math.max(0, Math.floor((nowMs - PROGRESS.firstSeasonMs) / length));
-  return {number: index + 1, endsAt: PROGRESS.firstSeasonMs + (index + 1) * length};
+  if (nowMs < PROGRESS.firstSeasonEndMs) return {number: 1, endsAt: PROGRESS.firstSeasonEndMs};
+  var offset = PROGRESS.seasonOffsetMs;
+  var first = new Date(PROGRESS.firstSeasonEndMs + offset);
+  var local = new Date(nowMs + offset);
+  var year = local.getUTCFullYear();
+  var month = local.getUTCMonth();
+  var elapsed = (year - first.getUTCFullYear()) * 12 + month - first.getUTCMonth();
+  return {number: 2 + elapsed, endsAt: Date.UTC(year, month + 1, 1) - offset};
 }
 
 /** What one player has earned; stored per player, only server code writes it. */

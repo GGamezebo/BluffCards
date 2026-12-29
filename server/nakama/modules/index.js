@@ -108,7 +108,9 @@ var AVATAR_CHOICE = 72;
 var PROGRESS = {
     /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
     firstSeasonMs: Date.UTC(2026, 11, 20, 21),
-    seasonDays: 42,
+    // Keep the announced end of season 1. From February 2027 use Moscow calendar months.
+    firstSeasonEndMs: Date.UTC(2027, 0, 31, 21),
+    seasonOffsetMs: 3 * 3600000,
     /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
     xpFinish: 30,
     xpPlaces: [40, 20, 10],
@@ -1306,9 +1308,15 @@ function botAct(deal, style, rng) {
 // config.ts; storage, leaderboards and the RPC: leaders.ts.
 /** The season running at this moment (before the first one starts: season 1). */
 function seasonAt(nowMs) {
-    var length = PROGRESS.seasonDays * 86400000;
-    var index = Math.max(0, Math.floor((nowMs - PROGRESS.firstSeasonMs) / length));
-    return { number: index + 1, endsAt: PROGRESS.firstSeasonMs + (index + 1) * length };
+    if (nowMs < PROGRESS.firstSeasonEndMs)
+        return { number: 1, endsAt: PROGRESS.firstSeasonEndMs };
+    var offset = PROGRESS.seasonOffsetMs;
+    var first = new Date(PROGRESS.firstSeasonEndMs + offset);
+    var local = new Date(nowMs + offset);
+    var year = local.getUTCFullYear();
+    var month = local.getUTCMonth();
+    var elapsed = (year - first.getUTCFullYear()) * 12 + month - first.getUTCMonth();
+    return { number: 2 + elapsed, endsAt: Date.UTC(year, month + 1, 1) - offset };
 }
 /** Stored progress as of a season: prestige of an older season does not count any more. */
 function progressFrom(value, season) {

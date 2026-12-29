@@ -207,7 +207,9 @@ var AVATAR_CHOICE = 72;
 var PROGRESS = {
   /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
   firstSeasonMs: Date.UTC(2026, 11, 20, 21),
-  seasonDays: 42,
+  // Keep the announced end of season 1. From February 2027 use Moscow calendar months.
+  firstSeasonEndMs: Date.UTC(2027, 0, 31, 21),
+  seasonOffsetMs: 3 * 3600000,
   /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
   xpFinish: 30,
   xpPlaces: [40, 20, 10],

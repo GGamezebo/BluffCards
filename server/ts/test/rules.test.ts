@@ -380,13 +380,18 @@ test('live settings: env presets, stored overrides, patches', function () {
   expectEq([row['default'], row.base, row.override, row.value], [20, 20, 30, 30], 'report row');
 });
 
-test('seasons: six weeks each, no gaps', function () {
+test('seasons: keep launch season then Moscow calendar months', function () {
   var day = 86400000;
   var start = PROGRESS.firstSeasonMs;
   expectEq(seasonAt(start - day).number, 1, 'before the first season');
   expectEq(seasonAt(start), {number: 1, endsAt: start + 42 * day}, 'first moment');
   expectEq(seasonAt(start + 42 * day - 1).number, 1, 'last moment');
-  expectEq(seasonAt(start + 42 * day), {number: 2, endsAt: start + 84 * day}, 'the next one starts at once');
+  var feb = Date.UTC(2027, 0, 31, 21);
+  expectEq(seasonAt(feb), {number: 2, endsAt: feb + 28 * day}, 'Moscow midnight starts February');
+  expectEq(seasonAt(feb + 28 * day - 1).number, 2, 'last millisecond');
+  expectEq(seasonAt(feb + 28 * day), {number: 3, endsAt: Date.UTC(2027, 2, 31, 21)}, 'March');
+  expectEq(seasonAt(Date.UTC(2027, 11, 31, 21)), {number: 13, endsAt: Date.UTC(2028, 0, 31, 21)}, 'new year');
+  expectEq(seasonAt(Date.UTC(2028, 1, 29, 20)), {number: 14, endsAt: Date.UTC(2028, 1, 29, 21)}, 'leap day');
   expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 1).seasonPrestige, 12, 'same season');
   expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 2), {xp: 5, prestige: 40, season: 2, seasonPrestige: 0},
     'a new season starts from zero, the lifetime total stays');
