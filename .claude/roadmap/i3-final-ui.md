@@ -66,3 +66,4 @@
 - [4.1 · Календарные сезоны](../plans/monthly-seasons/README.md)
 - [4.2 · Лидеры клуба](../plans/monthly-leaders/README.md)
 - [4.3–4.4 · Награды и история сезонов](../plans/season-prizes/README.md)
+- [5.1 · Баланс турниров](../plans/tournament-balance/README.md)
