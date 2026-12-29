@@ -344,6 +344,12 @@ func test_presence_two_devices_and_room_double_tap() -> void:
 	expect_eq(online._client.waiting("bc_create_room").size(), 1, "one room for a double tap")
 	online._client.answer("bc_create_room", {"error": "offline"})
 	expect(not online._creating_room, "can retry")
+	for guests in [["a","b","c"], ["a","b","c","d"], ["a","b","c","d","e"]]:
+		online._on_create_room(guests)
+		expect_eq(online._client.waiting("bc_create_room")[0].payload.size, 4 if guests.size() == 3 else 6, "include host in table size")
+		online._client.answer("bc_create_room", {"error": "offline"})
+	online._on_open_company("legacy", ["a","b","c","d","e","f"])
+	expect(online._client.waiting("bc_open_company").is_empty(), "avoid oversized invitation")
 	online.free()
 
 

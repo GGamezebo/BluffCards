@@ -1389,6 +1389,20 @@ var matchTerminate: nkruntime.MatchTerminateFunction<TableState> = function (ctx
  *  "playing" (left early: no way back, the result comes later) | "gone". */
 var matchSignal: nkruntime.MatchSignalFunction<TableState> = function (ctx, logger, nk, dispatcher, tick, state, data) {
   state = rehydrate(state);
+  if (data === 'refresh_company' && state.kind === 'friends' && state.code) {
+    var row = nk.storageRead([{collection: ROOM_CODES, key: state.code, userId: SYSTEM_USER}])[0];
+    if (row && row.value.matchId === ctx.matchId && row.value.company) {
+      state.company = row.value.company;
+      if (state.phase === 'waiting') {
+        if (row.value.size > state.size && CONFIG.roomSizes.indexOf(row.value.size) >= 0) {
+          state.size = row.value.size;
+          updateLabel(state, dispatcher);
+        }
+        sendViews(state, dispatcher, []);
+      }
+    }
+    return {state: state, data: ''};
+  }
   var parts = String(data).split(':');
   if (parts[0] === 'seated') {
     var seat = seatOfUser(state, parts[1]);

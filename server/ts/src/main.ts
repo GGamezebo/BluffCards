@@ -34,6 +34,7 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_relation', rpcRelation);
   initializer.registerRpc('bc_add_friend', rpcAddFriend);
   initializer.registerRpc('bc_create_company', rpcCreateCompany);
+  initializer.registerRpc('bc_edit_company', rpcEditCompany);
   initializer.registerRpc('bc_open_company', rpcOpenCompany);
   initializer.registerRpc('bc_invite', rpcInvite);
   initializer.registerRpc('bc_report', rpcReport);

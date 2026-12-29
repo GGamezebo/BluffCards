@@ -7,9 +7,12 @@ extends Control
 signal ev_refresh
 signal ev_create_room(invite_ids: Array)
 signal ev_open_company(company_id: String)
+signal ev_manage_company(company: Dictionary, social: Dictionary)
 signal ev_gather_company(company_id: String, invite_ids: Array)
 signal ev_new_company(member_ids: Array)
 signal ev_add_friend(user_id: String)
+
+const MAX_GUESTS := 5
 
 @export var tabs: Segmented
 @export var list: VBoxContainer
@@ -24,6 +27,7 @@ var _tab: int = 0
 var incoming := 0
 var online_count := 0
 var _online_ids := {}
+const MANAGE := preload("res://src/game/scenes/lobby/manage_company.tscn")
 const INVITE := preload("res://src/game/scenes/lobby/invite_friend.tscn")
 var _accepting := {}
 
@@ -69,6 +73,9 @@ func setup(data: Dictionary) -> void:
 					offline.append(f)
 	incoming = requests.size()
 	online_count = online.size()
+	for id: String in _data.get("company_online", []):
+		if not friends.has(id):
+			_online_ids[id] = true
 	_data["friends"] = requests + online + offline + sent
 	_invited = _invited.filter(func(id: String) -> bool: return friends.has(id))
 	_render()
@@ -76,6 +83,19 @@ func setup(data: Dictionary) -> void:
 
 func set_presence(id: String, connected: bool) -> void:
 	var changed := false
+	var active: Array = _data.get_or_add("company_online", [])
+	if id.is_empty():
+		changed = not active.is_empty()
+		active.clear()
+	elif not connected and active.has(id):
+		active.erase(id)
+		changed = true
+	elif connected and not active.has(id):
+		for company: Dictionary in _data.get("companies", []):
+			if id in company.get("members", []):
+				active.append(id)
+				changed = true
+				break
 	for f: Dictionary in _data.get("friends", []):
 		if (id.is_empty() or id == f["id"]) and int(f.get("state", 0)) == 0 and bool(f.get("online", false)) != connected:
 			f["online"] = connected
@@ -124,9 +144,15 @@ func _add_company_tile(company: Dictionary) -> void:
 			targets.append(id)
 	var subtitle := "%s · %d чел." % [company["code"], members.size() + 1]
 	if not targets.is_empty():
-		subtitle += " · %d в сети" % targets.size()
+		subtitle = "%s · %d в сети" % [company["code"], targets.size()]
 	tile.setup(str(company["id"]), str(company["name"]), subtitle, "→" if targets.is_empty() else "")
 	tile.ev_tile_pressed.connect(func(key: String) -> void: ev_open_company.emit(key))
+	if company.has("owner"):
+		tile.badge_label.hide()
+		var manage := MANAGE.instantiate() as Button
+		tile.get_node("Margin/Row").add_child(manage)
+		manage.accessibility_name = "Управление · %s" % company["name"]
+		manage.pressed.connect(func() -> void: ev_manage_company.emit(company, _data))
 	if not targets.is_empty():
 		var gather := INVITE.instantiate() as Button
 		tile.get_node("Margin/Row").add_child(gather)
@@ -144,7 +170,10 @@ func _add_friend_tile(f: Dictionary) -> void:
 			var picked := _invited.has(id)
 			var online := "В сети" if bool(f.get("online", false)) else "Не в сети"
 			tile.setup(id, str(f["name"]), "Выбран для приглашения" if picked else online, "✓" if picked else "+", picked)
-			tile.ev_tile_pressed.connect(_toggle_invite)
+			if picked or _invited.size() < MAX_GUESTS:
+				tile.ev_tile_pressed.connect(_toggle_invite)
+			else:
+				tile.setup(id, str(f["name"]), "Все места заняты", "—", false)
 			if f.get("online", false) and _invited.is_empty():
 				var invite := INVITE.instantiate() as Button
 				tile.get_node("Margin/Row").add_child(invite)
@@ -180,7 +209,7 @@ func finish_request(id: String, state: String) -> bool:
 func _toggle_invite(id: String) -> void:
 	if _invited.has(id):
 		_invited.erase(id)
-	else:
+	elif _invited.size() < MAX_GUESTS:
 		_invited.append(id)
 	_render()
 

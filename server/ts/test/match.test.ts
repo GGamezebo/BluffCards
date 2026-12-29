@@ -808,3 +808,15 @@ test('reactions: the free set for everybody, a prize only for its owner', functi
   expectEq([react('me', prizes[0]), react('pal', prizes[0]), react('pal', {kind: 'emoji', id: 1})], [[1, ''], [0, 'reaction_locked'], [1, '']], 'storage down: known prizes and the free set work');
   t.server.nk.storageRead = read;
 });
+
+test('company rename refreshes only the matching live room', function () {
+  var server = new FakeServer();
+  var ctx: any = {matchId: 'room', env: {}};
+  var room = matchInit(ctx, server.logger, server.nk, {kind: 'friends', host: 'a', company: 'Before', code: 'ABC123'}).state;
+  ['other', 'room'].forEach(function (id) {
+    server.nk.storageWrite([{collection: ROOM_CODES, key: 'ABC123', userId: SYSTEM_USER, value: {company: 'After', matchId: id, size: 6}}]);
+    var res = matchSignal(ctx, server.logger, server.nk, server.dispatcher, 1, room, 'refresh_company') as any;
+    expectEq(res.state.size, id === 'room' ? 6 : 4, 'expand only matching waiting room');
+    expectEq(res.state.company, id === 'room' ? 'After' : 'Before', 'only the assigned room changes name');
+  });
+});

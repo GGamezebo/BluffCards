@@ -298,15 +298,8 @@ interface Company {
   name: string;
   code: string;
   members: string[];
-}
-
-function readCompanies(nk: nkruntime.Nakama, userId: string): Company[] {
-  var obj = readObject(nk, userId, 'companies');
-  return obj ? obj.value.companies || [] : [];
-}
-
-function writeCompanies(nk: nkruntime.Nakama, userId: string, list: Company[]): void {
-  writeObject(nk, userId, 'companies', {companies: list});
+  owner?: string;
+  revision?: number;
 }
 
 function readBlocked(nk: nkruntime.Nakama, userId: string): string[] {
@@ -339,9 +332,9 @@ function setRoomMatch(nk: nkruntime.Nakama, code: string, matchId: string): void
 }
 
 function clearRoomMatch(nk: nkruntime.Nakama, code: string, matchId: string): void {
-  if (roomMatchOf(nk, code) === matchId || roomMatchOf(nk, code) === '') {
-    nk.storageDelete([{collection: ROOM_CODES, key: code, userId: SYSTEM_USER}]);
-  }
+  var row = nk.storageRead([{collection: ROOM_CODES, key: code, userId: SYSTEM_USER}])[0];
+  if (!row || row.value.matchId !== matchId || row.value.company) return;
+  nk.storageDelete([{collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: row.version}]);
 }
 
 /** Seed from a crypto source (uuid v4 uses the OS CSPRNG); logged per deal for disputes. */

@@ -1659,13 +1659,6 @@ function markGameSeen(nk, userId, id) {
     });
     return list === null ? -1 : unseenGames(list);
 }
-function readCompanies(nk, userId) {
-    var obj = readObject(nk, userId, 'companies');
-    return obj ? obj.value.companies || [] : [];
-}
-function writeCompanies(nk, userId, list) {
-    writeObject(nk, userId, 'companies', { companies: list });
-}
 function readBlocked(nk, userId) {
     var obj = readObject(nk, userId, 'blocked');
     return obj ? obj.value.ids || [] : [];
@@ -1694,9 +1687,10 @@ function setRoomMatch(nk, code, matchId) {
         }]);
 }
 function clearRoomMatch(nk, code, matchId) {
-    if (roomMatchOf(nk, code) === matchId || roomMatchOf(nk, code) === '') {
-        nk.storageDelete([{ collection: ROOM_CODES, key: code, userId: SYSTEM_USER }]);
-    }
+    var row = nk.storageRead([{ collection: ROOM_CODES, key: code, userId: SYSTEM_USER }])[0];
+    if (!row || row.value.matchId !== matchId || row.value.company)
+        return;
+    nk.storageDelete([{ collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: row.version }]);
 }
 /** Seed from a crypto source (uuid v4 uses the OS CSPRNG); logged per deal for disputes. */
 function cryptoSeed(nk) {
@@ -3938,6 +3932,20 @@ var matchTerminate = function (ctx, logger, nk, dispatcher, tick, state) {
  *  "playing" (left early: no way back, the result comes later) | "gone". */
 var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     state = rehydrate(state);
+    if (data === 'refresh_company' && state.kind === 'friends' && state.code) {
+        var row = nk.storageRead([{ collection: ROOM_CODES, key: state.code, userId: SYSTEM_USER }])[0];
+        if (row && row.value.matchId === ctx.matchId && row.value.company) {
+            state.company = row.value.company;
+            if (state.phase === 'waiting') {
+                if (row.value.size > state.size && CONFIG.roomSizes.indexOf(row.value.size) >= 0) {
+                    state.size = row.value.size;
+                    updateLabel(state, dispatcher);
+                }
+                sendViews(state, dispatcher, []);
+            }
+        }
+        return { state: state, data: '' };
+    }
     var parts = String(data).split(':');
     if (parts[0] === 'seated') {
         var seat = seatOfUser(state, parts[1]);
@@ -4139,6 +4147,7 @@ function everybodyCame(state) {
 var NOTIFY_ROOM_INVITE = 100;
 /** A game the player left has finished: its place and chips. */
 var NOTIFY_GAME_RESULT = 101;
+var NOTIFY_COMPANY = 102;
 function ok(value) {
     return JSON.stringify(value);
 }
@@ -4502,8 +4511,8 @@ var rpcFindTable = function (ctx, logger, nk, payload) {
     logger.info('rpc find_table created match=%s mode=%s size=%d fee=%d user=%s', matchId, mode, size, fee, userId);
     return ok({ match_id: matchId });
 };
-function createRoomMatch(nk, logger, userId, code, company) {
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: code, company: company });
+function createRoomMatch(nk, logger, userId, code, company, size) {
+    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: code, company: company, size: String(size) });
     setRoomMatch(nk, code, matchId);
     logger.info('rpc room_created match=%s code=%s user=%s', matchId, code, userId);
     return matchId;
@@ -4517,11 +4526,12 @@ function freeRoomCode(nk) {
     }
     return newRoomCode();
 }
-var rpcCreateRoom = function (ctx, logger, nk) {
+var rpcCreateRoom = function (ctx, logger, nk, payload) {
+    var size = Number(parse(payload).size) || CONFIG.roomSizes[0];
     var userId = ctx.userId;
     var code = freeRoomCode(nk);
     var name = displayNameOf(nk, userId);
-    return ok({ match_id: createRoomMatch(nk, logger, userId, code, 'Стол · ' + name), code: code });
+    return ok({ match_id: createRoomMatch(nk, logger, userId, code, 'Стол · ' + name, size), code: code });
 };
 /** A code from an invite: the room alive now, or a fresh room for a company's permanent code. */
 var rpcJoinRoom = function (ctx, logger, nk, payload) {
@@ -4537,7 +4547,7 @@ var rpcJoinRoom = function (ctx, logger, nk, payload) {
         return ok({ match_id: matchId, code: code });
     if (!value.company)
         return fail('room_not_found');
-    return ok({ match_id: createRoomMatch(nk, logger, ctx.userId, code, String(value.company)), code: code });
+    return openPermanentRoom(nk, ctx.userId, code, String(value.company), String(value.owner), objects[0]);
 };
 /** The first mission is played on the client; the server only remembers that it was played. */
 var rpcLessonDone = function (ctx, logger, nk) {
@@ -4545,6 +4555,80 @@ var rpcLessonDone = function (ctx, logger, nk) {
     logger.info('lesson done user=%s', ctx.userId);
     return ok({});
 };
+function confirmedIds(nk, userId) {
+    var ids = [];
+    var cursor = '';
+    do {
+        var page = nk.friendsList(userId, 1000, 0, cursor || undefined);
+        (page.friends || []).forEach(function (f) {
+            if (f.user && !f.state)
+                ids.push(f.user.userId);
+        });
+        cursor = page.cursor || '';
+    } while (cursor);
+    return ids;
+}
+/** Resolve both directions in batches, including members outside the personal friend list. */
+function excludedPeers(nk, userId, peers) {
+    var blocked = readBlocked(nk, userId);
+    for (var i = 0; i < peers.length; i += 100) {
+        nk.storageRead(peers.slice(i, i + 100).map(function (id) {
+            return { collection: COLLECTION, key: 'blocked', userId: id };
+        })).forEach(function (row) {
+            if ((row.value.ids || []).indexOf(userId) >= 0)
+                blocked.push(row.userId);
+        });
+    }
+    return blocked;
+}
+/** Read the original owner lists, including companies created before sharing existed.
+ * Every view names the OTHER players only. A personal block overrides a shared group. */
+function sharedCompanies(nk, userId) {
+    var friends = confirmedIds(nk, userId);
+    var owners = [userId].concat(friends);
+    var result = [];
+    for (var offset = 0; offset < owners.length; offset += 100) {
+        var rows = nk.storageRead(owners.slice(offset, offset + 100).map(function (id) {
+            return { collection: COLLECTION, key: 'companies', userId: id };
+        }));
+        rows.forEach(function (row) {
+            var owner = row.userId;
+            var allowed = owner === userId ? friends : null;
+            (row.value.companies || []).forEach(function (c) {
+                if (c.revision && c.owner) {
+                    // Edited groups are stored for each member. Read only the caller's copy.
+                    if (owner === userId)
+                        result.push(c);
+                    return;
+                }
+                if (owner !== userId && c.members.indexOf(userId) < 0)
+                    return;
+                if (!allowed)
+                    allowed = confirmedIds(nk, owner);
+                if (owner !== userId && allowed.indexOf(userId) < 0)
+                    return;
+                var others = owner === userId ? [] : [owner];
+                c.members.forEach(function (id) {
+                    if (id !== userId && others.indexOf(id) < 0 && allowed.indexOf(id) >= 0)
+                        others.push(id);
+                });
+                result.push({ id: c.id, name: c.name, code: c.code, members: others, owner: owner });
+            });
+        });
+    }
+    var peers = [];
+    result.forEach(function (c) {
+        c.members.forEach(function (id) { if (peers.indexOf(id) < 0)
+            peers.push(id); });
+    });
+    if (!peers.length)
+        return result;
+    var blocked = excludedPeers(nk, userId, peers);
+    return result.filter(function (c) {
+        c.members = c.members.filter(function (id) { return blocked.indexOf(id) < 0; });
+        return blocked.indexOf(c.owner) < 0;
+    });
+}
 var rpcSocial = function (ctx, logger, nk) {
     var userId = ctx.userId;
     var friends = (nk.friendsList(userId, 100).friends || []).filter(function (f) { return f.user && f.state !== 3; })
@@ -4553,7 +4637,22 @@ var rpcSocial = function (ctx, logger, nk) {
         return { id: u.userId, name: u.displayName || u.username, online: u.online, state: f.state,
             avatar: readProfile(nk, u.userId).avatar };
     });
-    return ok({ friends: friends, recent: readRecent(nk, userId), companies: readCompanies(nk, userId) });
+    var companies = sharedCompanies(nk, userId);
+    var ids = [];
+    companies.forEach(function (c) {
+        c.members.forEach(function (id) { if (ids.indexOf(id) < 0)
+            ids.push(id); });
+    });
+    var connected = [];
+    var names = {};
+    for (var i = 0; i < ids.length; i += 100) {
+        nk.usersGetId(ids.slice(i, i + 100)).forEach(function (u) {
+            names[u.userId] = u.displayName || u.username;
+            if (u.online)
+                connected.push(u.userId);
+        });
+    }
+    return ok({ friends: friends, recent: readRecent(nk, userId), companies: companies, company_names: names, company_online: connected });
 };
 /** Requests to players who have no account (a public table's bot, a deleted one): kept for the sender only
  *  in server-only storage, so such a player answers like any other who has not accepted yet. */
@@ -4639,42 +4738,202 @@ var rpcAddFriend = function (ctx, logger, nk, payload) {
         return fail('busy');
     }
 };
+var COMPANY_LIMIT = 6;
+function companyRoomSize(count) {
+    return count <= CONFIG.roomSizes[0] ? CONFIG.roomSizes[0] : COMPANY_LIMIT;
+}
 var rpcCreateCompany = function (ctx, logger, nk, payload) {
     var req = parse(payload);
     var userId = ctx.userId;
     var name = String(req.name || '').trim().slice(0, 24);
     if (!name)
         return fail('bad_name');
-    var members = Array.isArray(req.members) ? req.members.map(String).slice(0, 9) : [];
-    var list = readCompanies(nk, userId);
+    var members = Array.isArray(req.members) ? req.members.map(String) : [];
+    var allowed = confirmedIds(nk, userId);
+    if (members.length + 1 > COMPANY_LIMIT)
+        return fail('full');
+    if (members.some(function (id, i) {
+        return id === userId || members.indexOf(id) !== i || allowed.indexOf(id) < 0;
+    }))
+        return fail('bad_members');
+    var excluded = excludedPeers(nk, userId, members);
+    if (members.some(function (id) { return excluded.indexOf(id) >= 0; }))
+        return fail('bad_members');
+    var saved = readObject(nk, userId, 'companies');
+    var list = saved ? saved.value.companies : [];
     var code = freeRoomCode(nk);
     var company = { id: nk.uuidv4(), name: name, code: code, members: members };
     list.push(company);
-    writeCompanies(nk, userId, list);
-    nk.storageWrite([{
-            collection: ROOM_CODES, key: code, userId: SYSTEM_USER,
-            value: { matchId: '', company: name, owner: userId }, permissionRead: 0, permissionWrite: 0,
-        }]);
+    try {
+        nk.storageWrite([{
+                collection: COLLECTION, key: 'companies', userId: userId, value: { companies: list },
+                version: saved ? saved.version : '*', permissionRead: 0, permissionWrite: 0,
+            }, {
+                collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: '*',
+                value: { matchId: '', company: name, owner: userId, size: companyRoomSize(members.length + 1) }, permissionRead: 0, permissionWrite: 0,
+            }]);
+    }
+    catch (e) {
+        return fail('busy');
+    }
+    members.forEach(function (id) {
+        try {
+            nk.notificationSend(id, 'company', {}, NOTIFY_COMPANY, userId, false);
+        }
+        catch (e) {
+            logger.warn('company notify failed %s', e);
+        }
+    });
     logger.info('rpc company_created user=%s code=%s members=%d', userId, code, members.length);
     return ok({ company: company });
+};
+/** One version-checked write updates the code and all per-player views together.
+ * An old group has only the creator's list. Freeze its current roster on first edit. */
+var rpcEditCompany = function (ctx, logger, nk, payload) {
+    var req = parse(payload);
+    var actor = ctx.userId;
+    var view = sharedCompanies(nk, actor).filter(function (c) { return c.id === req.company_id; })[0];
+    if (!view || !view.owner)
+        return fail('company_not_found');
+    var owner = view.owner;
+    var source = readObject(nk, owner, 'companies');
+    if (!source)
+        return fail('company_not_found');
+    var current = source.value.companies.filter(function (c) { return c.id === view.id; })[0];
+    if (!current || (current.owner && current.owner !== owner) || (current.revision || 0) !== req.revision)
+        return fail('stale');
+    var name = current.name;
+    var nextOwner = owner;
+    var roster = [owner];
+    var valid = current.revision ? current.members : confirmedIds(nk, owner);
+    current.members.forEach(function (id) {
+        if (valid.indexOf(id) >= 0 && roster.indexOf(id) < 0)
+            roster.push(id);
+    });
+    if (roster.indexOf(actor) < 0)
+        return fail('company_not_found');
+    var affected = roster.slice();
+    var target = String(req.target || '');
+    if (actor !== owner && req.action !== 'leave')
+        return fail('not_owner');
+    switch (req.action) {
+        case 'rename':
+            name = String(req.name || '').trim();
+            if (!name || name.length > 24 || /[\r\n]/.test(name))
+                return fail('bad_name');
+            break;
+        case 'add':
+            if (roster.length >= COMPANY_LIMIT)
+                return fail('full');
+            if (!target || roster.indexOf(target) >= 0 || confirmedIds(nk, actor).indexOf(target) < 0 ||
+                excludedPeers(nk, actor, [target]).indexOf(target) >= 0)
+                return fail('bad_members');
+            roster.push(target);
+            affected.push(target);
+            break;
+        case 'transfer':
+            if (target === actor || roster.indexOf(target) < 0 || view.members.indexOf(target) < 0)
+                return fail('bad_members');
+            nextOwner = target;
+            break;
+        case 'leave':
+            if (actor === owner)
+                return fail('transfer_first');
+            roster.splice(roster.indexOf(actor), 1);
+            break;
+        case 'close':
+            if (roster.length !== 1)
+                return fail('transfer_first');
+            roster = [];
+            break;
+        default: return fail('bad_action');
+    }
+    var room = nk.storageRead([{ collection: ROOM_CODES, key: current.code, userId: SYSTEM_USER }])[0];
+    if (room && room.value.owner && room.value.owner !== owner)
+        return fail('stale');
+    var writes = [{
+            collection: ROOM_CODES, key: current.code, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
+            version: room ? room.version : '*',
+            value: roster.length ? { matchId: room ? room.value.matchId : '', owner: nextOwner, company: name, size: companyRoomSize(roster.length) } : { closed: true },
+        }];
+    var revision = (current.revision || 0) + 1;
+    affected.forEach(function (id) {
+        var old = id === owner ? source : readObject(nk, id, 'companies');
+        var list = old ? old.value.companies.filter(function (c) { return c.id !== current.id; }) : [];
+        if (roster.indexOf(id) >= 0)
+            list.push({
+                id: current.id, code: current.code, name: name, owner: nextOwner, revision: revision,
+                members: roster.filter(function (member) { return member !== id; }),
+            });
+        writes.push({ collection: COLLECTION, key: 'companies', userId: id, version: old ? old.version : '*',
+            value: { companies: list }, permissionRead: 0, permissionWrite: 0 });
+    });
+    try {
+        nk.storageWrite(writes);
+    }
+    catch (e) {
+        return fail('stale');
+    }
+    if ((req.action === 'rename' || req.action === 'add') && room && room.value.matchId) {
+        try {
+            nk.matchSignal(room.value.matchId, 'refresh_company');
+        }
+        catch (e) {
+            logger.debug('company room no longer live');
+        }
+    }
+    affected.forEach(function (id) {
+        if (id === actor)
+            return;
+        try {
+            nk.notificationSend(id, 'company', {}, NOTIFY_COMPANY, actor, false);
+        }
+        catch (e) {
+            logger.warn('company notify failed %s', e);
+        }
+    });
+    return ok({ ok: true, revision: revision });
 };
 /** Company room by its permanent code: join the live one or open it. */
 var rpcOpenCompany = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
     var id = String(parse(payload).company_id || '');
-    var company = readCompanies(nk, userId).filter(function (c) { return c.id === id; })[0];
+    var company = sharedCompanies(nk, userId).filter(function (c) { return c.id === id; })[0];
     if (!company)
         return fail('company_not_found');
-    var live = roomMatchOf(nk, company.code);
-    if (live)
-        return ok({ match_id: live, code: company.code });
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: company.code, company: company.name });
-    nk.storageWrite([{
-            collection: ROOM_CODES, key: company.code, userId: SYSTEM_USER,
-            value: { matchId: matchId, company: company.name, owner: userId }, permissionRead: 0, permissionWrite: 0,
-        }]);
-    return ok({ match_id: matchId, code: company.code });
+    var row = nk.storageRead([{ collection: ROOM_CODES, key: company.code, userId: SYSTEM_USER }])[0];
+    return openPermanentRoom(nk, userId, company.code, company.name, company.owner, row);
 };
+/** A concurrent opener uses the winning room. An unclaimed empty match expires on its own. */
+function openPermanentRoom(nk, userId, code, name, owner, row) {
+    if (row && (row.value.closed || (row.value.owner && row.value.owner !== owner)))
+        return fail('company_not_found');
+    if (row && row.value.company)
+        name = row.value.company;
+    var live = row && row.value.matchId;
+    if (live && nk.matchGet(live))
+        return ok({ match_id: live, code: code });
+    var size = row && row.value.size;
+    if (!size) {
+        var saved = readObject(nk, owner, 'companies');
+        var groups = saved ? saved.value.companies : [];
+        var group = groups.filter(function (c) { return c.code === code; })[0];
+        size = companyRoomSize(group ? group.members.length + 1 : 1);
+    }
+    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: code, company: name, size: String(size) });
+    try {
+        nk.storageWrite([{
+                collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: row ? row.version : '*',
+                value: { matchId: matchId, company: name, owner: owner, size: size }, permissionRead: 0, permissionWrite: 0,
+            }]);
+    }
+    catch (e) {
+        matchId = roomMatchOf(nk, code);
+        if (!matchId)
+            return fail('busy');
+    }
+    return ok({ match_id: matchId, code: code });
+}
 /** In-app invites (socket notifications); push services come with the platform builds. */
 var rpcInvite = function (ctx, logger, nk, payload) {
     var req = parse(payload);
@@ -4684,16 +4943,18 @@ var rpcInvite = function (ctx, logger, nk, payload) {
         return fail('room_not_found');
     var ids = Array.isArray(req.user_ids) ? req.user_ids.map(String) : [];
     if (req.company_id) {
-        var company = readCompanies(nk, userId).filter(function (c) { return c.id === String(req.company_id); })[0];
+        var company = sharedCompanies(nk, userId).filter(function (c) { return c.id === String(req.company_id); })[0];
         if (company)
             ids = ids.concat(company.members);
     }
     var name = displayNameOf(nk, userId);
     var sent = 0;
     for (var i = 0; i < ids.length && i < 20; i++) {
-        if (ids[i] === userId)
+        if (ids[i] === userId || ids.indexOf(ids[i]) !== i)
             continue;
         try {
+            if (readBlocked(nk, ids[i]).indexOf(userId) >= 0 || readBlocked(nk, userId).indexOf(ids[i]) >= 0)
+                continue;
             nk.notificationSend(ids[i], name + ' зовёт за стол', { code: code, from: name }, NOTIFY_ROOM_INVITE, userId, true);
             sent++;
         }
@@ -4992,6 +5253,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_relation', rpcRelation);
     initializer.registerRpc('bc_add_friend', rpcAddFriend);
     initializer.registerRpc('bc_create_company', rpcCreateCompany);
+    initializer.registerRpc('bc_edit_company', rpcEditCompany);
     initializer.registerRpc('bc_open_company', rpcOpenCompany);
     initializer.registerRpc('bc_invite', rpcInvite);
     initializer.registerRpc('bc_report', rpcReport);

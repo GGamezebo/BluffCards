@@ -76,6 +76,8 @@ var _pending_seats: int = 0
 var _pending_members: Array = []
 var _badge_pop: Tween
 @onready var online_dot: Panel = $Column/Frame/Dock/Friends/Online
+const CompanyControls := preload("res://src/game/scenes/lobby/company_controls.gd")
+@onready var company_controls: CompanyControls = $ManageCompany/Center/Panel/Box/Content/Controls
 @onready var requests_badge: Label = $Column/Frame/Dock/Friends/Requests
 var _rewards_wait: Tween
 var _offered_to: String = ""
@@ -154,6 +156,10 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(friends_window.ev_open_company, func(id: String) -> void: online_events.ev_open_company.emit(id))
 	_listener.add(friends_window.ev_add_friend, func(id: String) -> void: online_events.ev_add_friend.emit(id))
 	_listener.add(friends_window.ev_gather_company, func(id: String, ids: Array) -> void: online_events.ev_gather_company.emit(id, ids))
+	company_controls.bind_dialog($ManageCompany)
+	_listener.add(friends_window.ev_manage_company, func(company: Dictionary, social: Dictionary) -> void:
+		company_controls.open(company, social, profile.user_id))
+	_listener.add(company_controls.ev_edit, func(request: Dictionary) -> void: online_events.ev_edit_company.emit(request))
 	_listener.add(friends_window.ev_new_company, _on_new_company)
 	_listener.add(company_dialog.ev_primary, _on_company_confirmed)
 	_listener.add(company_dialog.ev_secondary, company_dialog.close)
@@ -292,6 +298,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_social(data: Dictionary) -> void:
+	company_controls.check_revision(data)
 	friends_window.setup(data)
 	_show_requests()
 
@@ -561,14 +568,14 @@ func _on_fee_confirmed() -> void:
 
 
 func _on_new_company(member_ids: Array) -> void:
-	if member_ids.size() > 9:
-		online_events.ev_toast.emit("Выберите до 9 друзей")
+	if member_ids.size() > FriendsWindow.MAX_GUESTS:
+		online_events.ev_toast.emit("Выберите до %d друзей" % FriendsWindow.MAX_GUESTS)
 		return
 	_pending_members = member_ids
 	company_name_edit.text = ""
 	var hint := "Постоянный код для вашей компании"
 	if not member_ids.is_empty():
-		hint = "Участников со мной · %d" % (member_ids.size() + 1)
+		hint = "Компания появится у всех · %d чел." % (member_ids.size() + 1)
 	company_dialog.open_dialog("Новая компания", hint, "Создать комнату", "Отмена")
 	company_name_edit.grab_focus()
 

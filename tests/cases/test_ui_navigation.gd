@@ -241,3 +241,70 @@ func test_company_gather_only_online_members() -> void:
 	scene.online_events.ev_open_company.disconnect(opened)
 	scene.online_events.ev_gather_company.disconnect(gather)
 	await _close(scene)
+
+
+func test_shared_company_presence_is_separate_from_friends() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	scene.online_events.ev_social.emit({"friends": [{"id": "owner", "name": "А", "state": 0}],
+		"companies": [{"id": "company", "code": "ABC123", "name": "Клуб", "members": ["owner", "guest"]}],
+		"company_online": ["guest"]})
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	window.tabs.ev_selected.emit(1)
+	await _layout()
+	expect(not scene.online_dot.visible and window.online_count == 0, "company member is not added to friends")
+	var invites := []
+	window.ev_gather_company.connect(func(id: String, ids: Array) -> void: invites.append([id, ids]))
+	var button := window.list.find_child("Invite", true, false) as Button
+	expect(button != null, "gather while owner offline")
+	if button != null:
+		button.pressed.emit()
+	expect_eq(invites, [["company", ["guest"]]], "invite other participant only")
+	scene.online_events.ev_friend_presence.emit("guest", false)
+	expect(window.list.find_child("Invite", true, false) == null, "last participant left")
+	scene.online_events.ev_friend_presence.emit("guest", true)
+	expect(window.list.find_child("Invite", true, false) != null, "participant reconnected")
+	scene.online_events.ev_friend_presence.emit("", false)
+	expect(window.list.find_child("Invite", true, false) == null, "socket cleared")
+	await _close(scene)
+
+
+func test_company_management_rights_and_confirmation() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var ui = scene.company_controls
+	var group := {"id":"g", "name":"Клуб", "code":"ABC123", "owner":"a", "members":["b"], "revision":3}
+	var social := {"company_names":{"b":"Друг"}, "companies":[group],
+		"friends":[{"id":"b", "name":"Друг"}, {"id":"c", "name":"Маша"}, {"id":"d", "name":"Макс", "state":1}]}
+	var calls := []
+	ui.ev_edit.connect(func(request: Dictionary) -> void: calls.append(request))
+	ui.open(group.merged({"members":["b","c","d","e","f"]}, true), social, "a")
+	expect(not ui.panel.primary_button.visible, "six including owner disables additions")
+	ui.open(group, social, "a")
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(ui.rows.get_child_count(), 1, "only confirmed friends outside group")
+	ui.rows.get_child(0).pressed.emit()
+	expect(calls.is_empty(), "selecting a friend waits for confirmation")
+	ui.panel.primary_button.pressed.emit()
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(calls, [{"action":"add", "target":"c", "company_id":"g", "revision":3}], "one versioned edit")
+	ui.open(group, social, "a")
+	ui.panel.secondary_button.pressed.emit()
+	ui.rows.get_child(0).pressed.emit()
+	ui.panel.secondary_button.pressed.emit()
+	expect_eq(calls.size(), 1, "transfer cancelled")
+	ui.get_node("Rename").pressed.emit()
+	ui.edit.text = "   "
+	ui.panel.primary_button.pressed.emit()
+	expect(ui.panel.visible and calls.size() == 1, "empty name stays local")
+	ui.check_revision({"companies":[group.merged({"revision":4}, true)]})
+	expect(not ui.panel.visible, "new revision invalidates stale controls")
+	ui.open(group, social, "guest")
+	expect(not ui.panel.primary_button.visible and not ui.get_node("Rename").visible, "member has no owner controls")
+	ui.panel.secondary_button.pressed.emit()
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(calls.back().action, "leave", "member can leave")
+	ui.open(group.merged({"members":[]}, true), social, "a")
+	ui.panel.secondary_button.pressed.emit()
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(calls.back().action, "close", "last member can close group")
+	await _close(scene)

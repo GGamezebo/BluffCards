@@ -31,6 +31,7 @@ const REWARDS_SECTION := "rewards"
 ## Socket notification codes (server/ts/src/rpc.ts).
 const NOTE_ROOM_INVITE := 100
 const NOTE_GAME_RESULT := 101
+const NOTE_COMPANY := 102
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -132,6 +133,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_apply_reward_title, _on_set_title)
 	_listener.add(online_events.ev_rewards_seen, _on_rewards_seen)
 	_listener.add(online_events.ev_create_company, _on_create_company)
+	_listener.add(online_events.ev_edit_company, _on_edit_company)
 	_listener.add(online_events.ev_invite, _on_invite)
 	_listener.add(online_events.ev_report, _on_report)
 	_listener.add(online_events.ev_block, _on_block)
@@ -333,7 +335,7 @@ func _save_marks(section: String, marks: Array[String]) -> void:
 
 func _on_notification(note: NakamaAPI.ApiNotification) -> void:
 	# Nakama system notifications for a friend request or acceptance.
-	if note.code in [-2, -3]:
+	if note.code in [-2, -3, NOTE_COMPANY]:
 		online_events.ev_social_changed.emit()
 		return
 	var content: Variant = JSON.parse_string(note.content)
@@ -390,9 +392,12 @@ func _on_find_table(mode: String, size: int, fee: int) -> void:
 func _on_create_room(invite_ids: Array) -> void:
 	if _creating_room or not _online_or_toast():
 		return
+	if invite_ids.size() > FriendsWindow.MAX_GUESTS:
+		online_events.ev_toast.emit("Выберите до %d друзей" % FriendsWindow.MAX_GUESTS)
+		return
 	_creating_room = true
 	var epoch := _epoch
-	var data := await _client.rpc_async("bc_create_room")
+	var data := await _client.rpc_async("bc_create_room", {"size": 6 if invite_ids.size() >= 4 else 4})
 	_creating_room = false
 	if epoch != _epoch:
 		return
@@ -416,6 +421,9 @@ func _on_join_room(code: String) -> void:
 
 
 func _on_open_company(company_id: String, invite_ids: Array = []) -> void:
+	if invite_ids.size() > FriendsWindow.MAX_GUESTS:
+		online_events.ev_toast.emit("За столом максимум 6 человек")
+		return
 	if _creating_room or not _online_or_toast():
 		return
 	_creating_room = true
@@ -488,11 +496,11 @@ func _on_load_social() -> void:
 	var data := await _client.rpc_async("bc_social")
 	if epoch == _epoch and request == _social_request and data.get("friends") is Array:
 		online_events.ev_social.emit(data)
-		_follow_friends(data["friends"])
+		_follow_friends(data["friends"], data.get("companies", []))
 
 
-## Keep one subscription per confirmed friend and one entry per device.
-func _follow_friends(friends: Array) -> void:
+## Company members share presence without becoming personal friends.
+func _follow_friends(friends: Array, companies: Array = []) -> void:
 	var socket := online_link.socket
 	if socket == null:
 		_followed.clear()
@@ -505,6 +513,10 @@ func _follow_friends(friends: Array) -> void:
 			continue
 		var id := str(f["id"])
 		confirmed[id] = true
+	for company: Dictionary in companies:
+		for member: String in company.get("members", []):
+			confirmed[member] = true
+	for id: String in confirmed:
 		if not _followed.has(id):
 			_followed[id] = {}
 			added.append(id)
@@ -930,6 +942,26 @@ func _on_set_avatar(avatar: int, request: RefCounted) -> void:
 	profile.emit_changed()
 	_log.info("avatar_saved", {"avatar": profile.avatar})
 	online_events.ev_avatar_saved.emit(request)
+
+
+func _on_edit_company(request: Dictionary) -> void:
+	if not _online_or_toast():
+		return
+	var epoch := _epoch
+	var result := await _client.rpc_async("bc_edit_company", request)
+	if epoch != _epoch:
+		return
+	var error := str(result.get("error", ""))
+	if not error.is_empty():
+		var reasons := {"full": "В компании максимум 6 человек", "bad_name": "Проверьте название",
+			"transfer_first": "Сначала передайте права", "stale": "Состав изменился. Попробуйте ещё раз",
+			"not_owner": "Только для владельца", "bad_members": "Игрок недоступен"}
+		online_events.ev_toast.emit(reasons.get(error, "Не удалось изменить компанию"))
+	else:
+		var messages := {"leave": "Вы вышли из компании", "close": "Компания закрыта",
+			"transfer": "Права переданы", "add": "Друг добавлен", "rename": "Название изменено"}
+		online_events.ev_toast.emit(messages.get(request.action, "Готово"))
+	_on_load_social()
 
 
 func _on_create_company(company_name: String, members: Array) -> void:

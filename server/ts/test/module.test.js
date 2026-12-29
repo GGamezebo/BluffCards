@@ -570,6 +570,77 @@ expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {u
   box.TUNING.clubGift = 0;
 }
 
+// ---- shared companies (two members are not friends with each other)
+{
+  for (const id of ['host', 'one', 'two', 'other']) addPlayer(id, id, 100);
+  friends.set('host', ['one', 'two', 'other']);
+  for (const id of ['one', 'two', 'other']) friends.set(id, ['host']);
+  const create = (members) => call('bc_create_company', 'host', {name: 'Friday', members});
+  expect(create(['one', 'one']).error === 'bad_members' && create(['stranger']).error === 'bad_members', 'only distinct friends');
+  const c = create(['one', 'two']).company;
+  const list = (id) => call('bc_social', id).companies;
+  expect(list('one')[0].members.join(',') === 'host,two' && list('host')[0].members.join(',') === 'one,two', 'membership relative to viewer');
+  const open = (id) => call('bc_open_company', id, {company_id: c.id});
+  expect(!list('other').length && open('other').error === 'company_not_found', 'an unselected friend cannot open by id');
+  const active = new Map();
+  nk.matchGet = (id) => active.get(id) || null;
+  nk.matchCreate = (_, params) => { const id = nk.uuidv4(); active.set(id, params); return id; };
+  const peers = ['p1','p2','p3','p4','p5','p6'];
+  for (const id of ['captain', ...peers]) addPlayer(id, id, 100);
+  friends.set('captain', peers);
+  const make = n => call('bc_create_company', 'captain', {name:'Team', members:peers.slice(0,n)});
+  expect(make(6).error === 'full', 'owner counts toward six');
+  for (const n of [3,4,5]) {
+    const team = make(n).company;
+    const opened = call('bc_open_company', 'captain', {company_id:team.id});
+    expect(active.get(opened.match_id).size === (n === 3 ? '4' : '6'), 'size for ' + n + ' guests');
+    active.clear();
+    const again = call('bc_join_room','captain',{code:team.code});
+    expect(active.get(again.match_id).size === (n === 3 ? '4' : '6'), 'size by code');
+    if (n === 5) expect(call('bc_edit_company','captain',{company_id:team.id,action:'add',revision:0,target:'p6'}).error === 'full','no seventh player');
+  }
+  const first = open('one');
+  expect(first.code === c.code && active.get(first.match_id).host === 'one' && open('two').match_id === first.match_id, 'shared table without owner');
+  active.clear();
+  box.clearRoomMatch(nk, c.code, first.match_id);
+  const second = call('bc_join_room', 'two', {code: c.code});
+  expect(second.match_id !== first.match_id && open('one').match_id === second.match_id, 'permanent code survives reopening');
+  active.clear();
+  expect(call('bc_join_room', 'one', {code: c.code}).code === c.code, 'joining by code preserves the company');
+  active.clear();
+  const spawn = nk.matchCreate;
+  let winner;
+  nk.matchCreate = (module, params) => {
+    nk.matchCreate = spawn;
+    winner = open('two');
+    return spawn(module, params);
+  };
+  expect(open('one').match_id === winner.match_id && open('host').match_id === winner.match_id, 'concurrent open uses one winning code mapping');
+  const group = create(['one']).company;
+  const edit = (user, action, revision, target, name) => call('bc_edit_company', user, {company_id: group.id, action, revision, target, name});
+  const mine = (id) => list(id).find(x => x.id === group.id);
+  expect(edit('one', 'rename', 0, '', 'Hi').error === 'not_owner', 'guest cannot rename');
+  expect(edit('other', 'leave', 0).error === 'company_not_found', 'nonmember has no edit access');
+  expect(edit('host', 'transfer', 0, 'other').error === 'bad_members', 'no transfer outside roster');
+  expect(edit('host', 'rename', 0, '', '  ').error === 'bad_name', 'no empty name');
+  expect(edit('host', 'add', 0, 'two').ok && mine('two').members.join() === 'host,one', 'friend added atomically');
+  expect(edit('host', 'add', 1, 'two').error === 'bad_members', 'no duplicate member');
+  expect(edit('host', 'rename', 0, '', 'old').error === 'stale', 'reject stale revision');
+  expect(edit('host', 'rename', 1, '', ' New ').ok && mine('two').name === 'New', 'renamed for everyone');
+  expect(edit('host', 'leave', 2).error === 'transfer_first' && edit('host', 'close', 2).error === 'transfer_first', 'no orphaned group');
+  expect(edit('host', 'transfer', 2, 'one').ok && mine('two').owner === 'one' && mine('host').members.includes('one'), 'transfer preserves nonfriends');
+  expect(edit('host', 'add', 3, 'other').error === 'not_owner', 'old permissions revoked');
+  expect(edit('host', 'leave', 3).ok && !mine('host') && mine('two').members.join() === 'one', 'former owner left');
+  expect(call('bc_open_company', 'two', {company_id: group.id}).code === group.code, 'original code survives');
+  expect(edit('two', 'leave', 4).ok && !mine('two'), 'guest leaves');
+  expect(edit('one', 'close', 5).ok && !mine('one') && call('bc_join_room','one',{code:group.code}).error, 'empty group closed');
+  call('bc_block', 'two', {user_id: 'one'});
+  expect(list('one')[0].members.join() === 'host' && list('two')[0].members.join() === 'host', 'a block hides both peers');
+  expect(call('bc_invite', 'one', {code: c.code, user_ids: ['two']}).sent === 0, 'a stale invite respects a new block');
+  friends.set('one', []);
+  expect(!list('one').length && open('one').error === 'company_not_found', 'former friend loses membership');
+}
+
 // ---- deleted account
 call('bc_delete_account', 'p5');
 expect(['chips', 'prestige_all', 'prestige_s1', 'prestige_s2'].every((b) => !board(b).has('p5')), 'no records of a deleted account');

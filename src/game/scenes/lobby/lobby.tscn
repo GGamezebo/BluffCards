@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/game/scenes/lobby/company_controls.gd" id="company_controls"]
+
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_window.tscn" id="path_window"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/title_dialog.tscn" id="title_dialog"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/avatar_dialog.tscn" id="avatar_dialog"]
@@ -1247,6 +1249,37 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 placeholder_text = "Пятничные"
 max_length = 24
+
+[node name="ManageCompany" parent="." instance=ExtResource("24_modal")]
+visible = false
+layout_mode = 1
+
+[node name="Controls" type="VBoxContainer" parent="ManageCompany/Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+script = ExtResource("company_controls")
+
+[node name="Name" type="LineEdit" parent="ManageCompany/Center/Panel/Box/Content/Controls"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 78)
+max_length = 24
+
+[node name="Scroll" type="ScrollContainer" parent="ManageCompany/Center/Panel/Box/Content/Controls"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 310)
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="ManageCompany/Center/Panel/Box/Content/Controls/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Rename" type="Button" parent="ManageCompany/Center/Panel/Box/Content/Controls"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 74)
+theme_type_variation = &"NoirLineButton"
+text = "Переименовать"
 
 [node name="DeleteDialog" parent="." instance=ExtResource("24_modal")]
 visible = false
