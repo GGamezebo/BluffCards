@@ -5,18 +5,18 @@
 <main><header>♣ BluffCards<b>● 1 000</b></header><h1>Лидеры</h1><nav id=tabs></nav><h2 id=title></h2><small id=time></small><nav><button id=all onclick="scope(false)">Все</button><button id=pals onclick="scope(true)">Друзья</button></nav><section id=top></section><div id=list></div><footer id=me></footer><small>Демо · условные данные</small></main>
 <dialog id=reward><h2>Награды сезона</h2><img src="../../../assets/art/noir/contracts/envelope.webp"><small>Общее место · 27 · прогноз</small><label>1 место<b>5 000</b></label><label>2–3<b>2 500</b></label><label>4–10<b>1 000</b></label><label class=prize>11–50 · Вы<b>500</b></label><label>51–100<b>200</b></label><button onclick="reward.close()">Понятно</button></dialog>
 <script>
-const el=id=>document.getElementById(id),names=['Сезон 2','Король блефа','Детектив','Непобедимый','Зал славы','Богачи'],players=['Маша','Макс','Ира','Лис','Сэм','Ева','Марк','Ася','Борис','Рита'],art=f=>'<img alt="" src="../../../assets/art/noir/'+f+'">',face=n=>'<i style="background-position:'+n*100/11+'% 0"></i>'
+const el=id=>document.getElementById(id),names=['Чемпионы','Непобедимые','Мастера','Легенды','Богачи'],players=['Маша','Макс','Ира','Лис','Сэм','Ева','Марк','Ася','Борис','Рита'],art=f=>'<img alt="" src="../../../assets/art/noir/'+f+'">',face=n=>'<i style="background-position:'+n*100/11+'% 0"></i>'
 let cat=0,friends=false
 function scope(f){friends=f;render()}
 function render(){
- el('tabs').innerHTML=['trophy.webp','stat_mask.svg','magnifier.svg','','card_gold.svg','chip_stacks.webp'].map((f,i)=>'<button title="'+names[i]+'" class="'+(i===cat?'on':'')+'" onclick="cat='+i+';render()">'+(f?art(f):'🔥')+'</button>').join('')
+ el('tabs').innerHTML=['trophy.webp','','card_gold.svg','','chip_stacks.webp'].map((f,i)=>'<button title="'+names[i]+'" class="'+(i===cat?'on':'')+'" onclick="cat='+i+';render()">'+(f?art(f):i===1?'🔥':'👑')+'</button>').join('')
  el('all').className=friends?'':'on';el('pals').className=friends?'on':''
- el('title').textContent=names[cat];el('time').textContent=cat<4?'До конца сезона · 12 д 6 ч':'За всё время'
- let ids=players.map((_,i)=>(i+cat*3)%10),score=i=>[2150,232,138,15,8730,15200][cat]-i*[110,12,8,1,405,680][cat]
+ el('title').textContent=names[cat];el('time').textContent=cat<3?['Престиж','Серия побед','% побед · от 30 партий'][cat]+' · Осталось 12 д 6 ч':'За всё время'
+ let ids=players.map((_,i)=>(i+cat*3)%10),score=i=>cat===2?(72-i*3)+'%':[2150,15,0,8730,15200][cat]-i*[110,1,0,405,680][cat]
  if(friends)ids=ids.filter(i=>[1,3,6,7,9].includes(i))
  let rows=ids.map(i=>({i,name:players[i],s:score((i-cat*3+30)%10)}))
  el('top').innerHTML=[1,0,2].map(j=>'<article><b>'+(j?j+1:'♛ 1')+'</b>'+face(rows[j].i)+rows[j].name+'<br><strong>'+rows[j].s+'</strong></article>').join('')
  el('list').innerHTML=rows.slice(3).map((p,j)=>'<label>'+(j+4)+face(p.i)+'<span>'+p.name+'</span><b>'+p.s+'</b></label>').join('')
- el('me').innerHTML=(friends?6:27)+face(10)+'<span>Вы</span><b>'+[840,76,42,4,2900,1000][cat]+'</b>'+(cat?'':'<button id=gift title="Награды сезона" onclick="reward.showModal()">'+art('contracts/envelope.webp')+'</button>')
+ el('me').innerHTML=(friends?6:27)+face(10)+'<span>Вы</span><b>'+[840,4,'40%',2900,1000][cat]+'</b>'+(cat?'':'<button id=gift title="Награды сезона" onclick="reward.showModal()">'+art('contracts/envelope.webp')+'</button>')
 }render()
 </script>
