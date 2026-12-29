@@ -139,6 +139,12 @@ func test_lesson_table_waits_and_then_takes_any_move() -> void:
 	table._apply(data)
 	expect(not table.picker.visible, "not before Masha is silent")
 	data.kind = "public"
+	data.deal.min_rank = 4.0
+	table._apply(data)
+	for row: RankRow in [table.picker, table.rank_strip]:
+		var visible_ranks := row._buttons.filter(func(button: Button) -> bool: return button.visible)
+		expect_eq(visible_ranks, row._buttons.slice(4), "short table only offers six through ace")
+	data.deal.erase("min_rank")
 	table._apply(data)
 	expect(table.picker._buttons.all(func(button: Button) -> bool: return button.visible), "all 13 at an ordinary table")
 	table.deinit()

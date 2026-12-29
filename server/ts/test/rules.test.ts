@@ -63,10 +63,27 @@ test('hand size depends on players', function () {
     var seats: number[] = [];
     for (var i = 0; i < n; i++) seats.push(i);
     var d = new Deal(seats, 0, makeRng(n));
-    expectEq(d.handSize, n <= 4 ? 7 : 5, 'hand size for ' + n);
+    expectEq(d.handSize, n === 4 ? 6 : n < 4 ? 7 : 5, 'hand size for ' + n);
     for (var p = 0; p < n; p++) expectEq(d.players[p].hand.length, d.handSize, 'full hand p' + p + ' n' + n);
-    expectEq(cardsInPlay(d), 52, 'all cards accounted n' + n);
+    expectEq(cardsInPlay(d), n === 4 ? 36 : 52, 'all cards accounted n' + n);
   }
+});
+
+test('only four-seat tables use a short deck throughout the series', function () {
+  var rng = makeRng(92);
+  var four = new Series('series', [0,1,2,3]);
+  var d = four.nextDeal(rng);
+  expect(d.deck.concat(d.players[0].hand).every(function (c) { return c >= 16; }), 'six through ace');
+  expectEq(d.play(d.actor, [d.players[d.actor].hand[0]], 3), 'bad_rank', 'cannot claim a five');
+  four.alive = [0,1,2];
+  d = four.nextDeal(rng);
+  expectEq([d.handSize, cardsInPlay(d)], [6,36], 'three survivors keep short deck');
+  d.players.forEach(function (p) { p.minus = [4,5,6]; });
+  expectEq(four.finishDeal(d).out, [], 'full tie keeps all survivors');
+  var six = new Series('series', [0,1,2,3,4,5]);
+  six.alive = [0,1,2,3];
+  d = six.nextDeal(rng);
+  expectEq([d.handSize, cardsInPlay(d)], [7,52], 'four survivors keep full deck');
 });
 
 test('opening validates rank and cards', function () {
@@ -179,14 +196,14 @@ test('bot deals always end and keep invariants', function () {
       steps++;
       if (d.phase === 'reveal') d.settle();
       else botAct(d, BOT_STYLES[(d.actor + run) % BOT_STYLES.length], rng);
-      if (cardsInPlay(d) !== 52) {
+      if (cardsInPlay(d) !== (n === 4 ? 36 : 52)) {
         expect(false, 'cards lost in run ' + run);
         break;
       }
     }
     longest = Math.max(longest, d.rounds);
     expectEq(d.phase, 'done', 'deal ended (run ' + run + ')');
-    expectEq(d.dead().length, 13, 'all 13 fours collected');
+    expectEq(d.dead().length, n === 4 ? 9 : 13, 'all fours collected');
     var exits = d.players.map(function (p) { return p.exit; }).sort(function (a, b) { return a - b; });
     var distinct = exits.filter(function (x, k) { return exits.indexOf(x) === k; }).length;
     expectEq(distinct, n, 'distinct exit order');

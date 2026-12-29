@@ -460,6 +460,8 @@ function randomName(rand) {
 // Source of truth: concept/rules.md. Cards are ints 0..51, rank = card / 4 (0 = «2» … 12 = «Т»).
 var RANK_COUNT = 13;
 var DECK_SIZE = 52;
+var SIX_RANK = 4; // Card IDs 16..51 keep their original suits and artwork.
+var SHORT_HAND = 6;
 /** Hand size by players in the deal (concept/rules.md «Раздача и добор»). */
 var HAND_SMALL_TABLE = 7;
 var HAND_LARGE_TABLE = 5;
@@ -509,7 +511,8 @@ function handSizeFor(players) {
 }
 var Deal = /** @class */ (function () {
     /** `seats` in clockwise order; `first` is an index into it. `deck` (top = last) only for scripted deals. */
-    function Deal(seats, first, rng, deck) {
+    function Deal(seats, first, rng, deck, tableSize) {
+        if (tableSize === void 0) { tableSize = seats.length; }
         this.pile = [];
         this.packet = [];
         /** Sizes of the packets in the pile (oldest first), for the table fan. */
@@ -524,8 +527,9 @@ var Deal = /** @class */ (function () {
         this.players = [];
         for (var i = 0; i < seats.length; i++)
             this.players.push({ seat: seats[i], hand: [], minus: [], exit: 0 });
-        this.deck = deck ? deck.slice() : shuffled(fullDeck(), rng);
-        this.handSize = handSizeFor(seats.length);
+        this.minRank = tableSize === 4 ? SIX_RANK : 0;
+        this.deck = deck ? deck.slice() : shuffled(fullDeck().slice(this.minRank * 4), rng);
+        this.handSize = this.minRank ? SHORT_HAND : handSizeFor(seats.length);
         this.first = first;
         this.actor = first;
         this.opener = first;
@@ -582,7 +586,7 @@ var Deal = /** @class */ (function () {
         }
         var opening = this.phase === 'open';
         if (opening) {
-            if (typeof rank !== 'number' || rank % 1 !== 0 || rank < 0 || rank >= RANK_COUNT)
+            if (typeof rank !== 'number' || rank % 1 !== 0 || rank < this.minRank || rank >= RANK_COUNT)
                 return 'bad_rank';
             if (this.isDead(rank))
                 return 'dead_rank';
@@ -649,7 +653,7 @@ var Deal = /** @class */ (function () {
         this.last = -1;
         this.rounds++;
         this.reveal = null;
-        if (this.dead().length === RANK_COUNT) {
+        if (this.dead().length === RANK_COUNT - this.minRank) {
             this.phase = 'done';
             this.events.push({ t: 'done', seat: -1 });
         }
@@ -748,7 +752,7 @@ var Series = /** @class */ (function () {
         }
         this.firstSeat = this.alive[first];
         this.dealNo++;
-        return new Deal(this.alive, first, rng, deck);
+        return new Deal(this.alive, first, rng, deck, this.seats.length);
     };
     Series.prototype.finishDeal = function (deal) {
         var standings = deal.standings();
@@ -761,7 +765,7 @@ var Series = /** @class */ (function () {
             for (var i = 0; i < rated.length; i++)
                 if (rated[i].minus === worst)
                     out.push(rated[i].seat);
-            // A full tie cannot happen with 13 minuses and < 13 players; never empty the table anyway.
+            // A 3–3–3 tie on the short deck repeats the deal without eliminating anyone.
             if (out.length === this.alive.length)
                 out = [];
             if (out.length > 0) {
@@ -1257,7 +1261,7 @@ function botDecide(view, style, rng) {
     var openCards = view.hand.filter(function (c) { return rankOf(c) === best; });
     if (rng.next() < style.pureBluff) {
         var alive = [];
-        for (var q = 0; q < RANK_COUNT; q++)
+        for (var q = view.minRank || 0; q < RANK_COUNT; q++)
             if (view.dead.indexOf(q) < 0 && counts[q] === 0)
                 alive.push(q);
         if (alive.length > 0) {
@@ -1279,7 +1283,7 @@ function botViewOf(deal, index) {
         packetSize: deal.packet.length,
         pileSize: deal.pile.length,
         mandatory: deal.mandatory(),
-        dead: deal.dead(),
+        minRank: deal.minRank, dead: deal.dead(),
     };
 }
 /** Apply a bot decision for the current actor; falls back to the safest legal move. */
@@ -2805,7 +2809,7 @@ function viewFor(state, me, own) {
             phase: deal.phase, deck: deal.deck.length, pile: deal.pile.length, packets: deal.packets.slice(),
             packet: deal.packet.length, claim: deal.rank, actor: seatOfIndex(state, deal.actor),
             last: seatOfIndex(state, deal.last), opener: seatOfIndex(state, deal.opener),
-            mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
+            mandatory: deal.mandatory(), dead: dead, min_rank: deal.minRank, hand_size: deal.handSize, round: deal.rounds,
             reveal: r ? { pick: r.pick, card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count } : null,
             turn_total: automatic ? (state.actDue - state.turnStarted) / CONFIG.tickRate : timed ? state.timer : 0,
             turn_left: automatic ? Math.max(0, state.actDue - state.tick) / CONFIG.tickRate

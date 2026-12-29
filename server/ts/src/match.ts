@@ -353,7 +353,7 @@ function viewFor(state: TableState, me: number, own: number): any {
       phase: deal.phase, deck: deal.deck.length, pile: deal.pile.length, packets: deal.packets.slice(),
       packet: deal.packet.length, claim: deal.rank, actor: seatOfIndex(state, deal.actor),
       last: seatOfIndex(state, deal.last), opener: seatOfIndex(state, deal.opener),
-      mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
+      mandatory: deal.mandatory(), dead: dead, min_rank: deal.minRank, hand_size: deal.handSize, round: deal.rounds,
       reveal: r ? {pick: r.pick, card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count} : null,
       turn_total: automatic ? (state.actDue - state.turnStarted) / CONFIG.tickRate : timed ? state.timer : 0,
       turn_left: automatic ? Math.max(0, state.actDue - state.tick) / CONFIG.tickRate

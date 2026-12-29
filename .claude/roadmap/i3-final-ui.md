@@ -62,3 +62,4 @@
 
 - [3.8 · Размер стола компании](../plans/company-size/README.md)
 - [3.9 и 3.10 · Активные столы и повторная игра](../plans/company-tables/README.md)
+- [Колода на четверых](../plans/short-deck/README.md)

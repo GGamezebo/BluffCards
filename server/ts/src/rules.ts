@@ -4,6 +4,8 @@
 
 var RANK_COUNT = 13;
 var DECK_SIZE = 52;
+var SIX_RANK = 4; // Card IDs 16..51 keep their original suits and artwork.
+var SHORT_HAND = 6;
 /** Hand size by players in the deal (concept/rules.md «Раздача и добор»). */
 var HAND_SMALL_TABLE = 7;
 var HAND_LARGE_TABLE = 5;
@@ -114,6 +116,7 @@ interface Standing {
 class Deal {
   players: DealPlayer[];
   deck: number[];
+  minRank: number;
   pile: number[] = [];
   packet: number[] = [];
   /** Sizes of the packets in the pile (oldest first), for the table fan. */
@@ -131,11 +134,12 @@ class Deal {
   events: DealEvent[] = [];
 
   /** `seats` in clockwise order; `first` is an index into it. `deck` (top = last) only for scripted deals. */
-  constructor(seats: number[], first: number, rng: Rng, deck?: number[]) {
+  constructor(seats: number[], first: number, rng: Rng, deck?: number[], tableSize: number = seats.length) {
     this.players = [];
     for (var i = 0; i < seats.length; i++) this.players.push({seat: seats[i], hand: [], minus: [], exit: 0});
-    this.deck = deck ? deck.slice() : shuffled(fullDeck(), rng);
-    this.handSize = handSizeFor(seats.length);
+    this.minRank = tableSize === 4 ? SIX_RANK : 0;
+    this.deck = deck ? deck.slice() : shuffled(fullDeck().slice(this.minRank * 4), rng);
+    this.handSize = this.minRank ? SHORT_HAND : handSizeFor(seats.length);
     this.first = first;
     this.actor = first;
     this.opener = first;
@@ -188,7 +192,7 @@ class Deal {
     }
     var opening = this.phase === 'open';
     if (opening) {
-      if (typeof rank !== 'number' || rank % 1 !== 0 || rank < 0 || rank >= RANK_COUNT) return 'bad_rank';
+      if (typeof rank !== 'number' || rank % 1 !== 0 || rank < this.minRank || rank >= RANK_COUNT) return 'bad_rank';
       if (this.isDead(rank)) return 'dead_rank';
       this.opener = index;
       this.rank = rank;
@@ -250,7 +254,7 @@ class Deal {
     this.last = -1;
     this.rounds++;
     this.reveal = null;
-    if (this.dead().length === RANK_COUNT) {
+    if (this.dead().length === RANK_COUNT - this.minRank) {
       this.phase = 'done';
       this.events.push({t: 'done', seat: -1});
     } else {
@@ -357,7 +361,7 @@ class Series {
     }
     this.firstSeat = this.alive[first];
     this.dealNo++;
-    return new Deal(this.alive, first, rng, deck);
+    return new Deal(this.alive, first, rng, deck, this.seats.length);
   }
 
   finishDeal(deal: Deal): DealResult {
@@ -369,7 +373,7 @@ class Series {
       var rated = standings.filter(function (s) { return alive.indexOf(s.seat) >= 0; });
       var worst = rated[rated.length - 1].minus;
       for (var i = 0; i < rated.length; i++) if (rated[i].minus === worst) out.push(rated[i].seat);
-      // A full tie cannot happen with 13 minuses and < 13 players; never empty the table anyway.
+      // A 3–3–3 tie on the short deck repeats the deal without eliminating anyone.
       if (out.length === this.alive.length) out = [];
       if (out.length > 0) {
         this.eliminated.push(out);

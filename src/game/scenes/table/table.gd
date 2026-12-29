@@ -647,8 +647,11 @@ func _render() -> void:
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
+	var ranks: Array = v.lesson_task().get("ranks", [])
+	if d.get("min_rank", 0) > 0:
+		ranks = range(int(d.min_rank), Cards.RANK_COUNT)
 	for row: RankRow in [rank_strip, picker]:
-		row.show_ranks(v.lesson_task().get("ranks", []))
+		row.show_ranks(ranks)
 	rank_strip.set_state(v.dead_ranks(), -1)
 	_show_deck(int(d.get("deck", 0)))
 	_render_seats()
@@ -2397,7 +2400,10 @@ func _open_round() -> void:
 		primary = "Наблюдать за следующей раздачей"
 	elif is_ready or _round_ready_sent == deal_no:
 		primary = "Ждём остальных…"
-	round_dialog.open_dialog(_round_title(), "Все 13 номиналов собраны. Выбывают все, у кого больше всего минусов.", primary, LEAVE_FREE if not alive else "")
+	var summary := "Все номиналы собраны. Выбывают игроки с наибольшим числом минусов."
+	if out.is_empty():
+		summary = "Минусов поровну. Все остаются за столом."
+	round_dialog.open_dialog(_round_title(), summary, primary, LEAVE_FREE if not alive else "")
 	round_dialog.primary_button.disabled = alive and (is_ready or _round_ready_sent == deal_no)
 
 

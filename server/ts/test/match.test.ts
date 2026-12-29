@@ -312,7 +312,7 @@ test('completed_games migration: old profile takes finished free quick games fro
 });
 
 /** Seat 0 is to check the packet seat 1 has just put: `size` cards, the first `matches` of the
- *  claimed rank, over `under` older cards. All of them come from the deck, so no card doubles. */
+ *  claimed rank, over `under` older cards. Move existing cards from stock or hands so no card doubles. */
 function setUpCheck(t: FakeTable, size: number, matches: number, under: number): number {
   var deal = t.state.deal as Deal;
   var counts: number[] = [];
@@ -320,6 +320,13 @@ function setUpCheck(t: FakeTable, size: number, matches: number, under: number):
   var claim = counts.indexOf(Math.max.apply(null, counts));
   var take = function (match: boolean): number {
     for (var i = 0; i < deal.deck.length; i++) if ((rankOf(deal.deck[i]) === claim) === match) return deal.deck.splice(i, 1)[0];
+    // A short deck has only twelve cards in stock, but an accumulated pile can be larger.
+    for (var p = 0; p < deal.players.length; p++) {
+      var hand = deal.players[p].hand;
+      for (var j = 0; hand.length > 1 && j < hand.length; j++) {
+        if ((rankOf(hand[j]) === claim) === match) return hand.splice(j, 1)[0];
+      }
+    }
     throw new Error('the deck has no such card');
   };
   var packet: number[] = [];
@@ -433,7 +440,7 @@ test('personal stats: real moves, rejected command, private final snapshot, auto
   t.state.actDue = t.state.turnDeadline = 0;
   var a = d.players[d.actor].hand[0];
   var b = d.players[d.indexOfSeat(1)].hand[0];
-  var rank = 0;
+  var rank = d.minRank;
   while (rank === rankOf(a) || rank === rankOf(b) || d.isDead(rank)) rank++;
   t.send('me', OP_PLAY, {cards: [a], rank: rank});
   t.send('pal', OP_PLAY, {cards: []});

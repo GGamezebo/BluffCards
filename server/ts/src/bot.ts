@@ -21,6 +21,7 @@ var BOT_STYLES: BotStyle[] = [
 ];
 
 interface BotView {
+  minRank?: number;
   hand: number[];
   phase: string; // open | reply
   claim: number;
@@ -88,7 +89,7 @@ function botDecide(view: BotView, style: BotStyle, rng: Rng): BotDecision {
   var openCards = view.hand.filter(function (c) { return rankOf(c) === best; });
   if (rng.next() < style.pureBluff) {
     var alive: number[] = [];
-    for (var q = 0; q < RANK_COUNT; q++) if (view.dead.indexOf(q) < 0 && counts[q] === 0) alive.push(q);
+    for (var q = view.minRank || 0; q < RANK_COUNT; q++) if (view.dead.indexOf(q) < 0 && counts[q] === 0) alive.push(q);
     if (alive.length > 0) {
       rank = alive[randInt(rng, alive.length)];
       openCards = botJunk(view.hand, -1, 1 + randInt(rng, 2), rng);
@@ -108,7 +109,7 @@ function botViewOf(deal: Deal, index: number): BotView {
     packetSize: deal.packet.length,
     pileSize: deal.pile.length,
     mandatory: deal.mandatory(),
-    dead: deal.dead(),
+    minRank: deal.minRank, dead: deal.dead(),
   };
 }
 
