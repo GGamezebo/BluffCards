@@ -1,4 +1,4 @@
-// Player progress in Nakama: the stored totals, the three club leaderboards and RPC bc_leaders.
+// Player progress in Nakama: the stored totals, the club leaderboards and RPC bc_leaders.
 // Formulas: progress.ts. Boards: `prestige_s<N>` (one per season), `prestige_all`, `chips`.
 // Prestige records hold the player's running total (BEST), so a missed write heals with the next one.
 
@@ -137,9 +137,62 @@ function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
   return applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt).shot;
 }
 
-/** awardProgress that also tells what is still missing. Safe to repeat: the receipt makes a repeat add
- *  nothing, and a repeat writes the boards again from the receipt's totals (BEST: never more). */
-function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number): ProgressOutcome {
+// Signed end timestamps by game id. Late losses can split a previously reported streak.
+// Always publish the current season snapshot, including on retries of old receipts.
+function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avatar: number}, game: string, ended: number, won: boolean): void {
+  var season = seasonAt(ended).number;
+  var key = 'form_s' + season;
+  for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+    var obj = readObject(nk, seat.id, key);
+    var games: {[id: string]: number} = obj ? obj.value.games : {};
+    if (!games[game]) {
+      games[game] = won ? ended : -ended;
+      try {
+        nk.storageWrite([{collection: COLLECTION, key: key, userId: seat.id, value: {games: games},
+          version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0}]);
+      } catch (e) {
+        if (attempt + 1 === PROGRESS.writeAttempts) throw e;
+        continue;
+      }
+    }
+    var ids = Object.keys(games).sort(function (a, b) {
+      return Math.abs(games[a]) - Math.abs(games[b]) || (a < b ? -1 : a === b ? 0 : 1);
+    });
+    var wins = 0, run = 0, best = 0;
+    ids.forEach(function (id) {
+      if (games[id] > 0) { wins++; run++; } else run = 0;
+      best = Math.max(best, run);
+    });
+    if (best) {
+      createBoard(nk, 'streak_s' + season);
+      nk.leaderboardRecordWrite('streak_s' + season, seat.id, seat.name, best, 0, {avatar: seat.avatar});
+    }
+    if (ids.length >= PROGRESS.masteryGames) {
+      createBoard(nk, 'mastery_s' + season);
+      nk.leaderboardRecordWrite('mastery_s' + season, seat.id, seat.name, Math.round(10000 * wins / ids.length), 0, {avatar: seat.avatar});
+    }
+    // A concurrent writer might have published before our older write.
+    var latest = readObject(nk, seat.id, key);
+    if (latest && Object.keys(latest.value.games).length === ids.length) return;
+  }
+  throw new Error('form_write_conflict');
+}
+
+function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean): ProgressOutcome {
+  var result: ProgressOutcome = parts.length || prestige || won === undefined
+    ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt)
+    : {saved: true, boards: true, shot: null};
+  if (won !== undefined) {
+    try { publishForm(nk, seat, gameId, endedAt, won); }
+    catch (e) {
+      result.boards = false;
+      logger.error('form failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+    }
+  }
+  return result;
+}
+
+function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number): ProgressOutcome {
   var xp = xpSum(parts);
   // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
   var season = seasonAt(endedAt).number;
@@ -200,10 +253,10 @@ function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
 }
 
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number): boolean {
+function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean): boolean {
   try {
     nk.storageWrite([{collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended}}]);
+      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended, won: won}}]);
     return true;
   } catch (e) {
     logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
@@ -234,7 +287,7 @@ function settlePendingProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, u
     var who = value.seat || {};
     try {
       var done = applyProgress(nk, logger, {id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0)},
-        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended));
+        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won);
       if (!done.saved || !done.boards) continue;
       logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
       dropParkedProgress(nk, logger, userId, objects[i].key);
@@ -275,7 +328,7 @@ function writePrestigeRecords(nk: nkruntime.Nakama, seat: {id: string; name: str
 /** Every record of a deleted account, past seasons included. */
 function deleteLeaderRecords(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string): void {
   var boards = [LEADERBOARD_CHIPS, LEADERBOARD_PRESTIGE];
-  for (var s = seasonAt(Date.now()).number; s >= 1; s--) boards.push(seasonBoardId(s));
+  for (var s = seasonAt(Date.now()).number; s >= 1; s--) boards.push(seasonBoardId(s), 'streak_s' + s, 'mastery_s' + s);
   for (var i = 0; i < boards.length; i++) {
     try {
       nk.leaderboardRecordDelete(boards[i], userId);
@@ -309,18 +362,28 @@ function leaderRows(nk: nkruntime.Nakama, records: nkruntime.LeaderboardRecord[]
   });
 }
 
-/** Payload {board: season | hall | rich, scope: all | friends}; no board = rich (older clients).
+/** Payload {board: season | streak | mastery | hall | rich, scope: all | friends}; no board = rich (older clients).
  *  Answer: rows (the top, or every friend), near (the player and the neighbours, when below the
  *  top), me, goal {place, need}, season {number, ends_in_sec}. */
 var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;
   var req = parse(payload);
   var scope = req.scope === 'friends' ? 'friends' : 'all';
-  var board = req.board === 'season' || req.board === 'hall' ? req.board : 'rich';
+  var board = req.board === 'season' || req.board === 'hall' || req.board === 'streak' || req.board === 'mastery' ? req.board : 'rich';
   var now = Date.now();
   var season = seasonAt(now);
   var boardId = LEADERBOARD_CHIPS;
   if (board === 'hall') boardId = LEADERBOARD_PRESTIGE;
+  var qualification: {games: number; required: number} | undefined;
+  if (board === 'streak' || board === 'mastery') {
+    settlePendingProgress(nk, logger, userId);
+    boardId = board + '_s' + season.number;
+    createBoard(nk, boardId);
+    if (board === 'mastery') {
+      var form = readObject(nk, userId, 'form_s' + season.number);
+      qualification = {games: form ? Object.keys(form.value.games).length : 0, required: PROGRESS.masteryGames};
+    }
+  }
   if (board === 'season') {
     boardId = seasonBoardId(season.number);
     createBoard(nk, boardId);
@@ -355,7 +418,7 @@ var rpcLeaders: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   }
   logger.debug('rpc leaders user=%s board=%s scope=%s rows=%d near=%d', userId, board, scope, rows.length, near.length);
   return ok({
-    board: board, scope: scope, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
+    board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
     season: {number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000))},
   });
 };

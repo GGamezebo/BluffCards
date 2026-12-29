@@ -212,6 +212,7 @@ var PROGRESS = {
   seasonOffsetMs: 3 * 3600000,
   /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
   xpFinish: 30,
+  masteryGames: 30,
   xpPlaces: [40, 20, 10],
   xpCaught: 5,
   xpCaughtMax: 3,

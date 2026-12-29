@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_streak.tres" id="streak"]
+[ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_mastery.tres" id="mastery"]
+
 [ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/leaders_window.gd" id="1_s"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="3_seg"]
@@ -48,8 +51,8 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_noir")
 script = ExtResource("1_s")
-boards = Array[ExtResource("12_ls")]([ExtResource("9_bs"), ExtResource("10_bh"), ExtResource("11_br")])
-podiums = [NodePath("Margin/Box/Table/Scroll/Body/Season"), NodePath("Margin/Box/Table/Scroll/Body/Hall"), NodePath("Margin/Box/Table/Scroll/Body/Rich")]
+boards = Array[ExtResource("12_ls")]([ExtResource("9_bs"), ExtResource("streak"), ExtResource("mastery"), ExtResource("10_bh"), ExtResource("11_br")])
+podiums = [NodePath("Margin/Box/Table/Scroll/Body/Season"), NodePath("Margin/Box/Table/Scroll/Body/Streak"), NodePath("Margin/Box/Table/Scroll/Body/Mastery"), NodePath("Margin/Box/Table/Scroll/Body/Hall"), NodePath("Margin/Box/Table/Scroll/Body/Rich")]
 row_scene = ExtResource("4_row")
 my_row_scene = ExtResource("5_me")
 scope_switch = NodePath("Margin/Box/Header/Scope")
@@ -112,7 +115,7 @@ options = PackedStringArray("Все", "Друзья")
 
 [node name="Tabs" parent="Margin/Box" instance=ExtResource("3_seg")]
 layout_mode = 2
-options = PackedStringArray("Лучшие игроки", "Зал славы", "Богачи")
+options = PackedStringArray("Чемпионы", "Непобедимые", "Мастера", "Легенды", "Богачи")
 
 [node name="Heading" type="HBoxContainer" parent="Margin/Box"]
 custom_minimum_size = Vector2(0, 46)
@@ -171,6 +174,14 @@ theme_override_constants/separation = 12
 vertical = true
 
 [node name="Season" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("6_season")]
+layout_mode = 2
+
+[node name="Streak" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("6_season")]
+visible = false
+layout_mode = 2
+
+[node name="Mastery" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("6_season")]
+visible = false
 layout_mode = 2
 
 [node name="Hall" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("7_hall")]

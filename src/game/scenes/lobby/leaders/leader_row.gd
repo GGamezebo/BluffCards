@@ -16,6 +16,7 @@ func setup(row: Dictionary, style: LeaderboardStyle) -> void:
 	rank_label.text = str(int(row.get("rank", 0)))
 	portrait.portrait_id = int(row.get("avatar", 0))
 	name_label.text = "Вы" if mine else str(row.get("name", "?"))
-	score_label.text = Cards.chips(int(row.get("score", 0)))
+	score_label.text = style.score_text(int(row.get("score", 0)))
+	icon.visible = style.board != "mastery"
 	icon.texture = style.icon
 	icon.self_modulate = style.icon_tint_mine if mine else style.icon_tint

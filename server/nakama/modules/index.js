@@ -113,6 +113,7 @@ var PROGRESS = {
     seasonOffsetMs: 3 * 3600000,
     /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
     xpFinish: 30,
+    masteryGames: 30,
     xpPlaces: [40, 20, 10],
     xpCaught: 5,
     xpCaughtMax: 3,
@@ -2158,7 +2159,7 @@ function claimGift(nk, logger, userId, claim, schedule) {
     logger.error('club_gift claim_failed user=%s error=%s', userId, problem);
     return giftFailed('busy');
 }
-// Player progress in Nakama: the stored totals, the three club leaderboards and RPC bc_leaders.
+// Player progress in Nakama: the stored totals, the club leaderboards and RPC bc_leaders.
 // Formulas: progress.ts. Boards: `prestige_s<N>` (one per season), `prestige_all`, `chips`.
 // Prestige records hold the player's running total (BEST), so a missed write heals with the next one.
 function seasonBoardId(season) {
@@ -2270,9 +2271,70 @@ function shownTitle(profile, box) {
 function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
     return applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt).shot;
 }
-/** awardProgress that also tells what is still missing. Safe to repeat: the receipt makes a repeat add
- *  nothing, and a repeat writes the boards again from the receipt's totals (BEST: never more). */
-function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
+// Signed end timestamps by game id. Late losses can split a previously reported streak.
+// Always publish the current season snapshot, including on retries of old receipts.
+function publishForm(nk, seat, game, ended, won) {
+    var season = seasonAt(ended).number;
+    var key = 'form_s' + season;
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        var obj = readObject(nk, seat.id, key);
+        var games = obj ? obj.value.games : {};
+        if (!games[game]) {
+            games[game] = won ? ended : -ended;
+            try {
+                nk.storageWrite([{ collection: COLLECTION, key: key, userId: seat.id, value: { games: games },
+                        version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0 }]);
+            }
+            catch (e) {
+                if (attempt + 1 === PROGRESS.writeAttempts)
+                    throw e;
+                continue;
+            }
+        }
+        var ids = Object.keys(games).sort(function (a, b) {
+            return Math.abs(games[a]) - Math.abs(games[b]) || (a < b ? -1 : a === b ? 0 : 1);
+        });
+        var wins = 0, run = 0, best = 0;
+        ids.forEach(function (id) {
+            if (games[id] > 0) {
+                wins++;
+                run++;
+            }
+            else
+                run = 0;
+            best = Math.max(best, run);
+        });
+        if (best) {
+            createBoard(nk, 'streak_s' + season);
+            nk.leaderboardRecordWrite('streak_s' + season, seat.id, seat.name, best, 0, { avatar: seat.avatar });
+        }
+        if (ids.length >= PROGRESS.masteryGames) {
+            createBoard(nk, 'mastery_s' + season);
+            nk.leaderboardRecordWrite('mastery_s' + season, seat.id, seat.name, Math.round(10000 * wins / ids.length), 0, { avatar: seat.avatar });
+        }
+        // A concurrent writer might have published before our older write.
+        var latest = readObject(nk, seat.id, key);
+        if (latest && Object.keys(latest.value.games).length === ids.length)
+            return;
+    }
+    throw new Error('form_write_conflict');
+}
+function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won) {
+    var result = parts.length || prestige || won === undefined
+        ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt)
+        : { saved: true, boards: true, shot: null };
+    if (won !== undefined) {
+        try {
+            publishForm(nk, seat, gameId, endedAt, won);
+        }
+        catch (e) {
+            result.boards = false;
+            logger.error('form failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+        }
+    }
+    return result;
+}
+function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
     var xp = xpSum(parts);
     // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
     var season = seasonAt(endedAt).number;
@@ -2335,10 +2397,10 @@ function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
     return { saved: true, boards: boards, shot: total.shot || null };
 }
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk, logger, seat, gameId, parts, prestige, ended) {
+function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won) {
     try {
         nk.storageWrite([{ collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended } }]);
+                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won } }]);
         return true;
     }
     catch (e) {
@@ -2370,7 +2432,7 @@ function settlePendingProgress(nk, logger, userId) {
             continue;
         var who = value.seat || {};
         try {
-            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended));
+            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won);
             if (!done.saved || !done.boards)
                 continue;
             logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
@@ -2415,7 +2477,7 @@ function writePrestigeRecords(nk, seat, total, season) {
 function deleteLeaderRecords(nk, logger, userId) {
     var boards = [LEADERBOARD_CHIPS, LEADERBOARD_PRESTIGE];
     for (var s = seasonAt(Date.now()).number; s >= 1; s--)
-        boards.push(seasonBoardId(s));
+        boards.push(seasonBoardId(s), 'streak_s' + s, 'mastery_s' + s);
     for (var i = 0; i < boards.length; i++) {
         try {
             nk.leaderboardRecordDelete(boards[i], userId);
@@ -2451,19 +2513,29 @@ function leaderRows(nk, records, userId) {
             avatar: avatars[r.ownerId] !== undefined ? avatars[r.ownerId] : Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId };
     });
 }
-/** Payload {board: season | hall | rich, scope: all | friends}; no board = rich (older clients).
+/** Payload {board: season | streak | mastery | hall | rich, scope: all | friends}; no board = rich (older clients).
  *  Answer: rows (the top, or every friend), near (the player and the neighbours, when below the
  *  top), me, goal {place, need}, season {number, ends_in_sec}. */
 var rpcLeaders = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
     var req = parse(payload);
     var scope = req.scope === 'friends' ? 'friends' : 'all';
-    var board = req.board === 'season' || req.board === 'hall' ? req.board : 'rich';
+    var board = req.board === 'season' || req.board === 'hall' || req.board === 'streak' || req.board === 'mastery' ? req.board : 'rich';
     var now = Date.now();
     var season = seasonAt(now);
     var boardId = LEADERBOARD_CHIPS;
     if (board === 'hall')
         boardId = LEADERBOARD_PRESTIGE;
+    var qualification;
+    if (board === 'streak' || board === 'mastery') {
+        settlePendingProgress(nk, logger, userId);
+        boardId = board + '_s' + season.number;
+        createBoard(nk, boardId);
+        if (board === 'mastery') {
+            var form = readObject(nk, userId, 'form_s' + season.number);
+            qualification = { games: form ? Object.keys(form.value.games).length : 0, required: PROGRESS.masteryGames };
+        }
+    }
     if (board === 'season') {
         boardId = seasonBoardId(season.number);
         createBoard(nk, boardId);
@@ -2503,7 +2575,7 @@ var rpcLeaders = function (ctx, logger, nk, payload) {
     }
     logger.debug('rpc leaders user=%s board=%s scope=%s rows=%d near=%d', userId, board, scope, rows.length, near.length);
     return ok({
-        board: board, scope: scope, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
+        board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
         season: { number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000)) },
     });
 };
@@ -3219,13 +3291,13 @@ function retryContracts(state, nk, logger, dispatcher, ctx) {
         sendViews(state, dispatcher, []);
 }
 /** A game's experience or boards the end could not write: kept with what it gave, for retryProgress. */
-function holdProgress(state, seat, parts, prestige, nk, logger, ctx) {
+function holdProgress(state, seat, parts, prestige, won, nk, logger, ctx) {
     var s = state.seats[seat];
     if (!state.progressPending)
         state.progressPending = [];
     state.progressPending.push({ user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
-        parts: parts, prestige: prestige, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
-        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt) });
+        parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
+        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won) });
     logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
 }
 /** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
@@ -3239,7 +3311,7 @@ function retryProgress(state, nk, logger, dispatcher, ctx) {
             return true;
         var done = { saved: false, boards: false, shot: null };
         try {
-            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended);
+            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won);
         }
         catch (e) {
             logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
@@ -3255,7 +3327,7 @@ function retryProgress(state, nk, logger, dispatcher, ctx) {
             return false;
         }
         if (!p.parked)
-            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended);
+            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won);
         p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
         return true;
     });
@@ -3368,8 +3440,13 @@ function finishTable(state, nk, logger, ctx) {
         shown[i] = s.forfeit ? 0 : coins;
         if ((!s.human || s.forfeit) && coins > 0)
             logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
-        if (s.forfeit)
+        var won = state.kind === 'public' && s.human
+            ? !s.forfeit && !s.away && placements[0].length === 1 && placements[0][0] === i : undefined;
+        if (s.forfeit) {
+            if (won !== undefined && !applyProgress(nk, logger, s, [], 0, state.gameId, state.endedAt, won).boards)
+                holdProgress(state, i, [], 0, won, nk, logger, ctx);
             continue;
+        }
         finishAwards(state.awards, state.deal, i, CONFIG.awards);
         var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
         if (earned.length > 0) {
@@ -3386,10 +3463,10 @@ function finishTable(state, nk, logger, ctx) {
         }
         // An absent player keeps what the seat won, but earns no experience for the server's moves.
         var parts = s.away ? [] : xpParts(placements, i, s.caught);
-        if (parts.length > 0 || prestige[i] > 0) {
+        if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
             var done = { saved: false, boards: false, shot: null };
             try {
-                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
+                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won);
                 if (done.shot)
                     state.progress[i] = done.shot;
             }
@@ -3397,7 +3474,7 @@ function finishTable(state, nk, logger, ctx) {
                 logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
             }
             if (!done.saved || !done.boards)
-                holdProgress(state, i, parts, prestige[i] || 0, nk, logger, ctx);
+                holdProgress(state, i, parts, prestige[i] || 0, won, nk, logger, ctx);
         }
     }
     // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.

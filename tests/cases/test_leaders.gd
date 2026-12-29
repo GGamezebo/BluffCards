@@ -80,9 +80,9 @@ func test_tabs_and_scope_ask_the_server() -> void:
 	var window: LeadersWindow = scene.leaders_window
 	expect_eq(_requests, [["season", "all"]], "opens on the season")
 	expect(window.note_label.visible and not window.dock.visible, "loading note before the first answer")
-	_press(window.tabs, 1)
+	_press(window.tabs, 3)
 	_press(window.scope_switch, 1)
-	_press(window.tabs, 2)
+	_press(window.tabs, 4)
 	expect_eq(_requests.slice(1), [["hall", "all"], ["hall", "friends"], ["rich", "friends"]], "every switch asks for its table")
 	await _close(scene)
 
@@ -95,14 +95,14 @@ func test_neighbours_goal_and_late_answers() -> void:
 	expect_eq(_names(window.list), ["4 Ира", "5 Макс", "6 Капитан", "7 Жемчужина", "8 Тихон", "9 Скарлетт", "10 Олег"], "the rest of the top")
 	expect_eq(_names(window.near_list), ["246 Тихая Выдра", "247 Борис", "248 Вы", "249 Маша", "250 Вера"], "neighbours")
 	expect_eq([window.dock_title.text, window.goal_label.text], ["◆ ВЫ И СОСЕДИ ◆", "До 247-го места: 4 престижа"], "goal")
-	expect_eq([window.heading_label.text, window.season_left_label.text], ["◆ СЕЗОН 3 ◆", "Ещё 12 дней"], "season line")
-	_press(window.tabs, 2)
+	expect_eq([window.heading_label.text, window.season_left_label.text], ["◆ Чемпионы ◆", "Ещё 12 дней"], "season line")
+	_press(window.tabs, 4)
 	scene.online_events.ev_leaders.emit(Demo.answer("hall", "all", "far"))
 	expect(window.note_label.visible and window.list.get_child_count() == 0, "an answer for another tab is not shown")
 	scene.online_events.ev_leaders.emit(Demo.answer("rich", "all", "far"))
-	expect_eq([window.goal_label.text, window.podiums[2].places[0].score_label.text], ["До 187-го места: 601 фишка", "4,8 млн"], "chips wording")
+	expect_eq([window.goal_label.text, window.podiums[4].places[0].score_label.text], ["До 187-го места: 601 фишка", "4,8 млн"], "chips wording")
 	expect(not window.season_left_label.visible, "chips have no season")
-	_press(window.tabs, 1)
+	_press(window.tabs, 3)
 	expect_eq(window.goal_label.text, "До 312-го места: 7 престижа", "a kept answer shows at once")
 	scene.online_events.ev_leaders.emit({"error": "timeout", "board": "hall", "scope": "all"})
 	expect_eq(window.list.get_child_count(), 7, "a failed refresh keeps the table")
@@ -119,7 +119,7 @@ func test_top_friends_and_off_the_table() -> void:
 	expect_eq(window.list.get_child(3).theme_type_variation, &"NoirLeaderRowMe", "the gold row is the player's")
 	events.ev_leaders.emit(Demo.answer("season", "all", "none"))
 	expect(window.join_box.visible and not window.goal_label.visible, "no prestige yet: the way to the tournaments")
-	_press(window.tabs, 2)
+	_press(window.tabs, 4)
 	events.ev_leaders.emit(Demo.answer("rich", "all", "none"))
 	expect(window.join_label.text.contains("фишки"), "the chips table explains its own way in")
 	_press(window.tabs, 0)
@@ -161,3 +161,20 @@ func test_time_left_and_counted() -> void:
 	var forms: PackedStringArray = ["фишка", "фишки", "фишек"]
 	expect_eq([1, 3, 12, 186001].map(func(n: int) -> String: return Cards.counted(n, forms)), ["1 фишка", "3 фишки", "12 фишек", "186 001 фишка"], "noun forms")
 	expect_eq([999999, 1000000, 4812000, 1200000000].map(Cards.chips_short), ["999 999", "1,0 млн", "4,8 млн", "1,2 млрд"], "short amounts")
+
+
+func test_monthly_boards() -> void:
+	var scene := await _open()
+	var window: LeadersWindow = scene.leaders_window
+	_press(window.tabs, 1)
+	expect_eq(_requests.back(), ["streak","all"], "streak request")
+	_press(window.tabs, 2)
+	expect_eq(_requests.back(), ["mastery","all"], "mastery request")
+	window.setup({"board":"mastery","scope":"all","qualification":{"games":18,"required":30}})
+	expect_eq(window.join_label.text, "Публичные партии · 18/30", "qualifying games")
+	expect(not window.tournaments_button.visible, "free public tables count too")
+	var row := {"name":"Вы","rank":1,"me":true,"score":4839}
+	window.setup({"board":"mastery","scope":"all","rows":[row],"me":row})
+	expect_eq(window.podiums[2].places[0].score_label.text, "48,39%", "percent on podium")
+	expect_eq(window.boards[2].score_text(10000), "100%", "perfect score")
+	await _close(scene)

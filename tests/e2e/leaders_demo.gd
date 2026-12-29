@@ -18,6 +18,12 @@ const FRIENDS := [["Тихон", 33, 702], ["Тихая Выдра", 54, 124], [
 
 
 static func answer(board: String, scope: String, me: String) -> Dictionary:
+	if board in ["mastery", "streak"]:
+		var data := answer("season", scope, me)
+		data.board = board
+		for row in data.rows + data.near:
+			row.score = 7800 - int(row.rank) * 17 if board == "mastery" else maxi(1, 17 - int(row.rank))
+		return data
 	var rows: Array = []
 	var near: Array = []
 	if scope == "friends":

@@ -1,7 +1,7 @@
 class_name LeaderboardStyle
 extends Resource
 
-## Look and wording of one leaderboard tab (season, hall, rich). A new board = a new `.tres`
+## Look and wording of one leaderboard tab (season, streak, mastery, hall, rich). A new board = a new `.tres`
 ## and a podium in `leaders_window.tscn`; the server knows it by `board`.
 
 ## Board id of RPC bc_leaders.
@@ -20,3 +20,9 @@ extends Resource
 @export_multiline var empty_text: String = "Таблица пока пуста."
 ## How to get into the table, for a player who is not there.
 @export_multiline var join_text: String = "Займите призовое место в платном турнире, чтобы попасть в таблицу"
+
+
+func score_text(score: int, compact: bool = false) -> String:
+	if board == "mastery":
+		return ("%0.2f" % (score / 100.0)).trim_suffix("0").trim_suffix("0").trim_suffix(".").replace(".", ",") + "%"
+	return Cards.chips_short(score) if compact else Cards.chips(score)

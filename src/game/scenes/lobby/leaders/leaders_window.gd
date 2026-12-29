@@ -1,7 +1,7 @@
 class_name LeadersWindow
 extends Control
 
-## «Лидеры»: three tables (best of the season, hall of fame, chips), everybody or friends only.
+## «Лидеры»: five club tables, everybody or friends only.
 ## The top with a podium, then the player: neighbours and what is left to the next place.
 ## Data = the answer of RPC bc_leaders; the last answer of every table is kept and shown at once
 ## while a fresh one loads.
@@ -47,6 +47,18 @@ var _answers: Dictionary = {}
 
 
 func _ready() -> void:
+	for i in boards.size():
+		var button := tabs.row.get_child(i) as Button
+		button.accessibility_name = tabs.options[i]
+		button.tooltip_text = tabs.options[i]
+		button.text = ""
+		button.icon = boards[i].icon
+		button.add_theme_color_override("icon_pressed_color", Color("34210f"))
+		button.add_theme_color_override("icon_hover_pressed_color", Color("34210f"))
+		button.add_theme_color_override("icon_normal_color", Color("edd096"))
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.expand_icon = true
+		button.add_theme_constant_override("icon_max_width", 44)
 	scope_switch.ev_selected.connect(func(_index: int) -> void: _open_table())
 	tabs.ev_selected.connect(func(_index: int) -> void: _open_table())
 	tournaments_button.pressed.connect(func() -> void: ev_tournaments.emit())
@@ -143,7 +155,11 @@ func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
 		_add_row(near_list, row, style)
 	_trim_neighbours()
 	join_box.visible = not mine is Dictionary
+	tournaments_button.visible = style.board not in ["mastery", "streak"]
 	join_label.text = style.join_text
+	if style.board == "mastery" and data.has("qualification"):
+		var q: Dictionary = data.qualification
+		join_label.text = "Публичные партии · %d/%d" % [q.games, q.required]
 	goal_label.visible = mine is Dictionary
 	if mine is Dictionary:
 		goal_label.text = _goal_text(data, style, friends)
@@ -160,6 +176,12 @@ func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
 
 func _goal_text(data: Dictionary, style: LeaderboardStyle, friends: bool) -> String:
 	var goal: Variant = data.get("goal")
+	if style.board == "mastery":
+		if data.has("qualification"):
+			return "Партий за сезон · %d" % int(data.qualification.games)
+		return "Доля побед · %s" % style.score_text(int(data.me.score))
+	if style.board == "streak":
+		return "Лучшая серия · %s" % Cards.counted(int(data.me.score), style.unit_forms)
 	if goal is Dictionary:
 		return "До %d-го места: %s" % [int(goal.get("place", 0)), Cards.counted(int(goal.get("need", 0)), style.unit_forms)]
 	if not friends:

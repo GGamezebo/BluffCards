@@ -198,6 +198,22 @@ for (let i = 1; i <= 30; i++) {
   give('p' + i, 10, 310 - i * 10); // p1 = 300 … p30 = 10
 }
 addPlayer('new', 'Новичок', 1000);
+{
+  const who = {id:'p5',name:'Игрок 5',avatar:3};
+  const result = (i, won) => box.publishForm(nk, who, 'round'+i, clock.now+i, won);
+  const ranking = (board,scope='all') => call('bc_leaders','p5',{board,scope});
+  result(1,true); result(3,true);
+  expectEq(ranking('streak').me.score,2,'two wins');
+  result(2,false); result(1,true);
+  expectEq(ranking('streak').me.score,1,'late loss breaks streak');
+  for(let i=4;i<=29;i++) result(i,i%2===1);
+  const before = ranking('mastery');
+  expectEq([before.me,before.qualification],[null,{games:29,required:30}],'qualification counts each game once');
+  result(30,false);
+  expectEq(ranking('mastery','friends').me.score,5000,'win rate in basis points');
+  result(31,false); result(1,true);
+  expectEq(ranking('mastery').me.score,4839,'loss reduces rate and retry keeps latest');
+}
 const names = (rows) => rows.map((r) => r.rank + r.user_id);
 let d = call('bc_leaders', 'p20', {board: 'season', scope: 'all'});
 expectEq(names(d.rows), ['1p1', '2p2', '3p3', '4p4', '5p5', '6p6', '7p7', '8p8', '9p9', '10p10'], 'top ten');

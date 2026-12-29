@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_s")
 board = "rich"
-heading = "ФИШКИ НА РУКАХ"
+heading = "Богачи"
 join_text = "Выиграйте фишки за любым столом, чтобы попасть в таблицу"
 seasonal = false
 unit_forms = PackedStringArray("фишка", "фишки", "фишек")

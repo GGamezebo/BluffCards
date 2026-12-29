@@ -105,6 +105,7 @@ interface PendingProgress {
   game: string;
   seat: number;
   who: {id: string; name: string; avatar: number};
+  won?: boolean;
   parts: XpPart[];
   prestige: number;
   ended: number;
@@ -720,12 +721,12 @@ function retryContracts(state: TableState, nk: nkruntime.Nakama, logger: nkrunti
 }
 
 /** A game's experience or boards the end could not write: kept with what it gave, for retryProgress. */
-function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige: number, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige: number, won: boolean | undefined, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
   var s = state.seats[seat];
   if (!state.progressPending) state.progressPending = [];
   state.progressPending.push({user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
-    parts: parts, prestige: prestige, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
-    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt)});
+    parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
+    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won)});
   logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
 }
 
@@ -738,7 +739,7 @@ function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntim
     if (state.tick < p.due) return true;
     var done: ProgressOutcome = {saved: false, boards: false, shot: null};
     try {
-      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended);
+      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won);
     } catch (e) {
       logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
     }
@@ -751,7 +752,7 @@ function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntim
       if (p.parked) dropParkedProgress(nk, logger, p.user, p.game);
       return false;
     }
-    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended);
+    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won);
     p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
     return true;
   });
@@ -855,7 +856,13 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     var coins = prizes[i] || 0;
     shown[i] = s.forfeit ? 0 : coins;
     if ((!s.human || s.forfeit) && coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
-    if (s.forfeit) continue;
+    var won = state.kind === 'public' && s.human
+      ? !s.forfeit && !s.away && placements[0].length === 1 && placements[0][0] === i : undefined;
+    if (s.forfeit) {
+      if (won !== undefined && !applyProgress(nk, logger, s, [], 0, state.gameId, state.endedAt, won).boards)
+        holdProgress(state, i, [], 0, won, nk, logger, ctx);
+      continue;
+    }
     finishAwards(state.awards, state.deal as Deal, i, CONFIG.awards);
     var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
     if (earned.length > 0) {
@@ -870,15 +877,15 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     }
     // An absent player keeps what the seat won, but earns no experience for the server's moves.
     var parts = s.away ? [] : xpParts(placements, i, s.caught);
-    if (parts.length > 0 || prestige[i] > 0) {
+    if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
       var done: ProgressOutcome = {saved: false, boards: false, shot: null};
       try {
-        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt);
+        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won);
         if (done.shot) state.progress[i] = done.shot;
       } catch (e) {
         logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
       }
-      if (!done.saved || !done.boards) holdProgress(state, i, parts, prestige[i] || 0, nk, logger, ctx);
+      if (!done.saved || !done.boards) holdProgress(state, i, parts, prestige[i] || 0, won, nk, logger, ctx);
     }
   }
   // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.

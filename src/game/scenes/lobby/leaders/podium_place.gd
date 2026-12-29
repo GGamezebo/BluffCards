@@ -13,5 +13,6 @@ extends Control
 func setup(row: Dictionary, style: LeaderboardStyle) -> void:
 	portrait.portrait_id = int(row.get("avatar", 0))
 	name_label.text = "Вы" if bool(row.get("me", false)) else str(row.get("name", "?"))
-	score_label.text = Cards.chips_short(int(row.get("score", 0)))
+	score_label.text = style.score_text(int(row.get("score", 0)), true)
+	icon.visible = style.board != "mastery"
 	icon.texture = style.icon

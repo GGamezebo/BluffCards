@@ -107,6 +107,7 @@ test('progress: a shared win, a tournament and a friends room', function () {
   room.join('b');
   room.send('a', OP_START, {});
   finishAs(room, [[1], [0], [2], [3]]);
+  expect(!readObject(room.server.nk, 'a', 'form_s' + seasonAt(room.state.endedAt).number), 'friends do not count');
   var first = shotOf(room, 'a');
   expectEq([first.xp, first.prestige, room.game('a').extra!.progress], [50, 0, first], 'a friends room gives experience, no prestige');
   room.join('third');
@@ -140,6 +141,10 @@ test('progress: a free exit keeps it, quitting, surrender and absence give nothi
   cup.state.seats[1].away = true;
   finishAs(cup, [[1], [2], [3], [0]]);
   expectEq([cup.game('s').extra, readProgress(cup.server.nk, 's').xp], [{}, 0], 'surrender');
+  ['s','away'].forEach(function (id) {
+    var form = readObject(cup.server.nk, id, 'form_s' + seasonAt(cup.state.endedAt).number);
+    expect(!!form && form.value.games[cup.state.gameId] < 0, 'surrender and automated win break streak');
+  });
   var shot = shotOf(cup, 'away');
   expect(shot.prestige > 0, 'an absent player keeps the prestige of the seat');
   expectEq([shot.xp, shot.parts, shot.before.xp], [0, [], shot.after.xp], 'without experience');
@@ -349,6 +354,7 @@ test('progress: a board that failed heals without a new win, once, on the boards
   var expected: {[id: string]: number} = {};
   expected[seasonBoardId(season.number) + '/me'] = shot.prestige;
   expected[LEADERBOARD_PRESTIGE + '/me'] = shot.prestige;
+  expected['streak_s' + season.number + '/me'] = 1;
   atTime(season.endsAt + 5000, function () { // The next season began meanwhile.
     settlePendingProgress(cup.server.nk, cup.server.logger, 'me');
     expectEq(boards, expected, 'both boards take the totals, the seasonal one of the game');

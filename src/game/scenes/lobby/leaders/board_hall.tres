@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_s")
 board = "hall"
-heading = "ЗА ВСЁ ВРЕМЯ"
+heading = "Легенды"
 seasonal = false
 empty_text = "Здесь останутся лучшие за всё время.\nПервое место свободно."
 icon = ExtResource("2_icon")
