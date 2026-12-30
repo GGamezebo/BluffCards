@@ -108,6 +108,12 @@ var _declined := false
 @onready var _invite_box: ComicBox = $Welcome/Box/Hero/Invite
 
 
+var _shelf_keys: Array[String] = []
+var _editing_shelf := false
+var _profile_owner := ""
+var _picks: Array[String] = []
+
+
 func initialize(data: Dictionary) -> void:
 	_offered_to = ""
 	_log = LogChannel.new("lobby", log_settings)
@@ -194,8 +200,8 @@ func initialize(data: Dictionary) -> void:
 	# «Мой профиль» has its own header with the balances: no second bar over it.
 	_listener.add(account_window.visibility_changed, _show_bar)
 	_show_bar()
-	_listener.add(account_window.ev_equip, online_events.ev_equip.emit)
-	_listener.add(account_window.ev_magician, func() -> void: online_events.ev_set_avatar.emit(1001, RefCounted.new()))
+	_listener.add(%PassPanel.ev_equip, online_events.ev_equip.emit)
+	_listener.add(%PassPanel.ev_magician, func() -> void: online_events.ev_set_avatar.emit(1001, RefCounted.new()))
 	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
 	_listener.add(account_window.ev_club_bonus, func() -> void:
 		online_events.ev_toast.emit(tr("Подарки, контракты и мастерство · +%d%%") % profile.club_bonus))
@@ -229,9 +235,19 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(online_events.ev_name_suggested, _on_name_suggested)
 	_listener.add(online_events.ev_name_saved, _on_name_saved)
 	_listener.add(online_events.ev_name_failed, _show_name_error)
-	_listener.add(account_window.ev_link, func(provider: String) -> void: online_events.ev_link_account.emit(provider))
-	_listener.add(account_window.ev_lesson, _start_lesson)
-	_listener.add(account_window.ev_delete, func() -> void:
+	_listener.add(account_window.ev_settings, _open_settings)
+	_listener.add(account_window.ev_link, _open_link)
+	_listener.add(account_window.ev_collection, _open_collection)
+	_listener.add(account_window.ev_trophies, _open_trophies)
+	_listener.add(%TrophyDialog.ev_primary, _edit_trophies)
+	_listener.add(settings_dialog.ev_secondary, func() -> void:
+		settings_dialog.close()
+		%AccountDialog.open_dialog("Аккаунт", profile.provider_title(), "Привязать аккаунт" if profile.provider == "guest" else "", "Удалить аккаунт"))
+	_listener.add(%AccountDialog.ev_primary, _open_link)
+	for provider in %LinkDialog.content.get_children():
+		_listener.add(provider.pressed, _link_provider.bind(provider.text))
+	_listener.add(%AccountDialog.ev_secondary, func() -> void:
+		%AccountDialog.close()
 		delete_dialog.open_dialog("Удалить аккаунт?", "Профиль, фишки и друзья удалятся без возможности восстановления. Начнётся новый гостевой профиль.", "Удалить навсегда", "Оставить"))
 	_listener.add(delete_dialog.ev_primary, _on_delete_confirmed)
 	_listener.add(delete_dialog.ev_secondary, delete_dialog.close)
@@ -400,10 +416,79 @@ func _show_bar() -> void:
 	app_bar.visible = not account_window.visible
 
 
+func _open_link() -> void:
+	%AccountDialog.close()
+	%LinkDialog.open_dialog("Привязать аккаунт", "Выберите способ входа")
+
+
+func _link_provider(provider: String) -> void:
+	%LinkDialog.close()
+	online_events.ev_link_account.emit(provider)
+
+
+func _open_collection() -> void:
+	%PassPanel.show_inventory()
+	%PassPanel.get_parent().scroll_vertical = 0
+	%CollectionDialog.open_dialog("Коллекция")
+
+
+func _open_trophies(editing: bool) -> void:
+	_editing_shelf = editing
+	_picks.assign(account_window.featured)
+	var grid := %Awards as GridContainer
+	for tile in grid.get_children():
+		grid.remove_child(tile)
+		tile.queue_free()
+	grid.get_parent().scroll_vertical = 0
+	_shelf_keys.assign(account_window.trophies.keys())
+	for key in _shelf_keys:
+		var tile := account_window.trophy_tile(key)
+		grid.add_child(tile)
+		tile.pressed.connect(_pick_trophy.bind(key))
+	grid.get_parent().visible = grid.get_child_count() > 0
+	if not grid.get_child_count():
+		%TrophyDialog.open_dialog("Трофеи", "Выиграйте турнир или завершите сезон, чтобы получить первую награду.")
+		return
+	%TrophyDialog.open_dialog("Витрина достижений" if editing else "Трофеи", "", "Сохранить" if editing else "Изменить витрину")
+	_mark_picks()
+
+
+func _pick_trophy(key: String) -> void:
+	if not _editing_shelf:
+		_open_trophies(true)
+		return
+	if key in _picks:
+		_picks.erase(key)
+	elif _picks.size() < 3:
+		_picks.append(key)
+	_mark_picks()
+
+
+func _mark_picks() -> void:
+	for tile: Button in %Awards.get_children():
+		var index := _picks.find(_shelf_keys[tile.get_index()])
+		tile.theme_type_variation = &"NoirLineButton" if _editing_shelf and index >= 0 else &"NoirFlat"
+		tile.disabled = _editing_shelf and index < 0 and _picks.size() == 3
+		tile.modulate.a = 0.45 if tile.disabled else 1.0
+	%TrophyDialog.body_label.visible = _editing_shelf
+	%TrophyDialog.body_label.text = "Снимите отметку, чтобы заменить награду" if _picks.size() == 3 else "Выберите до трёх наград · %d/3" % _picks.size()
+	%TrophyDialog.primary_button.disabled = _editing_shelf and _picks.is_empty()
+
+
+func _edit_trophies() -> void:
+	if not _editing_shelf:
+		_open_trophies(true)
+		return
+	%TrophyDialog.close()
+	online_events.ev_equip.emit("showcase", ",".join(_picks))
+
+
 func _open_settings() -> void:
 	settings_dialog.open_settings()
 	settings_dialog.primary_button.text = "Пройти обучение"
 	settings_dialog.primary_button.show()
+	settings_dialog.secondary_button.text = tr("Аккаунт")
+	settings_dialog.secondary_button.show()
 	_log.info("settings_open", settings_dialog.levels_summary())
 
 
@@ -437,6 +522,11 @@ func _on_profile_changed() -> void:
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
+	%PassPanel.setup(profile)
+	if _profile_owner != profile.user_id:
+		_profile_owner = profile.user_id
+		for dialog in [%AccountDialog, %LinkDialog, %TrophyDialog, %CollectionDialog, delete_dialog]:
+			dialog.close()
 	title_dialog.follow(profile)
 	avatar_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.

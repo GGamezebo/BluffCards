@@ -1,13 +1,8 @@
 class_name AccountWindow
 extends Control
 
-## «Мой профиль» (`plans/progress/refs/my-profile.png`): own header with the balances (the lobby hides its
-## bar meanwhile), the portrait art (`ProfileArt`, parallax) with the name ✎, the title ⌄ and the respect over
-## its right side, the card of «Путь игрока», then «Аккаунт»: sign-in, providers, the lesson again, deletion
-## (store rule). The art keeps its 852:690 shape while it fits; a low screen shortens it so the actions stay.
+## The portrait and level occupy separate rows. On short screens the account actions scroll.
 
-signal ev_equip(slot: String, key: String)
-signal ev_magician
 signal ev_rename
 ## The portrait: choose another character.
 signal ev_avatar
@@ -16,14 +11,20 @@ signal ev_title
 ## The card of the level: the way through the levels and their prizes.
 signal ev_club_bonus
 signal ev_path
-signal ev_link(provider: String)
-signal ev_lesson
-signal ev_delete
+signal ev_settings
+signal ev_link
+signal ev_collection
+signal ev_trophies(editing: bool)
+
+const TILE = preload("res://src/game/scenes/lobby/showcase_tile.tscn")
+const PASS = preload("res://src/game/scenes/lobby/pass_panel.gd")
+var trophies: Dictionary = {}
+var featured: Array[String] = []
 
 ## Height of the art per unit of width (the approved picture: 852 × 690).
 @export var art_ratio: float = 690.0 / 852.0
 ## The art never gets lower than this on a short screen, px.
-@export var min_art_height: float = 300.0
+@export var min_art_height: float = 470.0
 ## From this height on the rows stand with air between them, px.
 @export var tall_from: float = 1340.0
 ## On a lower art the name takes the middle look at once: the moon stays clear of it, px.
@@ -49,26 +50,20 @@ signal ev_delete
 @export var xp_label: Label
 @export var experience: XpBar
 @export var prestige_need: Label
-@export var provider_label: Label
-@export var link_label: Control
-@export var google_button: Button
-@export var apple_button: Button
-@export var telegram_button: Button
-@export var lesson_button: Button
-@export var delete_button: Button
 @export var person_button: Button
 @export var path_margin: MarginContainer
 @export var section: Control
-@export var actions: VBoxContainer
 @export var info: Control
-@export var foot: Control
 ## Soft edges of the cloth and of the art, only where they do not reach the sides of the screen.
 @export var wide_only: Array[CanvasItem] = []
 
 
 func _ready() -> void:
-	%PassPanel.ev_equip.connect(ev_equip.emit)
-	%PassPanel.ev_magician.connect(ev_magician.emit)
+	%Gear.pressed.connect(ev_settings.emit)
+	%Edit.pressed.connect(ev_trophies.emit.bind(true))
+	%Trophies.pressed.connect(ev_trophies.emit.bind(false))
+	%Collection.pressed.connect(ev_collection.emit)
+	%SaveProgress.pressed.connect(ev_link.emit)
 	resized.connect(_inset)
 	_inset()
 	scroll.resized.connect(_fit)
@@ -79,18 +74,11 @@ func _ready() -> void:
 	title_button.pressed.connect(func() -> void: ev_title.emit())
 	person_button.pressed.connect(func() -> void: ev_avatar.emit())
 	rename_button.pressed.connect(func() -> void: ev_rename.emit())
-	google_button.pressed.connect(func() -> void: ev_link.emit("Google"))
-	apple_button.pressed.connect(func() -> void: ev_link.emit("Apple"))
-	telegram_button.pressed.connect(func() -> void: ev_link.emit("Telegram"))
-	lesson_button.pressed.connect(func() -> void: ev_lesson.emit())
-	delete_button.pressed.connect(func() -> void: ev_delete.emit())
 
 
 func _inset() -> void:
 	var tall := size.y >= tall_from
-	actions.add_theme_constant_override("separation", 20 if tall else 6)
 	section.custom_minimum_size.y = 96.0 if tall else 56.0
-	foot.visible = tall
 	for item in wide_only:
 		item.visible = size.x > 800.0
 	var margin := maxf(0.0, (size.x - 760.0) * 0.5)
@@ -136,11 +124,11 @@ func _dress_name(look: StringName, width: float) -> void:
 
 func setup(profile: PlayerProfile) -> void:
 	art.setup(profile.avatar)
-	balance_label.text = Cards.chips(profile.balance)
-	%Cups.setup(profile.cups)
-	%PassPanel.setup(profile)
-	prestige_label.text = Cards.chips(profile.prestige)
-	%Title.text = tr("Профиль") if balance_label.text.length() + prestige_label.text.length() > 7 else tr("Мой профиль")
+	balance_label.text = Cards.chips_short(profile.balance)
+	balance_label.tooltip_text = Cards.chips(profile.balance)
+	_showcase(profile)
+	prestige_label.text = Cards.chips_short(profile.prestige)
+	%Title.text = tr("Профиль")
 	name_label.text = profile.display_name
 	name_label.tooltip_text = profile.display_name
 	var title := profile.club_title()
@@ -165,6 +153,49 @@ func setup(profile: PlayerProfile) -> void:
 	xp_label.theme_type_variation = &"NoirCaption" if prestige_need.visible else &"NoirProfileXp"
 	if prestige_need.visible:
 		prestige_need.text = tr("Престиж %d / %d") % [profile.prestige, profile.level_prestige_need]
-	provider_label.text = profile.provider_title()
-	link_label.visible = profile.provider == "guest"
+	%SaveProgress.visible = profile.provider == "guest"
 	_fit()
+
+
+func _showcase(profile: PlayerProfile) -> void:
+	trophies.clear()
+	var total := 0
+	for fee in CupShelf.FEES:
+		var count := int(profile.cups.get(str(fee), 0))
+		if count > 0:
+			total += count
+			trophies["cup:%d" % fee] = [CupShelf.trophy(fee), "×%d" % count]
+	var owned: Array = profile.season_pass.get("owned", [])
+	var medals := 0
+	for key: String in owned:
+		if key.begins_with("badge:"):
+			medals += 1
+			trophies[key] = [PASS.MEDAL, "Сезон " + key.get_slice(":", 1)]
+	%TrophiesCount.text = Cards.trophy_totals(total, medals)
+	%CollectionCount.text = Cards.reward_count(owned.size())
+	%Collection.visible = not profile.season_pass.is_empty()
+	section.visible = not trophies.is_empty()
+	%Shelf.visible = section.visible
+	featured.clear()
+	for key in profile.equipped("showcase").split(",", false):
+		if trophies.has(key) and key not in featured and featured.size() < 3:
+			featured.append(key)
+	if featured.is_empty():
+		for key: String in trophies:
+			featured.append(key)
+			if featured.size() == 3:
+				break
+	for child in %Shelf.get_children():
+		child.queue_free()
+	for key in featured:
+		var tile := trophy_tile(key)
+		tile.pressed.connect(ev_trophies.emit.bind(true))
+		%Shelf.add_child(tile)
+
+
+func trophy_tile(key: String) -> Button:
+	var tile := TILE.instantiate() as Button
+	tile.get_node("Art").texture = trophies[key][0]
+	tile.get_node("Count").text = trophies[key][1]
+	tile.accessibility_name = ("Кубок " + key.get_slice(":", 1) + " " if key.begins_with("cup:") else "") + trophies[key][1]
+	return tile

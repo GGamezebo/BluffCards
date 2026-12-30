@@ -53,12 +53,20 @@ function passView(pass: ClubPass, now: number) {
 var rpcEquip: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var req = parse(payload);
   var user = ctx.userId as string;
-  if (['back','cloth','effect'].indexOf(req.slot) < 0 || typeof req.key !== 'string') return fail('bad_slot');
+  if (['back','cloth','effect','showcase'].indexOf(req.slot) < 0 || typeof req.key !== 'string') return fail('bad_slot');
   for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
     try {
       var obj = readObject(nk,user,PASS_KEY);
       var pass = passState(obj && obj.value);
-      if (req.key && (req.key.split(':')[0] !== req.slot || pass.owned.indexOf(req.key) < 0)) return fail('locked');
+      if (req.slot === 'showcase') {
+        var keys = req.key.split(',');
+        var cups = readProgress(nk,user).cups || {};
+        if (keys.length > 3 || !keys.every(function (key: string, index: number) {
+          if (keys.indexOf(key) !== index) return false;
+          if (/^cup:(0|100|500|2500|10000|50000)$/.test(key)) return cups[key.slice(4)] > 0;
+          return /^badge:[0-9]+$/.test(key) && pass.owned.indexOf(key) >= 0;
+        })) return fail('locked');
+      } else if (req.key && (req.key.split(':')[0] !== req.slot || pass.owned.indexOf(req.key) < 0)) return fail('locked');
       pass.equipped[req.slot] = req.key;
       nk.storageWrite([contractWrite(user,COLLECTION,PASS_KEY,pass,obj ? obj.version : '*')]);
       return ok({pass:passView(pass,Date.now())});

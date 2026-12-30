@@ -117,7 +117,9 @@ func _inspect() -> void:
 	var account: AccountWindow = _lobby.account_window
 	_check(account.title_label.text == "Шулер" and not _lobby.app_bar.visible, "profile title and header")
 	_shot("profile")
-	account.delete_button.pressed.emit()
+	account.ev_settings.emit()
+	_lobby.settings_dialog.secondary_button.pressed.emit()
+	_lobby.get_node("%AccountDialog").secondary_button.pressed.emit()
 	_check(_lobby.delete_dialog.visible, "confirmation before deletion")
 	_lobby.delete_dialog.secondary_button.pressed.emit()
 	_check(not _lobby.delete_dialog.visible and account.visible, "deletion cancelled")

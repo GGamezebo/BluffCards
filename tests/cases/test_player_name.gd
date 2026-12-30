@@ -337,7 +337,8 @@ func test_old_lesson_button_and_account_repeat_still_work() -> void:
 	var scene := await _open_intro(_newcomer())
 	scene.home_window.lesson_button.pressed.emit()
 	expect_eq(_lessons, 1, "the old lesson button still starts the lesson")
-	scene.account_window.ev_lesson.emit()
+	scene.account_window.ev_settings.emit()
+	scene.settings_dialog.primary_button.pressed.emit()
 	expect_eq(_lessons, 2, "«Повторить» from the account still works")
 	await _close_intro(scene)
 

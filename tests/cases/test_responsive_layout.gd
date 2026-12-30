@@ -80,15 +80,57 @@ func test_account_actions_clear_the_dock() -> void:
 	for height in [1280, 1558, 1280]:
 		scene.get_parent().size = Vector2i(720, height)
 		await _settle()
-		expect(account.get_global_rect().encloses(account.delete_button.get_global_rect()), "last action clears navigation")
-		expect(account.lesson_button.size.y >= 80.0, "lesson retains its touch target")
+		expect(account.get_global_rect().encloses(account.get_node("%Trophies").get_global_rect()), "trophies clear navigation")
 	var veteran := PlayerProfile.new()
 	veteran.apply({"level":90, "level_xp":1075, "level_xp_need":1075, "level_prestige_need":50,
 		"level_items":[{"level":15, "kind":"title", "id":"virtuoso"}]})
 	account.setup(veteran)
 	await _settle()
-	for button: Button in [account.google_button, account.apple_button, account.telegram_button, account.delete_button]:
-		expect(account.get_global_rect().encloses(button.get_global_rect()), "all actions fit with title and prestige")
+	var cups := account.get_node("%Shelf") as HBoxContainer
+	expect(not cups.visible, "no empty trophy slots")
+	account.get_node("%Gear").pressed.emit()
+	scene.settings_dialog.secondary_button.pressed.emit()
+	expect(scene.get_node("%AccountDialog").visible, "settings open account")
+	scene.get_node("%AccountDialog").primary_button.pressed.emit()
+	expect(scene.get_node("%LinkDialog").visible, "guest may choose a provider")
+	var providers := []
+	scene.online_events.ev_link_account.connect(func(provider: String) -> void: providers.append(provider))
+	scene.get_node("%LinkDialog").content.get_node("Google").pressed.emit()
+	expect_eq(providers, ["Google"], "provider routed to online")
+	account.get_node("%SaveProgress").pressed.emit()
+	expect(scene.get_node("%LinkDialog").visible, "guest shortcut")
+	scene.get_node("%LinkDialog").close()
+	scene.settings_button.pressed.emit()
+	scene.settings_dialog.secondary_button.pressed.emit()
+	scene.get_node("%AccountDialog").secondary_button.pressed.emit()
+	expect(scene.delete_dialog.visible, "delete still requires confirmation")
+	scene.delete_dialog.secondary_button.pressed.emit()
+	veteran.cups = {"100": 2, "500": 1, "0": 1}
+	veteran.season_pass = {"season": 1, "owned":["badge:1"], "equipped":{"showcase":"badge:1,cup:100,cup:0"}}
+	veteran.club_bonus = 50
+	account.setup(veteran)
+	await _settle()
+	expect(cups.visible and cups.get_child_count() == 3, "three rewards")
+	expect_eq(account.featured, ["badge:1","cup:100","cup:0"], "saved order")
+	account.get_node("%Edit").pressed.emit()
+	var awards := scene.get_node("%Awards") as GridContainer
+	expect_eq(awards.get_child_count(), 4, "all owned trophies")
+	expect_eq(awards.get_child(3).get_node("Art").texture, cups.get_child(0).get_node("Art").texture, "same image")
+	awards.get_child(3).pressed.emit()
+	awards.get_child(2).pressed.emit()
+	var saved := []
+	scene.online_events.ev_equip.connect(func(slot: String, key: String) -> void: saved.append([slot,key]))
+	scene.get_node("%TrophyDialog").primary_button.pressed.emit()
+	expect_eq(saved, [["showcase","cup:100,cup:0,cup:500"]], "save choices")
+	expect(account.stage.get_global_rect().end.y <= account.level_button.global_position.y, "portrait clears level")
+	expect(account.level_button.get_global_rect().end.y < cups.global_position.y, "trophies below level")
+	expect(swipe_blockers(account.scroll).is_empty(), str(swipe_blockers(account.scroll)))
+	await finger(account.level_button, -360)
+	await _settle()
+	expect(account.scroll.scroll_vertical > 0, "a swipe over progress scrolls")
+	account.scroll.ensure_control_visible(account.get_node("%SaveProgress"))
+	expect(account.scroll.get_global_rect().encloses(account.get_node("%SaveProgress").get_global_rect()), "last action reachable")
+	account.scroll.scroll_vertical = 0
 	for size in [Vector2i(720, 1280), Vector2i(720, 1558), Vector2i(2048, 1280)]:
 		scene.get_parent().size = size
 		for name in ["Я", "Маша", "Николай", "Александра Великая", "Непобедимый Шулер"]:

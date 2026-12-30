@@ -386,10 +386,22 @@ test('monthly pass: unique game, durable prizes and checked loadout', function (
   for (var i = 0; i < 2; i++) applyProgress(nk,log,seat,[{id:'finish',xp:30}],0,'pass-game',now,false);
   expectEq(passView(passFor(nk,seat.id),now).score,1,'retry gives no points');
   nk.storageWrite(passWrites(nk,seat.id,now,59));
+  var medal = 'badge:' + seasonAt(now).number;
+  expectEq(equip('showcase',medal).pass.equipped.showcase,medal,'saved medal');
+  expectEq(equip('showcase',medal+','+medal).error,'locked','no duplicates');
+  expectEq(equip('showcase','cup:50000').error,'locked','no unearned cups');
+  expectEq(equip('showcase','back:deco').error,'locked','only trophies');
+  [0,100,500].forEach(function (fee) {
+    applyProgress(nk,log,seat,[{id:'finish',xp:30}],0,'win-'+fee,now,true,false,fee);
+  });
+  var shelf = 'cup:100,' + medal + ',cup:0';
+  expectEq(equip('showcase',shelf).pass.equipped.showcase,shelf,'mix cups and medals in chosen order');
+  expectEq(equip('showcase',shelf+',cup:500').error,'locked','only three slots');
   expect(mayReact(seat, 'throw:star', nk, log), 'pass throw on refresh');
   expect(mayReact(seat, 'phrase:bravo', nk, log), 'pass phrase');
   expectEq(equip('cloth','back:deco').error,'locked','wrong slot');
   expectEq(equip('back','back:deco').pass.equipped.back,'back:deco','owned and equipped');
   var after = passView(passFor(nk,seat.id),seasonAt(now).endsAt + 1000);
+  expectEq(after.equipped.showcase,shelf,'new season keeps the shelf');
   expectEq([after.score,after.owned.length,after.equipped.back],[0,9,'back:deco'],'new season keeps inventory');
 });

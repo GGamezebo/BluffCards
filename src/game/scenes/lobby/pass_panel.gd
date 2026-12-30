@@ -13,6 +13,7 @@ const TITLES := {
 	"cloth:wine": "Бордо",
 	"avatar:magician": "Иллюзионистка",
 }
+const MEDAL = preload("res://assets/art/noir/rewards/season_medal.svg")
 const ICONS := {
 	"back:deco": preload("res://assets/art/noir/backs/art_deco.png"),
 	"back:casino": preload("res://assets/art/noir/backs/casino.png"),
@@ -47,12 +48,15 @@ func setup(profile: PlayerProfile) -> void:
 		_refresh()
 
 
+func show_inventory() -> void:
+	_open(true)
+
+
 func _open(inventory: bool) -> void:
-	%Content.visible = not %Content.visible or inventory != _inventory
+	%Content.visible = true
 	_inventory = inventory
 	_selected = ""
-	if %Content.visible:
-		_refresh()
+	_refresh()
 
 
 func _refresh() -> void:
@@ -108,7 +112,7 @@ func _select(index: int) -> void:
 		%Track.get_child(i).theme_type_variation = &"NoirGoldButton" if i == index else &"NoirTab"
 	var unlocked := _profile.owns(_selected)
 	var label := str(TITLES.get(_selected, "Медаль сезона %s" % _selected.get_slice(":", 1)))
-	%Icon.texture = ICONS.get(_selected, CupShelf.trophy(50000))
+	%Icon.texture = ICONS.get(_selected, MEDAL)
 	%Icon.modulate = Color.WHITE
 	%Icon.visible = kind not in ["phrase", "cloth"]
 	%Sample.visible = kind == "phrase"
@@ -118,7 +122,7 @@ func _select(index: int) -> void:
 		_fx = create_tween()
 		_fx.tween_property(%Icon, "modulate", Color(2, 1.5, 0.4), 0.35)
 		_fx.tween_property(%Icon, "modulate", Color.WHITE, 0.5)
-	var names := {"cloth":"Сукно", "back":"Рубашка", "avatar":"Персонаж", "phrase":"Реплика", "throw":"Бросок", "effect":"Вход и победа"}
+	var names := {"badge":"Сезон","cloth":"Сукно", "back":"Рубашка", "avatar":"Персонаж", "phrase":"Реплика", "throw":"Бросок", "effect":"Вход и победа"}
 	%Caption.text = str(names.get(kind, "Кубок")) + " · " + label
 	if kind == "badge" and _inventory:
 		%Caption.text = "Медали сезонов"

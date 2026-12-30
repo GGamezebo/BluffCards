@@ -38,6 +38,14 @@ func _run() -> void:
 		"veteran": {"level": 90, "level_xp": 1075, "level_xp_need": 1075, "level_prestige_need": 50,
 			"avatar": 22, "name": "Александра Великая", "balance": 1234567},
 		"guest": {"avatar": 0, "name": "Макс", "level": 1, "level_items": [], "title": "", "level_xp": 0, "level_xp_need": 100},
+		"season": {"name": "Сонный Лис", "avatar": 50, "level": 100, "level_xp_need": 0,
+			"club_bonus": 50, "pass": {"season": 1}, "title": "", "respect": 0},
+		"cups": {"cups": {"0": 3, "500": 2, "10000": 1}, "pass": {"season": 1, "score": 12}},
+		"showcase": {"level": 100, "level_xp_need": 0, "balance": 1234567, "prestige": 1625,
+			"respect": 12480, "club_bonus": 50, "provider": "Google",
+			"cups": {"0": 124, "100": 87, "500": 62, "2500": 39, "10000": 18, "50000": 7},
+			"pass": {"season": 6, "score": 60, "owned": ["badge:1","badge:2","badge:3","badge:4","badge:5","badge:6"],
+				"equipped": {"showcase": "cup:2500,cup:50000,badge:6"}}},
 		"top": {"avatar": 50, "name": "Николай", "level": 100, "level_xp": 0, "level_xp_need": 0, "prestige": 64, "provider": "google", "title": ""},
 	}
 	for dimensions in _sizes:

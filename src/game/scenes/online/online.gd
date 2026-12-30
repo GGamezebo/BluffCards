@@ -922,6 +922,8 @@ func _on_equip(slot: String, key: String) -> void:
 		profile.season_pass = data["pass"]
 		profile.emit_changed()
 	else:
+		if slot == "showcase":
+			online_events.ev_toast.emit("Не удалось сохранить витрину")
 		_refresh_profile()
 
 

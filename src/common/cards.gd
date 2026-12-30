@@ -112,6 +112,14 @@ static func shares_text(shares: Array) -> String:
 	return ", ".join(parts)
 
 
+static func trophy_totals(cups: int, medals: int) -> String:
+	return "%s · %s" % [_counted(cups, "кубок", "кубка", "кубков"), _counted(medals, "медаль", "медали", "медалей")]
+
+
+static func reward_count(count: int) -> String:
+	return _counted(count, "награда", "награды", "наград")
+
+
 ## «1 место», «2 места», «5 мест» from the three Russian plural forms.
 static func _counted(count: int, one: String, few: String, many: String) -> String:
 	var n10 := count % 10

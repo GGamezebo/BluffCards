@@ -1820,24 +1820,8 @@ corner_radius_top_right = 19
 corner_radius_bottom_right = 19
 corner_radius_bottom_left = 19
 
-[sub_resource type="StyleBoxFlat" id="profile_pill"]
-content_margin_left = 14.0
-content_margin_top = 5.0
-content_margin_right = 20.0
-content_margin_bottom = 5.0
-bg_color = Color(0.004, 0.055, 0.051, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9, 0.706, 0.4, 1)
-corner_radius_top_left = 28
-corner_radius_top_right = 28
-corner_radius_bottom_right = 28
-corner_radius_bottom_left = 28
-shadow_color = Color(0, 0.02, 0.02, 0.5)
-shadow_size = 4
-anti_aliasing_size = 1.2
+[sub_resource type="StyleBoxEmpty" id="profile_pill"]
+content_margin_right = 8.0
 
 [sub_resource type="StyleBoxFlat" id="profile_xp_bg"]
 bg_color = Color(0.004, 0.047, 0.047, 1)
@@ -3400,6 +3384,11 @@ NoirLevelUpToken/styles/hover_pressed = SubResource("lu_token_on")
 NoirLevelUpToken/styles/normal = SubResource("lu_token")
 NoirLevelUpToken/styles/pressed = SubResource("lu_token_on")
 NoirLevelUpToken/colors/font_disabled_color = Color(0.965, 0.898, 0.788, 0.6)
+NoirProfileTab/base_type = &"NoirFlat"
+NoirProfileTab/colors/font_color = Color(0.851, 0.702, 0.4, 1)
+NoirProfileTab/colors/font_hover_color = Color(0.973, 0.91, 0.69, 1)
+NoirProfileTab/font_sizes/font_size = 28
+NoirProfileTab/fonts/font = ExtResource("1_sans")
 NoirProfileButton/base_type = &"Button"
 NoirProfileButton/colors/font_color = Color(0.957, 0.882, 0.733, 1)
 NoirProfileButton/colors/font_disabled_color = Color(0.957, 0.882, 0.733, 1)
@@ -3407,7 +3396,7 @@ NoirProfileButton/colors/font_focus_color = Color(0.957, 0.882, 0.733, 1)
 NoirProfileButton/colors/font_hover_color = Color(0.973, 0.91, 0.69, 1)
 NoirProfileButton/colors/font_hover_pressed_color = Color(0.973, 0.91, 0.69, 1)
 NoirProfileButton/colors/font_pressed_color = Color(0.973, 0.91, 0.69, 1)
-NoirProfileButton/colors/icon_normal_color = Color(1, 1, 1, 1)
+NoirProfileButton/colors/icon_normal_color = Color(0.851, 0.702, 0.4, 1)
 NoirProfileButton/colors/icon_hover_color = Color(1.1, 1.1, 1.1, 1)
 NoirProfileButton/colors/icon_pressed_color = Color(1.1, 1.1, 1.1, 1)
 NoirProfileButton/colors/icon_disabled_color = Color(1, 1, 1, 1)
@@ -3522,4 +3511,4 @@ NoirFaceTile/styles/normal = SubResource("face_tile")
 NoirFaceTile/styles/pressed = SubResource("face_tile_on")
 NoirProfileHonor/colors/font_color = Color(0.93, 0.72, 0.4, 1)
 NoirProfileHeading/base_type = &"NoirWindowTitle"
-NoirProfileHeading/font_sizes/font_size = 40
+NoirProfileHeading/font_sizes/font_size = 34
