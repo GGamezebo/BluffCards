@@ -16,7 +16,9 @@ config/version="0.1.0"
 run/main_scene="res://main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.019608, 0.031373, 0.039216, 1)
+boot_splash/image="res://assets/art/noir/launch/splash.png"
+config/icon="res://assets/art/noir/launch/icon.png"
 
 [audio]
 

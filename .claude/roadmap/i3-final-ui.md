@@ -69,3 +69,5 @@
 - [4.2 · Лидеры клуба](../plans/monthly-leaders/README.md)
 - [4.3–4.4 · Награды и история сезонов](../plans/season-prizes/README.md)
 - [5.1–5.2 · Баланс турниров и залы](../plans/tournament-balance/README.md)
+
+[Иконка и запуск](../plans/launch-art/README.md)
