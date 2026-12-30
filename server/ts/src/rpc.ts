@@ -79,6 +79,8 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
     unseen_games: unseenGames(readGames(nk, userId)),
     respect: profile.respect,
     prestige: progress.prestige,
+    pass: passView(passFor(nk, userId), Date.now()),
+    cups: progress.cups || {},
     season_prestige: progress.seasonPrestige,
     level: level.level, club_bonus: clubPercent(level.level),
     level_xp: level.xp,
@@ -263,7 +265,9 @@ var rpcSetName: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
 var rpcSetAvatar: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;
   var id = parse(payload).id;
-  if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE) return fail('bad_avatar');
+  if (id === 1001) {
+    if (passFor(nk,userId).owned.indexOf('avatar:magician') < 0) return fail('locked');
+  } else if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE) return fail('bad_avatar');
   if (!updateProfile(nk, userId, function (p) { p.avatar = id; })) {
     logger.warn('rpc set_avatar_failed user=%s', userId);
     return fail('busy');

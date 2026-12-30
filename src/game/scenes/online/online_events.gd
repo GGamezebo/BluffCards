@@ -66,6 +66,7 @@ signal ev_block(user_id: String)
 signal ev_set_name(player_name: String)
 ## The title shown to the others, "" = none. Answered by `ev_title_saved` or `ev_title_failed`.
 @warning_ignore("unused_signal")
+signal ev_equip(slot: String, key: String)
 signal ev_set_title(title_id: String)
 ## The picture of the player's character, a number of the portrait atlas. Answered by `ev_avatar_saved` or `ev_avatar_failed`.
 @warning_ignore("unused_signal")

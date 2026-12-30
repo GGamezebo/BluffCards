@@ -23,14 +23,15 @@ func _fit() -> void:
 	var aspect := size.x / size.y
 	(city.material as ShaderMaterial).set_shader_parameter("aspect", aspect)
 	# Keep the eyes and hat in view even when the stage is shallow.
-	large.anchor_bottom = maxf(1.0, aspect * 0.78)
+	large.anchor_bottom = maxf(1.0, aspect * (0.53 if large.texture == preload("res://assets/art/noir/rewards/magician.png") else 0.78))
 	portrait.anchor_bottom = maxf(1.0, aspect * 0.75)
 
 
 func setup(avatar: int) -> void:
 	var id := posmod(avatar, portrait.count)
-	large.texture = illustrations.get(id)
+	large.texture = preload("res://assets/art/noir/rewards/magician.png") if avatar == 1001 else illustrations.get(id)
 	large.visible = large.texture != null
+	_fit()
 	portrait.visible = not large.visible
 	if portrait.visible:
 		portrait.portrait_id = id

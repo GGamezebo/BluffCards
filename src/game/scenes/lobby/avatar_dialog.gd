@@ -40,7 +40,7 @@ func open_avatars(profile: PlayerProfile) -> void:
 			tile.ev_picked.connect(_pick)
 	_user = profile.user_id
 	_request = null
-	_current = posmod(profile.avatar, count)
+	_current = profile.avatar if profile.avatar == 1001 else posmod(profile.avatar, count)
 	_fit()
 	open_dialog("Ваш персонаж", "", "Выбрать")
 	_pick(_current)
@@ -58,7 +58,7 @@ func follow(profile: PlayerProfile) -> void:
 		close()
 		return
 	# A refresh can confirm a save whose reply was lost. Keep the preview.
-	var current := posmod(profile.avatar, count)
+	var current := profile.avatar if profile.avatar == 1001 else posmod(profile.avatar, count)
 	if current != _current:
 		_current = current
 		_show()

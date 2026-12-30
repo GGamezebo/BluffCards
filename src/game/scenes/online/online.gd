@@ -129,6 +129,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_game_seen, _on_game_seen)
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
 	_listener.add(online_events.ev_load_relation, _on_load_relation)
+	_listener.add(online_events.ev_equip, _on_equip)
 	_listener.add(online_events.ev_set_title, _on_set_title)
 	_listener.add(online_events.ev_set_avatar, _on_set_avatar)
 	_listener.add(online_events.ev_apply_reward_title, _on_set_title)
@@ -912,6 +913,18 @@ func _title_result(request: RefCounted, saved: bool) -> void:
 		online_events.ev_title_failed.emit()
 
 
+func _on_equip(slot: String, key: String) -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_equip", {"slot": slot, "key": key})
+	if epoch != _epoch:
+		return
+	if data.get("pass") is Dictionary:
+		profile.season_pass = data["pass"]
+		profile.emit_changed()
+	else:
+		_refresh_profile()
+
+
 func _on_set_title(title_id: String, request: RefCounted = null) -> void:
 	var epoch := _epoch
 	_title_at = _next_request()
@@ -1085,6 +1098,8 @@ func _on_delete_account() -> void:
 	_save_marks(REWARDS_SECTION, _rewards_unsent)
 	_forget_session()
 	profile.signed_in = false
+	profile.season_pass = {}
+	profile.cups = {}
 	profile.emit_changed()
 	online_events.ev_account_deleted.emit()
 	_connect()

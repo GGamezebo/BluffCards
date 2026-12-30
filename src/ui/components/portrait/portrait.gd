@@ -28,4 +28,9 @@ func _refresh() -> void:
 	var atlas := face.texture.duplicate() as AtlasTexture
 	@warning_ignore("integer_division")
 	atlas.region = Rect2(Vector2(index % columns, index / columns) * cell_size, cell_size)
+	if portrait_id == 1001:
+		atlas.atlas = preload("res://assets/art/noir/rewards/magician.png")
+		atlas.region = Rect2(Vector2.ZERO, atlas.atlas.get_size())
+	else:
+		atlas.atlas = preload("res://assets/art/portraits/noir_portraits.webp")
 	face.texture = atlas

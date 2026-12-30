@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/ui/components/avatar/avatar.tscn" id="cup_face"]
 [ext_resource type="Script" path="res://src/game/scenes/table/felt_light.gd" id="felt_light"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/award_fx/award_fx.tscn" id="award_fx"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="bonus_chip"]
@@ -948,6 +949,25 @@ z_index = 80
 visible = false
 layout_mode = 1
 
+[node name="CupIntro" type="TextureRect" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 48
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -110.0
+offset_top = -110.0
+offset_right = 110.0
+offset_bottom = 110.0
+pivot_offset = Vector2(110, 110)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="RoundDialog" parent="." instance=ExtResource("18_modal")]
 z_index = 80
 visible = false
@@ -956,6 +976,33 @@ dismissable = false
 
 [node name="Close" parent="RoundDialog/Center/Panel/Box/Head" index="1"]
 visible = false
+
+[node name="Finalists" type="HBoxContainer" parent="RoundDialog/Center/Panel/Box/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Face0" parent="RoundDialog/Center/Panel/Box/Content/Finalists" instance=ExtResource("cup_face")]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Face1" parent="RoundDialog/Center/Panel/Box/Content/Finalists" instance=ExtResource("cup_face")]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Face2" parent="RoundDialog/Center/Panel/Box/Content/Finalists" instance=ExtResource("cup_face")]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Face3" parent="RoundDialog/Center/Panel/Box/Content/Finalists" instance=ExtResource("cup_face")]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+mouse_filter = 2
 
 [node name="List" type="VBoxContainer" parent="RoundDialog/Center/Panel/Box/Content"]
 layout_mode = 2

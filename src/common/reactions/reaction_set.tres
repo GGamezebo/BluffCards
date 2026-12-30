@@ -18,15 +18,19 @@
 [ext_resource type="Resource" path="res://src/common/reactions/fx/throws/beer.tres" id="t3"]
 [ext_resource type="Resource" path="res://src/common/reactions/fx/throws/kiss.tres" id="t4"]
 
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/star.tres" id="t6"]
+
 [resource]
 script = ExtResource("1_s")
-phrases = PackedStringArray("Верю-верю…", "Ну-ну", "Проверяй, не бойся", "Чистая правда!", "Блефуешь!", "Ой, зря", "Быстрее!", "Хорошая игра", "Твой ход!")
+phrases = PackedStringArray("Верю-верю…", "Ну-ну", "Проверяй, не бойся", "Чистая правда!", "Блефуешь!", "Ой, зря", "Быстрее!", "Хорошая игра", "Твой ход!", "Браво, маэстро!")
 emoji = Array[Texture2D]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8")])
-throw_looks = Array[ThrowLook]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5")])
+throw_looks = Array[ThrowLook]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6")])
 rewards = Dictionary[String, String]({
 "emoji:8": "emoji:wink",
 "phrase:8": "phrase:your_move",
-"throw:5": "throw:cake"
+"throw:5": "throw:cake",
+"throw:6": "throw:star",
+"phrase:9": "phrase:bravo"
 })
 medals = Dictionary[int, PackedScene]({
 8: ExtResource("m8")

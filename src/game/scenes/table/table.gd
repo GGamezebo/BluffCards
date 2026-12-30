@@ -298,6 +298,16 @@ func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("table", log_settings)
 	_room_open = false
 	_deck_back = deck_backs.pick() if deck_backs != null else null
+	match profile.equipped("back"):
+		"back:deco": _deck_back = preload("res://assets/art/noir/backs/art_deco.png")
+		"back:casino": _deck_back = preload("res://assets/art/noir/backs/casino.png")
+	match profile.equipped("cloth"):
+		"cloth:blue": club_room.felt.color = Color("183b69")
+		"cloth:wine": club_room.felt.color = Color("672638")
+	if profile.equipped("effect") == "effect:gold":
+		var shine := create_tween()
+		shine.tween_property(club_room.rail_glint, "modulate", Color(2.0, 1.65, 0.7), 0.32)
+		shine.tween_property(club_room.rail_glint, "modulate", Color.WHITE, 0.65)
 	_apply_deck_back()
 	if data.get("demo", false):
 		table_view.set_view(demo_view.data.duplicate(true))
@@ -421,7 +431,21 @@ func _connect_sounds() -> void:
 	_listener.add(reaction_fx.ev_said, sfx.play.bind(cues.reaction))
 
 
+func _cup_intro() -> void:
+	var icon := %CupIntro as TextureRect
+	icon.texture = CupShelf.trophy(table_view.fee())
+	icon.visible = true
+	icon.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_property(icon, "scale", Vector2.ONE, 0.24).from(Vector2.ONE * 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(icon, "modulate:a", 0.0, 0.25).set_delay(0.25)
+	tween.tween_callback(icon.hide)
+	sfx.play(sfx.cues.plate_shown)
+
+
 func _deal_entrance(events: Array) -> void:
+	if table_view.mode() == "series" and table_view.kind() == "public":
+		_cup_intro()
 	_busy = true
 	_busy_text = ""
 	_render_controls()
@@ -645,7 +669,8 @@ func _render() -> void:
 		title_label.text = "Избавься от карт"
 	deal_label.text = "Раздача %d" % deal_no if v.mode() == "series" else ""
 	if v.kind() == "public" and v.mode() == "series":
-		deal_label.text = "Отбор" if deal_no == 1 else "Финал"
+		deal_label.text = "Отбор 6 → 4" if deal_no == 1 else "Финал"
+		club_room.modulate = Color(1.16, 1.04, 0.89) if deal_no == 2 else Color.WHITE
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
@@ -2274,7 +2299,7 @@ func _refresh_card() -> void:
 	if str(s.get("id", "")) != _card_id or _view.phase() != "playing":
 		club_card.close()
 		return
-	var player := {"name": s.get("name", ""), "avatar": s.get("avatar", 0), "cards": s.get("cards", 0),
+	var player := {"cups": s.get("cups", {}), "name": s.get("name", ""), "avatar": s.get("avatar", 0), "cards": s.get("cards", 0),
 		"minus": (s.get("minus", []) as Array).size(),
 		"title": PlayerProfile.title_name(str(s.get("title", ""))), "level": s.get("level", 0)}
 	if s.has("respect"):
@@ -2385,6 +2410,23 @@ func _open_round() -> void:
 		child.queue_free()
 	var standings: Array = res.get("standings", [])
 	var out: Array = res.get("out", [])
+	var faces := %Finalists as HBoxContainer
+	faces.visible = v.kind() == "public"
+	if faces.visible:
+		for face in faces.get_children():
+			face.hide()
+		var count := 0
+		for item in standings:
+			var id := int(item.seat)
+			if not v.seat(id).get("alive", false) or count >= 4:
+				continue
+			var avatar := faces.get_child(count) as Avatar
+			avatar.avatar_id = int(v.seat(id).get("avatar", 0))
+			avatar.ring = id == v.me()
+			avatar.show()
+			avatar.modulate.a = 0.0
+			create_tween().tween_property(avatar, "modulate:a", 1.0, 0.23).set_delay(0.07 * count)
+			count += 1
 	for i in standings.size():
 		var s: Dictionary = standings[i]
 		var seat := int(s.get("seat", -1))

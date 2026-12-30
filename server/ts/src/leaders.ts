@@ -182,9 +182,9 @@ function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avat
   throw new Error('form_write_conflict');
 }
 
-function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean, tournament?: boolean): ProgressOutcome {
+function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean, tournament?: boolean, cupFee?: number): ProgressOutcome {
   var result: ProgressOutcome = parts.length || prestige || won === undefined
-    ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt)
+    ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, won ? cupFee : undefined, won !== undefined)
     : {saved: true, boards: true, shot: null};
   if (won !== undefined) {
     try { publishForm(nk, seat, gameId, endedAt, won, tournament ? prestige : undefined); }
@@ -196,7 +196,14 @@ function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
   return result;
 }
 
-function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number): ProgressOutcome {
+function cupRank(nk: nkruntime.Nakama, season: number, id: string): number {
+  try {
+    var mine = nk.leaderboardRecordsList(seasonBoardId(season), [id], 1).ownerRecords || [];
+    return mine.length ? Number(mine[0].rank) : 0;
+  } catch (_) { return 0; }
+}
+
+function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, cupFee?: number, publicGame: boolean = false): ProgressOutcome {
   var xp = xpSum(parts);
   // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
   var season = seasonAt(endedAt).number;
@@ -219,6 +226,10 @@ function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: 
       var inSeason = Math.max(season, Number(obj && obj.value.season || 0));
       var before = progressFrom(obj ? obj.value : null, inSeason);
       var next = progressFrom(before, inSeason);
+      if (cupFee !== undefined && next.cups) {
+        var key = String(cupFee);
+        next.cups[key] = (next.cups[key] || 0) + 1;
+      }
       next.xp += xp;
       next.prestige += prestige;
       if (next.season === season) next.seasonPrestige += prestige;
@@ -226,12 +237,12 @@ function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: 
         xp: next.xp, prestige: next.prestige, season: next.season, seasonPrestige: next.seasonPrestige,
         shot: progressShot(before, next, parts),
       };
-      nk.storageWrite([
+      nk.storageWrite(passWrites(nk, seat.id, endedAt, publicGame && xp > 0 ? 1 : 0).concat([
         {collection: COLLECTION, key: PROGRESS_KEY, userId: seat.id, value: next,
           version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0},
         {collection: receipt.collection, key: gameId, userId: seat.id, value: kept,
           version: '*', permissionRead: 0, permissionWrite: 0},
-      ]);
+      ]));
       total = kept;
     } catch (e) {
       error = String(e); // Version conflict: retry with the fresh object.
@@ -247,7 +258,15 @@ function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: 
   if (prestige > 0) {
     // Committed: a board that fails must not hide what was earned; the caller tries the game again.
     try {
+      var prior = !repeat ? cupRank(nk, season, seat.id) : 0;
       writePrestigeRecords(nk, seat, total, season);
+      if (!repeat && total.shot) {
+        var current = cupRank(nk, season, seat.id);
+        if (current > 0) {
+          total.shot.rankBefore = prior;
+          total.shot.rankAfter = current;
+        }
+      }
     } catch (e) {
       boards = false;
       logger.error('progress board_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
@@ -257,10 +276,10 @@ function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: 
 }
 
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean, tournament?: boolean): boolean {
+function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean, tournament?: boolean, cupFee?: number): boolean {
   try {
     nk.storageWrite([{collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament}}]);
+      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee}}]);
     return true;
   } catch (e) {
     logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
@@ -291,7 +310,7 @@ function settlePendingProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, u
     var who = value.seat || {};
     try {
       var done = applyProgress(nk, logger, {id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0)},
-        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament);
+        value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament, value.cupFee);
       if (!done.saved || !done.boards) continue;
       logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
       dropParkedProgress(nk, logger, userId, objects[i].key);

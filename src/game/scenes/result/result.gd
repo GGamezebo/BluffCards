@@ -201,7 +201,10 @@ func _arrive(place: int) -> void:
 			delay = 0.16 if won else 0.1
 		item.modulate.a = 0.0
 		_arrival.tween_property(item, "modulate:a", 1.0, 0.32 if won else 0.22).set_delay(delay)
-	if won:
+	if won and profile.equipped("effect") == "effect:gold":
+		_arrival.tween_property(halo, "scale", Vector2.ONE, 0.6).from(Vector2.ONE * 0.4)
+		halo.modulate = Color(1.8, 1.35, 0.55)
+	if won or (table_view.mode() == "series" and table_view.kind() == "public" and place in [2, 3]):
 		_arrival.tween_property(halo, "modulate:a", 0.82, 0.32)
 		_arrival.tween_property(halo, "modulate:a", 0.19, 0.46).set_delay(0.32)
 		_arrival.tween_property(crown, "position:y", 0.0, 0.48).from(-22.0).set_trans(Tween.TRANS_CUBIC)
@@ -407,6 +410,22 @@ func _render() -> void:
 	var coins := int(res.get("coins", 0))
 	coins_line.visible = paid and coins > 0 and place > 0
 	award.text = "+%s" % Cards.chips(coins)
+	%CupProgress.hide()
+	if paid and view.mode() == "series":
+		crown.texture = CupShelf.trophy(view.fee())
+		crown.self_modulate = Color.WHITE
+		if place > 0:
+			var net := coins - view.fee()
+			coins_line.visible = true
+			award.text = ("+" if net >= 0 else "−") + Cards.chips(absi(net))
+			var shot: Variant = res.get("progress")
+			if shot is Dictionary and int(shot.get("prestige", 0)) > 0:
+				%CupProgress.show()
+				%CupProgress.text = "+%d престижа" % int(shot.prestige)
+			if shot is Dictionary and int(shot.get("rankAfter", 0)) > 0:
+				var prior := int(shot.get("rankBefore", 0))
+				var rank := int(shot.rankAfter)
+				%CupProgress.text += "\nСезон #" + (("%d → #" % prior) if prior and prior != rank else "") + str(rank)
 	var penalties := {}
 	# Tournament standings describe the last deal only. They are not tournament totals.
 	if view.mode() == "quick":
@@ -461,6 +480,9 @@ func _render() -> void:
 			prize.visible = known
 			var amount := coins if own else int(prizes.get(str(seat), prizes.get(seat, 0)))
 			prize.text = "+%s" % Cards.chips(amount) if amount > 0 else "—"
+			if paid and view.mode() == "series" and view.fee() > 0:
+				var row_net := amount - view.fee()
+				prize.text = ("+" if row_net >= 0 else "−") + Cards.chips(absi(row_net))
 			if amount > 0:
 				prize.theme_type_variation = &"NoirResultGold"
 			var earned := AwardSet.paid(awards.get(str(seat)))
@@ -514,7 +536,7 @@ func _fit_standings() -> void:
 	content.get_node("Title").visible = not dense or (not shared and winner_names.text.length() <= 12)
 	var compact: bool = personal_stats.visible or personal_awards.visible or contract_strip.visible
 	hero.vertical = shared or not (dense or compact)
-	crown.get_parent().visible = (table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1) and not (dense and shared)
+	crown.get_parent().visible = (table_view.mode() == "series" and table_view.kind() == "public") or (table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1) and not (dense and shared)
 	# Experience that comes late must not move the rows.
 	var awaited := _record == null and table_view.own_seat() >= 0
 	experience_room.visible = awaited or experience.visible
@@ -546,7 +568,7 @@ func _open_card(seat: int, target: String, minus: int) -> void:
 	if _leaving or str(info.get("id", "")) != target:
 		return
 	_contact = target
-	var player := {"name": table_view.seat_name(seat), "avatar": info.get("avatar", 0), "minus": minus,
+	var player := {"cups": info.get("cups", {}), "name": table_view.seat_name(seat), "avatar": info.get("avatar", 0), "minus": minus,
 		"title": PlayerProfile.title_name(str(info.get("title", ""))), "level": info.get("level", 0)}
 	if info.has("respect"):
 		player["respect"] = info["respect"]

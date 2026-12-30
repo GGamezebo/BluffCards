@@ -8,5 +8,5 @@
     "typeRoots": ["./node_modules"],
     "types": ["nakama-runtime"]
   },
-  "files": ["./src/config.ts", "./src/tuning.ts", "./src/names.ts", "./src/rules.ts", "./src/moment.ts", "./src/personal_stats.ts", "./src/awards.ts", "./src/contracts.ts", "./src/games.ts", "./src/bot.ts", "./src/progress.ts", "./src/store.ts", "./src/contracts_store.ts", "./src/club_gift.ts", "./src/club_gift_store.ts","./src/season_prizes.ts", "./src/leaders.ts", "./src/rewards.ts", "./src/match.ts", "./src/rematch.ts", "./src/rpc.ts", "./src/dev.ts", "./src/main.ts"]
+  "files": ["./src/config.ts", "./src/tuning.ts", "./src/names.ts", "./src/rules.ts", "./src/moment.ts", "./src/personal_stats.ts", "./src/awards.ts", "./src/contracts.ts", "./src/games.ts", "./src/bot.ts", "./src/progress.ts", "./src/store.ts", "./src/contracts_store.ts", "./src/club_gift.ts", "./src/club_gift_store.ts","./src/season_prizes.ts", "./src/leaders.ts", "./src/rewards.ts", "./src/pass.ts", "./src/match.ts", "./src/rematch.ts", "./src/rpc.ts", "./src/dev.ts", "./src/main.ts"]
 }

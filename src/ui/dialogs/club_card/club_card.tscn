@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/ui/components/cup_shelf/cup_shelf.tscn" id="cups"]
 [ext_resource type="PackedScene" uid="uid://8d746u40cxru" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="modal"]
 [ext_resource type="Script" path="res://src/ui/dialogs/club_card/club_card.gd" id="script"]
 [ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="portrait"]
@@ -514,6 +515,10 @@ offset_bottom = 11.5
 mouse_filter = 2
 texture = ExtResource("fan")
 expand_mode = 1
+
+[node name="Cups" parent="Center/Panel/Box/Content" instance=ExtResource("cups")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Actions" type="MarginContainer" parent="Center/Panel/Box/Content"]
 layout_mode = 2

@@ -365,3 +365,31 @@ test('progress: a board that failed heals without a new win, once, on the boards
   });
   expect(!cup.server.storage[PROGRESS_PENDING + '/me/' + cup.state.gameId], 'nothing waits any more');
 });
+
+test('cup victories belong to a hall and survive a retry and a new month', function () {
+  var t = new FakeTable({kind:'public',mode:'series',size:6}, ['cupOwner']);
+  var seat = t.state.seats[0];
+  var parts = [{kind:'place', xp:70}] as any;
+  for (var n = 0; n < 2; n++) applyProgress(t.server.nk,t.server.logger,seat,parts,0,'sameCup',Date.now(),true,false,0);
+  applyProgress(t.server.nk,t.server.logger,seat,parts,0,'lostCup',Date.now(),false,false,100);
+  expectEq(progressFrom(readProgress(t.server.nk,seat.id),999).cups, {'0':1}, 'one trophy only');
+});
+
+test('monthly pass: unique game, durable prizes and checked loadout', function () {
+  var t = new FakeTable({kind:'public',mode:'quick',size:4}, ['passOwner']);
+  var seat = t.state.seats[0], nk = t.server.nk, log = t.server.logger, now = Date.now();
+  var ctx = {userId:seat.id} as nkruntime.Context;
+  function equip(slot:string, key:string) {
+    return JSON.parse(rpcEquip(ctx,log,nk,JSON.stringify({slot:slot,key:key})) as string);
+  }
+  expectEq(equip('back','back:deco').error,'locked','no unearned item');
+  for (var i = 0; i < 2; i++) applyProgress(nk,log,seat,[{id:'finish',xp:30}],0,'pass-game',now,false);
+  expectEq(passView(passFor(nk,seat.id),now).score,1,'retry gives no points');
+  nk.storageWrite(passWrites(nk,seat.id,now,59));
+  expect(mayReact(seat, 'throw:star', nk, log), 'pass throw on refresh');
+  expect(mayReact(seat, 'phrase:bravo', nk, log), 'pass phrase');
+  expectEq(equip('cloth','back:deco').error,'locked','wrong slot');
+  expectEq(equip('back','back:deco').pass.equipped.back,'back:deco','owned and equipped');
+  var after = passView(passFor(nk,seat.id),seasonAt(now).endsAt + 1000);
+  expectEq([after.score,after.owned.length,after.equipped.back],[0,9,'back:deco'],'new season keeps inventory');
+});

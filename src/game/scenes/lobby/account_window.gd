@@ -6,6 +6,8 @@ extends Control
 ## its right side, the card of «Путь игрока», then «Аккаунт»: sign-in, providers, the lesson again, deletion
 ## (store rule). The art keeps its 852:690 shape while it fits; a low screen shortens it so the actions stay.
 
+signal ev_equip(slot: String, key: String)
+signal ev_magician
 signal ev_rename
 ## The portrait: choose another character.
 signal ev_avatar
@@ -65,6 +67,8 @@ signal ev_delete
 
 
 func _ready() -> void:
+	%PassPanel.ev_equip.connect(ev_equip.emit)
+	%PassPanel.ev_magician.connect(ev_magician.emit)
 	resized.connect(_inset)
 	_inset()
 	scroll.resized.connect(_fit)
@@ -133,6 +137,8 @@ func _dress_name(look: StringName, width: float) -> void:
 func setup(profile: PlayerProfile) -> void:
 	art.setup(profile.avatar)
 	balance_label.text = Cards.chips(profile.balance)
+	%Cups.setup(profile.cups)
+	%PassPanel.setup(profile)
 	prestige_label.text = Cards.chips(profile.prestige)
 	%Title.text = tr("Профиль") if balance_label.text.length() + prestige_label.text.length() > 7 else tr("Мой профиль")
 	name_label.text = profile.display_name

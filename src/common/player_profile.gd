@@ -52,6 +52,14 @@ const TITLES := {"season_king": "Король сезона", "guest": "Зван�
 ## The server runs with its dev flag and obeys the dev window.
 @export var dev_tools: bool = false
 ## Entry fees of the club of professionals.
+var season_pass: Dictionary = {}
+
+
+func equipped(slot: String) -> String:
+	return str(season_pass.get("equipped", {}).get(slot, ""))
+
+
+var cups: Dictionary = {}
 var tournament_rewards: Array[Dictionary] = []
 @export var fees: Array[int] = [100, 500, 2500, 10000, 50000]
 ## Free public tables from the server catalog: {mode, size, prize} (prize = first place, chips).
@@ -108,6 +116,8 @@ func apply(data: Dictionary) -> void:
 		for f in fee_list:
 			parsed.append(int(f))
 		fees = parsed
+	season_pass = data.get("pass", {})
+	cups = data.get("cups", {})
 	tournament_rewards = _dicts(data.get("tournament_rewards"), tournament_rewards)
 	free_tables = _dicts(data.get("free_tables", null), free_tables)
 	paid_tables = _dicts(data.get("paid_tables", null), paid_tables)
@@ -161,6 +171,8 @@ static func _dicts(value: Variant, fallback: Array[Dictionary]) -> Array[Diction
 
 ## The reward `kind:id` is in the player's inventory (never guessed from the level).
 func owns(key: String) -> bool:
+	if signed_in and key in season_pass.get("owned", []):
+		return true
 	return signed_in and level_items.any(func(item: Dictionary) -> bool: return "%s:%s" % [item.get("kind", ""), item.get("id", "")] == key)
 
 

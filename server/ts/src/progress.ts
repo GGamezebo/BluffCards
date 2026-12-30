@@ -23,6 +23,7 @@ function seasonAt(nowMs: number): Season {
 
 /** What one player has earned; stored per player, only server code writes it. */
 interface Progress {
+  cups?: {[fee: string]: number};
   xp: number;
   /** Lifetime prestige: only grows, never spent. */
   prestige: number;
@@ -35,6 +36,7 @@ interface Progress {
 function progressFrom(value: any, season: number): Progress {
   var v = value || {};
   return {
+    cups: v.cups || {},
     xp: Number(v.xp || 0),
     prestige: Number(v.prestige || 0),
     season: season,
@@ -111,6 +113,8 @@ interface ProgressPoint extends LevelInfo {
 
 /** What one game gave its player, kept as it was: later changes of the formulas do not touch it. */
 interface ProgressShot {
+  rankBefore?: number;
+  rankAfter?: number;
   v: number;
   /** Gained by this game; `xp` = the sum of `parts`. */
   xp: number;

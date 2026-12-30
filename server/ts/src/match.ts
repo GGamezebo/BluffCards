@@ -48,6 +48,7 @@ interface Seat {
    *  tone even after the game itself is counted. Humans only; missing (old state) reads as the cap. */
   completed?: number;
   /** Public look for the club card, taken when the game starts. Missing = not known, the client hides it. */
+  cups?: {[fee: string]: number};
   level?: number;
   /** Id of the shown title, '' = none. */
   title?: string;
@@ -272,9 +273,11 @@ function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat)
     var profile = readProfile(nk, seat.id);
     var box = grantRewards(nk, logger, seat.id, level);
     if (box) seat.reactions = ownedReactions(box.items);
+    seat.reactions = (seat.reactions || []).concat(passReactions(nk, seat.id));
     seat.title = shownTitle(profile, box);
     if (seat.title === KING_TITLE && !ownsSeasonTitle(nk, seat.id)) seat.title = box ? box.defaultTitle : '';
     seat.level = level;
+    seat.cups = progress.cups;
   } catch (e) {
     logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
   }
@@ -331,7 +334,7 @@ function viewFor(state: TableState, me: number, own: number): any {
     var shownBot = state.kind !== 'public' && s.bot && !s.human;
     return {
       seat: i, id: s.id, name: s.name, avatar: s.avatar,
-      bot: shownBot, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
+      bot: shownBot, cups: s.cups || {}, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
       host: state.kind === 'friends' && s.id === state.host,
       connected: !s.human || s.presence !== null,
       away: s.away, left: s.left, respect: s.respect, ready: s.ready,
@@ -623,7 +626,7 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
       coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
     };
     if (placements && i !== me && (state.kind === 'public' || s.human)) {
-      player.card = {level: s.level, title: s.title, respect: s.respect};
+      player.card = {cups: s.cups, level: s.level, title: s.title, respect: s.respect};
     }
     if (awards[i]) player.awards = awards[i];
     return player;
@@ -729,7 +732,7 @@ function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige
   var tournament = prizeTournament(state, s);
   state.progressPending.push({tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
     parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
-    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament)});
+    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament, state.mode === 'series' ? state.fee : undefined)});
   logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
 }
 
@@ -742,7 +745,7 @@ function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntim
     if (state.tick < p.due) return true;
     var done: ProgressOutcome = {saved: false, boards: false, shot: null};
     try {
-      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament);
+      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
     } catch (e) {
       logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
     }
@@ -755,7 +758,7 @@ function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntim
       if (p.parked) dropParkedProgress(nk, logger, p.user, p.game);
       return false;
     }
-    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament);
+    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
     p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
     return true;
   });
@@ -883,7 +886,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
       var done: ProgressOutcome = {saved: false, boards: false, shot: null};
       try {
-        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s));
+        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s), state.mode === 'series' ? state.fee : undefined);
         if (done.shot) state.progress[i] = done.shot;
       } catch (e) {
         logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
@@ -902,6 +905,11 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
         logger.error('match completed_failed match=%s user=%s error=%s', ctx.matchId, cs.id, String(e));
       }
     }
+  }
+  if (state.kind === 'public' && state.mode === 'series') {
+    logger.info('cup finished fee=%d durationMs=%d rounds=%d humans=%d forfeits=%d', state.fee,
+      state.endedAt - state.startedAt, series.dealNo, state.seats.filter(function (p) { return p.human; }).length,
+      state.seats.filter(function (p) { return p.forfeit; }).length);
   }
   countContracts(state, placements, nk, logger, ctx); // First: the records keep what it gave. It never throws.
   reportResults(state, placements, shown, awards, nk, logger, ctx);
@@ -1074,7 +1082,7 @@ function mayReact(seat: Seat, reward: string, nk: nkruntime.Nakama, logger: nkru
   if (seat.reactions && seat.reactions.indexOf(reward) >= 0) return true;
   try {
     var obj = readObject(nk, seat.id, LEVEL_ITEMS_KEY);
-    seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items);
+    seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items).concat(passReactions(nk, seat.id));
   } catch (e) {
     logger.warn('match reactions_unknown user=%s error=%s', seat.id, String(e));
     return false;

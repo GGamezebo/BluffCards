@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/pass_panel.tscn" id="pass_panel"]
+[ext_resource type="PackedScene" path="res://src/ui/components/cup_shelf/cup_shelf.tscn" id="cups"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="script"]
 [ext_resource type="Theme" uid="uid://cqq3vldhq8wkm" path="res://src/ui/theme/noir_theme.tres" id="noir"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/profile_art.tscn" id="profile_art"]
@@ -807,6 +809,14 @@ mouse_filter = 2
 texture = ExtResource("chevron_right")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="Cups" parent="Scroll/Box" instance=ExtResource("cups")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PassPanel" parent="Scroll/Box" instance=ExtResource("pass_panel")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Section" type="HBoxContainer" parent="Scroll/Box"]
 custom_minimum_size = Vector2(0, 60)

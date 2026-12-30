@@ -393,9 +393,9 @@ test('seasons: keep launch season then Moscow calendar months', function () {
   expectEq(seasonAt(Date.UTC(2027, 11, 31, 21)), {number: 13, endsAt: Date.UTC(2028, 0, 31, 21)}, 'new year');
   expectEq(seasonAt(Date.UTC(2028, 1, 29, 20)), {number: 14, endsAt: Date.UTC(2028, 1, 29, 21)}, 'leap day');
   expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 1).seasonPrestige, 12, 'same season');
-  expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 2), {xp: 5, prestige: 40, season: 2, seasonPrestige: 0},
+  expectEq(progressFrom({xp: 5, prestige: 40, season: 1, seasonPrestige: 12}, 2), {cups: {}, xp: 5, prestige: 40, season: 2, seasonPrestige: 0},
     'a new season starts from zero, the lifetime total stays');
-  expectEq(progressFrom(null, 3), {xp: 0, prestige: 0, season: 3, seasonPrestige: 0}, 'new player');
+  expectEq(progressFrom(null, 3), {cups: {}, xp: 0, prestige: 0, season: 3, seasonPrestige: 0}, 'new player');
 });
 
 test('levels: cost, prestige for the last ten, the top', function () {

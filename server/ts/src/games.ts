@@ -17,7 +17,7 @@ interface GamePlayer {
   coins: number;
   /** Seat at the table: the list is sorted by place, `extra.moment` names seats. Missing in old records. */
   seat?: number;
-  card?: {level?: number; title?: string; respect: number};
+  card?: {cups?: {[fee: string]: number}; level?: number; title?: string; respect: number};
   /** «Бонусы мастерства» already inside `coins` (place prize = coins − their sum), with the chips really
    *  given. Only in a finished game; missing = none, or a record from before the bonuses. */
   awards?: AwardItem[];

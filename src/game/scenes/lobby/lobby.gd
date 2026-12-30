@@ -194,6 +194,8 @@ func initialize(data: Dictionary) -> void:
 	# «Мой профиль» has its own header with the balances: no second bar over it.
 	_listener.add(account_window.visibility_changed, _show_bar)
 	_show_bar()
+	_listener.add(account_window.ev_equip, online_events.ev_equip.emit)
+	_listener.add(account_window.ev_magician, func() -> void: online_events.ev_set_avatar.emit(1001, RefCounted.new()))
 	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
 	_listener.add(account_window.ev_club_bonus, func() -> void:
 		online_events.ev_toast.emit(tr("Подарки, контракты и мастерство · +%d%%") % profile.club_bonus))

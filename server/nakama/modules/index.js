@@ -1379,6 +1379,7 @@ function seasonAt(nowMs) {
 function progressFrom(value, season) {
     var v = value || {};
     return {
+        cups: v.cups || {},
         xp: Number(v.xp || 0),
         prestige: Number(v.prestige || 0),
         season: season,
@@ -1613,6 +1614,11 @@ function updateGames(nk, userId, change) {
 /** Add or update a game in the player's last games. */
 function saveGame(nk, logger, userId, record) {
     var saved = updateGames(nk, userId, function (list) { return putGame(list, record, CONFIG.gamesKept); });
+    if (saved && !record.ended && record.kind === 'public' && record.mode === 'series') {
+        var previous = saved.filter(function (g) { return g.id !== record.id && g.kind === 'public' && g.mode === 'series' && g.ended > 0; })[0];
+        var gap = previous ? record.started - previous.ended : -1;
+        logger.info('cup entry fee=%d previousGapMs=%d again10m=%d', record.fee, gap, gap >= 0 && gap <= 600000 ? 1 : 0);
+    }
     if (saved === null)
         logger.error('games save_failed user=%s game=%s', userId, record.id);
 }
@@ -1898,7 +1904,8 @@ function applyContracts(nk, logger, userId, gameId, ended, facts, prices) {
                 day.chest.claimed = true;
             if (found.version !== '*')
                 day.rev++;
-            commitContracts(nk, logger, userId, found.writes.concat([
+            var completed = played.shot.steps.filter(function (step) { return step.before < step.need && step.after >= step.need; });
+            commitContracts(nk, logger, userId, found.writes.concat(passWrites(nk, userId, ended, completed.length * 2), [
                 contractWrite(userId, CONTRACTS, key, day, found.version),
                 contractWrite(userId, CONTRACT_RECEIPTS, gameId, { shot: played.shot, coins: coins, chest: chest }, '*'),
             ]), coins + chest, { reason: 'contracts', game: gameId, day: key, chest: chest });
@@ -2548,9 +2555,9 @@ function publishForm(nk, seat, game, ended, won, tournamentPoints) {
     }
     throw new Error('form_write_conflict');
 }
-function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won, tournament) {
+function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won, tournament, cupFee) {
     var result = parts.length || prestige || won === undefined
-        ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt)
+        ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, won ? cupFee : undefined, won !== undefined)
         : { saved: true, boards: true, shot: null };
     if (won !== undefined) {
         try {
@@ -2563,7 +2570,17 @@ function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won, 
     }
     return result;
 }
-function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
+function cupRank(nk, season, id) {
+    try {
+        var mine = nk.leaderboardRecordsList(seasonBoardId(season), [id], 1).ownerRecords || [];
+        return mine.length ? Number(mine[0].rank) : 0;
+    }
+    catch (_) {
+        return 0;
+    }
+}
+function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, cupFee, publicGame) {
+    if (publicGame === void 0) { publicGame = false; }
     var xp = xpSum(parts);
     // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
     var season = seasonAt(endedAt).number;
@@ -2587,6 +2604,10 @@ function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
             var inSeason = Math.max(season, Number(obj && obj.value.season || 0));
             var before = progressFrom(obj ? obj.value : null, inSeason);
             var next = progressFrom(before, inSeason);
+            if (cupFee !== undefined && next.cups) {
+                var key = String(cupFee);
+                next.cups[key] = (next.cups[key] || 0) + 1;
+            }
             next.xp += xp;
             next.prestige += prestige;
             if (next.season === season)
@@ -2595,12 +2616,12 @@ function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
                 xp: next.xp, prestige: next.prestige, season: next.season, seasonPrestige: next.seasonPrestige,
                 shot: progressShot(before, next, parts),
             };
-            nk.storageWrite([
+            nk.storageWrite(passWrites(nk, seat.id, endedAt, publicGame && xp > 0 ? 1 : 0).concat([
                 { collection: COLLECTION, key: PROGRESS_KEY, userId: seat.id, value: next,
                     version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0 },
                 { collection: receipt.collection, key: gameId, userId: seat.id, value: kept,
                     version: '*', permissionRead: 0, permissionWrite: 0 },
-            ]);
+            ]));
             total = kept;
         }
         catch (e) {
@@ -2616,7 +2637,15 @@ function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
     if (prestige > 0) {
         // Committed: a board that fails must not hide what was earned; the caller tries the game again.
         try {
+            var prior = !repeat ? cupRank(nk, season, seat.id) : 0;
             writePrestigeRecords(nk, seat, total, season);
+            if (!repeat && total.shot) {
+                var current = cupRank(nk, season, seat.id);
+                if (current > 0) {
+                    total.shot.rankBefore = prior;
+                    total.shot.rankAfter = current;
+                }
+            }
         }
         catch (e) {
             boards = false;
@@ -2626,10 +2655,10 @@ function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt) {
     return { saved: true, boards: boards, shot: total.shot || null };
 }
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won, tournament) {
+function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won, tournament, cupFee) {
     try {
         nk.storageWrite([{ collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament } }]);
+                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee } }]);
         return true;
     }
     catch (e) {
@@ -2661,7 +2690,7 @@ function settlePendingProgress(nk, logger, userId) {
             continue;
         var who = value.seat || {};
         try {
-            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament);
+            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament, value.cupFee);
             if (!done.saved || !done.boards)
                 continue;
             logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
@@ -2836,6 +2865,8 @@ var REWARD_REACTIONS = {
     'phrase:8': 'phrase:your_move',
     'emoji:8': 'emoji:wink',
     'throw:5': 'throw:cake',
+    'throw:6': 'throw:star',
+    'phrase:9': 'phrase:bravo',
 };
 function hasOwn(map, key) {
     return Object.prototype.hasOwnProperty.call(map, key);
@@ -2922,6 +2953,68 @@ function markGrantsSeen(nk, logger, userId, keys) {
 function ownedReactions(items) {
     return items.filter(function (item) { return hasOwn(FREE_REACTIONS, item.kind); }).map(rewardKey);
 }
+// Free calendar pass. The write is part of the same transaction as the game or contract receipt.
+var PASS_KEY = 'club_pass';
+var PASS_STEPS = [
+    { need: 2, key: 'phrase:bravo' }, { need: 5, key: 'back:deco' },
+    { need: 9, key: 'cloth:blue' }, { need: 14, key: 'throw:star' },
+    { need: 20, key: 'effect:gold' }, { need: 27, key: 'back:casino' },
+    { need: 35, key: 'cloth:wine' }, { need: 45, key: 'avatar:magician' },
+];
+function passState(value) {
+    var v = value || {};
+    return JSON.parse(JSON.stringify({ scores: v.scores || {}, owned: v.owned || [], equipped: v.equipped || {} }));
+}
+function passFor(nk, user) {
+    var obj = readObject(nk, user, PASS_KEY);
+    return passState(obj && obj.value);
+}
+function passReactions(nk, user) {
+    return passFor(nk, user).owned.filter(function (key) {
+        return key === 'throw:star' || key === 'phrase:bravo';
+    });
+}
+function passWrites(nk, user, ended, points) {
+    if (points <= 0)
+        return [];
+    var obj = readObject(nk, user, PASS_KEY);
+    var pass = passState(obj && obj.value);
+    var season = String(seasonAt(ended).number);
+    var prior = pass.scores[season] || 0;
+    var score = Math.min(60, prior + points);
+    if (score === prior)
+        return [];
+    pass.scores[season] = score;
+    PASS_STEPS.concat([{ need: 60, key: 'badge:' + season }]).forEach(function (step) {
+        if (step.need <= score && pass.owned.indexOf(step.key) < 0)
+            pass.owned.push(step.key);
+    });
+    return [contractWrite(user, COLLECTION, PASS_KEY, pass, obj ? obj.version : '*')];
+}
+function passView(pass, now) {
+    var season = seasonAt(now);
+    return { season: season.number, ends: season.endsAt, score: pass.scores[String(season.number)] || 0,
+        steps: PASS_STEPS.concat([{ need: 60, key: 'badge:' + season.number }]), owned: pass.owned, equipped: pass.equipped };
+}
+var rpcEquip = function (ctx, logger, nk, payload) {
+    var req = parse(payload);
+    var user = ctx.userId;
+    if (['back', 'cloth', 'effect'].indexOf(req.slot) < 0 || typeof req.key !== 'string')
+        return fail('bad_slot');
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, user, PASS_KEY);
+            var pass = passState(obj && obj.value);
+            if (req.key && (req.key.split(':')[0] !== req.slot || pass.owned.indexOf(req.key) < 0))
+                return fail('locked');
+            pass.equipped[req.slot] = req.key;
+            nk.storageWrite([contractWrite(user, COLLECTION, PASS_KEY, pass, obj ? obj.version : '*')]);
+            return ok({ pass: passView(pass, Date.now()) });
+        }
+        catch (_) { /* another device may have earned a prize */ }
+    }
+    return fail('busy');
+};
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
 // is played on the client (src/game/scenes/lesson), no match runs for it.
@@ -3046,10 +3139,12 @@ function refreshLook(nk, logger, seat) {
         var box = grantRewards(nk, logger, seat.id, level);
         if (box)
             seat.reactions = ownedReactions(box.items);
+        seat.reactions = (seat.reactions || []).concat(passReactions(nk, seat.id));
         seat.title = shownTitle(profile, box);
         if (seat.title === KING_TITLE && !ownsSeasonTitle(nk, seat.id))
             seat.title = box ? box.defaultTitle : '';
         seat.level = level;
+        seat.cups = progress.cups;
     }
     catch (e) {
         logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
@@ -3103,7 +3198,7 @@ function viewFor(state, me, own) {
         var shownBot = state.kind !== 'public' && s.bot && !s.human;
         return {
             seat: i, id: s.id, name: s.name, avatar: s.avatar,
-            bot: shownBot, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
+            bot: shownBot, cups: s.cups || {}, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
             host: state.kind === 'friends' && s.id === state.host,
             connected: !s.human || s.presence !== null,
             away: s.away, left: s.left, respect: s.respect, ready: s.ready,
@@ -3423,7 +3518,7 @@ function gameRecord(state, matchId, me, placements, prizes, awards) {
             coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
         };
         if (placements && i !== me && (state.kind === 'public' || s.human)) {
-            player.card = { level: s.level, title: s.title, respect: s.respect };
+            player.card = { cups: s.cups, level: s.level, title: s.title, respect: s.respect };
         }
         if (awards[i])
             player.awards = awards[i];
@@ -3538,7 +3633,7 @@ function holdProgress(state, seat, parts, prestige, won, nk, logger, ctx) {
     var tournament = prizeTournament(state, s);
     state.progressPending.push({ tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
         parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
-        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament) });
+        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament, state.mode === 'series' ? state.fee : undefined) });
     logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
 }
 /** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
@@ -3552,7 +3647,7 @@ function retryProgress(state, nk, logger, dispatcher, ctx) {
             return true;
         var done = { saved: false, boards: false, shot: null };
         try {
-            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament);
+            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
         }
         catch (e) {
             logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
@@ -3568,7 +3663,7 @@ function retryProgress(state, nk, logger, dispatcher, ctx) {
             return false;
         }
         if (!p.parked)
-            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament);
+            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
         p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
         return true;
     });
@@ -3707,7 +3802,7 @@ function finishTable(state, nk, logger, ctx) {
         if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
             var done = { saved: false, boards: false, shot: null };
             try {
-                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s));
+                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s), state.mode === 'series' ? state.fee : undefined);
                 if (done.shot)
                     state.progress[i] = done.shot;
             }
@@ -3731,6 +3826,9 @@ function finishTable(state, nk, logger, ctx) {
                 logger.error('match completed_failed match=%s user=%s error=%s', ctx.matchId, cs.id, String(e));
             }
         }
+    }
+    if (state.kind === 'public' && state.mode === 'series') {
+        logger.info('cup finished fee=%d durationMs=%d rounds=%d humans=%d forfeits=%d', state.fee, state.endedAt - state.startedAt, series.dealNo, state.seats.filter(function (p) { return p.human; }).length, state.seats.filter(function (p) { return p.forfeit; }).length);
     }
     countContracts(state, placements, nk, logger, ctx); // First: the records keep what it gave. It never throws.
     reportResults(state, placements, shown, awards, nk, logger, ctx);
@@ -3921,7 +4019,7 @@ function mayReact(seat, reward, nk, logger) {
         return true;
     try {
         var obj = readObject(nk, seat.id, LEVEL_ITEMS_KEY);
-        seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items);
+        seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items).concat(passReactions(nk, seat.id));
     }
     catch (e) {
         logger.warn('match reactions_unknown user=%s error=%s', seat.id, String(e));
@@ -4566,6 +4664,8 @@ var rpcProfile = function (ctx, logger, nk) {
         unseen_games: unseenGames(readGames(nk, userId)),
         respect: profile.respect,
         prestige: progress.prestige,
+        pass: passView(passFor(nk, userId), Date.now()),
+        cups: progress.cups || {},
         season_prestige: progress.seasonPrestige,
         level: level.level, club_bonus: clubPercent(level.level),
         level_xp: level.xp,
@@ -4761,7 +4861,11 @@ var rpcSetName = function (ctx, logger, nk, payload) {
 var rpcSetAvatar = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
     var id = parse(payload).id;
-    if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE)
+    if (id === 1001) {
+        if (passFor(nk, userId).owned.indexOf('avatar:magician') < 0)
+            return fail('locked');
+    }
+    else if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE)
         return fail('bad_avatar');
     if (!updateProfile(nk, userId, function (p) { p.avatar = id; })) {
         logger.warn('rpc set_avatar_failed user=%s', userId);
@@ -5631,6 +5735,7 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_club_gift_claim', rpcClubGiftClaim);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
+    initializer.registerRpc('bc_equip', rpcEquip);
     initializer.registerRpc('bc_set_title', rpcSetTitle);
     initializer.registerRpc('bc_set_avatar', rpcSetAvatar);
     initializer.registerRpc('bc_rewards_seen', rpcRewardsSeen);

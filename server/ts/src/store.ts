@@ -182,6 +182,11 @@ function updateGames(nk: nkruntime.Nakama, userId: string, change: (list: GameRe
 /** Add or update a game in the player's last games. */
 function saveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, record: GameRecord): void {
   var saved = updateGames(nk, userId, function (list) { return putGame(list, record, CONFIG.gamesKept); });
+  if (saved && !record.ended && record.kind === 'public' && record.mode === 'series') {
+    var previous = saved.filter(function (g) { return g.id !== record.id && g.kind === 'public' && g.mode === 'series' && g.ended > 0; })[0];
+    var gap = previous ? record.started - previous.ended : -1;
+    logger.info('cup entry fee=%d previousGapMs=%d again10m=%d',record.fee,gap,gap >= 0 && gap <= 600000 ? 1 : 0);
+  }
   if (saved === null) logger.error('games save_failed user=%s game=%s', userId, record.id);
 }
 

@@ -136,6 +136,7 @@ func show_player(player: Dictionary) -> void:
 		name_label.theme_type_variation = &"NoirCardNameLong"
 	number_label.text = "№ %s" % player.get("number", "")
 	number_label.visible = not str(player.get("number", "")).is_empty()
+	%Cups.setup(player.get("cups", {}))
 	honor_label.text = str(player.get("title", ""))
 	honor_label.visible = not honor_label.text.is_empty()
 	var level := int(player.get("level", 0))

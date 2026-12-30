@@ -36,7 +36,7 @@ func test_rewards_go_after_the_free_ones() -> void:
 		expect(reactions.has_key(key), key + " can be drawn")
 		expect(server.contains("'%s': '%s'" % [key, reactions.rewards[key]]), key + " has the same number on the server")
 	for kind: String in FREE:
-		expect_eq(reactions.count(kind), FREE[kind] + 1, "one earned " + kind)
+		expect_eq(reactions.count(kind), FREE[kind] + (1 if kind == "emoji" else 2), "earned reactions " + kind)
 	expect_eq([reactions.id_of_reward("emoji:wink"), reactions.id_of_reward("emoji:none")], [8, -1], "from a reward to its number")
 	expect_eq(reactions.text("phrase", 8), "Твой ход!", "the phrase")
 	expect(reactions.medals.has(8) and reactions.icon("emoji", 8) != null, "the wink is alive and has a sign")

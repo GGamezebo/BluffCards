@@ -298,6 +298,14 @@ stretch_mode = 5
 layout_mode = 2
 theme_type_variation = &"NoirResultGold"
 
+[node name="CupProgress" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="ExperienceRoom" type="MarginContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption"]
 visible = false
 layout_mode = 2

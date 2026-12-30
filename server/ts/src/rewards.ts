@@ -19,6 +19,8 @@ var REWARD_REACTIONS: {[reaction: string]: string} = {
   'phrase:8': 'phrase:your_move',
   'emoji:8': 'emoji:wink',
   'throw:5': 'throw:cake',
+  'throw:6': 'throw:star',
+  'phrase:9': 'phrase:bravo',
 };
 
 function hasOwn(map: {[key: string]: any}, key: string): boolean {
