@@ -114,8 +114,13 @@ function contractDayStart(day: string): number {
   return Date.parse(day + 'T00:00:00.000Z');
 }
 
-function contractPrices(cfg: Tuning): ContractPrices {
-  return {tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest};
+function contractPrices(cfg: Tuning, bonus: number = 0): ContractPrices {
+  return bonusPrices({tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest}, bonus);
+}
+
+function bonusPrices(prices: ContractPrices, bonus: number): ContractPrices {
+  var values = clubPrices(prices.tiers.concat([prices.chest]), bonus);
+  return {tiers: values.slice(0, -1), chest: values[values.length - 1]};
 }
 
 function goalsMeet(a: ContractRule, b: ContractRule): boolean {

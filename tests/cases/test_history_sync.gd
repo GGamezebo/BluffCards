@@ -305,3 +305,63 @@ func test_name_question_waits_for_the_result_to_close() -> void:
 	scene.deinit()
 	scene.queue_free()
 	await tree.process_frame
+
+
+func test_social_order_and_failed_refresh() -> void:
+	var online := _online()
+	var lists := []
+	online.online_events.ev_social.connect(func(data: Dictionary) -> void: lists.append(data))
+	online._on_load_social()
+	online._on_load_social()
+	online._client.answer("bc_social", {"friends": []}, 1)
+	online._client.answer("bc_social", {"friends": [{"state": 2}]})
+	online._on_load_social()
+	online._client.answer("bc_social", {"error": "offline"})
+	expect_eq(lists, [{"friends": []}], "late and failed refreshes never restore a stale badge")
+	online._on_load_social()
+	online._forget_session()
+	online._client.answer("bc_social", {"friends": [{"state": 2}]})
+	expect_eq(lists, [{"friends": []}, {}], "account change clears list and cancels outstanding reads")
+	online.free()
+
+
+func test_presence_two_devices_and_room_double_tap() -> void:
+	var online := _online()
+	var updates := []
+	online.online_events.ev_friend_presence.connect(func(id: String, up: bool) -> void: updates.append([id, up]))
+	online._followed["f"] = {"phone": true, "desktop": true}
+	var event := NakamaRTAPI.StatusPresenceEvent.new()
+	var device := NakamaRTAPI.UserPresence.new()
+	device.user_id = "f"
+	device.session_id = "desktop"
+	event.leaves = [device]
+	online._friend_presence(event, null)
+	device.session_id = "phone"
+	online._friend_presence(event, null)
+	expect_eq(updates, [["f", true], ["f", false]], "only the last device going offline clears the dot")
+	online._on_create_room(["f"])
+	online._on_create_room(["f"])
+	expect_eq(online._client.waiting("bc_create_room").size(), 1, "one room for a double tap")
+	online._client.answer("bc_create_room", {"error": "offline"})
+	expect(not online._creating_room, "can retry")
+	for guests in [["a","b","c"], ["a","b","c","d"], ["a","b","c","d","e"]]:
+		online._on_create_room(guests)
+		expect_eq(online._client.waiting("bc_create_room")[0].payload.size, 4 if guests.size() == 3 else 6, "include host in table size")
+		online._client.answer("bc_create_room", {"error": "offline"})
+	online._on_open_company("legacy", ["a","b","c","d","e","f"])
+	expect(online._client.waiting("bc_open_company").is_empty(), "avoid oversized invitation")
+	online.free()
+
+
+func test_company_open_once_and_fail_without_invites() -> void:
+	var online := _online()
+	online._on_open_company("team", ["f"])
+	online._on_open_company("team", ["f"])
+	expect_eq(online._client.waiting("bc_open_company").size(), 1, "double tap opens once")
+	online._client.answer("bc_open_company", {"error": "offline"})
+	expect_eq(online._client.waiting("bc_invite").size(), 0, "no invite if room failed")
+	online._on_open_company("team", ["f"])
+	online._forget_session()
+	online._client.answer("bc_open_company", {"code": "CODE", "match_id": "m"})
+	expect_eq(online._client.waiting("bc_invite").size(), 0, "old account must not invite")
+	online.free()

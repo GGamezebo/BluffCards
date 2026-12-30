@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Resource" path="res://src/ui/theme/noir_theme.tres" id="noir_theme_tres"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_token.gd" id="path_token_gd"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_status.gd" id="path_status_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/lock.webp" id="lock_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/go.webp" id="go_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/tick.webp" id="tick_webp"]
+
+[node name="PathToken" type="Button" node_paths=PackedStringArray("status")]
+mouse_filter = 1
+custom_minimum_size = Vector2(98, 90)
+focus_mode = 0
+theme = ExtResource("noir_theme_tres")
+theme_type_variation = &"NoirLevelUpToken"
+texture_filter = 4
+toggle_mode = true
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("path_token_gd")
+status = NodePath("Status")
+
+[node name="Status" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -30.84
+offset_top = -33.92
+offset_right = 0
+offset_bottom = -3.08
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("path_status_gd")
+signs = Dictionary[int, Texture2D]({
+0: ExtResource("lock_webp"),
+2: ExtResource("go_webp"),
+3: ExtResource("tick_webp"),
+4: ExtResource("tick_webp")
+})

@@ -1,0 +1,660 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/ui/components/cup_shelf/cup_shelf.tscn" id="cups"]
+[ext_resource type="PackedScene" uid="uid://8d746u40cxru" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="modal"]
+[ext_resource type="Script" path="res://src/ui/dialogs/club_card/club_card.gd" id="script"]
+[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="portrait"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt"]
+[ext_resource type="Texture2D" uid="uid://dkb6hhn8lbmmu" path="res://assets/art/portraits/noir_portraits.webp" id="atlas"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/guilloche.svg" id="guilloche"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/logo.svg" id="logo"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/fan.svg" id="fan"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/ring_menu.svg" id="ring_menu"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/ring_close.svg" id="ring_close"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/haze.png" id="haze"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/city.png" id="city"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/art_mask.png" id="art_mask"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/portrait_mask.png" id="portrait_mask"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/level.svg" id="level"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/thumb.svg" id="thumb"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/cards.svg" id="cards"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/badge.svg" id="badge"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/friend_add.svg" id="friend_add"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/friend_sent.svg" id="friend_sent"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/friend_done.svg" id="friend_done"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/mute.svg" id="mute"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/sound.svg" id="sound"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/felt.png" id="felt"]
+
+[sub_resource type="AtlasTexture" id="face"]
+atlas = ExtResource("atlas")
+region = Rect2(192, 0, 192, 240)
+
+[node name="ClubCard" node_paths=PackedStringArray("portrait", "art", "city", "number_label", "name_label", "honor_label", "level_row", "level_label", "respect_row", "respect_label", "counts_row", "cards_row", "cards_label", "minus_divider", "minus_row", "minus_label", "actions", "actions_line", "friend_button", "friend_icon", "friend_label", "reactions_button", "reactions_icon", "reactions_label", "menu_button", "menu", "report_button", "block_button", "report_dialog", "report_reasons", "block_dialog") instance=ExtResource("modal")]
+script = ExtResource("script")
+portrait = NodePath("Center/Panel/Box/Content/Stage/Art/Mask/Portrait")
+art = NodePath("Center/Panel/Box/Content/Stage/Art")
+city = NodePath("Center/Panel/Box/Content/Stage/Art/View/City")
+number_label = NodePath("Center/Panel/Box/Head/Number")
+name_label = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Who/Name")
+honor_label = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Who/Honor")
+level_row = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Level")
+level_label = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Level/Emblem/Number")
+respect_row = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Respect")
+respect_label = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Respect/Value")
+counts_row = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Counts")
+cards_row = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Counts/Cards")
+cards_label = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Counts/Cards/Value")
+minus_divider = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Counts/Divider")
+minus_row = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Counts/Minus")
+minus_label = NodePath("Center/Panel/Box/Content/Stage/Data/Box/Counts/Minus/Value")
+actions = NodePath("Center/Panel/Box/Content/Actions")
+actions_line = NodePath("Center/Panel/Box/Content/LineBottom")
+friend_button = NodePath("Center/Panel/Box/Content/Actions/Row/Friend")
+friend_icon = NodePath("Center/Panel/Box/Content/Actions/Row/Friend/Row/Icon")
+friend_label = NodePath("Center/Panel/Box/Content/Actions/Row/Friend/Row/Text")
+reactions_button = NodePath("Center/Panel/Box/Content/Actions/Row/Reactions")
+reactions_icon = NodePath("Center/Panel/Box/Content/Actions/Row/Reactions/Row/Icon")
+reactions_label = NodePath("Center/Panel/Box/Content/Actions/Row/Reactions/Row/Text")
+menu_button = NodePath("Center/Panel/Box/Head/Menu")
+menu = NodePath("Menu")
+report_button = NodePath("Menu/Center/Panel/Box/Content/Report")
+block_button = NodePath("Menu/Center/Panel/Box/Content/Block")
+report_dialog = NodePath("ReportDialog")
+report_reasons = NodePath("ReportDialog/Center/Panel/Box/Content")
+block_dialog = NodePath("BlockDialog")
+tilt = ExtResource("tilt")
+icon_add = ExtResource("friend_add")
+icon_sent = ExtResource("friend_sent")
+icon_done = ExtResource("friend_done")
+icon_mute = ExtResource("mute")
+icon_sound = ExtResource("sound")
+
+[node name="Dim" parent="."]
+theme_type_variation = &"NoirClubScrim"
+
+[node name="Center" parent="."]
+offset_top = 78.0
+
+[node name="Panel" parent="Center"]
+custom_minimum_size = Vector2(692, 0)
+theme_type_variation = &"NoirClubCard"
+
+[node name="Shadow" type="Panel" parent="Center/Panel" index="0"]
+show_behind_parent = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirClubShadow"
+
+[node name="Cloth" type="Control" parent="Center/Panel" index="1"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Felt" type="TextureRect" parent="Center/Panel/Cloth"]
+modulate = Color(1, 1, 1, 0.35)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_right = -12.0
+offset_top = 4.0
+offset_bottom = 25.0
+mouse_filter = 2
+texture = ExtResource("felt")
+stretch_mode = 1
+
+[node name="Lines" type="TextureRect" parent="Center/Panel/Cloth"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -8.0
+offset_bottom = 37.0
+mouse_filter = 2
+texture = ExtResource("guilloche")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="Box" parent="Center/Panel"]
+theme_override_constants/separation = 0
+
+[node name="Head" parent="Center/Panel/Box"]
+custom_minimum_size = Vector2(0, 88)
+theme_override_constants/separation = 0
+
+[node name="Pad" type="Control" parent="Center/Panel/Box/Head" index="0"]
+custom_minimum_size = Vector2(47, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Logo" type="TextureRect" parent="Center/Panel/Box/Head" index="1"]
+texture_filter = 4
+custom_minimum_size = Vector2(76, 50)
+offset_transform_enabled = true
+offset_transform_position = Vector2(0, 5)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gap" type="Control" parent="Center/Panel/Box/Head" index="2"]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" parent="Center/Panel/Box/Head"]
+size_flags_vertical = 4
+theme_type_variation = &"NoirCardBrand"
+offset_transform_enabled = true
+offset_transform_position = Vector2(0, 2)
+text = "BluffCards"
+autowrap_mode = 0
+
+[node name="Number" type="Label" parent="Center/Panel/Box/Head" index="4"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirCardNumber"
+text = "№ 004 728"
+
+[node name="Menu" type="Button" parent="Center/Panel/Box/Head" index="5"]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+tooltip_text = "Ещё"
+accessibility_name = "Ещё"
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+
+[node name="Ring" type="TextureRect" parent="Center/Panel/Box/Head/Menu"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 29.200000000000003
+offset_top = 20.5
+offset_right = 80.2
+offset_bottom = 71.5
+mouse_filter = 2
+texture = ExtResource("ring_menu")
+expand_mode = 1
+
+[node name="Close" parent="Center/Panel/Box/Head"]
+custom_minimum_size = Vector2(92, 88)
+size_flags_vertical = 4
+text = ""
+tooltip_text = "Закрыть"
+accessibility_name = "Закрыть"
+theme_type_variation = &"NoirFlat"
+
+[node name="Ring" type="TextureRect" parent="Center/Panel/Box/Head/Close"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 6.5
+offset_top = 19.0
+offset_right = 60.5
+offset_bottom = 73.0
+mouse_filter = 2
+texture = ExtResource("ring_close")
+expand_mode = 1
+
+[node name="Body" parent="Center/Panel/Box"]
+visible = false
+
+[node name="Content" parent="Center/Panel/Box"]
+theme_override_constants/separation = 0
+
+[node name="LineTop" type="Control" parent="Center/Panel/Box/Content"]
+z_index = 1
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Left" type="Panel" parent="Center/Panel/Box/Content/LineTop"]
+layout_mode = 0
+offset_left = 29.5
+offset_right = 328
+offset_bottom = 2.5
+mouse_filter = 2
+theme_type_variation = &"NoirCardLine"
+
+[node name="Right" type="Panel" parent="Center/Panel/Box/Content/LineTop"]
+layout_mode = 0
+offset_left = 365
+offset_right = 662.5
+offset_bottom = 2.5
+mouse_filter = 2
+theme_type_variation = &"NoirCardLine"
+
+[node name="Fan" type="TextureRect" parent="Center/Panel/Box/Content/LineTop"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 329.5
+offset_top = -17.5
+offset_right = 363.5
+offset_bottom = 11.5
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+
+[node name="Stage" type="Control" parent="Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 398)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Art" type="Control" parent="Center/Panel/Box/Content/Stage"]
+clip_contents = true
+layout_mode = 0
+offset_left = 10.5
+offset_top = -1
+offset_right = 402.5
+offset_bottom = 399
+mouse_filter = 2
+
+[node name="View" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Art"]
+clip_children = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("art_mask")
+expand_mode = 1
+
+[node name="Haze" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Art/View"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("haze")
+expand_mode = 1
+
+[node name="City" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Art/View"]
+offset_transform_enabled = true
+layout_mode = 0
+offset_left = -32
+offset_top = -18
+offset_right = 424
+offset_bottom = 418
+mouse_filter = 2
+texture = ExtResource("city")
+expand_mode = 1
+
+[node name="Mask" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Art"]
+clip_children = 1
+layout_mode = 0
+offset_left = 0
+offset_top = 10
+offset_right = 312
+offset_bottom = 400
+mouse_filter = 2
+texture = ExtResource("portrait_mask")
+expand_mode = 1
+
+[node name="Portrait" type="Control" parent="Center/Panel/Box/Content/Stage/Art/Mask" node_paths=PackedStringArray("face")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("portrait")
+portrait_id = 1
+face = NodePath("Face")
+
+[node name="Face" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Art/Mask/Portrait"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 312
+offset_bottom = 390
+mouse_filter = 2
+texture = SubResource("face")
+expand_mode = 1
+
+[node name="Data" type="MarginContainer" parent="Center/Panel/Box/Content/Stage"]
+layout_mode = 0
+offset_left = 417
+offset_top = 30
+offset_right = 673
+offset_bottom = 396
+mouse_filter = 2
+
+[node name="Box" type="VBoxContainer" parent="Center/Panel/Box/Content/Stage/Data"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Who" type="VBoxContainer" parent="Center/Panel/Box/Content/Stage/Data/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = -16
+
+[node name="Name" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Who"]
+layout_mode = 2
+theme_type_variation = &"NoirCardName"
+text = "Маша"
+autowrap_mode = 3
+max_lines_visible = 2
+
+[node name="Honor" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Who"]
+custom_minimum_size = Vector2(0, 63)
+layout_mode = 2
+theme_type_variation = &"NoirCardHonor"
+text = "Виртуоз"
+text_overrun_behavior = 3
+
+[node name="Level" type="HBoxContainer" parent="Center/Panel/Box/Content/Stage/Data/Box"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Pad" type="Control" parent="Center/Panel/Box/Content/Stage/Data/Box/Level"]
+custom_minimum_size = Vector2(7, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Emblem" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Data/Box/Level"]
+texture_filter = 4
+custom_minimum_size = Vector2(64, 59)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("level")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Level/Emblem"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"NoirCardLevel"
+text = "18"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Gap" type="Control" parent="Center/Panel/Box/Content/Stage/Data/Box/Level"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Word" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Level"]
+layout_mode = 2
+theme_type_variation = &"NoirCardWord"
+text = "Уровень"
+
+[node name="Respect" type="HBoxContainer" parent="Center/Panel/Box/Content/Stage/Data/Box"]
+custom_minimum_size = Vector2(0, 58)
+layout_mode = 2
+tooltip_text = "Уважение"
+theme_override_constants/separation = 0
+
+[node name="Pad" type="Control" parent="Center/Panel/Box/Content/Stage/Data/Box/Respect"]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Data/Box/Respect"]
+texture_filter = 4
+custom_minimum_size = Vector2(39, 37)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("thumb")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Gap" type="Control" parent="Center/Panel/Box/Content/Stage/Data/Box/Respect"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Value" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Respect"]
+layout_mode = 2
+theme_type_variation = &"NoirCardStat"
+text = "127"
+
+[node name="Counts" type="HBoxContainer" parent="Center/Panel/Box/Content/Stage/Data/Box"]
+custom_minimum_size = Vector2(0, 69)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Pad" type="Control" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts"]
+custom_minimum_size = Vector2(14, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Cards" type="HBoxContainer" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts"]
+layout_mode = 2
+tooltip_text = "Карты в руке"
+theme_override_constants/separation = 11
+
+[node name="Icon" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts/Cards"]
+texture_filter = 4
+custom_minimum_size = Vector2(43, 46)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("cards")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts/Cards"]
+layout_mode = 2
+theme_type_variation = &"NoirCardStat"
+text = "2"
+
+[node name="Divider" type="MarginContainer" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 30
+
+[node name="Line" type="Panel" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts/Divider"]
+custom_minimum_size = Vector2(2.5, 47)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"NoirCardLine"
+
+[node name="Minus" type="TextureRect" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts"]
+texture_filter = 4
+custom_minimum_size = Vector2(51, 51)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("badge")
+expand_mode = 1
+stretch_mode = 5
+tooltip_text = "Минусы"
+
+[node name="Value" type="Label" parent="Center/Panel/Box/Content/Stage/Data/Box/Counts/Minus"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"NoirCardMinus"
+text = "−1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LineBottom" type="Control" parent="Center/Panel/Box/Content"]
+z_index = 1
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Left" type="Panel" parent="Center/Panel/Box/Content/LineBottom"]
+layout_mode = 0
+offset_left = 29.5
+offset_right = 328
+offset_bottom = 2.5
+mouse_filter = 2
+theme_type_variation = &"NoirCardLine"
+
+[node name="Right" type="Panel" parent="Center/Panel/Box/Content/LineBottom"]
+layout_mode = 0
+offset_left = 365
+offset_right = 662.5
+offset_bottom = 2.5
+mouse_filter = 2
+theme_type_variation = &"NoirCardLine"
+
+[node name="Fan" type="TextureRect" parent="Center/Panel/Box/Content/LineBottom"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 329.5
+offset_top = -17.5
+offset_right = 363.5
+offset_bottom = 11.5
+mouse_filter = 2
+texture = ExtResource("fan")
+expand_mode = 1
+
+[node name="Cups" parent="Center/Panel/Box/Content" instance=ExtResource("cups")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Actions" type="MarginContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 34
+theme_override_constants/margin_right = 27
+theme_override_constants/margin_bottom = 0
+
+[node name="Row" type="HBoxContainer" parent="Center/Panel/Box/Content/Actions"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="Friend" type="Button" parent="Center/Panel/Box/Content/Actions/Row"]
+custom_minimum_size = Vector2(0, 93)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.934
+accessibility_name = "В друзья"
+focus_mode = 0
+theme_type_variation = &"NoirCardGold"
+
+[node name="Row" type="HBoxContainer" parent="Center/Panel/Box/Content/Actions/Row/Friend"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 15
+mouse_filter = 2
+theme_override_constants/separation = 15
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Center/Panel/Box/Content/Actions/Row/Friend/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(52, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("friend_add")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.012, 0.118, 0.114, 1)
+
+[node name="Text" type="Label" parent="Center/Panel/Box/Content/Actions/Row/Friend/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirCardGoldText"
+text = "В друзья"
+
+[node name="Reactions" type="Button" parent="Center/Panel/Box/Content/Actions/Row"]
+custom_minimum_size = Vector2(0, 93)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+accessibility_name = "Приглушить"
+focus_mode = 0
+theme_type_variation = &"NoirCardSwitch"
+toggle_mode = true
+
+[node name="Row" type="HBoxContainer" parent="Center/Panel/Box/Content/Actions/Row/Reactions"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8
+offset_bottom = -6.0
+mouse_filter = 2
+theme_override_constants/separation = 17
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Center/Panel/Box/Content/Actions/Row/Reactions/Row"]
+texture_filter = 4
+custom_minimum_size = Vector2(48, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("mute")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(0.914, 0.718, 0.416, 1)
+
+[node name="Text" type="Label" parent="Center/Panel/Box/Content/Actions/Row/Reactions/Row"]
+layout_mode = 2
+theme_type_variation = &"NoirCardSwitchText"
+text = "Приглушить"
+
+[node name="Primary" parent="Center/Panel/Box"]
+visible = false
+
+[node name="Secondary" parent="Center/Panel/Box"]
+visible = false
+
+[node name="Menu" parent="." instance=ExtResource("modal")]
+visible = false
+layout_mode = 1
+
+[node name="Report" type="Button" parent="Menu/Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
+text = "Пожаловаться"
+
+[node name="Block" type="Button" parent="Menu/Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirDangerButton"
+text = "Заблокировать"
+
+[node name="ReportDialog" parent="." instance=ExtResource("modal")]
+visible = false
+layout_mode = 1
+
+[node name="Nick" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
+text = "Оскорбительный ник"
+
+[node name="Spam" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
+text = "Спам реакциями"
+
+[node name="Other" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"NoirRowButton"
+text = "Другое"
+
+[node name="BlockDialog" parent="." instance=ExtResource("modal")]
+visible = false
+layout_mode = 1
+risky_button = 1

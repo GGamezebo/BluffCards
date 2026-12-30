@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="modal"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/club_gift/gift_dialog.gd" id="script"]
+[ext_resource type="Resource" path="res://src/common/club_gift/club_gift.tres" id="gift"]
+[ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="events"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_gift/gift_slot.tscn" id="slot"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_gift/closed.tres" id="sealed"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_gift/open.tres" id="opened"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_gift/gold.tres" id="golden"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="chip"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/rays.webp" id="rays"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/chest.wav" id="sound"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="cue"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="player"]
+
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt"]
+[ext_resource type="Resource" path="res://src/features/sfx/reward_chips.tres" id="chips"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/seal.wav" id="paper"]
+
+[sub_resource type="Resource" id="seal"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("paper")])
+volume_db = -1.0
+
+[sub_resource type="CanvasItemMaterial" id="light"]
+blend_mode = 1
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("sound")])
+
+[node name="GiftDialog" node_paths=PackedStringArray("hero", "rays", "price", "bonus_label", "slots", "coin", "sfx") instance=ExtResource("modal")]
+script = ExtResource("script")
+gift = ExtResource("gift")
+events = ExtResource("events")
+sealed = ExtResource("sealed")
+opened = ExtResource("opened")
+golden = ExtResource("golden")
+hero = NodePath("Center/Panel/Box/Content/Stage/Hero")
+rays = NodePath("Center/Panel/Box/Content/Stage/Rays")
+bonus_label = NodePath("Center/Panel/Box/Content/Amount/Bonus")
+price = NodePath("Center/Panel/Box/Content/Amount/Value")
+coin = NodePath("FlyingChip")
+sfx = NodePath("Sfx")
+cue = SubResource("cue")
+seal_cue = SubResource("seal")
+chips_cue = ExtResource("chips")
+tilt = ExtResource("tilt")
+slots = [NodePath("Center/Panel/Box/Content/Top/Slot1"), NodePath("Center/Panel/Box/Content/Top/Slot2"), NodePath("Center/Panel/Box/Content/Top/Slot3"), NodePath("Center/Panel/Box/Content/Top/Slot4"), NodePath("Center/Panel/Box/Content/Bottom/Slot5"), NodePath("Center/Panel/Box/Content/Bottom/Slot6"), NodePath("Center/Panel/Box/Content/Bottom/Slot7")]
+
+[node name="Stage" type="Control" parent="Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 305)
+layout_mode = 2
+
+[node name="Rays" type="TextureRect" parent="Center/Panel/Box/Content/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+material = SubResource("light")
+texture = ExtResource("rays")
+expand_mode = 1
+stretch_mode = 5
+modulate = Color(1, 1, 1, 0.55)
+
+[node name="Hero" type="TextureRect" parent="Center/Panel/Box/Content/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("sealed")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="HBoxContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+alignment = 1
+
+[node name="Chip" type="TextureRect" parent="Center/Panel/Box/Content/Amount"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Center/Panel/Box/Content/Amount"]
+layout_mode = 2
+theme_type_variation = &"NoirLevelUpRewardMid"
+text = "+10"
+
+[node name="Bonus" type="Label" parent="Center/Panel/Box/Content/Amount"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirPathPrize"
+theme_override_colors/font_color = Color(1, 0.77, 0.34, 1)
+
+[node name="Top" type="HBoxContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Slot1" parent="Center/Panel/Box/Content/Top" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Slot2" parent="Center/Panel/Box/Content/Top" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Slot3" parent="Center/Panel/Box/Content/Top" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Slot4" parent="Center/Panel/Box/Content/Top" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Bottom" type="HBoxContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Slot5" parent="Center/Panel/Box/Content/Bottom" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Slot6" parent="Center/Panel/Box/Content/Bottom" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Slot7" parent="Center/Panel/Box/Content/Bottom" instance=ExtResource("slot")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.1
+
+[node name="Primary" parent="Center/Panel/Box"]
+custom_minimum_size = Vector2(0, 106)
+theme_override_font_sizes/font_size = 40
+
+[node name="FlyingChip" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 50.0
+offset_bottom = 50.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("player")

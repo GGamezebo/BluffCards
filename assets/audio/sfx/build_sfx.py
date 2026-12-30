@@ -289,7 +289,7 @@ def accents() -> dict:
     club = lambda x: room(x, **CLUB)
     out = {}
     # Two soft notes up: «your move». Heard most often, so it is the shortest and the mildest.
-    out["accents/my_turn"] = lambda: finish(club(mix(*roll("A4 D5", 0.12, 0.8, hard=0.2))), LOUD_ACCENT - 2)
+    out["accents/my_turn"] = lambda: finish(club(mix(*roll("A4 D5", 0.14, 0.52, hard=0.085), (0.14, vibe("D4", 0.48, 0.08), -5))), LOUD_ACCENT - 2)
     # The checker hears the result. Damp the bars so the next action has room.
     def soft(*parts):
         return finish(room(mix(*parts), sec=0.32, wet=0.15, dark=3100.0, seed=7), LOUD_ACCENT, 75.0)
@@ -302,7 +302,7 @@ def accents() -> dict:
         (0.188, vibe("D5", 0.58, 0.13), -3))
     # Four short steps down, each timed to a card. A muted minor chord under the minus.
     for i, name in enumerate(("A4", "F4", "D4", "A3")):
-        out[f"accents/four_{i + 1}"] = lambda name=name, i=i: soft((0, vibe(name, 0.21, 0.12, i), 0))
+        out[f"accents/four_{i + 1}"] = lambda name=name, i=i: soft((0, vibe(name, 0.24, 0.065, i), 0))
     out["accents/four_news"] = lambda: soft((0.04, bass("D3", 0.58, slide=-0.35), -2),
         (0.05, vibe("D4", 0.56, 0.12), -3), (0.075, vibe("F4", 0.44, 0.09), -6))
     # A short brushed handoff with two muted taps, not another verdict.
@@ -322,6 +322,12 @@ def accents() -> dict:
     # A bonus for a good move: two small bells high above the verdict's notes, for one pair of ears.
     out["accents/award"] = lambda: finish(club(mix((0, vibe("A5", 0.7, 0.16), -2), (0.085, vibe("D6", 1.0, 0.14), 0),
         (0.085, vibe("F#6", 0.8, 0.08), -9))), LOUD_ACCENT - 3, 120)
+    # Experience of the game: a light run while the bar fills. Only D, E and A, so it sits both on the
+    # winning major and on the losing minor chord.
+    out["accents/xp_fill"] = lambda: finish(club(mix(*roll("A4 D5 E5 A5 D6 E6", 0.115, 0.7, 0.0, -3, 0.12))), LOUD_ACCENT - 4, 160)
+    # The bar is full, a new level: an open chord with a soft low note. The big feast has a sound of its own.
+    out["accents/level_up"] = lambda: finish(club(mix((0, bass("D3", 0.8), -5), (0, thump(90, 190, 0.04, 0.2), -9),
+        *roll("D5 A5 D6 E6 A6", 0.045, 1.3, 0.0, -3, 0.2), (0.02, cymbal(1.0, 0.03, 5), -24))), LOUD_ACCENT - 1, 200)
     # End of the table.
     out["accents/win"] = lambda: finish(club(mix(
         (0.00, bass("E2", 0.5), -3), *roll("G4 B4 D5 F#5", 0.03, 0.7, 0.0, -7), (0.15, brush(0.16, 12, (0.9, 0.9), 1), -14),
@@ -349,11 +355,11 @@ def percussion() -> dict:
         """A fingertip on a felt-covered table: the plain button."""
         n = int(0.11 * SR)
         t = np.arange(n) / SR
-        f = (172, 186, 163)[i]
+        f = (147, 165, 146)[i]
         body = np.sin(2 * np.pi * (f + 60 * np.exp(-t / 0.008)) * t) * np.exp(-t / 0.020)
         wood = np.sin(2 * np.pi * f * 2.83 * t) * np.exp(-t / 0.011)
         skin = filt(rng(600 + i).standard_normal(n), "bandpass", (350.0, 2200.0), 1) * np.exp(-t / 0.0045)
-        return room(stereo((body + 0.35 * wood + 0.5 * skin) * np.minimum(1, t / 0.001)), **small)
+        return room(stereo((body + 0.18 * wood + 0.21 * skin) * np.minimum(1, t / 0.003)), **small)
 
     def bubble(i: int) -> np.ndarray:
         """A cork leaving a bottle: somebody reacts."""
@@ -529,7 +535,7 @@ LOUD_THROW = -17.0
 
 def throws() -> dict:
     """A thrown thing: air past it on the way, then the hit of each throw (ids: tomato, rose, egg,
-    beer, kiss). Soft and short: a joke between players, never louder than the cards."""
+    beer, kiss, cake). Soft and short: a joke between players, never louder than the cards."""
     soft = dict(sec=0.18, wet=0.14, dark=3000.0, seed=9)
 
     def env(t: np.ndarray, attack: float, tau: float) -> np.ndarray:
@@ -590,10 +596,22 @@ def throws() -> dict:
         lips = filt(rng(750).standard_normal(n), "bandpass", (1200.0, 4000.0), 1) * env(t, 0.001, 0.008) * 0.5
         return room(stereo(pop + lips), **soft)
 
+    def cake() -> np.ndarray:
+        """Cream lands wide and soft, the tin gives a small tap, the cherry plops after it."""
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        fluff = filt(rng(760).standard_normal(n), "bandpass", (180.0, 1500.0), 2) * env(t, 0.004, 0.075) * 1.2
+        smack = filt(rng(761).standard_normal(n), "bandpass", (900.0, 3800.0), 2) * env(t, 0.001, 0.02) * 0.6
+        body = np.sin(2 * np.pi * (88 + 60 * np.exp(-t / 0.014)) * t) * env(t, 0.001, 0.055)
+        tin = sum(a * np.sin(2 * np.pi * f * t) * env(t, 0.001, d) for f, a, d in ((1240.0, .16, .05), (2070.0, .1, .035), (3310.0, .05, .025)))
+        tt = np.clip(t - 0.17, 0, None)
+        plop = np.sin(2 * np.pi * (420 * tt + 2600 * tt ** 2)) * env(tt, 0.004, 0.02) * (t > 0.17) * 0.55
+        return room(stereo(fluff + smack + 0.9 * body + np.roll(tin, int(0.012 * SR)) + plop), **soft)
+
     out = {}
     for i in range(2):
         out[f"throws/whoosh_{i + 1}"] = lambda i=i: finish(whoosh(i), LOUD_THROW - 3, 60.0)
-    for name, make in [("tomato", tomato), ("rose", rose), ("egg", egg), ("beer", beer), ("kiss", kiss)]:
+    for name, make in [("tomato", tomato), ("rose", rose), ("egg", egg), ("beer", beer), ("kiss", kiss), ("cake", cake)]:
         out[f"throws/hit_{name}"] = lambda m=make: finish(m(), LOUD_THROW, 60.0)
     return out
 

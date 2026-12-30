@@ -32,6 +32,10 @@ interface ServerConfig {
   prizeRetrySec: number;
   /** After this outage duration slow retries down, keeping unpersisted prizes alive. */
   prizeRetrySlowAfterSec: number;
+  /** «Реванш» (rematch.ts): no gathering starts when the finished table lives shorter than this, seconds. */
+  rematchMinLeftSec: number;
+  /** The new table waits this long for everybody who agreed, then deals. */
+  rematchJoinSec: number;
   /** «Бонусы мастерства» (awards.ts). */
   awards: AwardConfig;
   /** «Контракты дня» (contracts.ts): the pool a day's three goals are taken from, one of each tier. */
@@ -57,6 +61,8 @@ var CONFIG: ServerConfig = {
   momentMinPacket: 2,
   prizeRetrySec: 5,
   prizeRetrySlowAfterSec: 600,
+  rematchMinLeftSec: 5,
+  rematchJoinSec: 10,
   awards: {
     rules: [
       {id: 'series', coins: 3, limit: 1},
@@ -120,6 +126,8 @@ interface Tuning {
   interludeSec: number;
   /** Finished public table stays open for respect and results. */
   finishedSec: number;
+  /** «Реванш» after a free public quick game: seconds to gather, 0 switches it off. */
+  rematchSec: number;
   /** Empty friends room (or lobby) closes after this many seconds. */
   emptyRoomSec: number;
   /** Reactions anti-spam: min gap and max count in a window. */
@@ -137,6 +145,8 @@ interface Tuning {
   contractMid: number;
   contractHard: number;
   contractChest: number;
+  /** «Подарок клуба»: 1 = on, 0 = off (both RPCs answer `off`, the client hides it). */
+  clubGift: number;
 }
 
 var TUNING: Tuning = {
@@ -154,6 +164,7 @@ var TUNING: Tuning = {
   botReactChance: 0.3,
   interludeSec: 15,
   finishedSec: 90,
+  rematchSec: 15,
   emptyRoomSec: 30,
   reactGapSec: 3,
   reactWindowSec: 10,
@@ -165,6 +176,8 @@ var TUNING: Tuning = {
   contractMid: 10,
   contractHard: 15,
   contractChest: 10,
+  // Off until accepted; a local server switches it on with BC_CLUB_GIFT=1 or bc_admin_tuning.
+  clubGift: 0,
 };
 
 /** local.yml `runtime.env` names of the live settings it may preset. */
@@ -172,23 +185,126 @@ var TUNING_ENV: {[name: string]: string} = {
   BC_SEARCH_SEC: 'searchSec',
   BC_BOT_DELAY_SCALE: 'botDelayScale',
   BC_REVEAL_SEC: 'revealSec',
+  BC_CLUB_GIFT: 'clubGift',
 };
 
 /** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
 function publicSizeFor(mode: string, size: any): number {
   if (!size) return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
   var seats = Number(size);
+  if (mode === 'series' && seats !== 6) return 0;
   return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
 }
 
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
 var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Саша', 'Ника', 'Олег', 'Яна', 'Вера',
   'Тимур', 'Аня', 'Боря', 'Зоя', 'Кирилл', 'Лиза', 'Миша', 'Нина', 'Паша', 'Рита'];
-/** Avatar ids known to the client (src/ui/components/avatar). */
+/** Avatar ids given by the server itself: to bots and to players who have not chosen a picture. */
 var AVATAR_COUNT = 10;
+/** Pictures a player may choose from: every cell of the portrait atlas (src/ui/components/portrait). */
+var AVATAR_CHOICE = 72;
+
+/** Levels, prestige and seasons (concept/economy.md; formulas in progress.ts). */
+var PROGRESS = {
+  /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
+  firstSeasonMs: Date.UTC(2026, 11, 20, 21),
+  // Keep the announced end of season 1. From February 2027 use Moscow calendar months.
+  firstSeasonEndMs: Date.UTC(2027, 0, 31, 21),
+  seasonOffsetMs: 3 * 3600000,
+  /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
+  xpFinish: 30,
+  masteryGames: 30,
+  prizeFirstSeason: 2,
+  prizeMinTournaments: 10,
+  prizeGraceMs: 15 * 60000,
+  prizeTiers: [{top: 1, chips: 5000}, {top: 5, chips: 2500}, {top: 10, chips: 1500},
+    {top: 20, chips: 800}, {top: 35, chips: 400}, {top: 50, chips: 200}],
+  xpPlaces: [40, 20, 10],
+  xpCaught: 5,
+  xpCaughtMax: 3,
+  /** Level L to L+1 costs base + step * (L - 1); from `levelFlatFrom` on the cost stays the same. */
+  levelBaseXp: 100,
+  levelStepXp: 25,
+  levelFlatFrom: 40,
+  maxLevel: 100,
+  /** Lifetime prestige for the last levels (91..100). */
+  levelPrestige: [50, 125, 225, 350, 500, 675, 875, 1100, 1350, 1625],
+  /** Prestige by place per table size, and its multiplier by entry fee (paid club only). */
+  prestige: {4: [8, 3], 6: [12, 6, 3]} as {[seats: number]: number[]},
+  prestigeFee: {100: 1, 500: 1.5, 2500: 2, 10000: 2.5, 50000: 3} as {[fee: number]: number},
+  /** Leaders screen: rows of the top; rows when the player is among them; neighbours above and below. */
+  topRows: 10,
+  topRowsInside: 12,
+  neighbours: 2,
+  writeAttempts: 5,
+};
 
 var WALLET_KEY = 'chips';
 var LEADERBOARD_CHIPS = 'chips';
+/** Lifetime prestige; the seasonal boards are LEADERBOARD_SEASON + season number. */
+var LEADERBOARD_PRESTIGE = 'prestige_all';
+var LEADERBOARD_SEASON = 'prestige_s';
+/** Storage key of a player's Progress. */
+var PROGRESS_KEY = 'progress';
+/** Per user, key = game id: the experience of that game was given (create-only, with what it gave). Server-only. */
+var PROGRESS_RECEIPTS = 'progress_receipts';
+/** Per user, key = game id: a game whose experience or prestige boards are not written yet,
+ *  {seat, parts, prestige, ended}; finished by settlePendingProgress. Server-only. */
+var PROGRESS_PENDING = 'progress_pending';
+
+/** What levels give: any number of prizes of any kinds per level (kinds: rewards.ts). Keep kind + id stable across
+ *  moves between levels: a prize is given once by that key. */
+interface LevelReward {
+  level: number;
+  kind: string;
+  id: string;
+  /** Counted prizes only (chips…): how much. Permanent items have none. */
+  amount?: number;
+}
+// Permanent tiers replace one another. Only the server prices rewards.
+var CLUB_TIERS = [{level: 3, percent: 10}, {level: 10, percent: 20}, {level: 20, percent: 30},
+  {level: 30, percent: 40}, {level: 50, percent: 50}];
+
+function clubPercent(level: number): number {
+  var percent = 0;
+  CLUB_TIERS.forEach(function (tier) { if (level >= tier.level) percent = tier.percent; });
+  return percent;
+}
+
+// Round the running total, so two 5-chip envelopes at +10% pay 11, not 12.
+function clubAmount(base: number, percent: number): number {
+  return base + Math.round(base * percent / 100);
+}
+
+function clubPrices(values: number[], percent: number): number[] {
+  var sum = 0;
+  return values.map(function (value) {
+    var before = clubAmount(sum, percent);
+    sum += value;
+    return clubAmount(sum, percent) - before;
+  });
+}
+
+var LEVEL_REWARDS: LevelReward[] = [
+  {level: 2, kind: 'title', id: 'guest'},
+  {level: 3, kind: 'phrase', id: 'your_move'},
+  {level: 5, kind: 'title', id: 'regular'},
+  {level: 7, kind: 'emoji', id: 'wink'},
+  {level: 10, kind: 'title', id: 'sharper'},
+  {level: 10, kind: 'throw', id: 'cake'},
+  {level: 15, kind: 'title', id: 'virtuoso'},
+];
+CLUB_TIERS.forEach(function (tier) {
+  LEVEL_REWARDS.push({level: tier.level, kind: 'club', id: String(tier.percent)});
+});
+/** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
+var LEVEL_ITEMS_KEY = 'level_items';
+/** Per user: counted prizes already paid and those not shown yet, {paid, unseen} (`GrantsBox`). */
+var LEVEL_GRANTS_KEY = 'level_grants';
+/** Keys one bc_rewards_seen may carry. */
+var REWARD_KEYS_MAX = 200;
+/** A public table's bot shows a level of 1..this, like a regular of the club. */
+var BOT_LEVELS = 12;
 var COLLECTION = 'bluff';
 /** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
 var PRIZE_RECEIPTS = 'prize_receipts';
@@ -200,6 +316,17 @@ var CONTRACTS = 'contracts';
 var CONTRACT_RECEIPTS = 'contract_receipts';
 /** Per user, key = game id: a game whose contracts could not be counted yet, {facts, ended}. Server-only. */
 var CONTRACT_PENDING = 'contract_pending';
+/** «Подарок клуба» (club_gift.ts): envelopes in a cycle and the catalogue of version 1. A claim names the id it
+ *  saw; a received envelope keeps the amount it was paid with. Not a level reward, opens no reaction. */
+var CLUB_GIFT_CYCLE = 7;
+var CLUB_GIFT_SCHEDULE: ClubGiftSchedule = {
+  id: 'v1',
+  rewards: [5, 5, 10, 10, 15, 15, 40].map(function (n) { return {kind: 'chips', amount: n}; }),
+};
+/** Per user, in COLLECTION: the one ClubGiftState. Server-only. */
+var CLUB_GIFT_KEY = 'club_gift_v1';
+/** Claim attempts after a version conflict. */
+var CLUB_GIFT_ATTEMPTS = 3;
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;

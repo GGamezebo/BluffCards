@@ -1,13 +1,22 @@
 [gd_scene format=3 uid="uid://c7xjgq8bp5hnr"]
 
 [ext_resource type="Script" uid="uid://haopeflbeoj" path="res://src/game/scenes/table/reactions_sheet.gd" id="1_s"]
-[ext_resource type="Resource" path="res://src/game/scenes/table/reaction_set.tres" id="2_set"]
-[ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="3_seg"]
+[ext_resource type="Resource" path="res://src/common/reactions/reaction_set.tres" id="2_set"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_option.tscn" id="4_opt"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_chip.tscn" id="5_chip"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/table/quick_reactions.tscn" id="6_quick"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/reaction_row.tscn" id="6_row"]
 
-[node name="ReactionsSheet" type="Control" node_paths=PackedStringArray("panel", "quick", "more_button", "full_box", "tabs", "grid")]
+[sub_resource type="Gradient" id="divider_fade"]
+offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.851, 0.702, 0.4, 1, 0.973, 0.91, 0.69, 1, 0.851, 0.702, 0.4, 1, 0.851, 0.702, 0.4, 0)
+
+[sub_resource type="GradientTexture2D" id="divider_tex"]
+gradient = SubResource("divider_fade")
+width = 2
+height = 128
+fill_to = Vector2(0, 1)
+
+[node name="ReactionsSheet" type="Control" node_paths=PackedStringArray("panel", "scroll", "emoji_row", "tease_row", "treat_row", "phrase_row", "catalog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -17,13 +26,15 @@ grow_vertical = 2
 script = ExtResource("1_s")
 reaction_set = ExtResource("2_set")
 panel = NodePath("Sheet")
-quick = NodePath("Sheet/Box/Quick")
-more_button = NodePath("Sheet/Box/More")
-full_box = NodePath("Sheet/Box/Full")
-tabs = NodePath("Sheet/Box/Full/Tabs")
-grid = NodePath("Sheet/Box/Full/Grid")
+scroll = NodePath("Sheet/Box/Scroll")
+emoji_row = NodePath("Sheet/Box/Scroll/Pad/Content/Emoji")
+tease_row = NodePath("Sheet/Box/Scroll/Pad/Content/Throws/Tease")
+treat_row = NodePath("Sheet/Box/Scroll/Pad/Content/Throws/Treat")
+phrase_row = NodePath("Sheet/Box/Scroll/Pad/Content/Phrases")
+catalog = NodePath("Sheet/Box/Scroll/Pad/Content/Catalog")
 option_scene = ExtResource("4_opt")
 chip_scene = ExtResource("5_chip")
+row_scene = ExtResource("6_row")
 
 [node name="Dim" type="ColorRect" parent="."]
 layout_mode = 1
@@ -37,44 +48,74 @@ color = Color(0.0196, 0.0314, 0.0392, 0.35)
 
 [node name="Sheet" type="PanelContainer" parent="."]
 layout_mode = 0
-offset_left = 40.0
-offset_top = 900.0
-offset_right = 680.0
-offset_bottom = 1300.0
-theme_type_variation = &"NoirPanel"
+offset_left = 18.0
+offset_top = 700.0
+offset_right = 702.0
+offset_bottom = 1246.0
+theme_type_variation = &"NoirReactionSheet"
 
 [node name="Box" type="VBoxContainer" parent="Sheet"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Full" type="VBoxContainer" parent="Sheet/Box"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Tabs" parent="Sheet/Box/Full" instance=ExtResource("3_seg")]
-layout_mode = 2
-options = PackedStringArray("Фразы", "Эмоции", "Броски")
-
-[node name="Grid" type="GridContainer" parent="Sheet/Box/Full"]
-layout_mode = 2
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 8
-columns = 2
-
-[node name="Line" type="ColorRect" parent="Sheet/Box/Full"]
-custom_minimum_size = Vector2(0, 2)
+[node name="Handle" type="CenterContainer" parent="Sheet/Box"]
 layout_mode = 2
 mouse_filter = 2
-color = Color(0.851, 0.702, 0.4, 0.45)
 
-[node name="Quick" parent="Sheet/Box" instance=ExtResource("6_quick")]
+[node name="Bar" type="ColorRect" parent="Sheet/Box/Handle"]
+custom_minimum_size = Vector2(80, 8)
 layout_mode = 2
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 0.65)
 
-[node name="More" type="Button" parent="Sheet/Box"]
-custom_minimum_size = Vector2(0, 72)
+[node name="Scroll" type="ScrollContainer" parent="Sheet/Box"]
+custom_minimum_size = Vector2(0, 500)
 layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-theme_type_variation = &"NoirGhostButton"
-text = "Ещё ▾"
+horizontal_scroll_mode = 0
+
+[node name="Pad" type="MarginContainer" parent="Sheet/Box/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 8
+
+[node name="Content" type="VBoxContainer" parent="Sheet/Box/Scroll/Pad"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 28
+
+[node name="Emoji" type="HBoxContainer" parent="Sheet/Box/Scroll/Pad/Content"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Throws" type="HBoxContainer" parent="Sheet/Box/Scroll/Pad/Content"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Tease" type="HBoxContainer" parent="Sheet/Box/Scroll/Pad/Content/Throws"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Divider" type="TextureRect" parent="Sheet/Box/Scroll/Pad/Content/Throws"]
+custom_minimum_size = Vector2(3, 68)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("divider_tex")
+expand_mode = 1
+
+[node name="Treat" type="HBoxContainer" parent="Sheet/Box/Scroll/Pad/Content/Throws"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Phrases" type="GridContainer" parent="Sheet/Box/Scroll/Pad/Content"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="Catalog" type="VBoxContainer" parent="Sheet/Box/Scroll/Pad/Content"]
+layout_mode = 2
+theme_override_constants/separation = 28

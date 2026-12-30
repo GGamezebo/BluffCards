@@ -9,6 +9,8 @@ class FakeServer {
   /** Everything a user was sent, as text. */
   sent: {[userId: string]: string[]} = {};
   ledger: any[] = [];
+  /** Deleted accounts: nothing can be written to them any more. */
+  deleted: string[] = [];
   private ids: number = 0;
   nk: any;
   dispatcher: any;
@@ -31,6 +33,7 @@ class FakeServer {
       },
       storageWrite: function (reqs: any[]) {
         reqs.forEach(function (r) {
+          if (self.deleted.indexOf(r.userId) >= 0) throw new Error('violates foreign key constraint "storage_user_id_fkey"');
           var old = self.storage[path(r)];
           if (r.version === '*' ? old !== undefined : r.version !== undefined && (!old || old.version !== r.version)) {
             throw new Error('version check failed: ' + path(r));
@@ -54,6 +57,9 @@ class FakeServer {
       accountGetId: function (id: string) {
         return {user: {displayName: id, username: id}, wallet: {chips: self.chips[id]}};
       },
+      usersGetId: function (ids: string[]) {
+        return ids.filter(function (id) { return self.deleted.indexOf(id) < 0; }).map(function (id) { return {userId: id, username: id}; });
+      },
       walletUpdate: function (id: string, change: any) {
         self.chips[id] += change.chips;
         return {updated: {chips: self.chips[id]}};
@@ -62,6 +68,7 @@ class FakeServer {
         self.nk.storageWrite(writes); // throws first: then no wallet changes either
         wallets.forEach(function (w) { self.ledger.push(w); self.nk.walletUpdate(w.userId, w.changeset); });
       },
+      leaderboardCreate: function () { return; },
       leaderboardRecordWrite: function () { return {}; },
       notificationSend: function (id: string, subject: string, content: any) { self.notes[id] = content; },
     };
@@ -160,6 +167,13 @@ test('quick game: cards gone → free exit with the prize later; cards in hand �
   expectEq([t.game('early').place, t.game('early').coins, t.game('early').forfeit], [placeOf(placements, 1), 0, true], 'place without a prize');
   expectEq(t.server.chips['early'], 1000, 'the prize burned');
   expectEq(t.server.notes['out'].coins, prize, 'the result finds the player in the lobby');
+  var ref = 'game:' + t.game('out').id + ':1';
+  var ask = JSON.stringify({user_id: ref});
+  expectEq(friendTarget(t.server.nk, 'out', ask), 'early', 'history uses original seat');
+  expectEq(friendTarget(t.server.nk, 'early', ask), '', 'no self request');
+  expectEq(friendTarget(t.server.nk, 'other', ask), '', 'no other account access');
+  var history = JSON.parse(rpcGames({userId: 'out'} as any, t.server.logger, t.server.nk, '{}') as string);
+  expectEq(history.games[0].contacts, undefined, 'private history links stay on server');
   t.game('out').players.forEach(function (p) {
     var paid = p.forfeit ? 0 : (FREE_PRIZES['quick'][4][p.place - 1] || 0) + awardTotal(p.awards || []);
     expectEq(p.coins, paid, 'every row says what its place brought: ' + p.name);
@@ -176,7 +190,7 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   t.join('first');
   expect(t.state.watchers.length === 0, 'a surrendered player is not let in as a watcher');
 
-  // Two bots, then «third» drop out on minuses: 3rd place of six pays 15 % of the bank.
+  // Two bots, then «third» drop out on minuses: 3rd place of six pays 20 % of the bank.
   (t.state.series as Series).eliminated.push([4], [5], [1]);
   (t.state.series as Series).alive = [2, 3];
   sendViews(t.state, t.server.dispatcher, []);
@@ -195,8 +209,13 @@ test('tournament: surrender loses the prize and the table, an eliminated player 
   t.leave('second');
   expectEq(t.state.phase, 'finished', 'surrender in a duel ends the tournament');
   expectEq((t.state.result as TableResult).placements, [[3], [2], [1], [5], [4], [0]], 'places');
-  expectEq([t.server.chips['third'], t.server.chips['second'], t.server.chips['first']], [990, 900, 900], 'only the eliminated player is paid');
+  expectEq([t.server.chips['third'], t.server.chips['second'], t.server.chips['first']], [1020, 900, 900], 'only the eliminated player is paid');
   expectEq(t.game('second').place, 2, 'the place stays in the list');
+  var earned = ['third', 'second', 'first'].map(function (id) {
+    var p = readProgress(t.server.nk, id);
+    return [p.xp, p.prestige];
+  });
+  expectEq(earned, [[40, 3], [0, 0], [0, 0]], 'experience and prestige go the way of the prize');
 });
 
 function completedOf(t: FakeTable, id: string): number {
@@ -293,7 +312,7 @@ test('completed_games migration: old profile takes finished free quick games fro
 });
 
 /** Seat 0 is to check the packet seat 1 has just put: `size` cards, the first `matches` of the
- *  claimed rank, over `under` older cards. All of them come from the deck, so no card doubles. */
+ *  claimed rank, over `under` older cards. Move existing cards from stock or hands so no card doubles. */
 function setUpCheck(t: FakeTable, size: number, matches: number, under: number): number {
   var deal = t.state.deal as Deal;
   var counts: number[] = [];
@@ -301,6 +320,13 @@ function setUpCheck(t: FakeTable, size: number, matches: number, under: number):
   var claim = counts.indexOf(Math.max.apply(null, counts));
   var take = function (match: boolean): number {
     for (var i = 0; i < deal.deck.length; i++) if ((rankOf(deal.deck[i]) === claim) === match) return deal.deck.splice(i, 1)[0];
+    // A short deck has only twelve cards in stock, but an accumulated pile can be larger.
+    for (var p = 0; p < deal.players.length; p++) {
+      var hand = deal.players[p].hand;
+      for (var j = 0; hand.length > 1 && j < hand.length; j++) {
+        if ((rankOf(hand[j]) === claim) === match) return hand.splice(j, 1)[0];
+      }
+    }
     throw new Error('the deck has no such card');
   };
   var packet: number[] = [];
@@ -414,7 +440,7 @@ test('personal stats: real moves, rejected command, private final snapshot, auto
   t.state.actDue = t.state.turnDeadline = 0;
   var a = d.players[d.actor].hand[0];
   var b = d.players[d.indexOfSeat(1)].hand[0];
-  var rank = 0;
+  var rank = d.minRank;
   while (rank === rankOf(a) || rank === rankOf(b) || d.isDead(rank)) rank++;
   t.send('me', OP_PLAY, {cards: [a], rank: rank});
   t.send('pal', OP_PLAY, {cards: []});
@@ -525,7 +551,7 @@ test('«Игры»: two games end at once, a version conflict loses neither the 
 });
 
 test('«Игры»: surrender, series and friends carry no moment or numbers and still wait to be seen', function () {
-  var series = new FakeTable({kind: 'public', mode: 'series', size: 4, fee: 100}, ['me', 'pal']);
+  var series = new FakeTable({kind: 'public', mode: 'series', size: 6, fee: 100}, ['me', 'pal']);
   series.leave('me');
   series.runToEnd();
   var g = series.game('me');
@@ -547,6 +573,41 @@ function loopLater(t: FakeTable, ticks: number): boolean {
   if (next) t.state = next.state;
   return next !== null;
 }
+
+test('deleted account: its prize, contracts and experience are given up, the table closes, the others get theirs', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['gone', 'pal']);
+  t.server.logger.error = function () { return; };
+  t.server.deleted.push('gone');
+  finishAs(t, [[0], [1], [2], [3]]);
+  var held = function () { return [t.state.payouts, t.state.contracts, t.state.progressPending].map(function (list: any[]) { return list.map(function (p) { return p.user; }); }); };
+  expectEq(held(), [['gone'], ['gone'], ['gone']], 'all three wait for the first retry');
+  expectEq(t.server.chips['pal'], 1000 + (t.state.result as TableResult).prizes[1], 'the other player is paid');
+
+  var users = t.server.nk.usersGetId;
+  t.server.nk.usersGetId = function () { throw new Error('db down'); };
+  expect(loopLater(t, secTicks(CONFIG.prizeRetrySec) + 1), 'no answer about the account: the table stays');
+  expectEq(held(), [['gone'], ['gone'], ['gone']], 'and nothing is given up');
+  t.server.nk.usersGetId = users;
+  t.state.phaseDue = t.tick + secTicks(1000);
+  expect(loopLater(t, secTicks(60) + 1), 'the result is still on screen');
+  expectEq(held(), [[], [], []], 'the account is gone: nothing is tried again');
+  expect(!loopLater(t, secTicks(1000)), 'and the table closes');
+  expectEq(t.server.chips['gone'], 1000, 'and nothing was paid');
+});
+
+test('deleted account: an existing player with failing storage is never given up', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'gone']);
+  t.server.logger.error = function () { return; };
+  var write = t.server.nk.storageWrite;
+  t.server.nk.storageWrite = function (reqs: any[]) { if (reqs.length) throw new Error('db down'); };
+  t.server.deleted.push('gone');
+  finishAs(t, [[0], [1], [2], [3]]);
+  expect(loopLater(t, secTicks(t.state.cfg.finishedSec + CONFIG.prizeRetrySec) + 10), 'the table stays');
+  expectEq([t.state.payouts.map(function (p) { return p.user; }), t.state.progressPending.map(function (p) { return p.user; })], [['me'], ['me']], 'only for who still exists');
+  t.server.nk.storageWrite = write;
+  loopLater(t, secTicks(60) + 1);
+  expectEq(t.server.chips['me'], 1000 + (t.state.result as TableResult).prizes[0], 'paid once storage is back');
+});
 
 test('prizes: a payment that keeps failing is not told as paid, the table waits and pays it once', function () {
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['out', 'early']);
@@ -666,4 +727,103 @@ test('prizes: one player\'s storage failure stops neither the others\' payment n
   t.state.payouts[0].due = t.tick;
   retryPrizes(t.state, t.server.nk, t.server.logger, t.server.dispatcher, t.ctx);
   expectEq([t.server.chips['a'], t.state.payouts.length], [1010, 0], 'a is paid on the retry');
+});
+
+test('club card: seats tell a level and the shown title, a new choice from the next game or reconnect', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  var look = function (seat: number) { var s = viewFor(t.state, 0, 0).seats[seat]; return [s.level, s.title]; };
+  expectEq(look(1), [1, ''], 'a newcomer has no title');
+  var xp = 0;
+  for (var l = 1; l < 6; l++) xp += xpToNext(l);
+  writeObject(t.server.nk, 'pal', PROGRESS_KEY, {xp: xp, prestige: 0});
+  expectEq(look(1), [1, ''], 'nothing moves in the middle of a game');
+  t.join('pal');
+  expectEq(look(1), [6, ''], 'new titles wait for a choice after reconnect');
+  callRpc(t.server, 'pal', rpcSetTitle, {id: 'guest'});
+  t.join('pal');
+  expectEq(look(1), [6, 'guest'], 'the choice');
+  callRpc(t.server, 'pal', rpcSetTitle, {id: ''});
+  t.join('pal');
+  expectEq(look(1), [6, ''], 'and none on purpose');
+  for (var i = 2; i < 4; i++) {
+    var s = viewFor(t.state, 0, 0).seats[i];
+    expect(s.level >= 1 && s.level <= BOT_LEVELS && typeof s.title === 'string' && s.bot === false, 'a public bot looks like a player');
+    expectEq(Object.keys(s).sort(), Object.keys(viewFor(t.state, 0, 0).seats[1]).sort(), 'with the same fields');
+  }
+  var read = t.server.nk.storageRead;
+  t.server.nk.storageRead = function (reqs: any[]) { if (reqs[0].key === PROGRESS_KEY) throw new Error('down'); return read(reqs); };
+  t.join('pal');
+  t.server.nk.storageRead = read;
+  expectEq(look(1), [6, ''], 'a storage failure keeps what was known and lets the player in');
+  var room = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me']);
+  room.state.kind = 'friends';
+  var bot = JSON.parse(JSON.stringify(viewFor(room.state, 0, 0).seats[1]));
+  expect(bot.bot === true && bot.level === undefined && bot.title === undefined, 'a named bot has neither');
+});
+
+test('reactions: the free set for everybody, a prize only for its owner', function () {
+  expectEq([reactionReward('emoji', 0), reactionReward('emoji', 7), reactionReward('emoji', 8), reactionReward('phrase', 8), reactionReward('throw', 5)],
+    ['', '', 'emoji:wink', 'phrase:your_move', 'throw:cake'], 'numbers of the protocol');
+  expectEq([reactionReward('emoji', 9), reactionReward('throw', 7), reactionReward('emoji', -1), reactionReward('emoji', 1.5), reactionReward('emoji', NaN), reactionReward('constructor', 0), reactionReward('frame', 0)],
+    [null, null, null, null, null, null, null], 'nothing else exists');
+  for (var key in REWARD_REACTIONS) expect(PASS_STEPS.some(function (r) { return r.key === REWARD_REACTIONS[key]; }) || LEVEL_REWARDS.some(function (r) { return rewardKey(r) === REWARD_REACTIONS[key]; }), key + ' is in the catalogue');
+
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  var sent: any[] = [];
+  var errors: string[] = [];
+  var cast = t.server.dispatcher.broadcastMessage;
+  t.server.dispatcher.broadcastMessage = function (op: number, data: string, to: any[]) {
+    if (op === OP_REACTION) sent.push([JSON.parse(data), to.map(function (p) { return p.userId; })]);
+    if (op === OP_ERROR) errors.push(JSON.parse(data).code || JSON.parse(data).error);
+    return cast.apply(null, arguments as any);
+  };
+  var rest = function () { for (var i = 0; i < secTicks(t.state.cfg.reactWindowSec) + 1; i++) t.state.tick = ++t.tick; t.state.seats.forEach(function (s) { s.reacts = []; }); };
+  var react = function (id: string, payload: any) {
+    sent = [];
+    errors = [];
+    t.send(id, OP_REACT, payload);
+    var got = [sent.length, errors[0] || ''];
+    rest();
+    return got;
+  };
+  var prizes = [{kind: 'phrase', id: 8}, {kind: 'emoji', id: 8}, {kind: 'throw', id: 5, target: 1}];
+  prizes.forEach(function (p) { expectEq(react('me', p), [0, 'reaction_locked'], 'sent past the client before the level: ' + p.kind); });
+  for (var kind in FREE_REACTIONS) {
+    for (var n = 0; n < FREE_REACTIONS[kind]; n++) expectEq(react('me', {kind: kind, id: n, target: 1}), [1, ''], 'free ' + kind + n);
+  }
+  expectEq([react('me', {kind: 'emoji', id: 9}), react('me', {kind: 'constructor', id: 0})], [[0, 'bad_reaction'], [0, 'bad_reaction']], 'made-up ones');
+
+  // The level comes in the middle of the game (another device): the next try finds the prize.
+  var xp = 0;
+  for (var l = 1; l < 10; l++) xp += xpToNext(l);
+  writeObject(t.server.nk, 'me', PROGRESS_KEY, {xp: xp, prestige: 0});
+  expectEq(react('me', prizes[1]), [0, 'reaction_locked'], 'a level alone opens nothing before the server grants');
+  t.join('me');
+  prizes.forEach(function (p) { expectEq(react('me', p), [1, ''], 'after the grant and a reconnect: ' + p.kind); });
+  sent = [];
+  t.send('me', OP_REACT, prizes[2]);
+  expectEq(sent[0], [{seat: 0, kind: 'throw', id: 5, target: 1}, ['me', 'pal']], 'who does not own it sees it too');
+  t.send('me', OP_REACT, prizes[1]);
+  expectEq([sent.length, errors[errors.length - 1]], [1, 'reaction_rate'], 'the pause holds for prizes');
+  rest();
+  expectEq(react('me', {kind: 'throw', id: 5, target: 0}), [0, 'bad_target'], 'never at oneself');
+  expectEq(react('pal', prizes[1]), [0, 'reaction_locked'], 'the owner opens it for nobody else');
+  expect(JSON.stringify(viewFor(t.state, 1, 0)).indexOf('emoji:wink') < 0 && !('reactions' in viewFor(t.state, 1, 0).seats[0]), 'nobody sees what the others own');
+
+  var read = t.server.nk.storageRead;
+  t.server.nk.storageRead = function () { throw new Error('down'); };
+  expectEq([react('me', prizes[0]), react('pal', prizes[0]), react('pal', {kind: 'emoji', id: 1})], [[1, ''], [0, 'reaction_locked'], [1, '']], 'storage down: known prizes and the free set work');
+  t.server.nk.storageRead = read;
+});
+
+test('company rename refreshes only the matching live room', function () {
+  var server = new FakeServer();
+  var ctx: any = {matchId: 'room', env: {}};
+  var room = matchInit(ctx, server.logger, server.nk, {kind: 'friends', host: 'a', company: 'Before', code: 'ABC123'}).state;
+  ['other', 'room'].forEach(function (id) {
+    server.nk.storageWrite([{collection: ROOM_CODES, key: 'ABC123', userId: SYSTEM_USER, value: {company: 'After', matchId: id, size: 6}}]);
+    var res = matchSignal(ctx, server.logger, server.nk, server.dispatcher, 1, room, 'refresh_company') as any;
+    expectEq(res.state.size, id === 'room' ? 6 : 4, 'expand only matching waiting room');
+    expectEq(res.state.company, id === 'room' ? 'After' : 'Before', 'only the assigned room changes name');
+  });
 });

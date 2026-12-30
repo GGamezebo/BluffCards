@@ -1,0 +1,552 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://core/shaders/smooth_upscale.gdshader" id="smooth_upscale"]
+[ext_resource type="Shader" path="res://core/shaders/vertical_tint.gdshader" id="vertical_tint_gdshader"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="noir_portraits_webp"]
+[ext_resource type="Resource" path="res://src/ui/theme/noir_theme.tres" id="noir_theme_tres"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_window.gd" id="path_window_gd"]
+[ext_resource type="Resource" path="res://src/common/player_profile.tres" id="player_profile_tres"]
+[ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="online_events_tres"]
+[ext_resource type="Resource" path="res://src/common/rewards/reward_set.tres" id="reward_set_tres"]
+[ext_resource type="Resource" path="res://src/common/log_settings.tres" id="log_settings_tres"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt_tres"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_step.tscn" id="path_step_tscn"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_now.tscn" id="path_now_tscn"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_card.tscn" id="path_card_tscn"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_range.tscn" id="path_range_tscn"]
+[ext_resource type="Script" path="res://core/lib/center_column/center_column.gd" id="center_column_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/shell.webp" id="shell_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/panel.webp" id="panel_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/scene_mask.webp" id="scene_mask_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/haze.webp" id="haze_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/city.webp" id="city_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/portrait_mask.webp" id="portrait_mask_webp"]
+[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="portrait_gd"]
+[ext_resource type="PackedScene" path="res://src/ui/components/xp_bar/xp_bar.tscn" id="xp_bar_tscn"]
+[ext_resource type="Texture2D" path="res://assets/art/icons/crown.svg" id="crown_svg"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/fan.webp" id="fan_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/back.webp" id="back_webp"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="button_feedback_gd"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_preview.tscn" id="path_preview_tscn"]
+
+[sub_resource type="Gradient" id="cloth_colors"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0, 0.112, 0.094, 1, 0, 0.082, 0.07, 1, 0, 0.045, 0.04, 1)
+
+[sub_resource type="GradientTexture2D" id="cloth"]
+gradient = SubResource("cloth_colors")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.42)
+fill_to = Vector2(1.1, 0.9)
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("smooth_upscale")
+shader_parameter/gold = Color(1, 0.72, 0.4, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("vertical_tint_gdshader")
+shader_parameter/top = Color(1, 0.86, 0.55, 1)
+shader_parameter/bottom = Color(0.89, 0.62, 0.24, 1)
+shader_parameter/span = Vector2(4, 40)
+
+[sub_resource type="AtlasTexture" id="face"]
+atlas = ExtResource("noir_portraits_webp")
+region = Rect2(192, 0, 192, 240)
+filter_clip = true
+
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.012, 0.935, 0.985)
+colors = PackedColorArray(1, 1, 1, 0.2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="list_mask"]
+gradient = SubResource("fade")
+width = 8
+height = 512
+fill_to = Vector2(0, 1)
+
+[node name="PathWindow" type="Control" node_paths=PackedStringArray("page", "back", "city", "portrait", "level_label", "level_number", "count", "bar", "prestige", "prestige_label", "club_title", "info", "list", "scroll", "rows", "play", "empty", "retry", "preview")]
+mouse_filter = 0
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("noir_theme_tres")
+script = ExtResource("path_window_gd")
+profile = ExtResource("player_profile_tres")
+online_events = ExtResource("online_events_tres")
+looks = ExtResource("reward_set_tres")
+log_settings = ExtResource("log_settings_tres")
+tilt = ExtResource("tilt_tres")
+step_scene = ExtResource("path_step_tscn")
+now_scene = ExtResource("path_now_tscn")
+card_scene = ExtResource("path_card_tscn")
+range_scene = ExtResource("path_range_tscn")
+page = NodePath("Column/Page")
+back = NodePath("Column/Page/Back")
+city = NodePath("Column/Page/Panel/Mask/City")
+portrait = NodePath("Column/Page/Panel/Person/Portrait")
+level_label = NodePath("Column/Page/Panel/Info/Level/Word")
+level_number = NodePath("Column/Page/Panel/Info/Level/Number")
+count = NodePath("Column/Page/Panel/Info/Count")
+bar = NodePath("Column/Page/Panel/Info/Bar")
+prestige = NodePath("Column/Page/Panel/Info/Prestige")
+prestige_label = NodePath("Column/Page/Panel/Info/Prestige/Text")
+club_title = NodePath("Column/Page/Panel/Info/Title")
+info = NodePath("Column/Page/Panel/Info")
+list = NodePath("Column/Page/List")
+scroll = NodePath("Column/Page/List/Scroll")
+rows = NodePath("Column/Page/List/Scroll/Air/Rows")
+play = NodePath("Column/Page/Play")
+empty = NodePath("Column/Page/Empty")
+retry = NodePath("Column/Page/Empty/Retry")
+preview = NodePath("Preview")
+
+[node name="Cloth" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("cloth")
+expand_mode = 1
+
+[node name="Column" type="Container" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("center_column_gd")
+max_width = 720.0
+
+[node name="Page" type="Control" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ShellTopLeft" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -69.38
+offset_top = -46.25
+offset_right = 123.34
+offset_bottom = 146.47
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+modulate = Color(1, 1, 1, 0.8)
+
+[node name="ShellTopRight" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 596.66
+offset_top = -46.25
+offset_right = 789.38
+offset_bottom = 146.47
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_h = true
+modulate = Color(1, 1, 1, 0.8)
+
+[node name="ShellLeft0" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -46.25
+offset_top = 431.69
+offset_right = 146.47
+offset_bottom = 624.41
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_v = true
+modulate = Color(1, 1, 1, 0.6)
+
+[node name="ShellRight0" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 573.53
+offset_top = 431.69
+offset_right = 766.25
+offset_bottom = 624.41
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_h = true
+flip_v = true
+modulate = Color(1, 1, 1, 0.6)
+
+[node name="ShellLeft1" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -46.25
+offset_top = 778.59
+offset_right = 146.47
+offset_bottom = 971.31
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_v = true
+modulate = Color(1, 1, 1, 0.5)
+
+[node name="ShellRight1" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 573.53
+offset_top = 778.59
+offset_right = 766.25
+offset_bottom = 971.31
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_h = true
+flip_v = true
+modulate = Color(1, 1, 1, 0.5)
+
+[node name="ShellFootLeft" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -30.84
+offset_top = -323.77
+offset_right = 161.88
+offset_bottom = -131.05
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_v = true
+modulate = Color(1, 1, 1, 0.7)
+
+[node name="ShellFootRight" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 558.12
+offset_top = -323.77
+offset_right = 750.84
+offset_bottom = -131.05
+mouse_filter = 2
+texture = ExtResource("shell_webp")
+expand_mode = 1
+flip_h = true
+flip_v = true
+modulate = Color(1, 1, 1, 0.7)
+
+[node name="Title" type="Label" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 123.34
+offset_top = 4.63
+offset_right = 596.66
+offset_bottom = 67.84
+mouse_filter = 2
+theme_type_variation = &"NoirPathTitle"
+text = "Путь игрока"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Panel" type="Control" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 18.5
+offset_top = 88.65
+offset_right = 700.73
+offset_bottom = 300.64
+mouse_filter = 2
+
+[node name="Frame" type="TextureRect" parent="Column/Page/Panel"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -7.71
+offset_top = -7.71
+offset_right = 689.94
+offset_bottom = 219.7
+mouse_filter = 2
+texture = ExtResource("panel_webp")
+expand_mode = 1
+
+[node name="Mask" type="TextureRect" parent="Column/Page/Panel"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 1.54
+offset_top = 1.54
+offset_right = 402.4
+offset_bottom = 210.45
+mouse_filter = 2
+texture = ExtResource("scene_mask_webp")
+expand_mode = 1
+clip_children = 1
+
+[node name="Haze" type="TextureRect" parent="Column/Page/Panel/Mask"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -15.42
+offset_top = -7.71
+offset_right = 416.27
+offset_bottom = 223.55
+mouse_filter = 2
+texture = ExtResource("haze_webp")
+expand_mode = 1
+modulate = Color(1.7, 1.55, 1.4, 1)
+
+[node name="City" type="TextureRect" parent="Column/Page/Panel/Mask"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -10.02
+offset_top = -94.05
+offset_right = 390.84
+offset_bottom = 289.08
+mouse_filter = 2
+texture = ExtResource("city_webp")
+expand_mode = 1
+modulate = Color(1.5, 1.4, 1.25, 1)
+offset_transform_enabled = true
+
+[node name="Person" type="TextureRect" parent="Column/Page/Panel"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 43.17
+offset_top = -13.88
+offset_right = 240.51
+offset_bottom = 210.06
+mouse_filter = 2
+texture = ExtResource("portrait_mask_webp")
+expand_mode = 1
+clip_children = 1
+
+[node name="Portrait" type="Control" parent="Column/Page/Panel/Person" node_paths=PackedStringArray("face")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("portrait_gd")
+portrait_id = 1
+face = NodePath("Face")
+
+[node name="Face" type="TextureRect" parent="Column/Page/Panel/Person/Portrait"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 0
+offset_top = 0
+offset_right = 197.34
+offset_bottom = 246.68
+mouse_filter = 2
+texture = SubResource("face")
+expand_mode = 1
+material = SubResource("smooth")
+
+[node name="Info" type="VBoxContainer" parent="Column/Page/Panel"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 384.67
+offset_top = -4.63
+offset_right = 658.33
+offset_bottom = 192.72
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 3
+
+[node name="Level" type="HBoxContainer" parent="Column/Page/Panel/Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Word" type="Label" parent="Column/Page/Panel/Info/Level"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathLevel"
+text = "Уровень"
+vertical_alignment = 1
+size_flags_vertical = 4
+
+[node name="Number" type="Label" parent="Column/Page/Panel/Info/Level"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathLevelNumber"
+text = "9"
+vertical_alignment = 1
+size_flags_vertical = 8
+
+[node name="Count" type="Label" parent="Column/Page/Panel/Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathCount"
+text = "210 / 300 XP"
+vertical_alignment = 1
+
+[node name="Bar" parent="Column/Page/Panel/Info" instance=ExtResource("xp_bar_tscn")]
+layout_mode = 2
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 20.04)
+
+[node name="Bar" parent="Column/Page/Panel/Info/Bar" index="0"]
+theme_type_variation = &"NoirPathBar"
+
+[node name="Prestige" type="HBoxContainer" parent="Column/Page/Panel/Info"]
+layout_mode = 2
+mouse_filter = 2
+visible = false
+theme_override_constants/separation = 10
+
+[node name="Crown" type="TextureRect" parent="Column/Page/Panel/Info/Prestige"]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("crown_svg")
+expand_mode = 1
+custom_minimum_size = Vector2(32, 32)
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Column/Page/Panel/Info/Prestige"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathPrestige"
+text = "0 / 100"
+vertical_alignment = 1
+
+[node name="Title" type="Label" parent="Column/Page/Panel/Info"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathClub"
+text = "Завсегдатай"
+vertical_alignment = 1
+custom_minimum_size = Vector2(273.66, 0)
+clip_text = true
+material = SubResource("gold")
+
+[node name="Fan" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 334.56
+offset_top = 62.44
+offset_right = 377.73
+offset_bottom = 97.9
+mouse_filter = 2
+texture = ExtResource("fan_webp")
+expand_mode = 1
+
+[node name="List" type="TextureRect" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 300.64
+offset_right = 0
+offset_bottom = -146.47
+mouse_filter = 2
+texture = SubResource("list_mask")
+expand_mode = 1
+clip_children = 1
+
+[node name="Scroll" type="ScrollContainer" parent="Column/Page/List"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="Air" type="MarginContainer" parent="Column/Page/List/Scroll"]
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_override_constants/margin_bottom = 70
+
+[node name="Rows" type="VBoxContainer" parent="Column/Page/List/Scroll/Air"]
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Empty" type="VBoxContainer" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 123.34
+offset_top = 431.69
+offset_right = 596.66
+offset_bottom = 662.96
+mouse_filter = 2
+visible = false
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Text" type="Label" parent="Column/Page/Empty"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathCount"
+text = "Путь не загрузился"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Retry" type="Button" parent="Column/Page/Empty"]
+layout_mode = 2
+mouse_filter = 0
+custom_minimum_size = Vector2(0, 88)
+focus_mode = 0
+theme_type_variation = &"NoirLineButton"
+text = "Повторить"
+
+[node name="Play" type="Button" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 28.52
+offset_top = -140.3
+offset_right = 689.94
+offset_bottom = -40.09
+mouse_filter = 0
+focus_mode = 0
+theme_type_variation = &"NoirPathPlay"
+text = "Играть"
+
+[node name="Back" type="Button" parent="Column/Page"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 26.98
+offset_top = 1.54
+offset_right = 114.86
+offset_bottom = 89.42
+mouse_filter = 0
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+accessibility_name = "Назад"
+
+[node name="Ring" type="TextureRect" parent="Column/Page/Back"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 8.48
+offset_top = 9.25
+offset_right = 79.4
+offset_bottom = 80.17
+mouse_filter = 2
+texture = ExtResource("back_webp")
+expand_mode = 1
+
+[node name="Feedback" type="Node" parent="Column/Page/Play" node_paths=PackedStringArray("button")]
+script = ExtResource("button_feedback_gd")
+button = NodePath("..")
+
+[node name="Preview" parent="." instance=ExtResource("path_preview_tscn")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+
+[editable path="Column/Page/Panel/Info/Bar"]

@@ -22,7 +22,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/stamp.wav" id="a2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/locked.wav" id="a3"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/chest.wav" id="a4"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/pour.wav" id="a5"]
+[ext_resource type="Resource" path="res://src/features/sfx/reward_chips.tres" id="a5"]
 
 [sub_resource type="Gradient" id="noir_glow"]
 colors = PackedColorArray(0.11, 0.294, 0.294, 0.4, 0.11, 0.294, 0.294, 0)
@@ -71,11 +71,6 @@ script = ExtResource("cue")
 takes = Array[AudioStream]([ExtResource("a4")])
 volume_db = -1.0
 
-[sub_resource type="Resource" id="c_chips"]
-script = ExtResource("cue")
-takes = Array[AudioStream]([ExtResource("a5")])
-volume_db = 0.0
-
 [node name="Contracts" type="Control" node_paths=PackedStringArray("app_bar", "back_button", "letter", "clock", "clock_line", "tickets", "chest", "board", "message", "main_button", "hint", "hint_timer", "flying", "sfx")]
 layout_mode = 3
 anchors_preset = 15
@@ -108,7 +103,7 @@ seal_cue = SubResource("c_seal")
 stamp_cue = SubResource("c_stamp")
 locked_cue = SubResource("c_lock")
 chest_cue = SubResource("c_chest")
-chips_cue = SubResource("c_chips")
+chips_cue = ExtResource("a5")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1

@@ -1,5 +1,7 @@
 extends IScene
 
+const ChipFlight = preload("res://src/ui/components/chip_flight/chip_flight.gd")
+
 ## «Контракты дня»: three goals of the server day, the chest and one button. Opens over the screen that
 ## asked for it, which stays underneath as it was: App/Lobby/Contracts or App/Result/ResultContracts.
 ## Payload {"from": "lobby" | "result"}. Closes with `ev.close_contracts` {"play": the main button was pressed}:
@@ -228,17 +230,10 @@ func _on_lid_open() -> void:
 	if grown:
 		for i in flying.size():
 			var side := (i - (flying.size() - 1) * 0.5) * 34.0
-			_flight.tween_method(_fly.bind(flying[i], start, start.lerp(target, 0.35) + Vector2(side * 3.0, -chip_arc), target), 0.0, 1.0, chip_sec).set_delay(0.12 + i * chip_step_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		_flight.tween_callback(sfx.play.bind(chips_cue)).set_delay(0.12 + chip_sec * 0.85)
+			ChipFlight.add(_flight, flying[i], start, target, Vector2(side * 3.0, -chip_arc), 0.12 + i * chip_step_sec, chip_sec)
+		_flight.tween_callback(sfx.play.bind(chips_cue)).set_delay(0.12 + chip_sec * ChipFlight.CONTACT)
 		_flight.tween_method(func(value: float) -> void: app_bar.set_balance(roundi(value)), float(_balance), float(profile.balance), 0.4).set_delay(0.12 + chip_sec)
 	_flight.tween_callback(_on_opened).set_delay(maxf(rest_sec, 0.6 + chip_sec if grown else 0.0))
-
-
-func _fly(t: float, chip: Control, from: Vector2, over: Vector2, to: Vector2) -> void:
-	chip.visible = t > 0.0 and t < 1.0
-	chip.global_position = from.lerp(over, t).lerp(over.lerp(to, t), t) - chip.size * 0.5
-	chip.scale = Vector2.ONE * lerpf(1.15, 0.7, t)
-	chip.rotation = t * 5.0
 
 
 func _on_opened() -> void:

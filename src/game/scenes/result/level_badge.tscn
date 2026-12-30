@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/result/level_badge.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_emblem.svg" id="2"]
+
+[sub_resource type="Gradient" id="teal"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0.75, 1, 0.94, 1, 0.2, 0.93, 0.84, 0.6, 0.1, 0.85, 0.78, 0)
+interpolation_mode = 2
+
+[sub_resource type="GradientTexture2D" id="burst"]
+gradient = SubResource("teal")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.98, 0.5)
+
+[node name="LevelBadge" type="Control" node_paths=PackedStringArray("plate", "number", "glow")]
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 68.0
+offset_bottom = 68.0
+mouse_filter = 2
+script = ExtResource("1")
+plate = NodePath("Plate")
+number = NodePath("Plate/Number")
+glow = NodePath("Glow")
+
+[node name="Glow" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -46.0
+offset_top = -46.0
+offset_right = 46.0
+offset_bottom = 46.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("burst")
+expand_mode = 1
+
+[node name="Plate" type="TextureRect" parent="."]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Plate"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirLevelEmblem"
+text = "8"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -54,6 +54,23 @@ func _exit_tree() -> void:
 	notices.ev_pushed.disconnect(_next_news)
 
 
+## Leave room for the gift without moving the tables below the row.
+func set_compact(compact: bool) -> void:
+	if chevron.visible != compact:
+		return
+	chevron.visible = not compact
+	envelope.custom_minimum_size.x = 64 if compact else 102
+	envelope.pivot_offset.x = envelope.custom_minimum_size.x / 2
+	var title: Label = contracts_page.get_node("Title")
+	var row: HBoxContainer = pages.get_parent()
+	row.add_theme_constant_override("separation", 10 if compact else 18)
+	contracts_page.add_theme_constant_override("separation", 10 if compact else 18)
+	if compact:
+		title.add_theme_font_size_override("font_size", 29)
+	else:
+		title.remove_theme_font_size_override("font_size")
+
+
 func _on_pressed() -> void:
 	if _news.is_empty():
 		ev_open.emit("contracts")

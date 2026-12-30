@@ -84,7 +84,7 @@ func test_every_cue_has_recordings() -> void:
 	for kind: StringName in [TableMotion.PLAY, TableMotion.DRAW, TableMotion.DRAW_OWN, TableMotion.COLLECT, TableMotion.COLLECT_OWN]:
 		expect(cues.card_left.has(kind) and cues.card_landed.has(kind), "flights of %s sound at both ends" % kind)
 	expect(cues.card_landed.has(TableMotion.STACK), "the old packet sounds on the pile")
-	expect_eq(cues.throw_hits.size(), MatchOps.THROW_COUNT, "every throw has its hit")
+	expect_eq(cues.throw_hits.size(), (load("res://src/common/reactions/reaction_set.tres") as ReactionSet).throw_looks.size(), "every throw has its hit")
 
 
 func test_throw_sounds_on_leaving_and_landing() -> void:
@@ -259,6 +259,41 @@ func test_last_cards_out_bluff_and_small_pile() -> void:
 	_expect_heard(cues.avalanche, "a small pile is no avalanche", 0)
 	_expect_heard(cues.shuffle, "the next deal's shuffle", 1)
 	await _close(scene)
+
+
+func test_music_follows_displayed_hand_reveal_and_departure() -> void:
+	var music := preload("res://src/game/scenes/app_root/night_table.tscn").instantiate() as AudioStreamPlayer
+	tree.root.add_child(music)
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	var seat: Dictionary = view.seats[int(view.me)]
+	view.hand = view.hand.slice(0, 2)
+	await _play(scene, view, [])
+	expect_eq(music.get("mode"), 1, "two local cards")
+	var timer := music.get_node("Reveal") as Timer
+	var order: Array[String] = []
+	var on_reveal := func() -> void: order.append("music")
+	scene.music_events.ev_music_reveal.connect(on_reveal)
+	scene.trick.ev_card_flipped.connect(func() -> void: order.append("flip"))
+	view.deal.phase = "reveal"
+	view.deal.reveal = {"card": 45, "truth": true, "checker": 0, "loser": 0, "count": 11}
+	await _play(scene, view, [view.deal.reveal.merged({"t": "reveal", "seat": 0, "rank": 11})])
+	scene.music_events.ev_music_reveal.disconnect(on_reveal)
+	expect_eq(order, ["music", "flip"], "music softens before the card turns")
+	seat.out = true
+	view.hand = []
+	await _play(scene, view, [])
+	expect_eq(music.get("mode"), 2, "out of the deal")
+	seat.out = false
+	view.own = view.me
+	view.me = -1
+	await _play(scene, view, [])
+	expect_eq(music.get("mode"), 2, "spectator")
+	await _close(scene)
+	expect(timer.is_stopped() and music.playing, "leaving cancels reveal without stopping music")
+	expect_eq(music.get("mode"), 0, "normal mix outside the table")
+	music.queue_free()
+	await tree.process_frame
 
 
 func test_countdown_ticks_once_a_second() -> void:

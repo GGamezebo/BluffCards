@@ -4,6 +4,8 @@
 
 var RANK_COUNT = 13;
 var DECK_SIZE = 52;
+var SIX_RANK = 4; // Card IDs 16..51 keep their original suits and artwork.
+var SHORT_HAND = 6;
 /** Hand size by players in the deal (concept/rules.md «Раздача и добор»). */
 var HAND_SMALL_TABLE = 7;
 var HAND_LARGE_TABLE = 5;
@@ -114,6 +116,7 @@ interface Standing {
 class Deal {
   players: DealPlayer[];
   deck: number[];
+  minRank: number;
   pile: number[] = [];
   packet: number[] = [];
   /** Sizes of the packets in the pile (oldest first), for the table fan. */
@@ -131,11 +134,12 @@ class Deal {
   events: DealEvent[] = [];
 
   /** `seats` in clockwise order; `first` is an index into it. `deck` (top = last) only for scripted deals. */
-  constructor(seats: number[], first: number, rng: Rng, deck?: number[]) {
+  constructor(seats: number[], first: number, rng: Rng, deck?: number[], tableSize: number = seats.length) {
     this.players = [];
     for (var i = 0; i < seats.length; i++) this.players.push({seat: seats[i], hand: [], minus: [], exit: 0});
-    this.deck = deck ? deck.slice() : shuffled(fullDeck(), rng);
-    this.handSize = handSizeFor(seats.length);
+    this.minRank = tableSize === 4 ? SIX_RANK : 0;
+    this.deck = deck ? deck.slice() : shuffled(fullDeck().slice(this.minRank * 4), rng);
+    this.handSize = this.minRank ? SHORT_HAND : handSizeFor(seats.length);
     this.first = first;
     this.actor = first;
     this.opener = first;
@@ -188,7 +192,7 @@ class Deal {
     }
     var opening = this.phase === 'open';
     if (opening) {
-      if (typeof rank !== 'number' || rank % 1 !== 0 || rank < 0 || rank >= RANK_COUNT) return 'bad_rank';
+      if (typeof rank !== 'number' || rank % 1 !== 0 || rank < this.minRank || rank >= RANK_COUNT) return 'bad_rank';
       if (this.isDead(rank)) return 'dead_rank';
       this.opener = index;
       this.rank = rank;
@@ -250,7 +254,7 @@ class Deal {
     this.last = -1;
     this.rounds++;
     this.reveal = null;
-    if (this.dead().length === RANK_COUNT) {
+    if (this.dead().length === RANK_COUNT - this.minRank) {
       this.phase = 'done';
       this.events.push({t: 'done', seat: -1});
     } else {
@@ -335,7 +339,10 @@ class Series {
   /** All seats in clockwise order. */
   seats: number[];
 
-  constructor(mode: string, seats: number[]) {
+  // Public cups only. Private rooms retain the original knockout series.
+  cup: boolean;
+  constructor(mode: string, seats: number[], publicTable: boolean = false) {
+    this.cup = publicTable && mode === 'series' && seats.length === 6;
     this.mode = mode;
     this.seats = seats.slice();
     this.alive = seats.slice();
@@ -357,19 +364,48 @@ class Series {
     }
     this.firstSeat = this.alive[first];
     this.dealNo++;
-    return new Deal(this.alive, first, rng, deck);
+    return new Deal(this.alive, first, rng, deck, this.cup && this.dealNo === 2 ? 4 : this.seats.length);
+  }
+
+  /** Only at a resolved round boundary. Each unburned rank can add one minus.
+   * An exited player cannot gain any and wins a tie against any active player.
+   * In qualifying only the order inside the top four may still change. */
+  stopIfDecided(deal: Deal): boolean {
+    if (!this.cup || deal.phase !== 'open' || deal.rounds === 0 || deal.pile.length) return false;
+    var left = RANK_COUNT - deal.minRank - deal.dead().length;
+    var alive = this.alive;
+    var order = deal.standings().filter(function (s) { return alive.indexOf(s.seat) >= 0; });
+    for (var j = this.dealNo === 1 ? 4 : 1; j < order.length; j++) {
+      for (var i = 0; i < j; i++) {
+        var better = order[i];
+        if (better.exit >= 1000 && better.minus + left >= order[j].minus) return false;
+      }
+    }
+    if (deal.events.length && deal.events[deal.events.length - 1].t === 'turn') deal.events.pop();
+    deal.phase = 'done';
+    deal.events.push({t: 'done', seat: -1});
+    return true;
   }
 
   finishDeal(deal: Deal): DealResult {
     var standings = deal.standings();
     var out: number[] = [];
-    if (this.mode === 'series') {
+    if (this.cup) {
+      var eligible = this.alive;
+      var ranked = standings.filter(function (s) { return eligible.indexOf(s.seat) >= 0; });
+      var keep = this.dealNo === 1 ? 4 : 1;
+      for (var k = ranked.length - 1; k >= keep; k--) {
+        out.push(ranked[k].seat);
+        this.eliminated.push([ranked[k].seat]);
+      }
+      this.alive = eligible.filter(function (seat) { return out.indexOf(seat) < 0; });
+    } else if (this.mode === 'series') {
       // A seat surrendered during the deal is already out: a bot only played its cards.
       var alive = this.alive;
       var rated = standings.filter(function (s) { return alive.indexOf(s.seat) >= 0; });
       var worst = rated[rated.length - 1].minus;
       for (var i = 0; i < rated.length; i++) if (rated[i].minus === worst) out.push(rated[i].seat);
-      // A full tie cannot happen with 13 minuses and < 13 players; never empty the table anyway.
+      // A 3–3–3 tie on the short deck repeats the deal without eliminating anyone.
       if (out.length === this.alive.length) out = [];
       if (out.length > 0) {
         this.eliminated.push(out);
@@ -412,7 +448,7 @@ var FREE_PRIZES: {[mode: string]: {[seats: number]: number[]}} = {
 /** Paid club: the bank is every seat's fee; shares of it by place, per seat count. */
 var PAID_SHARES: {[seats: number]: number[]} = {
   4: [0.7, 0.3],
-  6: [0.55, 0.3, 0.15],
+  6: [0.5, 0.3, 0.2],
 };
 var PAID_FEES = [100, 500, 2500, 10000, 50000];
 
@@ -453,11 +489,13 @@ function tableCatalog(sizes: number[]): {free_tables: {mode: string, size: numbe
   var modes = ['quick', 'series'];
   for (var m = 0; m < modes.length; m++) {
     for (var i = 0; i < sizes.length; i++) {
+      if (!publicSizeFor(modes[m], sizes[i])) continue;
       var prizes = (FREE_PRIZES[modes[m]] || {})[sizes[i]] || [];
       free.push({mode: modes[m], size: sizes[i], prize: prizes[0] || 0});
     }
   }
   for (var j = 0; j < sizes.length; j++) {
+    if (!publicSizeFor('series', sizes[j])) continue;
     var shares = PAID_SHARES[sizes[j]] || [];
     paid.push({size: sizes[j], shares: shares.map(function (x) { return Math.round(x * 100); })});
   }
@@ -472,4 +510,16 @@ function placeOf(placements: number[][], seat: number): number {
     start += placements[g].length;
   }
   return 0;
+}
+
+/** Net chips and prestige for each place, using the same calculation as settlement. */
+function tournamentRewards() {
+  var order = [[0],[1],[2],[3],[4],[5]];
+  return [0].concat(PAID_FEES).map(function (fee) {
+    var chips = prizesFor(order, 'public', 'series', fee, 6);
+    var prestige = prestigeFor(order, 'public', fee, 6);
+    return {fee: fee, places: order.map(function (_, seat) {
+      return {net: chips[seat] - fee, prestige: prestige[seat]};
+    })};
+  });
 }

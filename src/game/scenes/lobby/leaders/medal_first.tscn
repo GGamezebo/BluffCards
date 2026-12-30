@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/medal.tscn" id="1_base"]
+
+[node name="Medal" instance=ExtResource("1_base")]
+
+[node name="Shape" parent="." index="0"]
+theme_type_variation = &"NoirMedalFillFirst"
+
+[node name="Rim" parent="." index="1"]
+theme_type_variation = &"NoirMedalRimFirst"

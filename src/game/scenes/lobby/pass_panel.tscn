@@ -1,0 +1,193 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/pass_panel.gd" id="s"]
+
+[node name="PassPanel" type="VBoxContainer"]
+script = ExtResource("s")
+theme_override_constants/separation = 10
+
+[node name="Tabs" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+
+[node name="Season" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Inventory" type="Button" parent="Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Content" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+visible = false
+theme_override_constants/separation = 12
+
+[node name="Progress" type="ProgressBar" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 60.0
+show_percentage = false
+custom_minimum_size = Vector2(0, 14)
+
+[node name="Hint" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_type_variation = &"NoirHintLabel"
+autowrap_mode = 2
+
+[node name="Preview" type="Control" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 210)
+mouse_filter = 2
+
+[node name="Fabric" type="ColorRect" parent="Content/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+
+[node name="Icon" type="TextureRect" parent="Content/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Sample" type="Label" parent="Content/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"NoirWindowTitle"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Description" type="VBoxContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+
+
+[node name="Caption" type="Label" parent="Content/Description"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+theme_type_variation = &"NoirSubtitle"
+autowrap_mode = 2
+
+[node name="Use" type="Button" parent="Content/Description"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Track" type="GridContainer" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 2
+
+[node name="Step0" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step1" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step2" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step3" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step4" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step5" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step6" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step7" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true
+
+[node name="Step8" type="Button" parent="Content/Track"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 72)
+theme_type_variation = &"NoirLineButton"
+mouse_filter = 1
+clip_text = true

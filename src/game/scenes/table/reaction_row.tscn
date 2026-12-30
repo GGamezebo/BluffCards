@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/reaction_row.gd" id="1_row"]
+
+[sub_resource type="Gradient" id="fade"]
+colors = PackedColorArray(0.851, 0.702, 0.4, 0, 0.973, 0.91, 0.69, 0.8)
+
+[sub_resource type="GradientTexture2D" id="fade_tex"]
+gradient = SubResource("fade")
+width = 256
+height = 2
+
+[node name="ReactionRow" type="VBoxContainer" node_paths=PackedStringArray("header", "title_label", "grid")]
+theme_override_constants/separation = 12
+script = ExtResource("1_row")
+header = NodePath("Header")
+title_label = NodePath("Header/Title")
+grid = NodePath("Grid")
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Left" type="TextureRect" parent="Header"]
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("fade_tex")
+expand_mode = 1
+
+[node name="Title" type="Label" parent="Header"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirCaption"
+theme_override_colors/font_color = Color(0.973, 0.91, 0.69, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="Right" type="TextureRect" parent="Header"]
+custom_minimum_size = Vector2(0, 3)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("fade_tex")
+expand_mode = 1
+flip_h = true
+
+[node name="Grid" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 4

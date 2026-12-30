@@ -75,11 +75,33 @@ func test_account_actions_clear_the_dock() -> void:
 	var scene := await _open("lobby")
 	var account := scene.account_window as AccountWindow
 	scene.window_stack.open_stacked_window(account)
+	expect(not scene.app_bar.visible, "the profile has its own header, no second bar")
+	expect_eq(account.balance_label.text, Cards.chips(scene.profile.balance), "the balance is in the profile header")
 	for height in [1280, 1558, 1280]:
 		scene.get_parent().size = Vector2i(720, height)
 		await _settle()
 		expect(account.get_global_rect().encloses(account.delete_button.get_global_rect()), "last action clears navigation")
 		expect(account.lesson_button.size.y >= 80.0, "lesson retains its touch target")
+	var veteran := PlayerProfile.new()
+	veteran.apply({"level":90, "level_xp":1075, "level_xp_need":1075, "level_prestige_need":50,
+		"level_items":[{"level":15, "kind":"title", "id":"virtuoso"}]})
+	account.setup(veteran)
+	await _settle()
+	for button: Button in [account.google_button, account.apple_button, account.telegram_button, account.delete_button]:
+		expect(account.get_global_rect().encloses(button.get_global_rect()), "all actions fit with title and prestige")
+	for size in [Vector2i(720, 1280), Vector2i(720, 1558), Vector2i(2048, 1280)]:
+		scene.get_parent().size = size
+		for name in ["Я", "Маша", "Николай", "Александра Великая", "Непобедимый Шулер"]:
+			veteran.display_name = name
+			account.setup(veteran)
+			await _settle()
+			var words := account.name_label.get_global_rect()
+			expect(not words.intersects(account.rename_button.get_global_rect()), "%s leaves the pencil alone" % name)
+			expect(account.stage.get_global_rect().encloses(account.rename_button.get_global_rect()), "%s keeps the pencil on screen" % name)
+			expect(account.name_label.get_line_count() <= 2, "%s takes two lines at most" % name)
+	scene.window_stack.close_stacked_window()
+	await _settle()
+	expect(scene.app_bar.visible, "back home the bar returns")
 	await _close(scene)
 
 

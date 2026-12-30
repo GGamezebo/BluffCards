@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="384" height="384" viewBox="0 0 384 384">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2=".72" y2="1">
+<stop stop-color="#a56113"/><stop offset=".22" stop-color="#ffda72"/><stop offset=".36" stop-color="#fff5bd"/><stop offset=".52" stop-color="#f6b239"/><stop offset=".76" stop-color="#bf6810"/><stop offset=".96" stop-color="#ffda75"/>
+</linearGradient>
+<linearGradient id="face" x2=".5" y2="1">
+<stop stop-color="#9a4e0c"/><stop offset=".42" stop-color="#df8b1c"/><stop offset="1" stop-color="#ffcb50"/>
+</linearGradient>
+<path id="club" d="M186 215 C145 268 91 212 126 174 Q139 160 159 164 C114 91 270 91 225 164 Q245 160 258 174 C293 212 239 268 198 215 Q201 245 223 261 H161 Q183 245 186 215Z"/>
+</defs>
+<circle cx="192" cy="202" r="159" fill="#68320b" stroke="#39200d" stroke-width="6"/>
+<circle cx="192" cy="200" r="153" fill="none" stroke="#ed9c31" stroke-width="11" stroke-dasharray="4 5"/>
+<circle cx="192" cy="188" r="159" fill="url(#gold)" stroke="#8c460d" stroke-width="4"/>
+<circle cx="192" cy="188" r="152" fill="none" stroke="#fff2aa" stroke-width="3"/>
+<circle cx="192" cy="188" r="133" fill="none" stroke="#9d510e" stroke-width="20" stroke-dasharray="30 22.23"/>
+<circle cx="192" cy="188" r="134" fill="none" stroke="#ffefa2" stroke-width="16" stroke-dasharray="29 23.62"/>
+<circle cx="192" cy="188" r="113" fill="url(#face)" stroke="#8f4908" stroke-width="5"/>
+<circle cx="192" cy="188" r="107" fill="none" stroke="#ffdc71" stroke-width="3"/>
+<use xlink:href="#club" fill="#76400d" transform="translate(0 6)"/>
+<use xlink:href="#club" fill="url(#gold)" stroke="#fff3a7" stroke-width="3"/>
+<path fill="#fffdea" d="M89 35 Q94 82 137 84 Q94 88 89 134 Q85 88 41 84 Q85 82 89 35Z"/>
+</svg>

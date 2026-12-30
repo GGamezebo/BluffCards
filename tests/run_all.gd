@@ -52,6 +52,8 @@ func _run() -> void:
 	for f in failures:
 		printerr("[FAIL] ", f)
 	print("[tests] %d tests, %d checks, %d failures" % [total_tests, total_checks, failures.size()])
+	# The audio thread lets go of the sounds of the last closed scene a little later.
+	await create_timer(0.3).timeout
 	quit(1 if failures.size() > 0 else 0)
 
 

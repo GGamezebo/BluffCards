@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="RewardSet" format=3]
+
+[ext_resource type="Script" path="res://src/common/rewards/reward_set.gd" id="set"]
+[ext_resource type="Script" path="res://src/common/rewards/reward_look.gd" id="look"]
+[ext_resource type="Script" path="res://src/common/rewards/title_look.gd" id="title"]
+[ext_resource type="PackedScene" path="res://src/common/rewards/reward_preview.tscn" id="preview"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/title_guest.webp" id="title_guest"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/title_regular.webp" id="title_regular"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/title_sharper.webp" id="title_sharper"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/title_virtuoso.webp" id="title_virtuoso"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/wink.webp" id="wink"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cake.webp" id="cake"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/your_move.webp" id="your_move"]
+
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/club_coin.svg" id="club_coin"]
+
+[sub_resource type="Resource" id="club"]
+script = ExtResource("look")
+kind = "club"
+caption = "Бонус клуба"
+kind_name = "Бонус клуба"
+names_kind = true
+note = "Подарки, контракты и мастерство"
+names = Dictionary[String, String]({
+"10": "+10%",
+"20": "+20%",
+"30": "+30%",
+"40": "+40%",
+"50": "+50%"
+})
+pictures = Dictionary[String, Texture2D]({
+"10": ExtResource("club_coin"),
+"20": ExtResource("club_coin"),
+"30": ExtResource("club_coin"),
+"40": ExtResource("club_coin"),
+"50": ExtResource("club_coin")
+})
+
+[sub_resource type="Resource" id="titles"]
+script = ExtResource("title")
+kind = "title"
+caption = "Новый титул"
+kind_name = "Титул"
+names_kind = true
+note = "Виден соперникам на клубной карточке"
+action = "Применить"
+action_off = "Снять"
+on_portrait = true
+pictures = Dictionary[String, Texture2D]({
+"guest": ExtResource("title_guest"),
+"regular": ExtResource("title_regular"),
+"sharper": ExtResource("title_sharper"),
+"virtuoso": ExtResource("title_virtuoso")
+})
+
+[sub_resource type="Resource" id="phrases"]
+script = ExtResource("look")
+kind = "phrase"
+caption = "Новая фраза"
+kind_name = "Фраза"
+note = "Уже среди реакций за столом"
+names = Dictionary[String, String]({
+"your_move": "Твой ход!"
+})
+pictures = Dictionary[String, Texture2D]({
+"your_move": ExtResource("your_move")
+})
+preview = ExtResource("preview")
+
+[sub_resource type="Resource" id="emotions"]
+script = ExtResource("look")
+kind = "emoji"
+caption = "Новая эмоция"
+kind_name = "Эмоция"
+note = "Уже среди реакций за столом"
+names = Dictionary[String, String]({
+"wink": "Подмигивание"
+})
+pictures = Dictionary[String, Texture2D]({
+"wink": ExtResource("wink")
+})
+preview = ExtResource("preview")
+
+[sub_resource type="Resource" id="throws"]
+script = ExtResource("look")
+kind = "throw"
+caption = "Новый бросок"
+kind_name = "Бросок"
+note = "Уже среди реакций за столом"
+names = Dictionary[String, String]({
+"cake": "Торт"
+})
+pictures = Dictionary[String, Texture2D]({
+"cake": ExtResource("cake")
+})
+preview = ExtResource("preview")
+
+[resource]
+script = ExtResource("set")
+looks = Array[ExtResource("look")]([SubResource("titles"), SubResource("phrases"), SubResource("emotions"), SubResource("throws"), SubResource("club")])

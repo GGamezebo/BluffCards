@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/components/cup_shelf/cup_shelf.gd" id="1"]
+
+[node name="Cups" type="HBoxContainer"]
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="Slot0" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="Slot0"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Slot0"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Slot1" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="Slot1"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Slot1"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Slot2" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="Slot2"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Slot2"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Slot3" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="Slot3"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Slot3"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Slot4" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="Slot4"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Slot4"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Slot5" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="Slot5"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="Slot5"]
+layout_mode = 2
+theme_type_variation = &"NoirValue"
+horizontal_alignment = 1
+text_overrun_behavior = 3

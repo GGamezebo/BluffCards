@@ -5,6 +5,12 @@ extends IScene
 ## one WindowStackManager; every request leaves through OnlineEvents (tables, rooms and data live in App/Online).
 ## Payload: {"window": "tournaments" | "friends" | "games" | ""} opens that window (e.g. after a cancelled search).
 
+const SeasonDialog = preload("res://src/game/scenes/lobby/leaders/season_dialog.gd")
+@onready var season_dialog: SeasonDialog = $SeasonDialog
+var _season_shown := ""
+
+const GiftPreview = preload("res://src/game/scenes/lobby/dev/gift_preview.gd")
+
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
 @export var notices: Notices
@@ -19,6 +25,8 @@ extends IScene
 @export var join_window: JoinWindow
 @export var leaders_window: LeadersWindow
 @export var account_window: AccountWindow
+## «Путь игрока»: covers the whole lobby, opened from the account.
+@export var path_window: PathWindow
 ## Everything of the lobby but its dialogs: hidden while a finished game is open over it.
 @export var content: Control
 ## Results waiting in «Игры», on the button of the dock.
@@ -32,12 +40,25 @@ extends IScene
 @export var delete_dialog: ModalDialog
 ## Name of the player: asked once after the first sign-in, changed from «Аккаунт».
 @export var name_dialog: ModalDialog
+@export var title_dialog: TitleDialog
+@export var gift_dialog: GiftDialog
+@export var avatar_dialog: AvatarDialog
+## «Новые награды»: rewards of levels passed earlier that no window has shown yet.
+@export var reward_show: RewardShow
+## They are told this long after the menu has come to rest.
+@export var rewards_delay_sec: float = 0.8
 @export var name_edit: LineEdit
 @export var name_random_button: Button
 @export var name_error: Label
 ## Sound settings: the gear first in the top bar opens the shared dialog (not on the window stack).
 @export var settings_button: SettingsButton
 @export var settings_dialog: SettingsDialog
+@export_group("Dev")
+@export var platform_caps: PlatformCaps
+## The wrench beside the gear: only in a dev build and only while the server runs with its dev flag.
+@export var dev_button: Button
+@export var dev_dialog: DevDialog
+@export_group("")
 ## What this device has already shown of «Контракты дня» (`ContractMarks`).
 @export var marks_path: String = "user://contracts.cfg"
 @export_group("Welcome")
@@ -58,6 +79,23 @@ var _pending_fee: int = 0
 var _pending_seats: int = 0
 var _pending_members: Array = []
 var _badge_pop: Tween
+const LIVE_TABLE := preload("res://src/game/scenes/lobby/live_table.tscn")
+@onready var live_tables: VBoxContainer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables
+@onready var _table_refresh: Timer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables/Refresh
+var _tables: Array = []
+
+@onready var online_dot: Panel = $Column/Frame/Dock/Friends/Online
+const CompanyControls := preload("res://src/game/scenes/lobby/company_controls.gd")
+@onready var company_controls: CompanyControls = $ManageCompany/Center/Panel/Box/Content/Controls
+@onready var requests_badge: Label = $Column/Frame/Dock/Friends/Requests
+var _rewards_wait: Tween
+var _offered_to: String = ""
+## A table is being looked for: the menu is about to go away.
+var _finding: bool = false
+## Level before the dev command on its way.
+var _gift_preview: GiftPreview
+var _preview_owner := ""
+var _dev_level: int = 0
 
 
 var _declined := false
@@ -71,6 +109,7 @@ var _declined := false
 
 
 func initialize(data: Dictionary) -> void:
+	_offered_to = ""
 	_log = LogChannel.new("lobby", log_settings)
 	var destinations: Array[Control] = [home_window, games_window, friends_window, leaders_window]
 	var dock := get_node("Column/Frame/Dock")
@@ -90,8 +129,27 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(home_window.contracts_row.contracts.changed, _greet_contracts)
 	_listener.add(settings_button.pressed, _open_settings)
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
+	_listener.add(dev_button.pressed, func() -> void: dev_dialog.open_tools(profile))
+	_listener.add(leaders_window.ev_prize, season_dialog.forecast)
+	_listener.add(season_dialog.ev_seen, func(owner: String, season: int) -> void:
+		if owner == profile.user_id:
+			if int(profile.season_envelope.get("season", 0)) == season:
+				profile.season_envelope = {}
+			online_events.ev_season_seen.emit(owner, season))
+	_listener.add(dev_dialog.ev_preview_season, func(index: int) -> void:
+		if profile.dev_tools and dev_dialog.visible:
+			dev_dialog.close()
+			var top: int = [1, 5, 10, 20, 35, 50][index]
+			season_dialog.present({"season":2, "rank":top, "top":top, "chips":[5000,2500,1500,800,400,200][index], "king":index == 0}, profile.user_id, true))
+	_listener.add(dev_dialog.ev_preview_gift, _preview_gift)
+	_listener.add(dev_dialog.ev_command, _on_dev_command)
+	_listener.add(online_events.ev_dev_answer, _on_dev_answer)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
+	_listener.add(gift_dialog.ev_closed, _offer_rewards)
+	_listener.add(home_window.ev_open_club_gift, func() -> void:
+		if _is_quiet():
+			gift_dialog.open_gift(app_bar.balance_label))
 	_listener.add(home_window.ev_plaque, _open_from_plaque)
 	_listener.add(home_window.visibility_changed, _tell_news)
 	_listener.add(notices.ev_pushed, _tell_news)
@@ -117,6 +175,11 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(friends_window.ev_create_room, func(ids: Array) -> void: online_events.ev_create_room.emit(ids))
 	_listener.add(friends_window.ev_open_company, func(id: String) -> void: online_events.ev_open_company.emit(id))
 	_listener.add(friends_window.ev_add_friend, func(id: String) -> void: online_events.ev_add_friend.emit(id))
+	_listener.add(friends_window.ev_gather_company, func(id: String, ids: Array) -> void: online_events.ev_gather_company.emit(id, ids))
+	company_controls.bind_dialog($ManageCompany)
+	_listener.add(friends_window.ev_manage_company, func(company: Dictionary, social: Dictionary) -> void:
+		company_controls.open(company, social, profile.user_id))
+	_listener.add(company_controls.ev_edit, func(request: Dictionary) -> void: online_events.ev_edit_company.emit(request))
 	_listener.add(friends_window.ev_new_company, _on_new_company)
 	_listener.add(company_dialog.ev_primary, _on_company_confirmed)
 	_listener.add(company_dialog.ev_secondary, company_dialog.close)
@@ -126,7 +189,38 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(online_events.ev_games, games_window.setup)
 	_listener.add(online_events.ev_game_finished, _on_game_finished)
 	_listener.add(join_window.ev_join, func(code: String) -> void: online_events.ev_join_room.emit(code))
-	_listener.add(leaders_window.ev_scope, func(scope: String) -> void: online_events.ev_load_leaders.emit(scope))
+	_listener.add(leaders_window.ev_request, func(board: String, scope: String) -> void: online_events.ev_load_leaders.emit(board, scope))
+	_listener.add(leaders_window.ev_tournaments, _open_tournaments)
+	# «Мой профиль» has its own header with the balances: no second bar over it.
+	_listener.add(account_window.visibility_changed, _show_bar)
+	_show_bar()
+	_listener.add(account_window.ev_equip, online_events.ev_equip.emit)
+	_listener.add(account_window.ev_magician, func() -> void: online_events.ev_set_avatar.emit(1001, RefCounted.new()))
+	_listener.add(account_window.ev_title, func() -> void: title_dialog.open_titles(profile))
+	_listener.add(account_window.ev_club_bonus, func() -> void:
+		online_events.ev_toast.emit(tr("Подарки, контракты и мастерство · +%d%%") % profile.club_bonus))
+	_listener.add(account_window.ev_path, func() -> void: window_stack.open_stacked_window(path_window))
+	_listener.add(path_window.back.pressed, window_stack.close_stacked_window)
+	_listener.add(path_window.ev_play, _play_from_path)
+	_listener.add(title_dialog.ev_chosen, func(id: String) -> void: online_events.ev_set_title.emit(id))
+	_listener.add(online_events.ev_title_saved, title_dialog.close)
+	_listener.add(account_window.ev_avatar, func() -> void: avatar_dialog.open_avatars(profile))
+	_listener.add(avatar_dialog.ev_chosen, online_events.ev_set_avatar.emit)
+	_listener.add(online_events.ev_avatar_saved, avatar_dialog.saved)
+	_listener.add(online_events.ev_avatar_failed, _on_avatar_failed)
+	_listener.add(online_events.ev_find_table, func(_mode: String, _size: int, _fee: int) -> void: _finding = true)
+	_listener.add(online_events.ev_find_failed, func() -> void:
+		_finding = false
+		_offer_rewards())
+	reward_show.setup(profile, online_events)
+	path_window.setup(profile, online_events)
+	_listener.add(reward_show.ev_closed, _on_profile_changed)
+	_listener.add(home_window.visibility_changed, _offer_rewards)
+	for child in get_children():
+		if child is ModalDialog:
+			_listener.add(child.ev_closed, _offer_rewards)
+	_listener.add(online_events.ev_title_failed, _on_title_failed)
+	_listener.add(online_events.ev_friend_answer, _on_friend_answer)
 	_listener.add(account_window.ev_rename, func() -> void: _open_name_dialog(false))
 	_listener.add(name_dialog.ev_primary, _on_name_confirmed)
 	_listener.add(name_edit.text_submitted, func(_text: String) -> void: _on_name_confirmed())
@@ -142,14 +236,23 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(delete_dialog.ev_primary, _on_delete_confirmed)
 	_listener.add(delete_dialog.ev_secondary, delete_dialog.close)
 	_listener.add(online_events.ev_status, home_window.set_status)
-	_listener.add(online_events.ev_leaders, func(d: Dictionary) -> void: leaders_window.setup(d, profile.balance))
-	_listener.add(online_events.ev_social, friends_window.setup)
+	_listener.add(online_events.ev_leaders, leaders_window.setup)
+	_listener.add(online_events.ev_social, _show_social)
+	_listener.add(_table_refresh.timeout, func() -> void:
+		if profile.signed_in and home_window.is_visible_in_tree() and not _finding:
+			online_events.ev_load_social.emit())
+	_listener.add(online_events.ev_friend_presence, func(id: String, connected: bool) -> void:
+		friends_window.set_presence(id, connected)
+		_show_requests())
+	_listener.add(online_events.ev_social_changed, func() -> void: online_events.ev_load_social.emit())
 	_listener.add(online_events.ev_account_deleted, _on_account_deleted)
 	_listener.add(name_dialog.ev_closed, func() -> void: _autoplay_quick = false)
 	var window := str(data.get("window", ""))
 	_autoplay_quick = window == "lesson_quick"
 	_on_profile_changed()
 	online_events.ev_refresh_profile.emit()
+	if window != "friends" and profile.signed_in:
+		online_events.ev_load_social.emit()
 	if window == "tournaments":
 		window_stack.open_stacked_window(tournaments_window)
 	elif window == "friends":
@@ -160,7 +263,10 @@ func initialize(data: Dictionary) -> void:
 
 
 func deinit() -> void:
+	_table_refresh.stop()
 	_listener.deinit()
+	if _rewards_wait != null:
+		_rewards_wait.kill()
 	super.deinit()
 
 
@@ -212,7 +318,54 @@ func _unhandled_input(event: InputEvent) -> void:
 		for child in get_children():
 			if child is ModalDialog and child.visible:
 				return
+		if reward_show.window.visible:
+			return
 		root_events.ev_exit.emit()
+
+
+func _show_tables(tables: Array) -> void:
+	if tables == _tables:
+		return
+	_tables = tables.duplicate(true)
+	for child in live_tables.get_children():
+		if child is Button:
+			live_tables.remove_child(child)
+			child.queue_free()
+	live_tables.visible = not tables.is_empty()
+	for table: Dictionary in tables:
+		var row := LIVE_TABLE.instantiate() as Button
+		live_tables.add_child(row)
+		var faces := row.get_node("Row/Faces")
+		for i in faces.get_child_count():
+			var face := faces.get_child(i) as Avatar
+			face.visible = i < table.avatars.size()
+			if face.visible:
+				face.avatar_id = int(table.avatars[i])
+		var count := "● %d/%d" % [table.seats, table.size]
+		var action := "За стол" if table.join else "Смотреть"
+		row.get_node("Row/Company").text = table.name
+		row.get_node("Row/Count").text = count
+		row.get_node("Row/Action").text = action
+		row.accessibility_name = "%s %s %s" % [table.name, count, action]
+		row.pressed.connect(online_events.ev_open_game.emit.bind(str(table.match_id)))
+
+
+func _show_social(data: Dictionary) -> void:
+	if data.get("companies", []).is_empty():
+		_table_refresh.stop()
+	elif _table_refresh.is_stopped():
+		_table_refresh.start()
+	_show_tables(data.get("tables", []))
+	company_controls.check_revision(data)
+	friends_window.setup(data)
+	_show_requests()
+
+
+func _show_requests() -> void:
+	var count := friends_window.incoming
+	requests_badge.visible = count > 0
+	online_dot.visible = count == 0 and friends_window.online_count > 0
+	requests_badge.text = str(count) if count < 100 else "99+"
 
 
 func _show_unseen(count: int) -> void:
@@ -228,6 +381,23 @@ func _show_unseen(count: int) -> void:
 	_badge_pop.tween_property(unseen_badge, "scale", Vector2.ONE, badge_pop_sec * 0.6)
 
 
+## From «Лидеры»: the tables are left behind, back leads home.
+func _open_tournaments() -> void:
+	window_stack.open_stacked_window(home_window)
+	window_stack.open_stacked_window(tournaments_window)
+
+
+## To the usual choice of a table; nothing is searched for by itself.
+func _play_from_path() -> void:
+	_log.info("path_play")
+	window_stack.open_stacked_window(home_window)
+	home_window.point_at_tables()
+
+
+func _show_bar() -> void:
+	app_bar.visible = not account_window.visible
+
+
 func _open_settings() -> void:
 	settings_dialog.open_settings()
 	settings_dialog.primary_button.text = "Пройти обучение"
@@ -236,10 +406,23 @@ func _open_settings() -> void:
 
 
 func _on_profile_changed() -> void:
+	if season_dialog.visible and (not profile.signed_in or not season_dialog.recipient.is_empty() and season_dialog.recipient != profile.user_id):
+		season_dialog.close()
+	if gift_dialog.visible and (not profile.signed_in or not profile.active_match.is_empty()):
+		gift_dialog.close()
 	app_bar.set_balance(profile.balance)
 	app_bar.set_prestige(profile.prestige)
 	app_bar.set_portrait(profile.avatar)
 	_show_unseen(profile.unseen_games)
+	app_bar.set_level(profile.level)
+	dev_button.visible = platform_caps.dev_build and profile.dev_tools
+	if is_instance_valid(_gift_preview) and (not dev_button.visible or _preview_owner != profile.user_id or not profile.active_match.is_empty()):
+		_gift_preview.close()
+	if dev_dialog.visible:
+		if dev_button.visible:
+			dev_dialog.refresh(profile)
+		else:
+			dev_dialog.close()
 	var learning := profile.signed_in and profile.completed_games < 2
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
 	# After the lesson the invitation to it gives its place to «Контракты дня».
@@ -252,8 +435,10 @@ func _on_profile_changed() -> void:
 	home_window.set_prizes(profile)
 	tournaments_window.setup(profile)
 	account_window.setup(profile)
+	title_dialog.follow(profile)
+	avatar_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.
-	if not content.visible or fee_dialog.visible:
+	if not content.visible or fee_dialog.visible or gift_dialog.visible or reward_show.is_open():
 		return
 	# The first invitation comes first: the name is asked after the lesson or the first game.
 	if profile.signed_in and not profile.named and not _name_asked and not _declined and (not first or _autoplay_quick):
@@ -262,6 +447,36 @@ func _on_profile_changed() -> void:
 	elif _autoplay_quick and profile.signed_in and profile.named and not name_dialog.visible:
 		_autoplay_quick = false
 		_on_play("quick", 4)
+	_offer_rewards()
+
+
+## The menu is at rest and nothing else speaks: only then rewards may come up.
+func _is_quiet() -> bool:
+	if not is_inside_tree() or not content.visible or not home_window.is_visible_in_tree() or _welcome.visible or _finding or _autoplay_quick:
+		return false
+	if not profile.signed_in or not profile.active_match.is_empty() or reward_show.is_open():
+		return false
+	return not get_children().any(func(child: Node) -> bool: return child is ModalDialog and child.visible)
+
+
+## Asked again after the pause: by then another player or window may be here.
+func _offer_rewards() -> void:
+	if _is_quiet() and not profile.season_envelope.is_empty():
+		var envelope_key := "%s/%d" % [profile.user_id, profile.season_envelope.season]
+		if _season_shown != envelope_key:
+			_season_shown = envelope_key
+			var envelope := profile.season_envelope.duplicate(true)
+			envelope.king = envelope.king and profile.season_king
+			season_dialog.present(envelope, profile.user_id)
+			return
+	if _offered_to == profile.user_id or not _is_quiet() or reward_show.waiting().is_empty() or _rewards_wait != null and _rewards_wait.is_running():
+		return
+	_rewards_wait = create_tween()
+	_rewards_wait.tween_interval(rewards_delay_sec)
+	_rewards_wait.tween_callback(func() -> void:
+		if _is_quiet():
+			if reward_show.show_waiting():
+				_offered_to = profile.user_id)
 
 
 func _open_from_plaque(target: String) -> void:
@@ -277,7 +492,7 @@ func _open_from_plaque(target: String) -> void:
 func _tell_news() -> void:
 	if games_window.is_visible_in_tree():
 		notices.drop("games")
-	if not profile.signed_in or not home_window.is_visible_in_tree() or home_window.plaque.visible:
+	if not profile.signed_in or not home_window.is_visible_in_tree() or (home_window.plaque.visible and home_window.contracts_row.visible):
 		return
 	var notice := notices.take()
 	while not notice.is_empty():
@@ -290,6 +505,66 @@ func _greet_contracts() -> void:
 	if content.visible and home_window.contracts_row.is_visible_in_tree() and home_window.contracts_row.contracts.is_ready() \
 			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
 		home_window.contracts_row.arrive()
+
+
+func _preview_gift(mode: String, day: int) -> void:
+	if not dev_dialog.visible or not platform_caps.dev_build or not profile.dev_tools or day < 1 or day > 7:
+		return
+	_preview_owner = profile.user_id
+	_gift_preview = preload("res://src/game/scenes/lobby/dev/gift_preview.tscn").instantiate() as GiftPreview
+	dev_dialog.close()
+	add_child(_gift_preview)
+	_gift_preview.ev_closed.connect(_end_gift_preview, CONNECT_ONE_SHOT)
+	_gift_preview.preview(mode, day, gift_dialog.gift, app_bar.balance_label)
+
+
+func _end_gift_preview() -> void:
+	_gift_preview.queue_free()
+	_gift_preview = null
+	if profile.user_id == _preview_owner and dev_button.visible and profile.active_match.is_empty():
+		dev_dialog.open_tools(profile)
+
+
+func _on_dev_command(op: String, value: int) -> void:
+	_dev_level = profile.level
+	_log.info("dev", {"op": op, "value": value})
+	online_events.ev_dev.emit(op, value)
+
+
+## The profile is fresh already. A higher level is celebrated as after a game.
+func _on_dev_answer(op: String, error: String) -> void:
+	dev_dialog.release()
+	if op == "season_test" and error == "already_paid":
+		online_events.ev_toast.emit("Тестовая награда уже получена")
+	elif op == "season_test" and error.is_empty():
+		dev_dialog.close()
+		season_dialog.present({"season":0, "rank":50, "top":50, "chips":200, "king":false}, profile.user_id, true)
+	elif not error.is_empty():
+		online_events.ev_toast.emit("Dev: сервер отказал · %s" % error)
+	elif op == "newcomer":
+		online_events.ev_toast.emit("Вы новичок · перезапустите игру")
+	elif dev_dialog.visible and profile.level > _dev_level:
+		dev_dialog.close()
+		reward_show.show_level(profile.level)
+
+
+func _on_title_failed() -> void:
+	if not title_dialog.visible:
+		return # «Новые награды» asked and says it itself.
+	title_dialog.release()
+	online_events.ev_toast.emit("Не удалось сохранить титул")
+
+
+func _on_avatar_failed(request: RefCounted) -> void:
+	if avatar_dialog.release(request):
+		online_events.ev_toast.emit("Не удалось сменить персонажа")
+
+
+func _on_friend_answer(user_id: String, state: String) -> void:
+	if friends_window.finish_request(user_id, state):
+		_show_requests()
+	online_events.ev_toast.emit({"sent": "Заявка отправлена", "friend": "Теперь вы друзья"}.get(state, "Не получилось. Попробуйте ещё раз"))
+	online_events.ev_load_social.emit()
 
 
 func _open_name_dialog(first: bool) -> void:
@@ -366,9 +641,15 @@ func _on_fee_confirmed() -> void:
 
 
 func _on_new_company(member_ids: Array) -> void:
+	if member_ids.size() > FriendsWindow.MAX_GUESTS:
+		online_events.ev_toast.emit("Выберите до %d друзей" % FriendsWindow.MAX_GUESTS)
+		return
 	_pending_members = member_ids
 	company_name_edit.text = ""
-	company_dialog.open_dialog("Новая компания", "Постоянная ссылка компании всегда ведёт в её комнату. Отмеченные друзья войдут в компанию.", "Создать комнату", "Отмена")
+	var hint := "Постоянный код для вашей компании"
+	if not member_ids.is_empty():
+		hint = "Компания появится у всех · %d чел." % (member_ids.size() + 1)
+	company_dialog.open_dialog("Новая компания", hint, "Создать комнату", "Отмена")
 	company_name_edit.grab_focus()
 
 
@@ -437,5 +718,6 @@ func _on_delete_confirmed() -> void:
 
 
 func _on_account_deleted() -> void:
+	leaders_window.forget()
 	window_stack.open_stacked_window(home_window)
 	online_events.ev_toast.emit("Аккаунт удалён · создан новый гостевой профиль")

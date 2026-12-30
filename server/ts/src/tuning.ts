@@ -33,6 +33,7 @@ var TUNING_FIELDS: TuningField[] = [
   {key: 'botReactChance', group: 'Боты', label: 'Шанс реакции бота на вскрытие (0–1)', unit: '', min: 0, max: 1, int: false},
   {key: 'interludeSec', group: 'Стол', label: 'Пауза между раздачами серии', unit: 'с', min: 3, max: 120, int: false},
   {key: 'finishedSec', group: 'Стол', label: 'Стол открыт после конца', unit: 'с', min: 10, max: 600, int: false},
+  {key: 'rematchSec', group: 'Стол', label: 'Реванш: сбор игроков (0 — выключен)', unit: 'с', min: 0, max: 60, int: false},
   {key: 'emptyRoomSec', group: 'Стол', label: 'Пустая комната закрывается через', unit: 'с', min: 5, max: 600, int: false},
   {key: 'reactGapSec', group: 'Реакции', label: 'Реакции: пауза между двумя', unit: 'с', min: 0, max: 30, int: false},
   {key: 'reactWindowSec', group: 'Реакции', label: 'Реакции: окно подсчёта', unit: 'с', min: 1, max: 120, int: false},
@@ -44,6 +45,7 @@ var TUNING_FIELDS: TuningField[] = [
   {key: 'contractMid', group: 'Контракты дня', label: 'Средняя цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
   {key: 'contractHard', group: 'Контракты дня', label: 'Сложная цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
   {key: 'contractChest', group: 'Контракты дня', label: 'Сундук за все три, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true},
+  {key: 'clubGift', group: 'Подарок клуба', label: 'Включён (1) или выключен (0)', unit: '', min: 0, max: 1, int: true},
 ];
 
 /** Pairs [low, high]: the value tables get for low may not exceed high. */

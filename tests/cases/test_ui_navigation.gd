@@ -53,6 +53,67 @@ func test_match_slots_phone_and_desktop() -> void:
 			expect(scene.declare_button.get_global_rect().position.y >= scene.hand.get_global_rect().end.y - 1.0, "declare sits in the bottom bar under the hand")
 		await _close(scene)
 
+func test_online_friend_shortcut() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	var data := {"friends": [{"id": "f", "state": 0, "name": "Александра Сокол"},
+		{"id": "s", "state": 1, "name": "Исходящая", "online": true}]}
+	scene.online_events.ev_social.emit(data)
+	expect(not scene.online_dot.visible, "outgoing is not a friend")
+	scene.online_events.ev_friend_presence.emit("f", true)
+	expect(scene.online_dot.visible, "online friend marks the dock")
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	await _layout()
+	var calls := []
+	window.ev_create_room.connect(func(ids: Array) -> void: calls.append(ids))
+	var invite := window.list.find_child("Invite", true, false) as Button
+	expect(invite != null and invite.is_visible_in_tree(), "online friend can be invited")
+	invite.pressed.emit()
+	expect_eq(calls, [["f"]], "only one target")
+	window._toggle_invite("f")
+	expect(window.list.find_child("Invite", true, false) == null, "separate group selection")
+	window.main_button.pressed.emit()
+	expect_eq(calls, [["f"], ["f"]], "group action kept")
+	scene.online_events.ev_friend_presence.emit("", false)
+	expect(not scene.online_dot.visible and window._invited.has("f"), "disconnect hides the dot and keeps the selection")
+	await _close(scene)
+
+
+func test_requests_badge_and_order() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	var friends := [{"id":"sent", "name":"А", "state":1}, {"id":"off", "name":"Б", "state":0},
+		{"id":"on", "name":"В", "state":0, "online":true}, {"id":"in", "name":"Г", "state":2}]
+	scene.online_events.ev_social.emit({"friends": friends})
+	expect(not scene.online_dot.visible and scene.requests_badge.visible and scene.requests_badge.text == "1", "only incoming requests count")
+	window.tabs.ev_selected.emit(2)
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	await _layout()
+	expect_eq(window.tabs.selected, 0, "badge opens friends")
+	var keys := []
+	for child in window.list.get_children():
+		if child is Tile:
+			keys.append(child.key)
+	expect_eq(keys, ["in", "on", "off", "sent"], "requests, online, offline, outgoing")
+	expect(scene.requests_badge.visible, "viewing does not accept")
+	window._toggle_invite("on")
+	var answers := []
+	var receive := func(id: String) -> void: answers.append(id)
+	window.ev_add_friend.connect(receive)
+	var tile: Tile = window.list.get_child(1)
+	tile.pressed.emit()
+	tile.pressed.emit()
+	expect_eq(answers, ["in"], "one accept per request")
+	scene.online_events.ev_friend_answer.emit("in", "")
+	expect(scene.requests_badge.visible and not window.list.get_child(1).disabled, "failure lets the player retry")
+	window.list.get_child(1).pressed.emit()
+	scene.online_events.ev_friend_answer.emit("in", "friend")
+	expect(not scene.requests_badge.visible and window._invited.has("on"), "accepted, existing invitations kept")
+	scene.online_events.ev_social.emit({})
+	expect(window._invited.is_empty(), "old account selection cleared")
+	await _close(scene)
+
+
 func test_navigation_and_foreground_escape() -> void:
 	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
 	var dock := scene.get_node("Column/Frame/Dock")
@@ -146,3 +207,126 @@ func test_rank_stacks_one_to_thirteen() -> void:
 				hand._paint_at(point)
 				expect_eq(hand.selected(), [card.card], "painting hits the exposed card rather than a covered neighbour")
 		await _close(scene)
+
+
+func test_company_gather_only_online_members() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	scene.online_events.ev_social.emit({"friends": [
+		{"id": "online", "name": "А", "state": 0, "online": true},
+		{"id": "other", "name": "Б", "state": 0, "online": true},
+		{"id": "sent", "name": "В", "state": 1, "online": true},
+		{"id": "away", "name": "Г", "state": 0}],
+		"companies": [{"id": "team", "name": "Пятница", "code": "ABC123",
+			"members": ["online", "online", "away", "sent", "gone"]}]})
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	window._toggle_invite("online")
+	expect(window.new_company_button.visible, "save selected friends directly")
+	window.tabs.ev_selected.emit(1)
+	await _layout()
+	var calls := []
+	var opened := func(id: String) -> void: calls.append([id])
+	var gather := func(id: String, ids: Array) -> void: calls.append([id, ids])
+	scene.online_events.ev_open_company.connect(opened)
+	scene.online_events.ev_gather_company.connect(gather)
+	window.list.get_child(1).pressed.emit()
+	expect_eq(calls, [["team"]], "plain open sends nothing")
+	var button := window.list.find_child("Invite", true, false) as Button
+	expect(button != null, "gather shortcut for online members")
+	if button != null:
+		button.pressed.emit()
+	expect_eq(calls, [["team"], ["team", ["online"]]], "only unique online friends in this company")
+	scene.online_events.ev_friend_presence.emit("online", false)
+	expect(window.list.find_child("Invite", true, false) == null, "hide when nobody is available")
+	scene.online_events.ev_open_company.disconnect(opened)
+	scene.online_events.ev_gather_company.disconnect(gather)
+	await _close(scene)
+
+
+func test_shared_company_presence_is_separate_from_friends() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var window: FriendsWindow = scene.friends_window
+	scene.online_events.ev_social.emit({"friends": [{"id": "owner", "name": "А", "state": 0}],
+		"companies": [{"id": "company", "code": "ABC123", "name": "Клуб", "members": ["owner", "guest"]}],
+		"company_online": ["guest"]})
+	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
+	window.tabs.ev_selected.emit(1)
+	await _layout()
+	expect(not scene.online_dot.visible and window.online_count == 0, "company member is not added to friends")
+	var invites := []
+	window.ev_gather_company.connect(func(id: String, ids: Array) -> void: invites.append([id, ids]))
+	var button := window.list.find_child("Invite", true, false) as Button
+	expect(button != null, "gather while owner offline")
+	if button != null:
+		button.pressed.emit()
+	expect_eq(invites, [["company", ["guest"]]], "invite other participant only")
+	scene.online_events.ev_friend_presence.emit("guest", false)
+	expect(window.list.find_child("Invite", true, false) == null, "last participant left")
+	scene.online_events.ev_friend_presence.emit("guest", true)
+	expect(window.list.find_child("Invite", true, false) != null, "participant reconnected")
+	scene.online_events.ev_friend_presence.emit("", false)
+	expect(window.list.find_child("Invite", true, false) == null, "socket cleared")
+	await _close(scene)
+
+
+func test_company_management_rights_and_confirmation() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var ui = scene.company_controls
+	var group := {"id":"g", "name":"Клуб", "code":"ABC123", "owner":"a", "members":["b"], "revision":3}
+	var social := {"company_names":{"b":"Друг"}, "companies":[group],
+		"friends":[{"id":"b", "name":"Друг"}, {"id":"c", "name":"Маша"}, {"id":"d", "name":"Макс", "state":1}]}
+	var calls := []
+	ui.ev_edit.connect(func(request: Dictionary) -> void: calls.append(request))
+	ui.open(group.merged({"members":["b","c","d","e","f"]}, true), social, "a")
+	expect(not ui.panel.primary_button.visible, "six including owner disables additions")
+	ui.open(group, social, "a")
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(ui.rows.get_child_count(), 1, "only confirmed friends outside group")
+	ui.rows.get_child(0).pressed.emit()
+	expect(calls.is_empty(), "selecting a friend waits for confirmation")
+	ui.panel.primary_button.pressed.emit()
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(calls, [{"action":"add", "target":"c", "company_id":"g", "revision":3}], "one versioned edit")
+	ui.open(group, social, "a")
+	ui.panel.secondary_button.pressed.emit()
+	ui.rows.get_child(0).pressed.emit()
+	ui.panel.secondary_button.pressed.emit()
+	expect_eq(calls.size(), 1, "transfer cancelled")
+	ui.get_node("Rename").pressed.emit()
+	ui.edit.text = "   "
+	ui.panel.primary_button.pressed.emit()
+	expect(ui.panel.visible and calls.size() == 1, "empty name stays local")
+	ui.check_revision({"companies":[group.merged({"revision":4}, true)]})
+	expect(not ui.panel.visible, "new revision invalidates stale controls")
+	ui.open(group, social, "guest")
+	expect(not ui.panel.primary_button.visible and not ui.get_node("Rename").visible, "member has no owner controls")
+	ui.panel.secondary_button.pressed.emit()
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(calls.back().action, "leave", "member can leave")
+	ui.open(group.merged({"members":[]}, true), social, "a")
+	ui.panel.secondary_button.pressed.emit()
+	ui.panel.primary_button.pressed.emit()
+	expect_eq(calls.back().action, "close", "last member can close group")
+	await _close(scene)
+
+
+func test_live_company_tables() -> void:
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var opened := []
+	var capture := func(id: String) -> void: opened.append(id)
+	scene.online_events.ev_open_game.connect(capture)
+	var table := {"name":"Вечерняя компания длинное имя", "match_id":"live", "avatars":[0,1,2], "seats":3, "size":6, "join":true}
+	scene._show_tables([table])
+	await _layout()
+	var row: Button = scene.live_tables.get_child(1)
+	expect_eq(row.get_node("Row/Action").text, "За стол", "free seats")
+	expect(row.get_node("Row/Action").get_global_rect().end.x <= 720, "fits phone")
+	row.pressed.emit()
+	expect_eq(opened, ["live"], "opens current match")
+	table.join = false
+	scene._show_tables([table])
+	expect_eq(scene.live_tables.get_child(1).get_node("Row/Action").text, "Смотреть", "playing")
+	scene._show_tables([])
+	expect(not scene.live_tables.visible, "closed rooms disappear")
+	scene.online_events.ev_open_game.disconnect(capture)
+	await _close(scene)

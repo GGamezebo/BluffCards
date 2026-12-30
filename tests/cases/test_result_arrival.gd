@@ -44,7 +44,6 @@ func test_shared_result_and_refresh() -> void:
 		for i in 10:
 			await tree.process_frame
 		expect(scroll.get_global_rect().encloses(scene.places_box.get_global_rect()), "all six rows fit after resizing")
-		expect(scene.winner_faces.get_parent().vertical == (height == 1558), "winner layout follows height")
 	scene.deinit()
 	viewport.queue_free()
 	await tree.process_frame

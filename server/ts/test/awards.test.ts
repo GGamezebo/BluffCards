@@ -195,7 +195,7 @@ test('awards: the shield needs an own move and no minuses', function () {
 });
 
 test('awards: not in series and friends rooms; a failed payment leaves neither chips nor a record', function () {
-  var s = new FakeTable({kind: 'public', mode: 'series', size: 4}, ['me']);
+  var s = new FakeTable({kind: 'public', mode: 'series', size: 6}, ['me']);
   expectEq(s.state.awards.cap, 0, 'a tournament');
   s.state.kind = 'friends';
   s.state.mode = 'quick';

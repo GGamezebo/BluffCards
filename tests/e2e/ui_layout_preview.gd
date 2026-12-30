@@ -7,6 +7,7 @@ extends SceneTree
 ## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`).
 const SIZES: Array[Vector2i] = [Vector2i(320, 568), Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
+const LeadersDemo := preload("res://tests/e2e/leaders_demo.gd")
 ## Lobby windows shot after home (home itself is the `lobby` shot).
 const LOBBY_WINDOWS: Array[String] = ["tournaments", "friends", "games", "join", "leaders", "account"]
 
@@ -28,6 +29,8 @@ func _run() -> void:
 			if kind == "lobby":
 				for window in LOBBY_WINDOWS:
 					scene.window_stack.open_stacked_window(scene.get(window + "_window"))
+					if window == "leaders":
+						scene.leaders_window.setup(LeadersDemo.answer("season", "all", "far"))
 					await create_timer(0.3).timeout
 					await _shot("lobby-" + window, dimensions)
 					if window == "games":
@@ -150,21 +153,18 @@ func _shot_table_dialogs(table: Node, dimensions: Vector2i) -> void:
 		["offline", func() -> void: table.offline_dialog.open_dialog("Связь потеряна", "Возвращаемся к столу. Пока вас нет, за вас ходит бот.")],
 		["round", func() -> void: table._open_round()],
 		["reactions", func() -> void: table._open_reactions()],
-		["reactions-more", func() -> void:
+		["reactions-catalog", func() -> void:
 			table._open_reactions()
-			table.reactions_sheet.more_button.pressed.emit()
-			table.reactions_sheet.tabs.select(1)
-			table.reactions_sheet.tabs.ev_selected.emit(1)],
+			table.reactions_sheet.scroll.set_deferred("scroll_vertical", 100000)],
 		["aim", func() -> void: table._start_aim(0)],
 	]
 	for step in steps:
 		(step[1] as Callable).call()
 		await create_timer(0.35).timeout
 		await _shot("table-%s" % step[0], dimensions)
-		for dialog in [table.menu_dialog, table.player_dialog, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog, table.watch_dialog]:
+		for dialog in [table.menu_dialog, table.club_card, table.leave_dialog, table.away_dialog, table.offline_dialog, table.round_dialog, table.watch_dialog]:
 			dialog.close()
 		table.reactions_sheet.hide()
-		table.reactions_sheet._set_expanded(false, false)
 		table.reaction_aim.cancel()
 
 

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ReactionSet" format=3]
+
+[ext_resource type="Script" path="res://src/common/reactions/reaction_set.gd" id="1_s"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_0.svg" id="e0"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_1.svg" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_2.svg" id="e2"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_3.svg" id="e3"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_4.svg" id="e4"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_5.svg" id="e5"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_6.svg" id="e6"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/emoji_7.svg" id="e7"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/wink.webp" id="e8"]
+[ext_resource type="PackedScene" path="res://src/common/reactions/medals/wink_medal.tscn" id="m8"]
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/cake.tres" id="t5"]
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/tomato.tres" id="t0"]
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/rose.tres" id="t1"]
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/egg.tres" id="t2"]
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/beer.tres" id="t3"]
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/kiss.tres" id="t4"]
+
+[ext_resource type="Resource" path="res://src/common/reactions/fx/throws/star.tres" id="t6"]
+
+[resource]
+script = ExtResource("1_s")
+phrases = PackedStringArray("Верю-верю…", "Ну-ну", "Проверяй, не бойся", "Чистая правда!", "Блефуешь!", "Ой, зря", "Быстрее!", "Хорошая игра", "Твой ход!", "Браво, маэстро!")
+emoji = Array[Texture2D]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8")])
+throw_looks = Array[ThrowLook]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6")])
+rewards = Dictionary[String, String]({
+"emoji:8": "emoji:wink",
+"phrase:8": "phrase:your_move",
+"throw:5": "throw:cake",
+"throw:6": "throw:star",
+"phrase:9": "phrase:bravo"
+})
+medals = Dictionary[int, PackedScene]({
+8: ExtResource("m8")
+})

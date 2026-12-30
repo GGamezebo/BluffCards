@@ -1,5 +1,12 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/season_dialog.tscn" id="season_dialog"]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/company_controls.gd" id="company_controls"]
+
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_window.tscn" id="path_window"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/title_dialog.tscn" id="title_dialog"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/avatar_dialog.tscn" id="avatar_dialog"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/contracts_row.tscn" id="contracts_row"]
 [ext_resource type="Resource" path="res://src/common/notices/notices.tres" id="notices"]
 [ext_resource type="Script" path="res://src/ui/components/responsive_lobby_frame.gd" id="97_frame"]
@@ -20,9 +27,8 @@
 [ext_resource type="Script" path="res://src/game/scenes/lobby/friends_window.gd" id="15_friends"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="16_seg"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/join_window.gd" id="17_join"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders_window.gd" id="18_lead"]
-[ext_resource type="PackedScene" path="res://src/ui/components/list_line/list_line.tscn" id="19_line"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/account_window.gd" id="20_acc"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/leaders_window.tscn" id="18_lead"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/account_window.tscn" id="20_acc"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/games_window.gd" id="53_games"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/deck.svg" id="55_deck"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/lobby_navigation.gd" id="21_wsm"]
@@ -44,18 +50,33 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/cups/club_awards.webp" id="47_awards"]
 [ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="48_arrow"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/free_table_card.tscn" id="91_free"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/cup/cup_row.tscn" id="92_cup"]
-[ext_resource type="Resource" path="res://src/game/scenes/lobby/cup/cup_looks.tres" id="93_looks"]
 [ext_resource type="PackedScene" path="res://src/ui/components/settings_button/settings_button.tscn" id="60_gear"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/dev/dev_dialog.tscn" id="dev_dialog"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/wrench.svg" id="dev_icon"]
+[ext_resource type="Resource" uid="uid://v5c6glj8rfwt" path="res://src/common/platform_caps.tres" id="caps"]
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/settings_dialog/settings_dialog.tscn" id="61_settings"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/ko_4.webp" id="51_ko4"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/ko_6.webp" id="52_ko6"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/first_intro.tscn" id="56_intro"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/welcome_backdrop/welcome_backdrop.tscn" id="99_backdrop"]
 [ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button.tscn" id="100_cloud"]
 [ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button_gold.tscn" id="101_gold"]
 [ext_resource type="Script" path="res://src/game/scenes/lobby/comic_box.gd" id="90_comic"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/reward_show/reward_show.tscn" id="reward_show"]
+
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_gift/gift_button.tscn" id="gift_button"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_gift/gift_dialog.tscn" id="gift_dialog"]
+[ext_resource type="Resource" path="res://src/common/club_gift/club_gift.tres" id="gift"]
+
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/0.png" id="hall0"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/1.png" id="hall1"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/2.png" id="hall2"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/3.png" id="hall3"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/4.png" id="hall4"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/5.png" id="hall5"]
+[ext_resource type="Shader" path="res://src/game/scenes/lobby/cup/hall.gdshader" id="hall_shader"]
+
+[sub_resource type="ShaderMaterial" id="hall_mat"]
+resource_local_to_scene = true
+shader = ExtResource("hall_shader")
 
 [sub_resource type="AtlasTexture" id="door_gold_cup"]
 atlas = ExtResource("47_awards")
@@ -98,7 +119,19 @@ fill = 1
 fill_from = Vector2(0.5, 0.2)
 fill_to = Vector2(1.1, 0.9)
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog")]
+[sub_resource type="StyleBoxFlat" id="online_dot"]
+bg_color = Color(0.3, 0.86, 0.62, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.03, 0.08, 0.08, 1)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "path_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "title_dialog", "avatar_dialog", "gift_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog", "reward_show", "dev_button", "dev_dialog")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -120,6 +153,7 @@ games_window = NodePath("Column/Frame/Windows/Games")
 join_window = NodePath("Column/Frame/Windows/Join")
 leaders_window = NodePath("Column/Frame/Windows/Leaders")
 account_window = NodePath("Column/Frame/Windows/Account")
+path_window = NodePath("PathWindow")
 root_events = ExtResource("4_root")
 content = NodePath("Column")
 unseen_badge = NodePath("Column/Frame/Dock/Games/Unseen")
@@ -128,11 +162,18 @@ company_dialog = NodePath("CompanyDialog")
 company_name_edit = NodePath("CompanyDialog/Center/Panel/Box/Content/Name")
 delete_dialog = NodePath("DeleteDialog")
 name_dialog = NodePath("NameDialog")
+title_dialog = NodePath("TitleDialog")
+gift_dialog = NodePath("GiftDialog")
+avatar_dialog = NodePath("AvatarDialog")
 name_edit = NodePath("NameDialog/Center/Panel/Box/Content/Row/Name")
 name_random_button = NodePath("NameDialog/Center/Panel/Box/Content/Row/Random")
 name_error = NodePath("NameDialog/Center/Panel/Box/Content/Error")
 settings_button = NodePath("Column/Frame/AppBar/Row/Settings")
 settings_dialog = NodePath("SettingsDialog")
+reward_show = NodePath("RewardShow")
+platform_caps = ExtResource("caps")
+dev_button = NodePath("Column/Frame/AppBar/Row/Dev")
+dev_dialog = NodePath("DevDialog")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -167,6 +208,12 @@ show_emblem = false
 [node name="Settings" parent="Column/Frame/AppBar/Row" index="0" instance=ExtResource("60_gear")]
 layout_mode = 2
 
+[node name="Dev" parent="Column/Frame/AppBar/Row" index="1" instance=ExtResource("60_gear")]
+visible = false
+layout_mode = 2
+tooltip_text = "Dev"
+icon = ExtResource("dev_icon")
+
 [node name="Windows" type="Control" parent="Column/Frame"]
 clip_contents = true
 layout_mode = 2
@@ -194,7 +241,7 @@ mouse_filter = 2
 texture = SubResource("noir_night_glow")
 expand_mode = 1
 
-[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("contracts_row", "plaque", "scroll", "quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
+[node name="Home" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("contracts_row", "gift_button", "plaque", "scroll", "quick_cards", "status_label", "first_visit_hint", "lesson_button", "intro", "hero", "tagline", "masha", "men")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -212,7 +259,9 @@ hero = NodePath("Scroll/Box/Hero")
 tagline = NodePath("Scroll/Box/Hero/Tagline")
 masha = NodePath("Scroll/Box/Hero/Art/Masha")
 men = NodePath("Scroll/Box/Hero/Art/Men")
-contracts_row = NodePath("Scroll/Box/Plaque/Contracts")
+gift = ExtResource("gift")
+gift_button = NodePath("Scroll/Box/Plaque/Offers/GiftButton")
+contracts_row = NodePath("Scroll/Box/Plaque/Offers/Contracts")
 plaque = NodePath("Scroll/Box/Plaque")
 scroll = NodePath("Scroll")
 
@@ -422,13 +471,31 @@ size_flags_vertical = 4
 theme_type_variation = &"NoirGoldButton"
 text = "Учебная проверка"
 
+[node name="LiveTables" type="VBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Refresh" type="Timer" parent="Column/Frame/Windows/Home/Scroll/Box/LiveTables"]
+wait_time = 20.0
+
 [node name="Plaque" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 24
 
-[node name="Contracts" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque" instance=ExtResource("contracts_row")]
+[node name="Offers" type="HBoxContainer" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque"]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 12
+
+[node name="Contracts" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque/Offers" instance=ExtResource("contracts_row")]
+size_flags_horizontal = 3
+layout_mode = 2
+
+[node name="GiftButton" parent="Column/Frame/Windows/Home/Scroll/Box/Plaque/Offers" instance=ExtResource("gift_button")]
+visible = false
 layout_mode = 2
 
 [node name="Quick" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
@@ -569,7 +636,7 @@ color = Color(0.851, 0.702, 0.4, 1)
 [node name="Label" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Text/Sub"]
 layout_mode = 2
 theme_type_variation = &"NoirSmall"
-text = "На вылет"
+text = "6 → 4"
 
 [node name="LineRight" type="ColorRect" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Text/Sub"]
 custom_minimum_size = Vector2(24, 2)
@@ -638,7 +705,7 @@ text = "Подключение…"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("free_cards", "seats_tabs", "note_label", "scroll", "list")]
+[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("scroll", "art", "title", "choices", "summary", "results", "play")]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -647,13 +714,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("13_tour")
-free_cards = [NodePath("Scroll/Margin/Box/Free/Series4"), NodePath("Scroll/Margin/Box/Free/Series6")]
-seats_tabs = NodePath("Scroll/Margin/Box/Seats")
-note_label = NodePath("Scroll/Margin/Box/ProNote")
 scroll = NodePath("Scroll")
-list = NodePath("Scroll/Margin/Box/List")
-row_scene = ExtResource("92_cup")
-looks = ExtResource("93_looks")
+art = NodePath("Scroll/Margin/Box/Hero/Art")
+title = NodePath("Header/Heading/Title")
+choices = NodePath("Scroll/Margin/Box/Choices")
+summary = NodePath("Scroll/Margin/Box/Summary")
+results = NodePath("Scroll/Margin/Box/Results")
+play = NodePath("Scroll/Margin/Box/Play")
+tilt = ExtResource("44_tilt")
+pictures = [ExtResource("hall0"), ExtResource("hall1"), ExtResource("hall2"), ExtResource("hall3"), ExtResource("hall4"), ExtResource("hall5")]
 
 [node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments"]
 layout_mode = 1
@@ -667,18 +736,28 @@ grow_horizontal = 2
 theme_override_constants/separation = 18
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Tournaments/Header"]
+size_flags_vertical = 4
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"NoirRoundButton"
 text = "‹"
 
-[node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Header"]
+[node name="Heading" type="VBoxContainer" parent="Column/Frame/Windows/Tournaments/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Header/Heading"]
+layout_mode = 2
 theme_type_variation = &"NoirWindowTitle"
-text = "Турниры"
+text = "Клубная гостиная"
 text_overrun_behavior = 3
+
+[node name="Format" type="Label" parent="Column/Frame/Windows/Tournaments/Header/Heading"]
+layout_mode = 2
+theme_type_variation = &"NoirHintLabel"
+text = "Отбор  6   →   Финал  4"
 
 [node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Tournaments"]
 layout_mode = 1
@@ -696,100 +775,204 @@ size_flags_horizontal = 3
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 32
+theme_override_constants/margin_bottom = 8
 
 [node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
-[node name="FreeTitle" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Hero" type="AspectRatioContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
 layout_mode = 2
-theme_override_constants/separation = 12
+ratio = 1.77778
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(560,315)
 
-[node name="LineLeft" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/FreeTitle"]
-custom_minimum_size = Vector2(0, 2)
+[node name="Art" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Hero"]
+layout_mode = 2
+material = SubResource("hall_mat")
+texture = ExtResource("hall0")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Choices" type="GridContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+columns = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+
+[node name="Fee0" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-texture = SubResource("noir_line_in")
-expand_mode = 1
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/FreeTitle"]
-layout_mode = 2
-theme_type_variation = &"NoirOrnament"
-text = "◆ БЕСПЛАТНЫЙ ВХОД ◆"
-
-[node name="LineRight" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/FreeTitle"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-texture = SubResource("noir_line_out")
-expand_mode = 1
-
-[node name="Free" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Series4" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Free" instance=ExtResource("91_free")]
-layout_mode = 2
-mode = "series"
-seats = 4
-title = "4 игрока"
-art = ExtResource("51_ko4")
-tone = Color(0.11, 0.294, 0.294, 1)
-
-[node name="Series6" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Free" instance=ExtResource("91_free")]
-layout_mode = 2
-mode = "series"
-seats = 6
-title = "6 игроков"
-art = ExtResource("52_ko6")
-tone = Color(0.141, 0.235, 0.376, 1)
-
-[node name="ProTitle" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="LineLeft" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/ProTitle"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-texture = SubResource("noir_line_in")
-expand_mode = 1
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/ProTitle"]
-layout_mode = 2
-theme_type_variation = &"NoirOrnament"
-text = "◆ КУБКИ КЛУБА ◆"
-
-[node name="LineRight" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/ProTitle"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-texture = SubResource("noir_line_out")
-expand_mode = 1
-
-[node name="Seats" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box" instance=ExtResource("16_seg")]
-layout_mode = 2
+custom_minimum_size = Vector2(0,60)
 mouse_filter = 1
-options = PackedStringArray("4 места", "6 мест")
-selected = 1
+focus_mode = 0
+theme_type_variation = &"NoirTab"
 
-[node name="List" type="HFlowContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Fee1" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
 layout_mode = 2
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-alignment = 1
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0,60)
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirTab"
 
-[node name="ProNote" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Fee2" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
 layout_mode = 2
-text = "Банк — все 6 взносов. Призы: 1-е место 55 %, 2-е 30 %, 3-е 15 %. Отмена поиска возвращает взнос."
-autowrap_mode = 3
-theme_type_variation = &"NoirCaption"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0,60)
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirTab"
+
+[node name="Fee3" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0,60)
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirTab"
+
+[node name="Fee4" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0,60)
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirTab"
+
+[node name="Fee5" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0,60)
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirTab"
+
+[node name="Summary" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+autowrap_mode = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirHintLabel"
+text = ""
 horizontal_alignment = 1
+
+[node name="Results" type="GridContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+columns = 3
+theme_override_constants/v_separation = 2
+
+[node name="Cell0" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirHintLabel"
+text = "Место"
+horizontal_alignment = 1
+
+[node name="Cell1" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirHintLabel"
+text = "Итог, фишки"
+horizontal_alignment = 1
+
+[node name="Cell2" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirHintLabel"
+text = "Престиж"
+horizontal_alignment = 1
+
+[node name="Cell3" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell4" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirResultGold"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell5" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell6" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell7" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirResultGold"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell8" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell9" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell10" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirResultGold"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell11" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell12" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell13" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirResultGold"
+text = ""
+horizontal_alignment = 1
+
+[node name="Cell14" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirValue"
+text = ""
+horizontal_alignment = 1
+
+[node name="Play" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(0,82)
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirGoldButton"
+text = "Играть бесплатно"
 
 [node name="Friends" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("tabs", "list", "empty_label", "main_button", "new_company_button")]
 visible = false
@@ -971,81 +1154,9 @@ custom_minimum_size = Vector2(0, 88)
 focus_mode = 0
 theme_type_variation = &"NoirGoldButton"
 
-[node name="Leaders" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("tabs", "list", "me_line", "empty_label")]
+[node name="Leaders" parent="Column/Frame/Windows" instance=ExtResource("18_lead")]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("18_lead")
-tabs = NodePath("Margin/Box/Tabs")
-list = NodePath("Margin/Box/Scroll/List")
-me_line = NodePath("Margin/Box/Me")
-row_scene = ExtResource("19_line")
-empty_label = NodePath("Margin/Box/Empty")
-
-[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Leaders"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Leaders/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Leaders/Margin/Box"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Back" type="Button" parent="Column/Frame/Windows/Leaders/Margin/Box/Header"]
-layout_mode = 2
-custom_minimum_size = Vector2(80, 80)
-focus_mode = 0
-theme_type_variation = &"NoirRoundButton"
-text = "‹"
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Leaders/Margin/Box/Header"]
-layout_mode = 2
-text = "Лидеры"
-size_flags_horizontal = 3
-theme_type_variation = &"NoirWindowTitle"
-text_overrun_behavior = 3
-
-[node name="Tabs" parent="Column/Frame/Windows/Leaders/Margin/Box" instance=ExtResource("16_seg")]
-layout_mode = 2
-options = PackedStringArray("Все", "Друзья")
-
-[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Leaders/Margin/Box"]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="List" type="VBoxContainer" parent="Column/Frame/Windows/Leaders/Margin/Box/Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-
-[node name="Empty" type="Label" parent="Column/Frame/Windows/Leaders/Margin/Box"]
-visible = false
-layout_mode = 2
-text = "Таблица пока пуста."
-horizontal_alignment = 1
-theme_type_variation = &"NoirNote"
-autowrap_mode = 3
-
-[node name="Me" parent="Column/Frame/Windows/Leaders/Margin/Box" instance=ExtResource("19_line")]
-layout_mode = 2
-caption = "Вы"
-value_text = "—"
 
 [node name="Games" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("list", "empty_label")]
 visible = false
@@ -1113,152 +1224,9 @@ horizontal_alignment = 1
 autowrap_mode = 3
 theme_type_variation = &"NoirNote"
 
-[node name="Account" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("name_line", "rename_button", "provider_line", "respect_line", "google_button", "apple_button", "telegram_button", "lesson_button", "delete_button")]
+[node name="Account" parent="Column/Frame/Windows" instance=ExtResource("20_acc")]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("20_acc")
-name_line = NodePath("Scroll/Margin/Box/Name")
-rename_button = NodePath("Scroll/Margin/Box/Rename")
-provider_line = NodePath("Scroll/Margin/Box/Provider")
-respect_line = NodePath("Scroll/Margin/Box/Respect")
-google_button = NodePath("Scroll/Margin/Box/Google")
-apple_button = NodePath("Scroll/Margin/Box/Apple")
-telegram_button = NodePath("Scroll/Margin/Box/Telegram")
-lesson_button = NodePath("Scroll/Margin/Box/Lesson")
-delete_button = NodePath("Scroll/Margin/Box/Delete")
-
-[node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Account"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-horizontal_scroll_mode = 0
-
-[node name="Margin" type="MarginContainer" parent="Column/Frame/Windows/Account/Scroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
-
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Account/Scroll/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Back" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/Header"]
-layout_mode = 2
-custom_minimum_size = Vector2(80, 80)
-focus_mode = 0
-theme_type_variation = &"NoirRoundButton"
-text = "‹"
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/Header"]
-layout_mode = 2
-text = "Аккаунт"
-size_flags_horizontal = 3
-theme_type_variation = &"NoirWindowTitle"
-text_overrun_behavior = 3
-
-[node name="Name" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
-layout_mode = 2
-caption = "Имя"
-
-[node name="Rename" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Изменить имя"
-custom_minimum_size = Vector2(0, 80)
-focus_mode = 0
-theme_type_variation = &"NoirLineButton"
-
-[node name="Provider" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
-layout_mode = 2
-caption = "Вход"
-
-[node name="Respect" parent="Column/Frame/Windows/Account/Scroll/Margin/Box" instance=ExtResource("19_line")]
-layout_mode = 2
-caption = "Уважение соперников"
-
-[node name="LoginTitle" type="HBoxContainer" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="LineLeft" type="TextureRect" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/LoginTitle"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-texture = SubResource("noir_line_in")
-expand_mode = 1
-
-[node name="Title" type="Label" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/LoginTitle"]
-layout_mode = 2
-theme_type_variation = &"NoirOrnament"
-text = "◆ ВХОД ◆"
-
-[node name="LineRight" type="TextureRect" parent="Column/Frame/Windows/Account/Scroll/Margin/Box/LoginTitle"]
-custom_minimum_size = Vector2(0, 2)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-texture = SubResource("noir_line_out")
-expand_mode = 1
-
-[node name="LinkNote" type="Label" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Привяжи аккаунт, чтобы сохранить фишки при смене телефона."
-autowrap_mode = 3
-theme_type_variation = &"NoirNote"
-
-[node name="Google" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Google"
-custom_minimum_size = Vector2(0, 88)
-focus_mode = 0
-theme_type_variation = &"NoirRowButton"
-alignment = 0
-
-[node name="Apple" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Apple"
-custom_minimum_size = Vector2(0, 88)
-focus_mode = 0
-theme_type_variation = &"NoirRowButton"
-alignment = 0
-
-[node name="Telegram" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Telegram"
-custom_minimum_size = Vector2(0, 88)
-focus_mode = 0
-theme_type_variation = &"NoirRowButton"
-alignment = 0
-
-[node name="Lesson" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Учебная раздача"
-custom_minimum_size = Vector2(0, 80)
-focus_mode = 0
-theme_type_variation = &"NoirLineButton"
-
-[node name="Delete" type="Button" parent="Column/Frame/Windows/Account/Scroll/Margin/Box"]
-layout_mode = 2
-text = "Удалить аккаунт"
-custom_minimum_size = Vector2(0, 72)
-focus_mode = 0
-theme_type_variation = &"NoirDangerButton"
-size_flags_horizontal = 4
 
 [node name="Dock" type="BoxContainer" parent="Column/Frame"]
 custom_minimum_size = Vector2(0, 96)
@@ -1316,6 +1284,33 @@ text = "Друзья"
 icon = ExtResource("10_fr")
 expand_icon = true
 
+[node name="Online" type="Panel" parent="Column/Frame/Dock/Friends"]
+visible = false
+layout_mode = 1
+offset_left = 33.0
+offset_top = 12.0
+offset_right = 59.0
+offset_bottom = 38.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("online_dot")
+
+[node name="Requests" type="Label" parent="Column/Frame/Dock/Friends"]
+visible = false
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 1
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 3.0
+offset_right = 66.0
+offset_bottom = 41.0
+grow_horizontal = 2
+pivot_offset = Vector2(19, 19)
+mouse_filter = 2
+theme_type_variation = &"NoirDockCount"
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="Leaders" type="Button" parent="Column/Frame/Dock"]
 focus_mode = 0
 layout_mode = 2
@@ -1326,6 +1321,10 @@ toggle_mode = true
 text = "Лидеры"
 icon = ExtResource("11_tr")
 expand_icon = true
+
+[node name="PathWindow" parent="." instance=ExtResource("path_window")]
+visible = false
+layout_mode = 1
 
 [node name="WindowStack" type="Node" parent="." node_paths=PackedStringArray("default_window")]
 script = ExtResource("21_wsm")
@@ -1368,7 +1367,7 @@ button = NodePath("../../Column/Frame/Windows/Leaders/Margin/Box/Header/Back")
 
 [node name="BackAccount" type="Node" parent="WindowStack" node_paths=PackedStringArray("button")]
 script = ExtResource("23_back")
-button = NodePath("../../Column/Frame/Windows/Account/Scroll/Margin/Box/Header/Back")
+button = NodePath("../../Column/Frame/Windows/Account/Scroll/Box/Header/Row/Back")
 
 [node name="FeeDialog" parent="." instance=ExtResource("24_modal")]
 visible = false
@@ -1383,6 +1382,37 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 placeholder_text = "Пятничные"
 max_length = 24
+
+[node name="ManageCompany" parent="." instance=ExtResource("24_modal")]
+visible = false
+layout_mode = 1
+
+[node name="Controls" type="VBoxContainer" parent="ManageCompany/Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+script = ExtResource("company_controls")
+
+[node name="Name" type="LineEdit" parent="ManageCompany/Center/Panel/Box/Content/Controls"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 78)
+max_length = 24
+
+[node name="Scroll" type="ScrollContainer" parent="ManageCompany/Center/Panel/Box/Content/Controls"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 310)
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="ManageCompany/Center/Panel/Box/Content/Controls/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Rename" type="Button" parent="ManageCompany/Center/Panel/Box/Content/Controls"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 74)
+theme_type_variation = &"NoirLineButton"
+text = "Переименовать"
 
 [node name="DeleteDialog" parent="." instance=ExtResource("24_modal")]
 visible = false
@@ -1580,7 +1610,30 @@ offset_right = 10.0
 offset_bottom = 118.0
 text = "Пропустить"
 
+[node name="TitleDialog" parent="." instance=ExtResource("title_dialog")]
+visible = false
+layout_mode = 1
+
+[node name="SeasonDialog" parent="." instance=ExtResource("season_dialog")]
+visible = false
+layout_mode = 1
+
+[node name="GiftDialog" parent="." instance=ExtResource("gift_dialog")]
+visible = false
+layout_mode = 1
+
+[node name="AvatarDialog" parent="." instance=ExtResource("avatar_dialog")]
+visible = false
+layout_mode = 1
+
 [node name="SettingsDialog" parent="." instance=ExtResource("61_settings")]
+layout_mode = 1
+
+[node name="DevDialog" parent="." instance=ExtResource("dev_dialog")]
+visible = false
+layout_mode = 1
+
+[node name="RewardShow" parent="." instance=ExtResource("reward_show")]
 layout_mode = 1
 
 [node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("safe_column")]

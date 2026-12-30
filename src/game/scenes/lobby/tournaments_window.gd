@@ -1,123 +1,143 @@
 class_name TournamentsWindow
 extends Control
 
-## «Турниры»: series to one winner. Free tables on 4 or 6 seats, then the club of professionals:
-## the player picks the seats and an entry fee; the bank is every seat's fee. Prizes, seat counts
-## and shares come from the server catalog in PlayerProfile.
-
 signal ev_play(mode: String, seats: int)
 signal ev_fee_chosen(fee: int, seats: int)
 
-@export var free_cards: Array[TableCard] = []
-@export var seats_tabs: Segmented
-@export var note_label: Label
-## Scroll of the whole page; every opening of the window starts at its top.
-@export var scroll: ScrollContainer
-## Holds the trophy rows: one column on phones, two side by side where they fit.
-@export var list: Container
-## One `CupRow` per entry fee.
-@export var row_scene: PackedScene
-## Metal and colours of the trophies, cheapest to dearest.
-@export var looks: CupLookSet
+const NAMES := ["Клубная гостиная", "Зелёное сукно", "Синий бархат", "Янтарный зал", "Красная роза", "Чёрный бриллиант"]
 
-## Seconds between the opening sheens of two affordable trophies.
-@export_range(0.0, 1.0) var glint_stagger_sec: float = 0.18
+@export var scroll: ScrollContainer
+@export var art: TextureRect
+@export var title: Label
+@export var choices: GridContainer
+@export var summary: Label
+@export var results: GridContainer
+@export var play: Button
+@export var tilt: Tilt
+@export var pictures: Array[Texture2D]
 
 var _profile: PlayerProfile
-var _sizes: Array[int] = []
-## Seats of the paid tables shown in the list; the largest table until the player picks.
-var _seats: int = 0
+var _fees: Array[int] = [0]
+var _fee := 0
+var _transition: Tween
+var _material: ShaderMaterial
 
 
 func _ready() -> void:
-	for card in free_cards:
-		card.ev_play.connect(func(mode: String, seats: int) -> void: ev_play.emit(mode, seats))
-	seats_tabs.ev_selected.connect(_on_seats_selected)
-	visibility_changed.connect(_on_visibility_changed)
+	_material = art.material as ShaderMaterial
+	for i in choices.get_child_count():
+		choices.get_child(i).pressed.connect(_pick.bind(i))
+	play.pressed.connect(_enter)
+	visibility_changed.connect(_watch)
+	scroll.resized.connect(_fit)
+	_fit()
+	_watch()
 
 
-## The page opens at its top, and every trophy the player can enter glints once, one after another.
-func _on_visibility_changed() -> void:
-	if is_visible_in_tree():
+func _fit() -> void:
+	var inset := maxi(24, int((scroll.size.x - 850.0) * 0.5))
+	var margin := scroll.get_child(0) as MarginContainer
+	margin.add_theme_constant_override("margin_left", inset)
+	margin.add_theme_constant_override("margin_right", inset)
+	var width := minf(scroll.size.x - 2 * inset - 20, clampf((scroll.size.y - 515.0) / 0.5625, 440, 790))
+	width = maxf(0.0, width)
+	art.get_parent().custom_minimum_size = Vector2(width, width * 0.5625)
+
+
+func _watch() -> void:
+	var active := is_visible_in_tree()
+	tilt.watch(self, active)
+	set_process(active)
+	if active:
 		scroll.scroll_vertical = 0
-		_glint_first_open()
+		_animate(art.texture)
 
 
-func _glint_first_open() -> void:
-	var step := 0
-	for row in list.get_children():
-		if row is CupRow and not (row as CupRow).disabled:
-			(row as CupRow).play_glint(float(step) * glint_stagger_sec)
-			step += 1
+func _exit_tree() -> void:
+	tilt.watch(self, false)
+
+
+func _process(_delta: float) -> void:
+	_material.set_shader_parameter("lean", tilt.lean)
+
+
+func _animate(previous: Texture2D) -> void:
+	if _transition:
+		_transition.kill()
+	_material.set_shader_parameter("previous", previous)
+	_material.set_shader_parameter("blend", 0.0)
+	_material.set_shader_parameter("sweep", -1.0)
+	_transition = create_tween()
+	_transition.tween_property(_material, "shader_parameter/blend", 1.0, 0.24)
+	_transition.tween_method(_shine, 0.1, 1.1, 0.65)
+
+
+func _shine(value: float) -> void:
+	_material.set_shader_parameter("sweep", value)
 
 
 func setup(profile: PlayerProfile) -> void:
 	_profile = profile
-	for card in free_cards:
-		var prize := profile.free_prize(card.mode, card.seats)
-		card.set_prize(Cards.chips(prize) if prize > 0 else "")
-	var sizes := profile.paid_sizes()
-	if sizes != _sizes:
-		_sizes = sizes
-		var options := PackedStringArray()
-		for n in sizes:
-			options.append(Cards.seats_word(n))
-		seats_tabs.options = options
-	if not _seats in _sizes:
-		_seats = _sizes.back() if not _sizes.is_empty() else 0
-	seats_tabs.select(_sizes.find(_seats))
-	_fill()
+	_fees = [0]
+	if 6 in profile.paid_sizes():
+		var paid := profile.fees.duplicate()
+		paid.sort()
+		for fee in paid:
+			if fee > 0 and _fees.size() < choices.get_child_count():
+				_fees.append(fee)
+	_pick(maxi(0, _fees.find(_fee)))
 
 
-## Paid table currently picked in the seats switch.
-func paid_seats() -> int:
-	return _seats
-
-
-## Name of the trophy listed for this entry fee, as its row shows it; "" when no row has it.
 func cup_title(fee: int) -> String:
-	for row in list.get_children():
-		if row is CupRow and (row as CupRow).fee == fee:
-			return (row as CupRow).name_label.text
-	return ""
+	return NAMES[_fees.find(fee)] if fee in _fees else ""
 
 
-func _on_seats_selected(index: int) -> void:
-	if index < 0 or index >= _sizes.size():
+func _pick(index: int) -> void:
+	if index >= _fees.size():
 		return
-	_seats = _sizes[index]
-	# Setting the position ends the touch drag: without it a tap of a shaky finger lets the page drift on.
-	scroll.scroll_vertical = scroll.scroll_vertical
-	_fill()
+	_fee = _fees[index]
+	title.text = NAMES[index]
+	var previous := art.texture
+	art.texture = pictures[index]
+	_material.set_shader_parameter("hall", index)
+	if previous != art.texture and is_visible_in_tree():
+		_animate(previous)
+	for i in choices.get_child_count():
+		var button := choices.get_child(i) as Button
+		button.visible = i < _fees.size()
+		if button.visible:
+			button.text = Cards.chips(_fees[i]) if i else "Бесплатно"
+			button.theme_type_variation = &"NoirGoldButton" if i == index else &"NoirTab"
+	play.disabled = _profile.balance < _fee
+	play.text = "Играть за " + Cards.chips(_fee) if _fee else "Играть бесплатно"
+	if play.disabled:
+		play.text = "Не хватает " + Cards.chips(_fee - _profile.balance)
+	_show_rewards()
 
 
-## Repaints the rows in place, so a profile update keeps the press, the glint and the scroll position.
-func _fill() -> void:
-	if _profile == null or _seats <= 0:
-		note_label.text = ""
-		_match_rows(0)
+func _show_rewards() -> void:
+	var places: Array = []
+	for entry in _profile.tournament_rewards:
+		if int(entry.get("fee", -1)) == _fee:
+			places = entry.get("places", [])
+			break
+	results.visible = places.size() == 6
+	if not results.visible:
+		summary.text = "Призы · " + Cards.shares_text(_profile.paid_shares(6)) if _fee else "За победу +" + Cards.chips(_profile.free_prize("series", 6))
 		return
-	var note := "Банк — все %s. Призы: %s. Отмена поиска возвращает взнос." % [
-		Cards.fees_word(_seats), Cards.shares_text(_profile.paid_shares(_seats))]
-	note_label.text = note.replace(" %", "\u00a0%") # a line never breaks between a number and its %
-	var fees: Array[int] = _profile.fees.duplicate()
-	fees.sort()
-	_match_rows(fees.size())
-	var next_seen := false
-	for i in fees.size():
-		var next := not next_seen and _profile.balance < fees[i]
-		next_seen = next_seen or next
-		(list.get_child(i) as CupRow).setup(looks.look_for(i, fees.size()) if looks != null else CupLook.new(),
-			fees[i], _seats, _profile.balance, next)
+	summary.text = "Банк %s · взнос уже вычтен" % Cards.chips(_fee * 6) if _fee else "Фишки за каждое место"
+	for i in 4:
+		var row: Dictionary = places[i]
+		var net := int(row.net)
+		var points := int(row.prestige)
+		var start := 3 + i * 3
+		(results.get_child(start) as Label).text = str(i + 1) if i < 3 else "4–6"
+		(results.get_child(start + 1) as Label).text = ("+" if net > 0 else "−" if net < 0 else "") + Cards.chips(absi(net))
+		(results.get_child(start + 2) as Label).text = "+%d" % points if points else "—"
 
 
-## Adds or drops rows at the end of the list; the ones already there stay.
-func _match_rows(count: int) -> void:
-	while list.get_child_count() > count:
-		var extra := list.get_child(-1)
-		list.remove_child(extra)
-		extra.queue_free()
-	while list.get_child_count() < count:
-		var row := row_scene.instantiate() as CupRow
-		list.add_child(row)
-		row.pressed.connect(func() -> void: ev_fee_chosen.emit(row.fee, _seats))
+func _enter() -> void:
+	if _fee == 0:
+		ev_play.emit("series", 6)
+	elif _profile.balance >= _fee:
+		ev_fee_chosen.emit(_fee, 6)

@@ -9,6 +9,7 @@ extends IScene
 @export var online_config: OnlineConfig
 @export var online_link: OnlineLink
 @export var profile: PlayerProfile
+@export var gift: ClubGift
 @export var contracts: DailyContracts
 @export var notices: Notices
 @export var log_settings: LogSettings
@@ -26,9 +27,11 @@ extends IScene
 @export var resume_gap_sec: float = 15.0
 
 const SEEN_SECTION := "unsent"
+const REWARDS_SECTION := "rewards"
 ## Socket notification codes (server/ts/src/rpc.ts).
 const NOTE_ROOM_INVITE := 100
 const NOTE_GAME_RESULT := 101
+const NOTE_COMPANY := 102
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -39,12 +42,21 @@ var _lesson_unsent: bool = false
 var _account: String = ""
 ## Grows with every change of account: an answer asked for before it is dropped.
 var _epoch: int = 0
+var _social_request := 0
+var _followed := {}
+var _creating_room := false
 ## Number of the last request; the `_*_at` below hold numbers of requests to tell old answers from new.
 var _request: int = 0
 var _profile_at: int = 0
 var _games_at: int = 0
 var _unseen_at: int = 0
 var _balance_at: int = 0
+## The last start or end of a title on its way: a profile asked for before it may still have the old one.
+var _title_at: int = 0
+## The same for the picture of the player.
+var _avatar_at: int = 0
+## Friend requests without an answer yet: a second tap sends nothing.
+var _adding: Dictionary[String, bool] = {}
 ## When the contracts were last asked for, `Time.get_ticks_msec()`.
 var _contracts_asked: int = 0
 var _claiming: bool = false
@@ -59,12 +71,21 @@ var _seen: Dictionary[String, bool] = {}
 ## Waiting results of the last list: opening one of them takes it off the badge at once.
 var _listed_unseen: Array[String] = []
 var _seen_sending: bool = false
+## Rewards shown to the player and not confirmed to the server yet, kept on the device beside the results.
+var _rewards_unsent: Array[String] = []
+const REWARD_KEYS_MAX := 200 # server/ts/src/config.ts
+## Every reward shown to this account since the start: an answer from before the confirmation brings none back.
+var _rewards_shown: Dictionary[String, bool] = {}
+var _rewards_sending: bool = false
 ## A count was dropped as out of date: ask again when the marks are through.
 var _recount: bool = false
 ## A table search waits for its answer.
 var _finding: bool = false
+var _find_request := 0
 var _connecting: bool = false
 var _retry_timer: Timer
+var _gift_timer: Timer
+var _gift_busy := false
 var _closing: bool = false
 
 
@@ -82,22 +103,39 @@ func initialize(_data: Dictionary) -> void:
 	_day_timer.timeout.connect(_load_contracts)
 	add_child(_day_timer)
 	contracts.reset()
+	_gift_timer = Timer.new()
+	_gift_timer.one_shot = true
+	_gift_timer.timeout.connect(_load_gift)
+	add_child(_gift_timer)
+	gift.clear()
+	_listener.add(online_events.ev_load_club_gift, _load_gift)
+	_listener.add(online_events.ev_claim_club_gift, _claim_gift)
 	_listener.add(online_events.ev_load_contracts, _load_contracts)
 	_listener.add(online_events.ev_claim_contracts, _on_claim_contracts)
 	_listener.add(online_events.ev_find_table, _on_find_table)
+	_listener.add(online_events.ev_open_rematch, _on_open_rematch)
 	_listener.add(online_events.ev_create_room, _on_create_room)
 	_listener.add(online_events.ev_join_room, _on_join_room)
 	_listener.add(online_events.ev_open_company, _on_open_company)
+	_listener.add(online_events.ev_gather_company, _on_open_company)
 	_listener.add(online_events.ev_lesson_done, _on_lesson_done)
 	_listener.add(online_events.ev_refresh_profile, _refresh_profile)
 	_listener.add(online_events.ev_mark_visited, _on_mark_visited)
+	_listener.add(online_events.ev_season_seen, _on_season_seen)
 	_listener.add(online_events.ev_load_leaders, _on_load_leaders)
 	_listener.add(online_events.ev_load_social, _on_load_social)
 	_listener.add(online_events.ev_load_games, _on_load_games)
 	_listener.add(online_events.ev_open_game, _on_open_game)
 	_listener.add(online_events.ev_game_seen, _on_game_seen)
 	_listener.add(online_events.ev_add_friend, _on_add_friend)
+	_listener.add(online_events.ev_load_relation, _on_load_relation)
+	_listener.add(online_events.ev_equip, _on_equip)
+	_listener.add(online_events.ev_set_title, _on_set_title)
+	_listener.add(online_events.ev_set_avatar, _on_set_avatar)
+	_listener.add(online_events.ev_apply_reward_title, _on_set_title)
+	_listener.add(online_events.ev_rewards_seen, _on_rewards_seen)
 	_listener.add(online_events.ev_create_company, _on_create_company)
+	_listener.add(online_events.ev_edit_company, _on_edit_company)
 	_listener.add(online_events.ev_invite, _on_invite)
 	_listener.add(online_events.ev_report, _on_report)
 	_listener.add(online_events.ev_block, _on_block)
@@ -105,6 +143,7 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_suggest_name, _on_suggest_name)
 	_listener.add(online_events.ev_link_account, _on_link_account)
 	_listener.add(online_events.ev_delete_account, _on_delete_account)
+	_listener.add(online_events.ev_dev, _on_dev)
 	_log.info("ready", {"server": online_config.address()})
 	_connect()
 
@@ -139,9 +178,11 @@ func _connect() -> void:
 		return
 	socket.closed.connect(_on_socket_closed.bind(socket))
 	socket.received_notification.connect(_on_notification)
+	socket.received_status_presence.connect(_friend_presence.bind(socket))
 	_connecting = false
 	online_link.set_socket(socket)
 	online_events.ev_status.emit("")
+	online_events.ev_social_changed.emit()
 	_log.info("connected", {"server": online_config.address()})
 	await _refresh_profile()
 	var active := profile.active_match
@@ -163,6 +204,9 @@ func _on_socket_closed(socket: NakamaSocket) -> void:
 	if online_link.socket != socket or _closing:
 		return
 	_log.warn("socket_closed")
+	_social_request += 1
+	_followed.clear()
+	online_events.ev_friend_presence.emit("", false)
 	online_link.set_socket(null)
 	online_events.ev_status.emit("Связь потеряна · переподключаемся…")
 	_retry_timer.start(online_config.retry_sec)
@@ -193,11 +237,19 @@ func _refresh_profile() -> void:
 		data.erase("unseen_games")
 	if request < _balance_at:
 		data["balance"] = profile.balance
+	if request < _title_at and data.has("title"):
+		data.merge({"title": profile.title, "title_auto": profile.title_auto}, true)
+	if request < _avatar_at:
+		data["avatar"] = profile.avatar
+	if data.get("new_rewards") is Array:
+		data["new_rewards"] = data["new_rewards"].filter(func(key: Variant) -> bool: return not _rewards_shown.has(str(key)))
 	profile.apply(data)
 	_load_contracts()
+	_load_gift()
 	if _lesson_unsent:
 		_on_lesson_done()
 	_send_seen()
+	_send_rewards()
 	_log.info("profile", {"balance": profile.balance, "provider": profile.provider})
 
 
@@ -221,43 +273,61 @@ func _use_account(user_id: String) -> void:
 			_seen_unsent.append(id)
 		_seen[id] = true
 	_save_unsent()
+	for key: String in config.get_value(REWARDS_SECTION, _account, PackedStringArray()):
+		if not key in _rewards_unsent:
+			_rewards_unsent.append(key)
+		_rewards_shown[key] = true
 
 
 ## Nothing of the previous account stays in memory or on screen, its late answers are dropped.
 func _forget_session() -> void:
 	_epoch += 1
 	_account = ""
+	_follow_friends([])
 	_lesson_unsent = false
 	_seen_unsent.clear()
 	_seen.clear()
 	_listed_unseen.clear()
 	_seen_sending = false
+	_rewards_unsent.clear()
+	_rewards_shown.clear()
+	_rewards_sending = false
 	_recount = false
 	profile.unseen_games = 0
 	profile.active_match = ""
 	if _day_timer != null:
 		_day_timer.stop()
 	contracts.reset()
+	if gift != null:
+		gift.clear()
+	_gift_busy = false
+	if _gift_timer != null:
+		_gift_timer.stop()
 	_late_notices.clear()
 	notices.clear()
 	if _claiming:
 		_claiming = false
 		online_events.ev_contracts_failed.emit()
 	online_events.ev_games.emit([])
+	online_events.ev_social.emit({})
 	if _finding:
 		_finding = false
 		online_events.ev_find_failed.emit()
 
 
 func _save_unsent() -> void:
+	_save_marks(SEEN_SECTION, _seen_unsent)
+
+
+func _save_marks(section: String, marks: Array[String]) -> void:
 	if _account.is_empty():
 		return
 	var config := ConfigFile.new()
 	config.load(seen_path) # other accounts of this device stay
-	if not _seen_unsent.is_empty():
-		config.set_value(SEEN_SECTION, _account, PackedStringArray(_seen_unsent))
-	elif config.has_section_key(SEEN_SECTION, _account):
-		config.erase_section_key(SEEN_SECTION, _account)
+	if not marks.is_empty():
+		config.set_value(section, _account, PackedStringArray(marks))
+	elif config.has_section_key(section, _account):
+		config.erase_section_key(section, _account)
 	else:
 		return
 	var error := config.save(seen_path)
@@ -266,6 +336,10 @@ func _save_unsent() -> void:
 
 
 func _on_notification(note: NakamaAPI.ApiNotification) -> void:
+	# Nakama system notifications for a friend request or acceptance.
+	if note.code in [-2, -3, NOTE_COMPANY]:
+		online_events.ev_social_changed.emit()
+		return
 	var content: Variant = JSON.parse_string(note.content)
 	if not content is Dictionary:
 		return
@@ -300,22 +374,35 @@ func _on_find_table(mode: String, size: int, fee: int) -> void:
 		return
 	_log.info("find_table", {"mode": mode, "size": size, "fee": fee})
 	_finding = true
+	_find_request += 1
+	var request := _find_request
 	var epoch := _epoch
 	var data := await _client.rpc_async("bc_find_table", {"mode": mode, "size": size, "fee": fee})
-	if epoch != _epoch:
+	if epoch != _epoch or request != _find_request:
 		return
 	_finding = false
 	if data.has("error"):
 		online_events.ev_toast.emit(MatchOps.error_text(str(data["error"])) if data["error"] == "not_enough_chips" else "Не удалось найти стол")
 		online_events.ev_find_failed.emit()
 		return
+	if data.get("active", false):
+		_open_match({"match_id": str(data["match_id"])})
+		return
 	_open_match({"match_id": str(data["match_id"]), "mode": mode, "size": size, "fee": fee})
 
 
 func _on_create_room(invite_ids: Array) -> void:
-	if not _online_or_toast():
+	if _creating_room or not _online_or_toast():
 		return
-	var data := await _client.rpc_async("bc_create_room")
+	if invite_ids.size() > FriendsWindow.MAX_GUESTS:
+		online_events.ev_toast.emit("Выберите до %d друзей" % FriendsWindow.MAX_GUESTS)
+		return
+	_creating_room = true
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_create_room", {"size": 6 if invite_ids.size() >= 4 else 4})
+	_creating_room = false
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		online_events.ev_toast.emit("Не удалось создать комнату")
 		return
@@ -335,14 +422,24 @@ func _on_join_room(code: String) -> void:
 	_open_match({"match_id": str(data["match_id"])})
 
 
-func _on_open_company(company_id: String) -> void:
-	if not _online_or_toast():
+func _on_open_company(company_id: String, invite_ids: Array = []) -> void:
+	if invite_ids.size() > FriendsWindow.MAX_GUESTS:
+		online_events.ev_toast.emit("За столом максимум 6 человек")
 		return
+	if _creating_room or not _online_or_toast():
+		return
+	_creating_room = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_open_company", {"company_id": company_id})
+	_creating_room = false
+	if epoch != _epoch:
+		return
 	if data.has("error"):
 		online_events.ev_toast.emit("Компания не найдена")
 		return
 	_open_match({"match_id": str(data["match_id"])})
+	if not invite_ids.is_empty():
+		_on_invite(str(data["code"]), invite_ids, "")
 
 
 func _on_open_game(match_id: String) -> void:
@@ -350,6 +447,14 @@ func _on_open_game(match_id: String) -> void:
 		return
 	_log.info("open_game", {"match": match_id})
 	_open_match({"match_id": match_id})
+
+
+## The new table of a rematch, over the result that asked for it.
+func _on_open_rematch(match_id: String) -> void:
+	_find_request += 1
+	_finding = false
+	_log.info("open_rematch", {"match": match_id})
+	_open_match({"match_id": match_id, "rematch": true})
 
 
 # ------------------------------------------------------------- lobby data
@@ -375,18 +480,95 @@ func _on_lesson_done() -> void:
 		_log.warn("lesson_done_unsent", {"error": data["error"]})
 
 
-func _on_load_leaders(scope: String) -> void:
+func _on_season_seen(owner: String, season: int) -> void:
+	if owner != profile.user_id or not profile.signed_in:
+		return
 	var epoch := _epoch
-	var data := await _client.rpc_async("bc_leaders", {"scope": scope})
-	if epoch == _epoch:
-		online_events.ev_leaders.emit(data)
+	var data := await _client.rpc_async("bc_season_seen", {"season": season})
+	if epoch == _epoch and data.has("error"):
+		_log.warn("season_seen_failed", {"season": season})
+
+
+func _on_load_leaders(board: String, scope: String) -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_leaders", {"board": board, "scope": scope})
+	if epoch != _epoch:
+		return
+	if data.has("error"):
+		_log.warn("leaders_failed", {"board": board, "scope": scope, "error": data["error"]})
+	data.merge({"board": board, "scope": scope})
+	online_events.ev_leaders.emit(data)
 
 
 func _on_load_social() -> void:
 	var epoch := _epoch
+	_social_request += 1
+	var request := _social_request
 	var data := await _client.rpc_async("bc_social")
-	if epoch == _epoch:
+	if epoch == _epoch and request == _social_request and data.get("friends") is Array:
 		online_events.ev_social.emit(data)
+		_follow_friends(data["friends"], data.get("companies", []))
+
+
+## Company members share presence without becoming personal friends.
+func _follow_friends(friends: Array, companies: Array = []) -> void:
+	var socket := online_link.socket
+	if socket == null:
+		_followed.clear()
+		return
+	var added := PackedStringArray()
+	var removed := PackedStringArray()
+	var confirmed := {}
+	for f: Dictionary in friends:
+		if int(f.get("state", 0)) != 0:
+			continue
+		var id := str(f["id"])
+		confirmed[id] = true
+	for company: Dictionary in companies:
+		for member: String in company.get("members", []):
+			confirmed[member] = true
+	for id: String in confirmed:
+		if not _followed.has(id):
+			_followed[id] = {}
+			added.append(id)
+	for id: String in _followed.keys():
+		if not confirmed.has(id):
+			_followed.erase(id)
+			removed.append(id)
+	if not removed.is_empty():
+		socket.unfollow_users_async(removed)
+	if added.is_empty():
+		return
+	var snapshot := await socket.follow_users_async(added, PackedStringArray())
+	if socket != online_link.socket:
+		return
+	# Nakama omits an empty presences array. The SDK may reject that initial
+	# snapshot even though subsequent presence events are already subscribed.
+	if snapshot == null or snapshot.is_exception():
+		_log.debug("presence_snapshot_missing", {"count": added.size()})
+		return
+	for presence in snapshot.presences:
+		if _followed.has(presence.user_id):
+			_followed[presence.user_id][presence.session_id] = true
+	for id in added:
+		if _followed.has(id):
+			online_events.ev_friend_presence.emit(id, not _followed[id].is_empty())
+
+
+func _friend_presence(event: NakamaRTAPI.StatusPresenceEvent, socket: NakamaSocket) -> void:
+	if socket != online_link.socket:
+		return
+	var changed := {}
+	for presence in event.leaves:
+		if _followed.has(presence.user_id):
+			_followed[presence.user_id].erase(presence.session_id)
+			changed[presence.user_id] = true
+	for presence in event.joins:
+		if _followed.has(presence.user_id):
+			_followed[presence.user_id][presence.session_id] = true
+			changed[presence.user_id] = true
+	for id: String in changed:
+		online_events.ev_friend_presence.emit(id, not _followed[id].is_empty())
 
 
 func _on_load_games() -> void:
@@ -481,6 +663,38 @@ func _send_seen() -> void:
 		_refresh_profile()
 
 
+## The player has seen them: gone from the profile at once, the server hears of it as soon as it can.
+func _on_rewards_seen(keys: Array[String]) -> void:
+	for key in keys:
+		_rewards_shown[key] = true
+		if not key in _rewards_unsent:
+			_rewards_unsent.append(key)
+	_save_marks(REWARDS_SECTION, _rewards_unsent)
+	profile.new_rewards.assign(profile.new_rewards.filter(func(key: String) -> bool: return not _rewards_shown.has(key)))
+	profile.emit_changed()
+	_send_rewards()
+
+
+## A failed confirmation stays on the device for the next refresh of the profile; a repeat harms nobody.
+func _send_rewards() -> void:
+	if _rewards_sending:
+		return
+	_rewards_sending = true
+	var epoch := _epoch
+	while not _rewards_unsent.is_empty():
+		var keys := _rewards_unsent.slice(0, REWARD_KEYS_MAX)
+		var data := await _client.rpc_async("bc_rewards_seen", {"keys": keys})
+		if epoch != _epoch:
+			return
+		if data.has("error"):
+			_log.warn("rewards_seen_unsent", {"error": data["error"], "waiting": keys.size()})
+			break
+		_rewards_unsent.assign(_rewards_unsent.filter(func(key: String) -> bool: return not key in keys))
+		_save_marks(REWARDS_SECTION, _rewards_unsent)
+		_log.info("rewards_seen", {"count": keys.size()})
+	_rewards_sending = false
+
+
 # ------------------------------------------------------------- «Контракты дня»
 
 ## The day may have changed while the app slept, and its clock may have stood still.
@@ -489,6 +703,80 @@ func _notification(what: int) -> void:
 		return
 	if online_link != null and online_link.is_online() and Time.get_ticks_msec() - _contracts_asked >= resume_gap_sec * 1000.0:
 		_load_contracts()
+		_load_gift()
+
+
+func _load_gift() -> void:
+	if gift == null or _closing or _gift_busy or _account.is_empty():
+		return
+	if not online_link.is_online():
+		_retry_gift()
+		return
+	_gift_busy = true
+	var epoch := _epoch
+	var request := _next_request()
+	gift.set_state(ClubGift.State.LOADING)
+	var data := await _client.rpc_async("bc_club_gift")
+	if epoch != _epoch or _closing:
+		return
+	_gift_busy = false
+	_take_gift(request, data)
+
+
+func _retry_gift() -> void:
+	gift.set_state(ClubGift.State.RETRY)
+	if _gift_timer != null:
+		_gift_timer.start(contracts_retry_sec)
+
+
+func _take_gift(request: int, data: Dictionary) -> bool:
+	if data.get("error") == "off" or (data.has("error") and _client.last_error.to_lower().contains("not found")):
+		gift.clear()
+		if _gift_timer != null:
+			_gift_timer.stop()
+		return false
+	if data.has("error") or not gift.apply_snapshot(data):
+		_retry_gift()
+		return false
+	_take_balance(request, data)
+	if _gift_timer != null:
+		_gift_timer.start(maxf(0.1, (gift.due_msec - Time.get_ticks_msec()) / 1000.0))
+	return true
+
+
+func _claim_gift(day: String, schedule: String, total: int, token: RefCounted) -> void:
+	if _closing or _gift_busy or gift.state != ClubGift.State.READY:
+		return
+	if day != gift.day or schedule != gift.schedule_id or total != gift.total or Time.get_ticks_msec() >= gift.due_msec:
+		_load_gift()
+		return
+	if not online_link.is_online():
+		_retry_gift()
+		return
+	_gift_busy = true
+	var epoch := _epoch
+	var request := _next_request()
+	gift.set_state(ClubGift.State.CLAIMING)
+	var data := await _client.rpc_async("bc_club_gift_claim", {"day": day, "scheduleId": schedule, "expectedTotal": total})
+	if epoch != _epoch or _closing:
+		return
+	var credited := int(data.get("credited", 0))
+	var reconcile := data.has("error")
+	if reconcile and data.error != "off":
+		gift.set_state(ClubGift.State.RECONCILING)
+		credited = 0
+		request = _next_request()
+		data = await _client.rpc_async("bc_club_gift")
+		if epoch != _epoch or _closing:
+			return
+	_gift_busy = false
+	if _take_gift(request, data) and gift.day == day:
+		if gift.claimed:
+			online_events.ev_club_gift_result.emit(token, credited)
+		elif reconcile and gift.schedule_id == schedule and gift.total == total:
+			_retry_gift()
+	if request < maxi(_profile_at, _balance_at):
+		_refresh_profile()
 
 
 func _load_contracts() -> void:
@@ -576,15 +864,140 @@ func _on_claim_contracts(day: String) -> void:
 
 
 func _on_add_friend(user_id: String) -> void:
-	await _client.rpc_async("bc_add_friend", {"user_id": user_id})
-	online_events.ev_toast.emit("Заявка в друзья отправлена")
+	if _adding.has(user_id):
+		return
+	_adding[user_id] = true
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_add_friend", {"user_id": user_id})
+	var state := _relation_in(data)
+	if state.is_empty() and epoch == _epoch:
+		# No word or an unclear one: only what the server has now counts.
+		_log.warn("add_friend_unclear", {"error": data.get("error", "")})
+		state = await _read_relation(user_id)
+	_adding.erase(user_id)
+	if epoch != _epoch or state not in ["sent", "friend"]:
+		state = ""
+	_log.info("add_friend", {"state": state})
+	online_events.ev_friend_answer.emit(user_id, state)
+
+
+func _on_load_relation(user_id: String, ask: int) -> void:
+	var epoch := _epoch
+	var state := await _read_relation(user_id)
+	if epoch == _epoch:
+		online_events.ev_relation.emit(user_id, state, ask)
+
+
+## The relation as the server has it, "" = unknown.
+func _read_relation(user_id: String) -> String:
+	var state := _relation_in(await _client.rpc_async("bc_relation", {"user_id": user_id}))
+	if not state.is_empty() or not _client.last_error.to_lower().contains("not found"):
+		return state
+	# An older server: only its list of friends tells.
+	for friend: Dictionary in (await _client.rpc_async("bc_social")).get("friends", []):
+		if str(friend.get("id", "")) == user_id:
+			return {0: "friend", 1: "sent", 2: "incoming"}.get(int(friend.get("state", -1)), "")
+	return ""
+
+
+func _relation_in(data: Dictionary) -> String:
+	return "" if data.has("error") else str(data.get("state", ""))
+
+
+func _title_result(request: RefCounted, saved: bool) -> void:
+	if request != null:
+		online_events.ev_reward_title_result.emit(request, saved)
+	elif saved:
+		online_events.ev_title_saved.emit()
+	else:
+		online_events.ev_title_failed.emit()
+
+
+func _on_equip(slot: String, key: String) -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_equip", {"slot": slot, "key": key})
+	if epoch != _epoch:
+		return
+	if data.get("pass") is Dictionary:
+		profile.season_pass = data["pass"]
+		profile.emit_changed()
+	else:
+		_refresh_profile()
+
+
+func _on_set_title(title_id: String, request: RefCounted = null) -> void:
+	var epoch := _epoch
+	_title_at = _next_request()
+	var ticket := _title_at
+	var data := await _client.rpc_async("bc_set_title", {"id": title_id})
+	if epoch != _epoch or ticket != _title_at:
+		_title_result(request, false)
+		return
+	_title_at = _next_request()
+	if data.has("error"):
+		_log.warn("title_failed", {"error": data["error"]})
+		_title_result(request, false)
+		# It may have been saved with the answer lost.
+		_refresh_profile()
+		return
+	profile.title = str(data.get("title", title_id))
+	profile.title_auto = false
+	profile.emit_changed()
+	_log.info("title_saved", {"title": profile.title})
+	_title_result(request, true)
+
+
+func _on_set_avatar(avatar: int, request: RefCounted) -> void:
+	var epoch := _epoch
+	_avatar_at = _next_request()
+	var ticket := _avatar_at
+	var data := await _client.rpc_async("bc_set_avatar", {"id": avatar})
+	if epoch != _epoch or ticket != _avatar_at:
+		return
+	_avatar_at = _next_request()
+	if data.has("error"):
+		_log.warn("avatar_failed", {"error": data["error"]})
+		online_events.ev_avatar_failed.emit(request)
+		# It may have been saved with the answer lost.
+		_refresh_profile()
+		return
+	profile.avatar = int(data.get("avatar", avatar))
+	profile.emit_changed()
+	_log.info("avatar_saved", {"avatar": profile.avatar})
+	online_events.ev_avatar_saved.emit(request)
+
+
+func _on_edit_company(request: Dictionary) -> void:
+	if not _online_or_toast():
+		return
+	var epoch := _epoch
+	var result := await _client.rpc_async("bc_edit_company", request)
+	if epoch != _epoch:
+		return
+	var error := str(result.get("error", ""))
+	if not error.is_empty():
+		var reasons := {"full": "В компании максимум 6 человек", "bad_name": "Проверьте название",
+			"transfer_first": "Сначала передайте права", "stale": "Состав изменился. Попробуйте ещё раз",
+			"not_owner": "Только для владельца", "bad_members": "Игрок недоступен"}
+		online_events.ev_toast.emit(reasons.get(error, "Не удалось изменить компанию"))
+	else:
+		var messages := {"leave": "Вы вышли из компании", "close": "Компания закрыта",
+			"transfer": "Права переданы", "add": "Друг добавлен", "rename": "Название изменено"}
+		online_events.ev_toast.emit(messages.get(request.action, "Готово"))
 	_on_load_social()
 
 
 func _on_create_company(company_name: String, members: Array) -> void:
+	if _creating_room or not _online_or_toast():
+		return
+	_creating_room = true
+	var epoch := _epoch
 	var data := await _client.rpc_async("bc_create_company", {"name": company_name, "members": members})
+	_creating_room = false
+	if epoch != _epoch:
+		return
 	if data.has("error"):
-		online_events.ev_toast.emit("Введите название")
+		online_events.ev_toast.emit("Не удалось создать компанию")
 		return
 	online_events.ev_company_created.emit(data["company"])
 	_on_open_company(str(data["company"]["id"]))
@@ -599,13 +1012,15 @@ func _on_invite(code: String, user_ids: Array, company_id: String) -> void:
 
 
 func _on_report(user_id: String, reason: String) -> void:
-	await _client.rpc_async("bc_report", {"user_id": user_id, "reason": reason})
-	online_events.ev_toast.emit("Жалоба отправлена")
+	var data := await _client.rpc_async("bc_report", {"user_id": user_id, "reason": reason})
+	_log.info("report", {"error": data.get("error", "")})
+	online_events.ev_toast.emit("Не удалось отправить жалобу" if data.has("error") else "Жалоба отправлена")
 
 
 func _on_block(user_id: String) -> void:
-	await _client.rpc_async("bc_block", {"user_id": user_id})
-	online_events.ev_toast.emit("Игрок заблокирован: в случайных играх вы не встретитесь")
+	var data := await _client.rpc_async("bc_block", {"user_id": user_id})
+	_log.info("block", {"error": data.get("error", "")})
+	online_events.ev_toast.emit("Не удалось заблокировать игрока" if data.has("error") else "Игрок заблокирован")
 
 
 const NAME_ERRORS := {
@@ -650,6 +1065,20 @@ func _on_link_account(provider: String) -> void:
 		online_events.ev_toast.emit("Вход через %s появится в версии для магазина" % provider)
 
 
+func _on_dev(op: String, value: int) -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_dev", {"op": op, "value": value})
+	if epoch == _epoch and op == "rewards" and not data.has("error"):
+		# Granted anew: what was shown before may be shown again.
+		_rewards_shown.clear()
+		_rewards_unsent.clear()
+		_save_marks(REWARDS_SECTION, _rewards_unsent)
+	if epoch == _epoch:
+		await _refresh_profile()
+	_log.info("dev", {"op": op, "value": value, "error": data.get("error", "")})
+	online_events.ev_dev_answer.emit(op, str(data.get("error", "")))
+
+
 func _on_delete_account() -> void:
 	var epoch := _epoch
 	var data := await _client.rpc_async("bc_delete_account")
@@ -665,8 +1094,12 @@ func _on_delete_account() -> void:
 	_client.forget_device()
 	_seen_unsent.clear()
 	_save_unsent()
+	_rewards_unsent.clear()
+	_save_marks(REWARDS_SECTION, _rewards_unsent)
 	_forget_session()
 	profile.signed_in = false
+	profile.season_pass = {}
+	profile.cups = {}
 	profile.emit_changed()
 	online_events.ev_account_deleted.emit()
 	_connect()

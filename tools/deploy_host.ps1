@@ -21,6 +21,8 @@ param(
 	[string]$Url = "https://bluffcards.duckdns.org",
 	[string]$Remote = "/opt/bluffcards",
 	[string]$Godot = "",
+	# "Web Dev" = the web build with the feature `dev` (dev window, if the server has BC_DEV=1); "Web" = for players.
+	[string]$Preset = "Web Dev",
 	[switch]$DryRun,
 	[switch]$SkipWeb,
 	[switch]$SkipServer
@@ -63,6 +65,22 @@ function Find-Godot {
 	if ($cmd) { return $cmd.Source }
 	throw "Godot not found: pass -Godot <path to Godot exe> or set `$env:GODOT."
 }
+
+# The web client takes the server address from online_local.tres (git-ignored). Without it the build
+# silently falls back to 127.0.0.1 and no player can connect.
+function Assert-ClientAddress {
+	$path = "$project\online_local.tres"
+	$hostName = ([Uri]$Url).Host
+	if (-not (Test-Path $path)) {
+		throw "online_local.tres is missing: the web build would look for the server on 127.0.0.1. Copy online_local.tres.example and set host = `"$hostName`", port = 443, use_ssl = true, server_key."
+	}
+	$text = Get-Content $path -Raw
+	$clientHost = if ($text -match '(?m)^host\s*=\s*"([^"]*)"') { $Matches[1] } else { "127.0.0.1 (default)" }
+	if ($clientHost -ne $hostName) { throw "online_local.tres: host is $clientHost, the web build needs $hostName" }
+	if ($text -notmatch '(?m)^use_ssl\s*=\s*true') { throw "online_local.tres: use_ssl must be true, an HTTPS page cannot use ws://" }
+}
+
+if (-not $SkipWeb) { Assert-ClientAddress }
 
 Step "host $Target"
 $state = Remote @"
@@ -109,7 +127,7 @@ if (-not $SkipWeb) {
 	$exe = Find-Godot
 	New-Item -ItemType Directory -Force "$project\build\web" | Out-Null
 	$log = "$project\build\web-export.log"
-	$proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$project`"", "--export-release", "Web", "`"$project\build\web\index.html`"") -PassThru -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+	$proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$project`"", "--export-release", "`"$Preset`"", "`"$project\build\web\index.html`"") -PassThru -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 	if ($proc.ExitCode -ne 0 -or -not (Test-Path "$project\build\web\index.pck")) { throw "web export failed (exit $($proc.ExitCode)), see $log" }
 
 	$web = "$project\build\web"

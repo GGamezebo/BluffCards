@@ -1,0 +1,94 @@
+[gd_scene format=3]
+
+[ext_resource type="Resource" path="res://src/ui/theme/noir_theme.tres" id="noir_theme_tres"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_range.gd" id="path_range_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/axis.webp" id="axis_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/row.webp" id="row_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/range.webp" id="range_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/chevron.webp" id="chevron_webp"]
+
+[node name="PathRange" type="Control" node_paths=PackedStringArray("number", "axis", "button", "chevron")]
+custom_minimum_size = Vector2(0, 67.07)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 720
+offset_bottom = 67.07
+mouse_filter = 2
+theme = ExtResource("noir_theme_tres")
+script = ExtResource("path_range_gd")
+axis = NodePath("Axis")
+number = NodePath("Number")
+button = NodePath("Button")
+chevron = NodePath("Chevron")
+
+[node name="Axis" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_bottom = 1
+offset_left = 67.84
+offset_top = 0
+offset_right = 74
+offset_bottom = 0
+mouse_filter = 2
+texture = ExtResource("axis_webp")
+expand_mode = 1
+
+[node name="Row" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 142.61
+offset_top = 1.93
+offset_right = 699.19
+offset_bottom = 65.14
+mouse_filter = 2
+texture = ExtResource("row_webp")
+expand_mode = 1
+
+[node name="Mark" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 21.58
+offset_top = 0.77
+offset_right = 165.74
+offset_bottom = 66.3
+mouse_filter = 2
+texture = ExtResource("range_webp")
+expand_mode = 1
+
+[node name="Number" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 29.29
+offset_top = 9.25
+offset_right = 158.03
+offset_bottom = 55.5
+mouse_filter = 2
+theme_type_variation = &"NoirPathRange"
+text = "11–14"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Chevron" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 635.97
+offset_top = 20.04
+offset_right = 669.89
+offset_bottom = 46.25
+mouse_filter = 2
+texture = ExtResource("chevron_webp")
+expand_mode = 1
+pivot_offset = Vector2(16.96, 13.1)
+
+[node name="Button" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 29.29
+offset_top = -10.79
+offset_right = -23.13
+offset_bottom = 10.79
+mouse_filter = 1
+focus_mode = 0
+theme_type_variation = &"NoirFlat"

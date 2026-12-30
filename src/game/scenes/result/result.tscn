@@ -1,11 +1,16 @@
 [gd_scene format=3 uid="uid://cmxai151jj7db"]
 
+[ext_resource type="PackedScene" path="res://src/ui/dialogs/club_card/club_card.tscn" id="club_card"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/personal_stats.tscn" id="stats"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/award_strip.tscn" id="awards"]
 [ext_resource type="Resource" path="res://src/common/awards/award_set.tres" id="award_set"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/contract_strip.tscn" id="contracts"]
 [ext_resource type="Resource" path="res://src/common/contracts/daily_contracts.tres" id="contracts_data"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/contracts/stamp.wav" id="sfx_contract"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/xp_strip.tscn" id="xp"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/level_badge.tscn" id="level"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/xp_fill.wav" id="sfx_xp"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/reward_show/reward_show.tscn" id="reward_show"]
 [ext_resource type="Script" uid="uid://dygg4pqifs2aj" path="res://src/game/scenes/result/result.gd" id="1_s"]
 [ext_resource type="Resource" path="res://src/common/table_view.tres" id="3_view"]
 [ext_resource type="Resource" path="res://src/game/scenes/match_session/match_events.tres" id="4_mev"]
@@ -26,7 +31,16 @@
 [ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="sfx_2_sfxcue"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/win.wav" id="sfx_3_win"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/lose.wav" id="sfx_4_lose"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/pour.wav" id="sfx_5_pour"]
+[ext_resource type="Resource" path="res://src/features/sfx/reward_chips.tres" id="sfx_5_pour"]
+
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/rematch_bar.tscn" id="rematch"]
+[ext_resource type="Script" path="res://src/ui/components/touch_button/touch_button.gd" id="touch"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/tick_1.wav" id="sfx_call"]
+
+[sub_resource type="Resource" id="call_cue"]
+script = ExtResource("sfx_2_sfxcue")
+takes = Array[AudioStream]([ExtResource("sfx_call")])
+volume_db = -10.0
 
 [sub_resource type="Gradient" id="noir_glow"]
 colors = PackedColorArray(0.11, 0.294, 0.294, 0.34, 0.11, 0.294, 0.294, 0)
@@ -66,12 +80,12 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_contract")])
 volume_db = -5.0
 
-[sub_resource type="Resource" id="payout_cue"]
+[sub_resource type="Resource" id="xp_cue"]
 script = ExtResource("sfx_2_sfxcue")
-takes = Array[AudioStream]([ExtResource("sfx_5_pour")])
-volume_db = 3.0
+takes = Array[AudioStream]([ExtResource("sfx_xp")])
+volume_db = -5.0
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "winner_faces", "winner_names", "winner_sub", "places_box", "coins_line", "headers", "award", "again_button", "home_button", "date_label", "moment_block")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_faces", "winner_names", "winner_sub", "level_badge", "experience_room", "experience", "places_box", "coins_line", "flying", "headers", "award", "again_button", "rematch", "home_button", "date_label", "moment_block", "reward_show")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -90,14 +104,21 @@ app_bar = NodePath("Column/Frame/AppBar")
 frame = NodePath("Column/Frame")
 crown = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/CrownSlot/Crown")
 halo = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Halo")
-winner_faces = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Faces")
+hero = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box")
+winner_faces = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Portrait/Faces")
 winner_names = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Names")
 winner_sub = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Summary/Sub")
+level_badge = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Portrait/Corner/Level")
+experience_room = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/ExperienceRoom")
+experience = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/ExperienceRoom/Experience")
 places_box = NodePath("Column/Frame/Paper/Scroll/Box/Places")
+flying = [NodePath("Payout0"), NodePath("Payout1"), NodePath("Payout2")]
 coins_line = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Summary/Payout")
 award = NodePath("Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Summary/Payout/Value")
 headers = NodePath("Column/Frame/Paper/Scroll/Box/Headers")
-again_button = NodePath("Column/Frame/ActionDock/Actions/Again")
+again_button = NodePath("Column/Frame/ActionDock/Actions/First/Again")
+rematch = NodePath("Column/Frame/ActionDock/Actions/First/Rematch")
+call_cue = SubResource("call_cue")
 home_button = NodePath("Column/Frame/ActionDock/Actions/Home")
 date_label = NodePath("Column/Frame/Paper/Scroll/Box/Date")
 moment_block = NodePath("Column/Frame/Paper/Scroll/Box/Moment")
@@ -107,8 +128,10 @@ line_scene = ExtResource("12_line")
 sfx = NodePath("Sfx")
 win_cue = SubResource("win_cue")
 lose_cue = SubResource("lose_cue")
-payout_cue = SubResource("payout_cue")
+payout_cue = ExtResource("sfx_5_pour")
 contract_cue = SubResource("contract_cue")
+xp_cue = SubResource("xp_cue")
+reward_show = NodePath("RewardShow")
 contracts = ExtResource("contracts_data")
 content = NodePath("Column")
 
@@ -214,10 +237,29 @@ texture = ExtResource("14_crown")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Faces" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box" unique_id=1586029120]
-size_flags_vertical = 4
+[node name="Portrait" type="MarginContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box"]
 layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Faces" type="HBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Portrait" unique_id=1586029120]
+layout_mode = 2
+mouse_filter = 2
 alignment = 1
+
+[node name="Corner" type="Control" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Portrait"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Level" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Portrait/Corner" instance=ExtResource("level")]
+visible = false
+layout_mode = 0
+offset_right = 68.0
+offset_bottom = 68.0
 
 [node name="Caption" type="VBoxContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box"]
 layout_mode = 2
@@ -255,6 +297,23 @@ stretch_mode = 5
 [node name="Value" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/Summary/Payout"]
 layout_mode = 2
 theme_type_variation = &"NoirResultGold"
+
+[node name="CupProgress" type="Label" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ExperienceRoom" type="MarginContainer" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Experience" parent="Column/Frame/Paper/Scroll/Box/Winners/Details/Box/Caption/ExperienceRoom" instance=ExtResource("xp")]
+visible = false
+layout_mode = 2
 
 [node name="PersonalStats" parent="Column/Frame/Paper/Scroll/Box/Winners/Details" instance=ExtResource("stats")]
 visible = false
@@ -321,13 +380,23 @@ theme_type_variation = &"NoirDock"
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Again" type="Button" parent="Column/Frame/ActionDock/Actions" unique_id=1986491379]
+[node name="First" type="HBoxContainer" parent="Column/Frame/ActionDock/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Rematch" parent="Column/Frame/ActionDock/Actions/First" instance=ExtResource("rematch")]
+visible = false
+layout_mode = 2
+
+[node name="Again" type="Button" parent="Column/Frame/ActionDock/Actions/First" unique_id=1986491379]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 theme_type_variation = &"NoirGoldButton"
 text = "Ещё раз"
+script = ExtResource("touch")
+reach = Vector4(0, 12, 0, 0)
 
 [node name="Home" type="Button" parent="Column/Frame/ActionDock/Actions" unique_id=1749707863]
 custom_minimum_size = Vector2(0, 80)
@@ -336,6 +405,8 @@ size_flags_horizontal = 3
 focus_mode = 0
 theme_type_variation = &"NoirLineButton"
 text = "На главную"
+script = ExtResource("touch")
+reach = Vector4(0, 0, 0, 20)
 
 [node name="Presentation" type="Node" parent="." unique_id=2109409675 node_paths=PackedStringArray("safe_column")]
 script = ExtResource("95_motion")
@@ -344,3 +415,41 @@ safe_column = NodePath("../Column")
 [node name="Sfx" type="Node" parent="."]
 script = ExtResource("sfx_1_sfxplayer")
 voice_count = 6
+
+[node name="Payout0" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 42.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Payout1" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 42.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Payout2" type="TextureRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 42.0
+offset_bottom = 42.0
+mouse_filter = 2
+texture = ExtResource("chip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RewardShow" parent="." instance=ExtResource("reward_show")]
+layout_mode = 1
+
+[node name="ClubCard" parent="." instance=ExtResource("club_card")]
+z_index = 80
+visible = false
+layout_mode = 1

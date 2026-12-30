@@ -10,6 +10,8 @@ interface Profile {
   named: boolean;
   /** Fully finished ordinary public quick games, 0..CONFIG.completedGamesCap. Server-only writes. */
   completedGames: number;
+  /** Title the player chose ('' = none on purpose). Missing = never chosen: the eldest owned one shows. */
+  title?: string;
 }
 
 /** Whether this game record is a finished, not forfeited, free public quick game. */
@@ -32,7 +34,7 @@ function readObject(nk: nkruntime.Nakama, userId: string, key: string): {value: 
 
 function writeObject(nk: nkruntime.Nakama, userId: string, key: string, value: any, version?: string): void {
   var req: nkruntime.StorageWriteRequest = {
-    collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: 1, permissionWrite: 0,
+    collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: key === 'games' ? 0 : 1, permissionWrite: 0,
   };
   if (version !== undefined) req.version = version;
   nk.storageWrite([req]);
@@ -54,7 +56,7 @@ function defaultAvatar(userId: string): number {
 function readProfile(nk: nkruntime.Nakama, userId: string): Profile {
   var obj = readObject(nk, userId, 'profile');
   var v = obj ? obj.value : {};
-  return {
+  var p: Profile = {
     visited: !!v.visited,
     lessonDone: !!v.lessonDone,
     respect: Number(v.respect || 0),
@@ -64,6 +66,8 @@ function readProfile(nk: nkruntime.Nakama, userId: string): Profile {
       ? Math.max(0, Math.min(CONFIG.completedGamesCap, Math.floor(Number(v.completedGames) || 0)))
       : obj ? completedFromEvidence(nk, userId) : 0,
   };
+  if (typeof v.title === 'string') p.title = v.title;
+  return p;
 }
 
 /** A game of this player ended in full: counts toward `completedGames` (capped). */
@@ -71,19 +75,20 @@ function addCompletedGame(nk: nkruntime.Nakama, userId: string): void {
   updateProfile(nk, userId, function (p) { p.completedGames = Math.min(CONFIG.completedGamesCap, p.completedGames + 1); });
 }
 
-/** Read-modify-write with optimistic locking (respect may arrive from several matches). */
-function updateProfile(nk: nkruntime.Nakama, userId: string, change: (p: Profile) => void): void {
+/** Read-modify-write with optimistic locking (respect may arrive from several matches). False = not saved. */
+function updateProfile(nk: nkruntime.Nakama, userId: string, change: (p: Profile) => void): boolean {
   for (var attempt = 0; attempt < 3; attempt++) {
     var obj = readObject(nk, userId, 'profile');
     var p = readProfile(nk, userId);
     change(p);
     try {
       writeObject(nk, userId, 'profile', p, obj ? obj.version : '*');
-      return;
+      return true;
     } catch (e) {
       // Version conflict: retry with the fresh object.
     }
   }
+  return false;
 }
 
 function chipsOf(nk: nkruntime.Nakama, userId: string): number {
@@ -177,6 +182,11 @@ function updateGames(nk: nkruntime.Nakama, userId: string, change: (list: GameRe
 /** Add or update a game in the player's last games. */
 function saveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, record: GameRecord): void {
   var saved = updateGames(nk, userId, function (list) { return putGame(list, record, CONFIG.gamesKept); });
+  if (saved && !record.ended && record.kind === 'public' && record.mode === 'series') {
+    var previous = saved.filter(function (g) { return g.id !== record.id && g.kind === 'public' && g.mode === 'series' && g.ended > 0; })[0];
+    var gap = previous ? record.started - previous.ended : -1;
+    logger.info('cup entry fee=%d previousGapMs=%d again10m=%d',record.fee,gap,gap >= 0 && gap <= 600000 ? 1 : 0);
+  }
   if (saved === null) logger.error('games save_failed user=%s game=%s', userId, record.id);
 }
 
@@ -217,7 +227,7 @@ function payAndSaveGame(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: 
     try {
       nk.multiUpdate([], [{
         collection: COLLECTION, key: 'games', userId: userId, value: {games: putGame(list, record, CONFIG.gamesKept)},
-        permissionRead: 1, permissionWrite: 0, version: obj ? obj.version : '*',
+        permissionRead: 0, permissionWrite: 0, version: obj ? obj.version : '*',
       }, {
         collection: PRIZE_RECEIPTS, key: record.id, userId: userId, value: {coins: record.coins, match: record.match},
         permissionRead: 0, permissionWrite: 0, version: '*',
@@ -293,15 +303,8 @@ interface Company {
   name: string;
   code: string;
   members: string[];
-}
-
-function readCompanies(nk: nkruntime.Nakama, userId: string): Company[] {
-  var obj = readObject(nk, userId, 'companies');
-  return obj ? obj.value.companies || [] : [];
-}
-
-function writeCompanies(nk: nkruntime.Nakama, userId: string, list: Company[]): void {
-  writeObject(nk, userId, 'companies', {companies: list});
+  owner?: string;
+  revision?: number;
 }
 
 function readBlocked(nk: nkruntime.Nakama, userId: string): string[] {
@@ -334,9 +337,9 @@ function setRoomMatch(nk: nkruntime.Nakama, code: string, matchId: string): void
 }
 
 function clearRoomMatch(nk: nkruntime.Nakama, code: string, matchId: string): void {
-  if (roomMatchOf(nk, code) === matchId || roomMatchOf(nk, code) === '') {
-    nk.storageDelete([{collection: ROOM_CODES, key: code, userId: SYSTEM_USER}]);
-  }
+  var row = nk.storageRead([{collection: ROOM_CODES, key: code, userId: SYSTEM_USER}])[0];
+  if (!row || row.value.matchId !== matchId || row.value.company) return;
+  nk.storageDelete([{collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: row.version}]);
 }
 
 /** Seed from a crypto source (uuid v4 uses the OS CSPRNG); logged per deal for disputes. */

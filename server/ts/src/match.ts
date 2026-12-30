@@ -16,12 +16,12 @@ var OP_RESPECT = 9;
 var OP_AGAIN = 10;
 var OP_NEXT = 11;
 var OP_REMOVE_BOT = 12;
+var OP_REMATCH = 13;
 /** Server → client. */
 var OP_VIEW = 100;
 var OP_REACTION = 101;
 var OP_ERROR = 102;
-
-var REACTION_KINDS: {[kind: string]: number} = {emoji: 8, phrase: 8, 'throw': 5};
+var OP_REMATCH_STATE = 103;
 
 interface Seat {
   /** Nakama user id, or a generated id for a bot (bots look like players at public tables). */
@@ -47,6 +47,16 @@ interface Seat {
   /** The player's `completedGames` when they sat down: frozen for this game, so the table keeps one
    *  tone even after the game itself is counted. Humans only; missing (old state) reads as the cap. */
   completed?: number;
+  /** Public look for the club card, taken when the game starts. Missing = not known, the client hides it. */
+  cups?: {[fee: string]: number};
+  level?: number;
+  /** Id of the shown title, '' = none. */
+  title?: string;
+  /** Reactions the player has earned (`kind:id`), known to this table only: never in a view. Missing = not known,
+   *  only the free ones work. */
+  reactions?: string[];
+  /** Liars caught by the player's own checks in this game (experience). */
+  caught: number;
 }
 
 interface Watcher {
@@ -85,6 +95,22 @@ interface PendingContracts {
   game: string;
   seat: number;
   facts: ContractFacts;
+  due: number;
+  parked: boolean;
+}
+
+/** A finished game whose experience or prestige boards storage did not take: tried again with what the game
+ *  gave (never recounted), then kept in storage (PROGRESS_PENDING). */
+interface PendingProgress {
+  user: string;
+  game: string;
+  seat: number;
+  who: {id: string; name: string; avatar: number};
+  won?: boolean;
+  tournament?: boolean;
+  parts: XpPart[];
+  prestige: number;
+  ended: number;
   due: number;
   parked: boolean;
 }
@@ -130,6 +156,13 @@ interface TableState {
   /** «Контракты дня»: what the finished game gave to each player, by seat; told to its owner only. */
   shots: {[seat: number]: ContractShot};
   contracts: PendingContracts[];
+  /** Experience the finished game gave to each player, by seat; told to its owner only. */
+  progress: {[seat: number]: ProgressShot};
+  progressPending: PendingProgress[];
+  /** «Реванш» of the finished game (rematch.ts); null = not offered at this table. */
+  rematch: Rematch | null;
+  /** This table is a rematch: its seats belong to those who agreed, no search leads here. */
+  reserved: boolean;
   label: string;
   tick: number;
   /** Live settings read when the table was created: a change applies to new tables only. */
@@ -198,8 +231,11 @@ function leaveCost(state: TableState, seat: number): string {
 
 function updateLabel(state: TableState, dispatcher: nkruntime.MatchDispatcher): void {
   var label = JSON.stringify({
+    p: state.kind === 'friends' ? state.phase : undefined,
+    n: state.kind === 'friends' ? state.seats.length : undefined,
+    a: state.kind === 'friends' ? humansSeated(state).map(function (s) { return s.presence ? s.avatar : -1; }) : undefined,
     k: state.kind, m: state.mode, s: state.size, f: state.fee,
-    o: state.kind === 'public' && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
+    o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
     u: humansSeated(state).map(function (s) { return s.id; }),
   });
   if (label !== state.label) {
@@ -217,20 +253,46 @@ function newBot(state: TableState, nk: nkruntime.Nakama): Seat {
   for (var k = 0; k < AVATAR_COUNT && usedAvatars.indexOf(avatar) >= 0; k++) {
     avatar = (avatar + 1) % AVATAR_COUNT;
   }
+  var id = nk.uuidv4();
+  // Out of the id, not of the table's random numbers: the deals stay as they were.
+  var level = 1 + hashString(id) % BOT_LEVELS;
   return {
-    id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
+    id: id, name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
     style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
-    respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [],
+    respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [], caught: 0,
+    level: level, title: eldestTitle(LEVEL_REWARDS.filter(function (item) { return item.level <= level; })),
   };
 }
 
-function humanSeat(nk: nkruntime.Nakama, presence: nkruntime.Presence): Seat {
-  var profile = readProfile(nk, presence.userId);
-  return {
-    id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
+/** Level and title of a person for the others at the table, and the reactions they may send. A storage failure
+ *  keeps what was known. */
+function refreshLook(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: Seat): void {
+  try {
+    var progress = readProgress(nk, seat.id);
+    var level = levelOf(progress.xp, progress.prestige).level;
+    var profile = readProfile(nk, seat.id);
+    var box = grantRewards(nk, logger, seat.id, level);
+    if (box) seat.reactions = ownedReactions(box.items);
+    seat.reactions = (seat.reactions || []).concat(passReactions(nk, seat.id));
+    seat.title = shownTitle(profile, box);
+    if (seat.title === KING_TITLE && !ownsSeasonTitle(nk, seat.id)) seat.title = box ? box.defaultTitle : '';
+    seat.level = level;
+    seat.cups = progress.cups;
+  } catch (e) {
+    logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
+  }
+}
+
+/** `presence` null: the seat is kept for somebody on the way (a rematch). */
+function humanSeat(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: string, presence: nkruntime.Presence | null): Seat {
+  var profile = readProfile(nk, userId);
+  var seat: Seat = {
+    id: userId, name: displayNameOf(nk, userId), avatar: profile.avatar, bot: false,
     human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
-    respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], completed: profile.completedGames,
+    respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
   };
+  refreshLook(nk, logger, seat);
+  return seat;
 }
 
 /** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
@@ -268,10 +330,11 @@ function viewFor(state: TableState, me: number, own: number): any {
   var seats = state.seats.map(function (s, i) {
     var idx = dealIndex(state, i);
     var p = idx >= 0 && deal ? deal.players[idx] : null;
+    // Bots are named only in friends rooms (the host adds them); public bots look like players.
+    var shownBot = state.kind !== 'public' && s.bot && !s.human;
     return {
       seat: i, id: s.id, name: s.name, avatar: s.avatar,
-      // Bots are named only in friends rooms (the host adds them); public bots look like players.
-      bot: state.kind !== 'public' && s.bot && !s.human,
+      bot: shownBot, cups: s.cups || {}, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
       host: state.kind === 'friends' && s.id === state.host,
       connected: !s.human || s.presence !== null,
       away: s.away, left: s.left, respect: s.respect, ready: s.ready,
@@ -296,7 +359,7 @@ function viewFor(state: TableState, me: number, own: number): any {
       phase: deal.phase, deck: deal.deck.length, pile: deal.pile.length, packets: deal.packets.slice(),
       packet: deal.packet.length, claim: deal.rank, actor: seatOfIndex(state, deal.actor),
       last: seatOfIndex(state, deal.last), opener: seatOfIndex(state, deal.opener),
-      mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
+      mandatory: deal.mandatory(), dead: dead, min_rank: deal.minRank, hand_size: deal.handSize, round: deal.rounds,
       reveal: r ? {pick: r.pick, card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count} : null,
       turn_total: automatic ? (state.actDue - state.turnStarted) / CONFIG.tickRate : timed ? state.timer : 0,
       turn_left: automatic ? Math.max(0, state.actDue - state.tick) / CONFIG.tickRate
@@ -327,6 +390,7 @@ function viewFor(state: TableState, me: number, own: number): any {
       var extra = resultExtra(state, own);
       if (extra.moment) res.moment = extra.moment;
       if (extra.personalStats) res.personalStats = extra.personalStats;
+      if (extra.progress) res.progress = extra.progress;
       if (extra.contracts) res.contracts = extra.contracts;
       else if (own >= 0 && state.contracts.some(function (c) { return c.game === state.gameId && c.seat === own; })) res.contracts_pending = true;
       if (state.result.awards) {
@@ -353,11 +417,14 @@ function viewFor(state: TableState, me: number, own: number): any {
     deal_no: state.series ? state.series.dealNo : 0,
     seats: seats, deal: d, hand: hand, history: state.history.slice(-CONFIG.historySize), result: res,
     watchers: state.watchers.map(function (w) { return w.name; }),
+    rematch: state.phase === 'finished' && state.rematch ? rematchFor(state, me) : undefined,
+    reserved: (state.reserved && state.phase === 'waiting') || undefined,
     next_left: state.phase === 'interlude' ? Math.max(0, (state.phaseDue - state.tick) / CONFIG.tickRate) : 0,
   };
 }
 
 function sendViews(state: TableState, dispatcher: nkruntime.MatchDispatcher, events: DealEvent[]): void {
+  if (state.kind === 'friends') updateLabel(state, dispatcher);
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     if (!s.human || s.presence === null) continue;
@@ -401,19 +468,27 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
   while (state.seats.length < state.size) state.seats.push(newBot(state, nk));
   var order: number[] = [];
   for (var i = 0; i < state.seats.length; i++) order.push(i);
-  state.series = new Series(state.mode, order);
+  state.series = new Series(state.mode, order, state.kind === 'public');
   state.result = null;
   state.moment = null;
   state.personal = newPersonal();
   state.shots = {};
+  state.progress = {};
   state.endedAt = 0;
+  state.rematch = null;
   state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
   state.history = [];
   state.gameId = nk.uuidv4();
   state.startedAt = Date.now();
   for (var h = 0; h < state.seats.length; h++) {
     var s = state.seats[h];
+    s.caught = 0;
     if (!s.human || s.left) continue;
+    refreshLook(nk, logger, s);
+    if (state.awards.cap > 0 && s.level) {
+      if (!state.awards.bonuses) state.awards.bonuses = [];
+      state.awards.bonuses[h] = clubPercent(s.level);
+    }
     setActiveMatch(nk, s.id, ctx.matchId as string);
     saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, {}));
   }
@@ -483,6 +558,7 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   notePersonalStats(state, events, manual);
   recordHistory(state, events);
   if (events.some(function (e) { return e.t === 'reveal'; })) noteMoment(state);
+  countCaught(state, events, manual);
   queueBotReactions(state, events);
   // After the public log: an award is news for its owner only (sendViews).
   // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
@@ -496,6 +572,17 @@ function afterAction(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
     scheduleTurn(state);
   }
   sendViews(state, dispatcher, events);
+}
+
+/** Liars caught: only checks the player made, not the server's moves for an absent one. */
+function countCaught(state: TableState, events: DealEvent[], manual: boolean): void {
+  if (!manual) return;
+  for (var i = 0; i < events.length; i++) {
+    var e = events[i];
+    if (e.t !== 'reveal' || e.truth) continue;
+    var s = state.seats[e.seat];
+    if (s && s.human && !s.left && !s.away) s.caught++;
+  }
 }
 
 function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): DealEvent[] {
@@ -513,11 +600,13 @@ function endDeal(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logg
   return [];
 }
 
-/** The moment and the player's own numbers, the same for the final view and for «Игры». Call it only
+/** The moment, the player's own numbers and experience, the same for the final view and for «Игры». Call it only
  *  once the game is over: the moment holds cards nobody has seen. */
 function resultExtra(state: TableState, own: number): ResultExtra {
   var extra: ResultExtra = {};
-  if (own < 0 || state.kind !== 'public' || state.mode !== 'quick') return extra;
+  if (own < 0) return extra;
+  if (state.progress[own]) extra.progress = state.progress[own];
+  if (state.kind !== 'public' || state.mode !== 'quick') return extra;
   if (state.moment) extra.moment = state.moment;
   var stats = state.personal.seats[own];
   if (stats) extra.personalStats = {passedBluffs: stats.passedBluffs, catches: stats.catches, maxPile: stats.maxPile};
@@ -536,6 +625,9 @@ function gameRecord(state: TableState, matchId: string, me: number, placements: 
       minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
       coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
     };
+    if (placements && i !== me && (state.kind === 'public' || s.human)) {
+      player.card = {cups: s.cups, level: s.level, title: s.title, respect: s.respect};
+    }
     if (awards[i]) player.awards = awards[i];
     return player;
   });
@@ -556,6 +648,9 @@ function reportResults(state: TableState, placements: number[][], prizes: {[seat
     // One player's storage failure never stops the others' results.
     try {
       var record = gameRecord(state, ctx.matchId as string, i, placements, prizes, awards);
+      record.contacts = state.seats.map(function (player, seat) {
+        return seat !== i && (state.kind === 'public' || player.human) ? player.id : '';
+      });
       record.extra = resultExtra(state, i);
       record.seen = false;
       if (record.coins > 0) {
@@ -630,14 +725,81 @@ function retryContracts(state: TableState, nk: nkruntime.Nakama, logger: nkrunti
   if (counted) sendViews(state, dispatcher, []);
 }
 
+/** A game's experience or boards the end could not write: kept with what it gave, for retryProgress. */
+function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige: number, won: boolean | undefined, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+  var s = state.seats[seat];
+  if (!state.progressPending) state.progressPending = [];
+  var tournament = prizeTournament(state, s);
+  state.progressPending.push({tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
+    parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
+    parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament, state.mode === 'series' ? state.fee : undefined)});
+  logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
+}
+
+/** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
+ *  and into storage when it fails, so bc_profile finishes it even after the table closed. Told once saved. */
+function retryProgress(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
+  if (!state.progressPending || state.progressPending.length === 0) return;
+  var told = false;
+  state.progressPending = state.progressPending.filter(function (p) {
+    if (state.tick < p.due) return true;
+    var done: ProgressOutcome = {saved: false, boards: false, shot: null};
+    try {
+      done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
+    } catch (e) {
+      logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
+    }
+    if (done.shot && p.game === state.gameId && !state.progress[p.seat]) {
+      state.progress[p.seat] = done.shot;
+      told = true;
+    }
+    if (done.saved && done.boards) {
+      logger.info('match progress_late match=%s user=%s game=%s', ctx.matchId, p.user, p.game);
+      if (p.parked) dropParkedProgress(nk, logger, p.user, p.game);
+      return false;
+    }
+    if (!p.parked) p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
+    p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
+    return true;
+  });
+  if (told) sendViews(state, dispatcher, []);
+}
+
 /** Whether this user's prize of the game on the table still waits for its payment. */
 function prizeWaiting(state: TableState, userId: string): boolean {
   return state.payouts.some(function (p) { return p.user === userId && p.game === state.gameId; });
 }
 
-/** A held prize or uncounted contracts not yet in storage: the table must not close and lose it. */
+/** A held prize, uncounted contracts or unsaved progress not yet in storage: the table must not close and lose it. */
 function holdsPrizes(state: TableState): boolean {
-  return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; });
+  return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; })
+    || (state.progressPending || []).some(function (p) { return !p.parked; });
+}
+
+/** Whoever deleted the account has nothing to be written to: storage refuses it for good, and the table would
+ *  try and stay open for ever. Asked only when a retry is due; no answer = nobody is dropped. */
+function dropDeletedPlayers(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): void {
+  var held: {user: string; due: number}[] = [];
+  held = held.concat(state.payouts, state.contracts, state.progressPending || []);
+  var ids: string[] = [];
+  held.forEach(function (p) { if (state.tick >= p.due && ids.indexOf(p.user) < 0) ids.push(p.user); });
+  if (ids.length === 0) return;
+  var gone: string[] = [];
+  try {
+    var users = nk.usersGetId(ids);
+    if (!users) return;
+    var known: string[] = [];
+    for (var i = 0; i < users.length; i++) known.push(users[i].userId);
+    gone = ids.filter(function (id) { return known.indexOf(id) < 0; });
+  } catch (e) {
+    logger.warn('match users_read_failed match=%s error=%s', ctx.matchId, String(e));
+  }
+  if (gone.length === 0) return;
+  var stays = function (p: {user: string}) { return gone.indexOf(p.user) < 0; };
+  state.payouts = state.payouts.filter(stays);
+  state.contracts = state.contracts.filter(stays);
+  state.progressPending = (state.progressPending || []).filter(stays);
+  gone.forEach(function (id) { logger.info('match pending_dropped match=%s user=%s reason=account_deleted', ctx.matchId, id); });
 }
 
 /** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
@@ -683,7 +845,7 @@ function retryPrizes(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   if (paid) sendViews(state, dispatcher, []);
 }
 
-/** Placements, prizes (public tables only; bots and players who left a running game get nothing),
+/** Placements, experience, prestige, prizes (public tables only; bots and players who left a running game get nothing),
  *  records for «Игры», recent players. */
 function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, ctx: nkruntime.Context): DealEvent[] {
   if (state.phase === 'finished') return [];
@@ -694,12 +856,19 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
   var shown: {[seat: number]: number} = {};
   var awards: {[seat: number]: AwardItem[]} = {};
+  var prestige = prestigeFor(placements, state.kind, state.fee, state.size);
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
     var coins = prizes[i] || 0;
     shown[i] = s.forfeit ? 0 : coins;
     if ((!s.human || s.forfeit) && coins > 0) logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
-    if (s.forfeit) continue;
+    var won = state.kind === 'public' && s.human
+      ? !s.forfeit && !s.away && placements[0].length === 1 && placements[0][0] === i : undefined;
+    if (s.forfeit) {
+      if (won !== undefined && !applyProgress(nk, logger, s, [], 0, state.gameId, state.endedAt, won).boards)
+        holdProgress(state, i, [], 0, won, nk, logger, ctx);
+      continue;
+    }
     finishAwards(state.awards, state.deal as Deal, i, CONFIG.awards);
     var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
     if (earned.length > 0) {
@@ -711,6 +880,18 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
       clearActiveMatch(nk, s.id, ctx.matchId as string);
     } catch (e) {
       logger.error('match active_clear_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+    }
+    // An absent player keeps what the seat won, but earns no experience for the server's moves.
+    var parts = s.away ? [] : xpParts(placements, i, s.caught);
+    if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
+      var done: ProgressOutcome = {saved: false, boards: false, shot: null};
+      try {
+        done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s), state.mode === 'series' ? state.fee : undefined);
+        if (done.shot) state.progress[i] = done.shot;
+      } catch (e) {
+        logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+      }
+      if (!done.saved || !done.boards) holdProgress(state, i, parts, prestige[i] || 0, won, nk, logger, ctx);
     }
   }
   // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
@@ -724,6 +905,11 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
         logger.error('match completed_failed match=%s user=%s error=%s', ctx.matchId, cs.id, String(e));
       }
     }
+  }
+  if (state.kind === 'public' && state.mode === 'series') {
+    logger.info('cup finished fee=%d durationMs=%d rounds=%d humans=%d forfeits=%d', state.fee,
+      state.endedAt - state.startedAt, series.dealNo, state.seats.filter(function (p) { return p.human; }).length,
+      state.seats.filter(function (p) { return p.forfeit; }).length);
   }
   countContracts(state, placements, nk, logger, ctx); // First: the records keep what it gave. It never throws.
   reportResults(state, placements, shown, awards, nk, logger, ctx);
@@ -739,6 +925,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   }
   state.phase = 'finished';
   state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
+  state.rematch = newRematch(state);
   var last = series.lastResult;
   state.result = {
     standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, awards: awards, final: true,
@@ -786,7 +973,7 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
       handleMove(state, seat, m, data, nk, logger, dispatcher, ctx);
       return;
     case OP_REACT:
-      handleReact(state, seat, m.sender, data, dispatcher);
+      handleReact(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
       return;
     case OP_BACK:
       if (seat >= 0 && state.seats[seat].away) {
@@ -829,10 +1016,13 @@ function handleMessage(state: TableState, m: nkruntime.MatchMessage, nk: nkrunti
       return;
     case OP_AGAIN:
       if (state.kind === 'friends' && state.phase === 'finished') {
-        resetRoom(state, nk);
+        resetRoom(state, nk, logger);
         logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
         sendViews(state, dispatcher, []);
       }
+      return;
+    case OP_REMATCH:
+      voteRematch(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
       return;
     case OP_NEXT:
       if (state.phase === 'interlude' && seat >= 0) {
@@ -864,11 +1054,12 @@ function handleMove(state: TableState, seat: number, m: nkruntime.MatchMessage, 
   afterAction(state, nk, logger, dispatcher, ctx, true);
 }
 
-function handleReact(state: TableState, seat: number, sender: nkruntime.Presence, data: any, dispatcher: nkruntime.MatchDispatcher): void {
+function handleReact(state: TableState, seat: number, sender: nkruntime.Presence, data: any, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): void {
   if (seat < 0) return;
   var kind = String(data.kind);
   var id = Number(data.id);
-  if (!(kind in REACTION_KINDS) || id % 1 !== 0 || id < 0 || id >= REACTION_KINDS[kind]) return sendError(dispatcher, sender, 'bad_reaction');
+  var reward = reactionReward(kind, id);
+  if (reward === null) return sendError(dispatcher, sender, 'bad_reaction');
   var s = state.seats[seat];
   var now = state.tick;
   var windowTicks = secTicks(state.cfg.reactWindowSec);
@@ -878,7 +1069,25 @@ function handleReact(state: TableState, seat: number, sender: nkruntime.Presence
   s.reacts.push(now);
   var target = kind === 'throw' ? Number(data.target) : -1;
   if (kind === 'throw' && (!state.seats[target] || target === seat)) return sendError(dispatcher, sender, 'bad_target');
+  if (reward && !mayReact(s, reward, nk, logger)) {
+    logger.info('match reaction_locked match=%s seat=%d reward=%s', ctx.matchId, seat, reward);
+    return sendError(dispatcher, sender, 'reaction_locked');
+  }
   broadcastReaction(state, dispatcher, seat, kind, id, target);
+}
+
+/** The sender owns the prize that opens this reaction. One not known here may have been given since the game began
+ *  (on another device): it is looked up once more, as often as the pause between reactions allows. */
+function mayReact(seat: Seat, reward: string, nk: nkruntime.Nakama, logger: nkruntime.Logger): boolean {
+  if (seat.reactions && seat.reactions.indexOf(reward) >= 0) return true;
+  try {
+    var obj = readObject(nk, seat.id, LEVEL_ITEMS_KEY);
+    seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items).concat(passReactions(nk, seat.id));
+  } catch (e) {
+    logger.warn('match reactions_unknown user=%s error=%s', seat.id, String(e));
+    return false;
+  }
+  return seat.reactions.indexOf(reward) >= 0;
 }
 
 function broadcastReaction(state: TableState, dispatcher: nkruntime.MatchDispatcher, seat: number, kind: string, id: number, target: number): void {
@@ -899,7 +1108,7 @@ function giveRespect(state: TableState, seat: number, target: number, nk: nkrunt
 }
 
 /** Friends room «Ещё раз»: same company back to the room, queued friends take free seats. */
-function resetRoom(state: TableState, nk: nkruntime.Nakama): void {
+function resetRoom(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger): void {
   state.seats = state.seats.filter(function (s) { return !s.human || (!s.left && s.presence !== null); });
   for (var i = 0; i < state.seats.length; i++) {
     var s = state.seats[i];
@@ -908,9 +1117,13 @@ function resetRoom(state: TableState, nk: nkruntime.Nakama): void {
     s.ready = false;
     s.respected = [];
   }
+  // Keep seated players first, then waiting friends, then fill remaining places with existing bots.
+  var bots = state.seats.filter(function (s) { return !s.human; });
+  var excess = Math.min(bots.length, Math.max(0, state.seats.length + state.watchers.length - state.size));
+  if (excess) state.seats = state.seats.filter(function (s) { return s.human || excess-- <= 0; });
   while (state.watchers.length > 0 && state.seats.length < state.size) {
     var w = state.watchers.shift() as Watcher;
-    state.seats.push(humanSeat(nk, w.presence));
+    state.seats.push(humanSeat(nk, logger, w.id, w.presence));
   }
   // The host may have left during the game: somebody has to be able to start the next one.
   var humans = humansSeated(state);
@@ -956,7 +1169,11 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
   var s = state.seats[seat];
   var events: DealEvent[] = [];
   if (s.presence && s.presence.sessionId !== presence.sessionId) return;
-  if (state.phase === 'waiting') {
+  if (state.phase === 'waiting' && state.reserved && !voluntary) {
+    s.presence = null; // Agreed to this game: the seat waits for the way back.
+    logger.info('match reserved_lost match=%s seat=%d', ctx.matchId, seat);
+  } else if (state.phase === 'waiting') {
+    if (state.reserved) clearActiveMatch(nk, s.id, ctx.matchId as string);
     if (s.paid > 0) {
       try {
         changeChips(nk, logger, s.id, s.paid, 'fee_refund', {match: ctx.matchId});
@@ -974,6 +1191,7 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
     events = quitGame(state, seat, nk, logger, ctx);
   } else {
     s.presence = null;
+    dropRematchVote(state, s.id);
     if (voluntary) clearActiveMatch(nk, s.id, ctx.matchId as string);
     logger.info('match disconnect match=%s seat=%d', ctx.matchId, seat);
     scheduleTurnIfActor(state, seat);
@@ -998,17 +1216,18 @@ var matchInit: nkruntime.MatchInitFunction<TableState> = function (ctx, logger, 
   if (kind === 'public' && fee > 0) mode = 'series';
   var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
   var tuning = loadTuning(ctx, nk, logger);
+  var reserved = kind === 'public' ? reservedUsers(params) : [];
   var state: TableState = {
     kind: kind, mode: mode, fee: fee,
     size: size,
     timer: kind === 'public' ? tuning.values.turnSec : CONFIG.roomTimers[0],
-    phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
+    phase: 'waiting', seats: reserved.map(function (id) { return humanSeat(nk, logger, id, null); }), watchers: [], host: String(params.host || ''), code: String(params.code || ''),
     company: String(params.company || ''),
-    searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
+    searchDeadline: reserved.length > 0 ? secTicks(CONFIG.rematchJoinSec) : 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
     actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], label: '', tick: 0, cfg: tuning.values,
+    history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], rematch: null, reserved: reserved.length > 0, label: '', tick: 0, cfg: tuning.values,
   };
-  state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: []});
+  state.label = JSON.stringify({k: kind, m: mode, s: size, f: fee, o: kind === 'public' && !state.reserved ? 1 : 0, u: reserved});
   logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
   return {state: state, tickRate: CONFIG.tickRate, label: state.label};
 };
@@ -1021,7 +1240,7 @@ var matchJoinAttempt: nkruntime.MatchJoinAttemptFunction<TableState> = function 
     return {state: state, accept: !left, rejectMessage: left ? 'left_early' : ''};
   }
   if (state.kind === 'public') {
-    if (state.phase !== 'waiting' || state.seats.length >= state.size) return {state: state, accept: false, rejectMessage: 'table_full'};
+    if (state.reserved || state.phase !== 'waiting' || state.seats.length >= state.size) return {state: state, accept: false, rejectMessage: 'table_full'};
     if (state.fee > 0 && chipsOf(nk, presence.userId) < state.fee) return {state: state, accept: false, rejectMessage: 'not_enough_chips'};
   }
   return {state: state, accept: true};
@@ -1045,12 +1264,14 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
         continue;
       }
       s.presence = p;
+      dropRematchVote(state, s.id); // Agreed before the connection was lost: that is not a yes now.
+      refreshLook(nk, logger, s);
       logger.info('match rejoin match=%s seat=%d', ctx.matchId, seat);
       scheduleTurnIfActor(state, seat);
       continue;
     }
     if (state.phase === 'waiting' && state.seats.length < state.size) {
-      var ns = humanSeat(nk, p);
+      var ns = humanSeat(nk, logger, p.userId, p);
       if (state.kind === 'public' && state.fee > 0) {
         try {
           changeChips(nk, logger, p.userId, -state.fee, 'table_fee', {match: ctx.matchId});
@@ -1071,7 +1292,7 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
     }
   }
   var events: DealEvent[] = [];
-  if (state.phase === 'waiting' && state.kind === 'public' && state.seats.length >= state.size) {
+  if (state.phase === 'waiting' && state.kind === 'public' && (state.reserved ? everybodyCame(state) : state.seats.length >= state.size)) {
     events = startTable(state, nk, logger, dispatcher, ctx);
   }
   updateLabel(state, dispatcher);
@@ -1103,16 +1324,28 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
   state.reactQueue = state.reactQueue.filter(function (r) { return r.due > tick; });
   for (var q = 0; q < due.length; q++) broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
 
+  stepRematch(state, nk, logger, dispatcher, ctx);
+  dropDeletedPlayers(state, nk, logger, ctx);
   retryPrizes(state, nk, logger, dispatcher, ctx);
   retryContracts(state, nk, logger, dispatcher, ctx);
+  retryProgress(state, nk, logger, dispatcher, ctx);
   // A prize not yet paid nor kept in storage lives only here: the table stays until it is one or the other.
   var holding = holdsPrizes(state);
 
   switch (state.phase) {
     case 'waiting':
       // A new table waits for its first player; an abandoned lobby closes.
-      if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
-      if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
+      if (!state.reserved && !holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
+      if (state.kind === 'public' && (state.reserved || state.seats.length > 0) && state.searchDeadline > 0
+        && (tick >= state.searchDeadline || (state.reserved && anyone && everybodyCame(state)))) {
+        if (state.reserved && connectedHumans(state).length < 2) {
+          connectedHumans(state).forEach(function (s) {
+            sendError(dispatcher, s.presence as nkruntime.Presence, 'rematch_empty');
+          });
+          state.seats.forEach(function (s) { clearActiveMatch(nk, s.id, ctx.matchId as string); });
+          logger.info('rematch too_few match=%s seats=%d', ctx.matchId, state.seats.length);
+          return null;
+        }
         sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
         updateLabel(state, dispatcher);
       }
@@ -1145,6 +1378,7 @@ function loopPlaying(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   if (deal.phase === 'reveal') {
     if (state.revealDue > 0 && tick >= state.revealDue) {
       deal.settle();
+      (state.series as Series).stopIfDecided(deal);
       afterAction(state, nk, logger, dispatcher, ctx);
     }
     return;
@@ -1182,6 +1416,20 @@ var matchTerminate: nkruntime.MatchTerminateFunction<TableState> = function (ctx
  *  "playing" (left early: no way back, the result comes later) | "gone". */
 var matchSignal: nkruntime.MatchSignalFunction<TableState> = function (ctx, logger, nk, dispatcher, tick, state, data) {
   state = rehydrate(state);
+  if (data === 'refresh_company' && state.kind === 'friends' && state.code) {
+    var row = nk.storageRead([{collection: ROOM_CODES, key: state.code, userId: SYSTEM_USER}])[0];
+    if (row && row.value.matchId === ctx.matchId && row.value.company) {
+      state.company = row.value.company;
+      if (state.phase === 'waiting') {
+        if (row.value.size > state.size && CONFIG.roomSizes.indexOf(row.value.size) >= 0) {
+          state.size = row.value.size;
+          updateLabel(state, dispatcher);
+        }
+        sendViews(state, dispatcher, []);
+      }
+    }
+    return {state: state, data: ''};
+  }
   var parts = String(data).split(':');
   if (parts[0] === 'seated') {
     var seat = seatOfUser(state, parts[1]);

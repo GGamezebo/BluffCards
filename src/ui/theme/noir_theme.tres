@@ -11,6 +11,18 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket.svg" id="14_ticket"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket_done.svg" id="15_ticket_done"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/contracts/ticket_chest.svg" id="16_ticket_chest"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/frame.svg" id="17_club_card"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_gold.svg" id="18_btn_gold"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_gold_hover.svg" id="19_btn_gold_hover"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_done.svg" id="20_btn_done"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_dark.svg" id="21_btn_dark"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/btn_dark_off.svg" id="22_btn_dark_off"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/button.webp" id="23_lu_button"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/button_pressed.webp" id="24_lu_pressed"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/token.webp" id="25_lu_token"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/token_on.webp" id="26_lu_token_on"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/button.webp" id="path_button"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/button_pressed.webp" id="path_pressed"]
 
 [sub_resource type="StyleBoxFlat" id="w_grabber"]
 content_margin_left = 4.0
@@ -1463,6 +1475,859 @@ corner_radius_top_right = 11
 corner_radius_bottom_right = 11
 corner_radius_bottom_left = 11
 
+[sub_resource type="FontVariation" id="l_serif_spaced"]
+base_font = SubResource("serif")
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = 5
+
+[sub_resource type="FontVariation" id="l_serif_italic"]
+base_font = SubResource("serif_italic")
+opentype_features = {
+1819178349: 1
+}
+
+[sub_resource type="StyleBoxFlat" id="l_medal"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.086, 0.22, 0.224, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="l_medal_podium"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.086, 0.22, 0.224, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 32
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 14
+shadow_offset = Vector2(0, 7)
+
+[sub_resource type="StyleBoxFlat" id="l_rim"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.725, 0.549, 0.251, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="l_rim_me"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.169, 0.106, 0.043, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 24
+
+[sub_resource type="StyleBoxFlat" id="l_rim_podium"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 32
+
+[sub_resource type="StyleBoxFlat" id="l_rim_first"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 200
+corner_radius_top_right = 200
+corner_radius_bottom_right = 200
+corner_radius_bottom_left = 200
+corner_detail = 32
+
+[sub_resource type="StyleBoxFlat" id="l_plate"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
+bg_color = Color(0.039, 0.082, 0.09, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+corner_detail = 1
+
+[sub_resource type="StyleBoxFlat" id="l_plate_first"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
+bg_color = Color(0.039, 0.082, 0.09, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_right = 15
+corner_radius_bottom_left = 15
+corner_detail = 1
+
+[sub_resource type="StyleBoxTexture" id="l_paper"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 14.0
+texture = ExtResource("5_plaque")
+texture_margin_left = 40.0
+texture_margin_top = 40.0
+texture_margin_right = 40.0
+texture_margin_bottom = 40.0
+
+[sub_resource type="StyleBoxFlat" id="rematch_wait"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.043, 0.11, 0.114, 0.55)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.62)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="vote_tick"]
+bg_color = Color(0.973, 0.91, 0.69, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.118, 0.086, 0.059, 1)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[sub_resource type="StyleBoxFlat" id="l_token"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.035, 0.078, 0.082, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 16
+
+[sub_resource type="StyleBoxFlat" id="l_level"]
+content_margin_left = 6.0
+content_margin_top = 0.0
+content_margin_right = 6.0
+content_margin_bottom = 0.0
+bg_color = Color(0.035, 0.078, 0.082, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 16
+shadow_color = Color(0, 0, 0, 0.6)
+shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="l_row"]
+content_margin_left = 6.0
+content_margin_top = 0.0
+content_margin_right = 20.0
+content_margin_bottom = 0.0
+draw_center = false
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.13)
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="l_row_me"]
+content_margin_left = 6.0
+content_margin_top = 0.0
+content_margin_right = 20.0
+content_margin_bottom = 0.0
+bg_color = Color(0.851, 0.702, 0.4, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="l_near"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.039, 0.071, 0.078, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.45)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="l_season"]
+content_margin_left = 20.0
+content_margin_top = 4.0
+content_margin_right = 20.0
+content_margin_bottom = 5.0
+bg_color = Color(0.02, 0.031, 0.039, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.973, 0.933, 0.839, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+
+[sub_resource type="FontVariation" id="serif_lining"]
+base_font = SubResource("serif")
+opentype_features = {
+1819178349: 1
+}
+
+[sub_resource type="StyleBoxEmpty" id="profile_row"]
+content_margin_left = 28.0
+content_margin_top = 8.0
+content_margin_right = 60.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxEmpty" id="profile_back"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="profile_icon"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="face_tile"]
+bg_color = Color(0.016, 0.11, 0.102, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.45)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="face_tile_hover"]
+bg_color = Color(0.03, 0.17, 0.157, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.973, 0.91, 0.69, 0.9)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="face_tile_on"]
+bg_color = Color(0.043, 0.235, 0.212, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.98, 0.82, 0.5, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="face_mark"]
+bg_color = Color(0.95, 0.77, 0.45, 1)
+corner_radius_top_left = 19
+corner_radius_top_right = 19
+corner_radius_bottom_right = 19
+corner_radius_bottom_left = 19
+
+[sub_resource type="StyleBoxFlat" id="profile_pill"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 20.0
+content_margin_bottom = 5.0
+bg_color = Color(0.004, 0.055, 0.051, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9, 0.706, 0.4, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+shadow_color = Color(0, 0.02, 0.02, 0.5)
+shadow_size = 4
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="profile_xp_bg"]
+bg_color = Color(0.004, 0.047, 0.047, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.72, 0.42, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="profile_xp_fill"]
+bg_color = Color(0.03, 0.95, 0.86, 1)
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(0.004, 0.047, 0.047, 0)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="xp_bg"]
+bg_color = Color(0.012, 0.031, 0.035, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.72)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="xp_fill"]
+bg_color = Color(0.16, 0.91, 0.83, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.012, 0.031, 0.035, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="xp_light"]
+bg_color = Color(0.72, 1, 0.95, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.95, 0.76, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0.2, 0.95, 0.86, 0.5)
+shadow_size = 12
+
+[sub_resource type="StyleBoxTexture" id="club_card"]
+content_margin_left = 0.0
+content_margin_top = 8.0
+content_margin_right = 0.0
+content_margin_bottom = 37.0
+texture = ExtResource("17_club_card")
+texture_margin_left = 48.0
+texture_margin_top = 48.0
+texture_margin_right = 48.0
+texture_margin_bottom = 48.0
+
+[sub_resource type="StyleBoxFlat" id="club_scrim"]
+bg_color = Color(0.008, 0.02, 0.022, 0.56)
+
+[sub_resource type="StyleBoxFlat" id="club_shadow"]
+bg_color = Color(0.004, 0.02, 0.02, 1)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_right = 34
+corner_radius_bottom_left = 34
+corner_detail = 1
+shadow_color = Color(0, 0.016, 0.016, 0.85)
+shadow_size = 26
+expand_margin_top = 8.0
+expand_margin_bottom = 37.0
+
+[sub_resource type="StyleBoxEmpty" id="card_word"]
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxEmpty" id="card_honor"]
+content_margin_left = 5.0
+
+[sub_resource type="StyleBoxFlat" id="card_rule"]
+bg_color = Color(0.878, 0.698, 0.404, 1)
+
+[sub_resource type="SystemFont" id="serif_text"]
+fallbacks = Array[Font]([ExtResource("1_sans")])
+font_names = PackedStringArray("Playfair Display", "Georgia", "Noto Serif", "Droid Serif", "serif")
+font_weight = 400
+subpixel_positioning = 0
+
+[sub_resource type="FontVariation" id="serif_text_lining"]
+base_font = SubResource("serif_text")
+opentype_features = {
+1819178349: 1
+}
+
+[sub_resource type="SystemFont" id="serif_text_italic"]
+fallbacks = Array[Font]([ExtResource("1_sans")])
+font_names = PackedStringArray("Playfair Display", "Georgia", "Noto Serif", "Droid Serif", "serif")
+font_italic = true
+font_weight = 400
+subpixel_positioning = 0
+
+[sub_resource type="StyleBoxTexture" id="card_gold"]
+texture = ExtResource("18_btn_gold")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_gold_hover"]
+texture = ExtResource("19_btn_gold_hover")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_done"]
+texture = ExtResource("20_btn_done")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_line"]
+texture = ExtResource("21_btn_dark")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxTexture" id="card_line_off"]
+texture = ExtResource("22_btn_dark_off")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+
+[sub_resource type="FontVariation" id="lu_title"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.93, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -3
+
+[sub_resource type="FontVariation" id="lu_digits"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.96, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -10
+
+[sub_resource type="FontVariation" id="profile_digits"]
+base_font = SubResource("serif")
+opentype_features = {
+1819178349: 1
+}
+
+[sub_resource type="FontVariation" id="lu_digits_long"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.96, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -4
+
+[sub_resource type="FontVariation" id="lu_serif"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.9, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -2
+
+[sub_resource type="FontVariation" id="lu_italic"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.85, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -7
+
+[sub_resource type="FontVariation" id="lu_italic_mid"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.85, 0, 0, 1, 0, 0)
+spacing_glyph = -5
+
+[sub_resource type="FontVariation" id="lu_italic_long"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.85, 0, 0, 1, 0, 0)
+spacing_glyph = -3
+
+[sub_resource type="StyleBoxFlat" id="lu_scrim"]
+bg_color = Color(0, 0.012, 0.014, 0.72)
+
+[sub_resource type="StyleBoxTexture" id="lu_button"]
+content_margin_left = 6.0
+content_margin_bottom = 10.0
+texture = ExtResource("23_lu_button")
+expand_margin_left = 2.5
+expand_margin_top = 2.5
+expand_margin_right = 2.5
+expand_margin_bottom = 2.5
+
+[sub_resource type="StyleBoxTexture" id="lu_button_pressed"]
+content_margin_left = 6.0
+content_margin_bottom = 10.0
+texture = ExtResource("24_lu_pressed")
+expand_margin_left = 2.5
+expand_margin_top = 2.5
+expand_margin_right = 2.5
+expand_margin_bottom = 2.5
+
+[sub_resource type="StyleBoxTexture" id="lu_button_off"]
+content_margin_left = 6.0
+content_margin_bottom = 10.0
+texture = ExtResource("23_lu_button")
+expand_margin_left = 2.5
+expand_margin_top = 2.5
+expand_margin_right = 2.5
+expand_margin_bottom = 2.5
+modulate_color = Color(0.72, 0.7, 0.66, 1)
+
+[sub_resource type="StyleBoxTexture" id="lu_token"]
+texture = ExtResource("25_lu_token")
+content_margin_left = 17.0
+content_margin_top = 15.0
+content_margin_right = 17.0
+content_margin_bottom = 15.0
+
+[sub_resource type="StyleBoxTexture" id="lu_token_on"]
+texture = ExtResource("26_lu_token_on")
+content_margin_left = 17.0
+content_margin_top = 15.0
+content_margin_right = 17.0
+content_margin_bottom = 15.0
+
+[sub_resource type="StyleBoxTexture" id="path_play"]
+content_margin_bottom = 6.0
+texture = ExtResource("path_button")
+expand_margin_left = 10.8
+expand_margin_top = 10.8
+expand_margin_right = 10.8
+expand_margin_bottom = 10.8
+
+[sub_resource type="StyleBoxTexture" id="path_play_on"]
+content_margin_bottom = 6.0
+texture = ExtResource("path_pressed")
+expand_margin_left = 10.8
+expand_margin_top = 10.8
+expand_margin_right = 10.8
+expand_margin_bottom = 10.8
+
+[sub_resource type="StyleBoxFlat" id="path_bar"]
+bg_color = Color(0.004, 0.035, 0.03, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.86, 0.6, 0.24, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="path_fill"]
+bg_color = Color(0.035, 0.94, 0.79, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.004, 0.035, 0.03, 0)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="path_scrim"]
+bg_color = Color(0, 0.02, 0.018, 0.8)
+
+[sub_resource type="FontVariation" id="path_serif"]
+base_font = SubResource("serif")
+variation_transform = Transform2D(0.95, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -2
+spacing_space = 2
+
+[sub_resource type="FontVariation" id="path_italic"]
+base_font = SubResource("serif_italic")
+variation_transform = Transform2D(0.92, 0, 0, 1, 0, 0)
+opentype_features = {
+1819178349: 1
+}
+spacing_glyph = -1
+spacing_space = 2
+
+[sub_resource type="StyleBoxFlat" id="t_react_sheet"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+bg_color = Color(0.039, 0.082, 0.09, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.8)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+shadow_size = 24
+
+[sub_resource type="StyleBoxFlat" id="t_react_amber"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.227, 0.184, 0.078, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_react_amber_hover"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.29, 0.235, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_react_garnet"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.271, 0.094, 0.11, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.878, 0.439, 0.369, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_react_garnet_hover"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.345, 0.122, 0.141, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.96, 0.62, 0.55, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_react_jade"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.071, 0.255, 0.2, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.498, 0.851, 0.69, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_react_jade_hover"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.094, 0.322, 0.255, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.72, 0.95, 0.84, 1)
+corner_radius_top_left = 1024
+corner_radius_top_right = 1024
+corner_radius_bottom_right = 1024
+corner_radius_bottom_left = 1024
+corner_detail = 24
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_phrase_teal"]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.09, 0.349, 0.361, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.851, 0.702, 0.4, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="t_phrase_teal_hover"]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+bg_color = Color(0.114, 0.42, 0.435, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.973, 0.91, 0.69, 1)
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
 
 [resource]
 default_font = ExtResource("1_sans")
@@ -1564,6 +2429,32 @@ NoirReactionChip/styles/hover = SubResource("t_react_chip_hover")
 NoirReactionChip/styles/hover_pressed = SubResource("t_react_chip_hover")
 NoirReactionChip/styles/normal = SubResource("t_react_chip")
 NoirReactionChip/styles/pressed = SubResource("t_react_chip_hover")
+NoirReactionSheet/base_type = &"PanelContainer"
+NoirReactionSheet/styles/panel = SubResource("t_react_sheet")
+NoirReactionChipAmber/base_type = &"NoirReactionChip"
+NoirReactionChipAmber/styles/disabled = SubResource("t_react_amber")
+NoirReactionChipAmber/styles/hover = SubResource("t_react_amber_hover")
+NoirReactionChipAmber/styles/hover_pressed = SubResource("t_react_amber_hover")
+NoirReactionChipAmber/styles/normal = SubResource("t_react_amber")
+NoirReactionChipAmber/styles/pressed = SubResource("t_react_amber_hover")
+NoirReactionChipGarnet/base_type = &"NoirReactionChip"
+NoirReactionChipGarnet/styles/disabled = SubResource("t_react_garnet")
+NoirReactionChipGarnet/styles/hover = SubResource("t_react_garnet_hover")
+NoirReactionChipGarnet/styles/hover_pressed = SubResource("t_react_garnet_hover")
+NoirReactionChipGarnet/styles/normal = SubResource("t_react_garnet")
+NoirReactionChipGarnet/styles/pressed = SubResource("t_react_garnet_hover")
+NoirReactionChipJade/base_type = &"NoirReactionChip"
+NoirReactionChipJade/styles/disabled = SubResource("t_react_jade")
+NoirReactionChipJade/styles/hover = SubResource("t_react_jade_hover")
+NoirReactionChipJade/styles/hover_pressed = SubResource("t_react_jade_hover")
+NoirReactionChipJade/styles/normal = SubResource("t_react_jade")
+NoirReactionChipJade/styles/pressed = SubResource("t_react_jade_hover")
+NoirPhraseButtonTeal/base_type = &"NoirPhraseButton"
+NoirPhraseButtonTeal/styles/disabled = SubResource("t_phrase_teal")
+NoirPhraseButtonTeal/styles/hover = SubResource("t_phrase_teal_hover")
+NoirPhraseButtonTeal/styles/hover_pressed = SubResource("t_phrase_teal_hover")
+NoirPhraseButtonTeal/styles/normal = SubResource("t_phrase_teal")
+NoirPhraseButtonTeal/styles/pressed = SubResource("t_phrase_teal_hover")
 NoirAimRing/base_type = &"Panel"
 NoirAimRing/styles/panel = SubResource("t_aim_ring")
 NoirBurnChip/base_type = &"Button"
@@ -2153,3 +3044,482 @@ NoirGoalCount/font_sizes/font_size = 26
 NoirMainButton/base_type = &"NoirGoldButton"
 NoirMainButton/font_sizes/font_size = 38
 NoirMainButton/fonts/font = SubResource("serif")
+NoirMedalFill/base_type = &"Panel"
+NoirMedalFill/styles/panel = SubResource("l_medal")
+NoirMedalFillPodium/base_type = &"Panel"
+NoirMedalFillPodium/styles/panel = SubResource("l_medal_podium")
+NoirMedalFillFirst/base_type = &"Panel"
+NoirMedalFillFirst/styles/panel = SubResource("l_medal_podium")
+NoirMedalRim/base_type = &"Panel"
+NoirMedalRim/styles/panel = SubResource("l_rim")
+NoirMedalRimMe/base_type = &"Panel"
+NoirMedalRimMe/styles/panel = SubResource("l_rim_me")
+NoirMedalRimPodium/base_type = &"Panel"
+NoirMedalRimPodium/styles/panel = SubResource("l_rim_podium")
+NoirMedalRimFirst/base_type = &"Panel"
+NoirMedalRimFirst/styles/panel = SubResource("l_rim_first")
+NoirNamePlate/base_type = &"PanelContainer"
+NoirNamePlate/styles/panel = SubResource("l_plate")
+NoirNamePlateFirst/base_type = &"PanelContainer"
+NoirNamePlateFirst/styles/panel = SubResource("l_plate_first")
+NoirPaperPlate/base_type = &"PanelContainer"
+NoirPaperPlate/styles/panel = SubResource("l_paper")
+NoirPlateName/base_type = &"Label"
+NoirPlateName/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirPlateName/font_sizes/font_size = 26
+NoirPlateName/fonts/font = ExtResource("1_sans")
+NoirPlateScore/base_type = &"Label"
+NoirPlateScore/colors/font_color = Color(0.973, 0.91, 0.69, 1)
+NoirPlateScore/font_sizes/font_size = 26
+NoirPlateScore/fonts/font = ExtResource("1_sans")
+NoirPlateNameInk/base_type = &"Label"
+NoirPlateNameInk/colors/font_color = Color(0.118, 0.086, 0.059, 1)
+NoirPlateNameInk/font_sizes/font_size = 26
+NoirPlateNameInk/fonts/font = ExtResource("1_sans")
+NoirRankToken/base_type = &"Label"
+NoirRankToken/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirRankToken/font_sizes/font_size = 26
+NoirRankToken/fonts/font = ExtResource("1_sans")
+NoirRankToken/styles/normal = SubResource("l_token")
+NoirLevelToken/base_type = &"Label"
+NoirLevelToken/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirLevelToken/font_sizes/font_size = 26
+NoirLevelToken/fonts/font = ExtResource("1_sans")
+NoirLevelToken/styles/normal = SubResource("l_level")
+NoirLeaderRow/base_type = &"PanelContainer"
+NoirLeaderRow/styles/panel = SubResource("l_row")
+NoirLeaderRowMe/base_type = &"PanelContainer"
+NoirLeaderRowMe/styles/panel = SubResource("l_row_me")
+NoirLeaderNear/base_type = &"PanelContainer"
+NoirLeaderNear/styles/panel = SubResource("l_near")
+NoirLeaderRank/base_type = &"Label"
+NoirLeaderRank/colors/font_color = Color(0.804, 0.733, 0.608, 1)
+NoirLeaderRank/font_sizes/font_size = 28
+NoirLeaderRank/fonts/font = ExtResource("1_sans")
+NoirGoldInk/base_type = &"Label"
+NoirGoldInk/colors/font_color = Color(0.169, 0.106, 0.043, 1)
+NoirGoldInk/font_sizes/font_size = 24
+NoirGoldInk/fonts/font = ExtResource("1_sans")
+NoirRematchWait/base_type = &"PanelContainer"
+NoirRematchWait/styles/panel = SubResource("rematch_wait")
+NoirVoteTick/base_type = &"Label"
+NoirVoteTick/colors/font_color = Color(0.118, 0.086, 0.059, 1)
+NoirVoteTick/font_sizes/font_size = 16
+NoirVoteTick/fonts/font = ExtResource("1_sans")
+NoirVoteTick/styles/normal = SubResource("vote_tick")
+NoirLeaderInk/base_type = &"Label"
+NoirLeaderInk/colors/font_color = Color(0.169, 0.106, 0.043, 1)
+NoirLeaderInk/font_sizes/font_size = 28
+NoirLeaderInk/fonts/font = ExtResource("1_sans")
+NoirLeaderHeading/base_type = &"Label"
+NoirLeaderHeading/colors/font_color = Color(0.851, 0.702, 0.4, 1)
+NoirLeaderHeading/font_sizes/font_size = 28
+NoirLeaderHeading/fonts/font = SubResource("l_serif_spaced")
+NoirLeaderGoal/base_type = &"Label"
+NoirLeaderGoal/colors/font_color = Color(0.973, 0.91, 0.69, 1)
+NoirLeaderGoal/font_sizes/font_size = 28
+NoirLeaderGoal/fonts/font = SubResource("l_serif_italic")
+NoirSeasonPill/base_type = &"Label"
+NoirSeasonPill/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirSeasonPill/font_sizes/font_size = 24
+NoirSeasonPill/fonts/font = ExtResource("1_sans")
+NoirSeasonPill/styles/normal = SubResource("l_season")
+NoirXpBar/base_type = &"ProgressBar"
+NoirXpBar/styles/background = SubResource("xp_bg")
+NoirXpBar/styles/fill = SubResource("xp_fill")
+NoirXpLight/base_type = &"Panel"
+NoirXpLight/styles/panel = SubResource("xp_light")
+NoirXpGain/base_type = &"NoirValue"
+NoirXpGain/colors/font_color = Color(0.25, 0.94, 0.86, 1)
+NoirXpCount/base_type = &"NoirValue"
+NoirXpCount/font_sizes/font_size = 26
+NoirLevelEmblem/base_type = &"NoirValue"
+NoirLevelEmblem/colors/font_color = Color(0.973, 0.933, 0.839, 1)
+NoirLevelEmblem/font_sizes/font_size = 32
+NoirLevelEmblemLong/base_type = &"NoirLevelEmblem"
+NoirLevelEmblemLong/font_sizes/font_size = 24
+NoirClubCard/base_type = &"PanelContainer"
+NoirClubCard/styles/panel = SubResource("club_card")
+NoirClubScrim/base_type = &"Panel"
+NoirClubScrim/styles/panel = SubResource("club_scrim")
+NoirCardGold/base_type = &"NoirGoldButton"
+NoirCardGold/styles/disabled = SubResource("card_done")
+NoirCardGold/styles/hover = SubResource("card_gold_hover")
+NoirCardGold/styles/hover_pressed = SubResource("card_gold_hover")
+NoirCardGold/styles/normal = SubResource("card_gold")
+NoirCardGold/styles/pressed = SubResource("card_gold")
+NoirCardSwitch/base_type = &"NoirLineButton"
+NoirCardSwitch/styles/disabled = SubResource("card_line")
+NoirCardSwitch/styles/hover = SubResource("card_line")
+NoirCardSwitch/styles/hover_pressed = SubResource("card_line_off")
+NoirCardSwitch/styles/normal = SubResource("card_line")
+NoirCardSwitch/styles/pressed = SubResource("card_line_off")
+NoirCardBrand/base_type = &"Label"
+NoirCardBrand/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardBrand/font_sizes/font_size = 34
+NoirCardBrand/fonts/font = SubResource("serif_lining")
+NoirCardNumber/base_type = &"Label"
+NoirCardNumber/colors/font_color = Color(0.8, 0.604, 0.314, 1)
+NoirCardNumber/font_sizes/font_size = 24
+NoirCardNumber/fonts/font = SubResource("serif_text_lining")
+NoirCardName/base_type = &"Label"
+NoirCardName/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardName/constants/line_spacing = -8
+NoirCardName/font_sizes/font_size = 67
+NoirCardName/fonts/font = SubResource("serif_lining")
+NoirCardNameLong/base_type = &"NoirCardName"
+NoirCardNameLong/constants/line_spacing = -4
+NoirCardNameLong/font_sizes/font_size = 36
+NoirCardHonor/base_type = &"Label"
+NoirCardHonor/colors/font_color = Color(0.82, 0.62, 0.325, 1)
+NoirCardHonor/font_sizes/font_size = 35
+NoirCardHonor/fonts/font = SubResource("serif_text_italic")
+NoirCardStat/base_type = &"Label"
+NoirCardStat/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardStat/font_sizes/font_size = 35
+NoirCardStat/fonts/font = SubResource("serif_lining")
+NoirCardWord/base_type = &"Label"
+NoirCardWord/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardWord/font_sizes/font_size = 30
+NoirCardWord/fonts/font = SubResource("serif_text_lining")
+NoirCardLevel/base_type = &"Label"
+NoirCardLevel/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardLevel/font_sizes/font_size = 32
+NoirCardLevel/fonts/font = SubResource("serif_lining")
+NoirCardLevelLong/base_type = &"NoirCardLevel"
+NoirCardLevelLong/font_sizes/font_size = 25
+NoirCardMinus/base_type = &"Label"
+NoirCardMinus/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardMinus/font_sizes/font_size = 26
+NoirCardMinus/fonts/font = ExtResource("1_sans")
+NoirCardGoldText/base_type = &"Label"
+NoirCardGoldText/colors/font_color = Color(0.012, 0.118, 0.114, 1)
+NoirCardGoldText/font_sizes/font_size = 34
+NoirCardGoldText/fonts/font = SubResource("serif_lining")
+NoirCardSwitchText/base_type = &"NoirCardGoldText"
+NoirCardSwitchText/font_sizes/font_size = 31
+NoirCardSwitchText/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirCardDoneText/base_type = &"NoirCardGoldText"
+NoirCardDoneText/colors/font_color = Color(0.82, 0.72, 0.55, 1)
+NoirCardDoneTextLong/base_type = &"NoirCardDoneText"
+NoirCardDoneTextLong/constants/line_spacing = -6
+NoirCardDoneTextLong/font_sizes/font_size = 27
+NoirCardLine/base_type = &"Panel"
+NoirCardLine/styles/panel = SubResource("card_rule")
+NoirClubShadow/base_type = &"Panel"
+NoirClubShadow/styles/panel = SubResource("club_shadow")
+NoirCardHonor/styles/normal = SubResource("card_honor")
+NoirCardWord/styles/normal = SubResource("card_word")
+NoirLevelUpScrim/base_type = &"Panel"
+NoirLevelUpScrim/styles/panel = SubResource("lu_scrim")
+NoirLevelUpCard/base_type = &"PanelContainer"
+NoirLevelUpCard/styles/panel = SubResource("empty")
+NoirLevelUpTitle/base_type = &"Label"
+NoirLevelUpTitle/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpTitle/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.75)
+NoirLevelUpTitle/constants/shadow_offset_x = 2
+NoirLevelUpTitle/constants/shadow_offset_y = 4
+NoirLevelUpTitle/constants/shadow_outline_size = 5
+NoirLevelUpTitle/font_sizes/font_size = 66
+NoirLevelUpTitle/fonts/font = SubResource("lu_title")
+NoirLevelUpNumber/base_type = &"Label"
+NoirLevelUpNumber/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpNumber/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpNumber/constants/shadow_offset_x = 3
+NoirLevelUpNumber/constants/shadow_offset_y = 5
+NoirLevelUpNumber/constants/shadow_outline_size = 7
+NoirLevelUpNumber/font_sizes/font_size = 174
+NoirLevelUpNumber/fonts/font = SubResource("lu_digits")
+NoirLevelUpNumberLong/base_type = &"NoirLevelUpNumber"
+NoirLevelUpNumberLong/font_sizes/font_size = 116
+NoirLevelUpNumberLong/fonts/font = SubResource("lu_digits_long")
+NoirLevelUpCaption/base_type = &"Label"
+NoirLevelUpCaption/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpCaption/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpCaption/constants/shadow_offset_x = 1
+NoirLevelUpCaption/constants/shadow_offset_y = 3
+NoirLevelUpCaption/constants/shadow_outline_size = 4
+NoirLevelUpCaption/font_sizes/font_size = 34
+NoirLevelUpCaption/fonts/font = SubResource("lu_serif")
+NoirLevelUpReward/base_type = &"Label"
+NoirLevelUpReward/colors/font_color = Color(1, 1, 1, 1)
+NoirLevelUpReward/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpReward/constants/shadow_offset_x = 2
+NoirLevelUpReward/constants/shadow_offset_y = 4
+NoirLevelUpReward/constants/shadow_outline_size = 5
+NoirLevelUpReward/font_sizes/font_size = 73
+NoirLevelUpReward/fonts/font = SubResource("lu_italic")
+NoirLevelUpReward/constants/line_spacing = -8
+NoirLevelUpRewardMid/base_type = &"NoirLevelUpReward"
+NoirLevelUpRewardMid/font_sizes/font_size = 56
+NoirLevelUpRewardMid/fonts/font = SubResource("lu_italic_mid")
+NoirLevelUpRewardLong/base_type = &"NoirLevelUpReward"
+NoirLevelUpRewardLong/font_sizes/font_size = 35
+NoirLevelUpRewardLong/fonts/font = SubResource("lu_italic_long")
+NoirPathTitle/base_type = &"NoirLevelUpTitle"
+NoirPathTitle/font_sizes/font_size = 50
+NoirPathLevel/base_type = &"NoirLevelUpCaption"
+NoirPathLevel/fonts/font = SubResource("path_serif")
+NoirPathLevel/font_sizes/font_size = 49
+NoirPathLevelNumber/base_type = &"NoirLevelUpCaption"
+NoirPathLevelNumber/font_sizes/font_size = 54
+NoirPathLevelNumber/fonts/font = SubResource("lu_title")
+NoirPathLevelSmall/base_type = &"NoirPathLevel"
+NoirPathLevelSmall/font_sizes/font_size = 40
+NoirPathLevelNumberSmall/base_type = &"NoirPathLevelNumber"
+NoirPathLevelNumberSmall/font_sizes/font_size = 46
+NoirPathPrestige/base_type = &"NoirPathCount"
+NoirPathPrestige/font_sizes/font_size = 25
+NoirPathPrizeTiny/base_type = &"NoirPathPrize"
+NoirPathPrizeTiny/font_sizes/font_size = 20
+NoirPathCount/base_type = &"NoirLevelUpCaption"
+NoirPathCount/fonts/font = SubResource("path_serif")
+NoirPathCount/font_sizes/font_size = 29
+NoirPathClub/base_type = &"NoirLevelUpCaption"
+NoirPathClub/colors/font_color = Color(1, 1, 1, 1)
+NoirPathClub/font_sizes/font_size = 29
+NoirPathClub/fonts/font = SubResource("path_italic")
+NoirPathClubLong/base_type = &"NoirPathClub"
+NoirPathClubLong/font_sizes/font_size = 23
+NoirPathCaption/base_type = &"NoirLevelUpCaption"
+NoirPathCaption/colors/font_color = Color(0.898, 0.655, 0.29, 1)
+NoirPathCaption/font_sizes/font_size = 22
+NoirPathCaption/fonts/font = SubResource("path_italic")
+NoirPathName/base_type = &"NoirLevelUpCaption"
+NoirPathName/fonts/font = SubResource("path_serif")
+NoirPathName/font_sizes/font_size = 39
+NoirPathNameMid/base_type = &"NoirLevelUpCaption"
+NoirPathNameMid/fonts/font = SubResource("path_serif")
+NoirPathNameMid/font_sizes/font_size = 34
+NoirPathNameLong/base_type = &"NoirLevelUpCaption"
+NoirPathNameLong/fonts/font = SubResource("path_serif")
+NoirPathNameLong/font_sizes/font_size = 25
+NoirPathPrize/base_type = &"NoirLevelUpCaption"
+NoirPathPrize/fonts/font = SubResource("path_serif")
+NoirPathPrize/font_sizes/font_size = 29
+NoirPathPrizeLong/base_type = &"NoirLevelUpCaption"
+NoirPathPrizeLong/fonts/font = SubResource("path_serif")
+NoirPathPrizeLong/font_sizes/font_size = 23
+NoirPathRest/base_type = &"NoirLevelUpCaption"
+NoirPathRest/fonts/font = SubResource("path_serif")
+NoirPathRest/font_sizes/font_size = 32
+NoirPathGoal/base_type = &"NoirLevelUpCaption"
+NoirPathGoal/fonts/font = SubResource("path_serif")
+NoirPathGoal/colors/font_color = Color(0.11, 0.9, 0.78, 1)
+NoirPathGoal/font_sizes/font_size = 23
+NoirPathHere/base_type = &"NoirLevelUpCaption"
+NoirPathHere/font_sizes/font_size = 30
+NoirPathHere/fonts/font = SubResource("path_italic")
+NoirPathHereSmall/base_type = &"NoirLevelUpCaption"
+NoirPathHereSmall/colors/font_color = Color(0.45, 1, 0.9, 1)
+NoirPathHereSmall/font_sizes/font_size = 24
+NoirPathHereSmall/fonts/font = SubResource("path_italic")
+NoirPathMark/base_type = &"NoirLevelUpCaption"
+NoirPathMark/fonts/font = SubResource("path_serif")
+NoirPathMark/font_sizes/font_size = 36
+NoirPathMarkNow/base_type = &"NoirLevelUpCaption"
+NoirPathMarkNow/font_sizes/font_size = 48
+NoirPathMarkNow/fonts/font = SubResource("lu_title")
+NoirPathMarkSmall/base_type = &"NoirLevelUpCaption"
+NoirPathMarkSmall/fonts/font = SubResource("path_serif")
+NoirPathMarkSmall/font_sizes/font_size = 27
+NoirPathRange/base_type = &"NoirLevelUpCaption"
+NoirPathRange/fonts/font = SubResource("path_serif")
+NoirPathRange/font_sizes/font_size = 31
+NoirPathPreviewKind/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewKind/colors/font_color = Color(0.898, 0.655, 0.29, 1)
+NoirPathPreviewKind/font_sizes/font_size = 34
+NoirPathPreviewKind/fonts/font = SubResource("path_italic")
+NoirPathPreviewOwner/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewOwner/fonts/font = SubResource("path_serif")
+NoirPathPreviewOwner/font_sizes/font_size = 34
+NoirPathPreviewName/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewName/colors/font_color = Color(1, 1, 1, 1)
+NoirPathPreviewName/font_sizes/font_size = 52
+NoirPathPreviewName/fonts/font = SubResource("path_italic")
+NoirPathPreviewNameLong/base_type = &"NoirPathPreviewName"
+NoirPathPreviewNameLong/font_sizes/font_size = 33
+NoirPathPreviewNameLong/fonts/font = SubResource("path_italic")
+NoirPathPreviewNote/base_type = &"NoirLevelUpCaption"
+NoirPathPreviewNote/fonts/font = SubResource("path_serif")
+NoirPathPreviewNote/font_sizes/font_size = 26
+NoirPathBar/base_type = &"ProgressBar"
+NoirPathBar/styles/background = SubResource("path_bar")
+NoirPathBar/styles/fill = SubResource("path_fill")
+NoirPathScrim/base_type = &"Panel"
+NoirPathScrim/styles/panel = SubResource("path_scrim")
+NoirPathPlay/base_type = &"NoirLevelUpButton"
+NoirPathPlay/font_sizes/font_size = 52
+NoirPathPlay/fonts/font = SubResource("lu_title")
+NoirPathPlay/styles/disabled = SubResource("path_play")
+NoirPathPlay/styles/focus = SubResource("empty")
+NoirPathPlay/styles/hover = SubResource("path_play")
+NoirPathPlay/styles/hover_pressed = SubResource("path_play_on")
+NoirPathPlay/styles/normal = SubResource("path_play")
+NoirPathPlay/styles/pressed = SubResource("path_play_on")
+NoirLevelUpError/base_type = &"Label"
+NoirLevelUpError/colors/font_color = Color(0.949, 0.604, 0.506, 1)
+NoirLevelUpError/font_sizes/font_size = 23
+NoirLevelUpError/fonts/font = ExtResource("1_sans")
+NoirLevelUpButton/base_type = &"NoirGoldButton"
+NoirLevelUpButton/colors/font_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_focus_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_hover_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_hover_pressed_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/colors/font_pressed_color = Color(0.012, 0.05, 0.04, 1)
+NoirLevelUpButton/font_sizes/font_size = 44
+NoirLevelUpButton/fonts/font = SubResource("lu_serif")
+NoirLevelUpButton/styles/disabled = SubResource("lu_button_off")
+NoirLevelUpButton/styles/focus = SubResource("empty")
+NoirLevelUpButton/styles/hover = SubResource("lu_button")
+NoirLevelUpButton/styles/hover_pressed = SubResource("lu_button_pressed")
+NoirLevelUpButton/styles/normal = SubResource("lu_button")
+NoirLevelUpButton/styles/pressed = SubResource("lu_button_pressed")
+NoirLevelUpButton/colors/font_disabled_color = Color(0.012, 0.05, 0.04, 0.8)
+NoirLevelUpLater/base_type = &"NoirFlat"
+NoirLevelUpLater/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_focus_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_hover_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_hover_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/colors/font_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpLater/font_sizes/font_size = 39
+NoirLevelUpLater/fonts/font = SubResource("lu_serif")
+NoirLevelUpLater/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirLevelUpToken/base_type = &"Button"
+NoirLevelUpToken/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_focus_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_hover_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_hover_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/colors/font_pressed_color = Color(0.965, 0.898, 0.788, 1)
+NoirLevelUpToken/font_sizes/font_size = 30
+NoirLevelUpToken/fonts/font = SubResource("serif_lining")
+NoirLevelUpToken/styles/disabled = SubResource("lu_token")
+NoirLevelUpToken/styles/focus = SubResource("empty")
+NoirLevelUpToken/styles/hover = SubResource("lu_token_on")
+NoirLevelUpToken/styles/hover_pressed = SubResource("lu_token_on")
+NoirLevelUpToken/styles/normal = SubResource("lu_token")
+NoirLevelUpToken/styles/pressed = SubResource("lu_token_on")
+NoirLevelUpToken/colors/font_disabled_color = Color(0.965, 0.898, 0.788, 0.6)
+NoirProfileButton/base_type = &"Button"
+NoirProfileButton/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirProfileButton/colors/font_disabled_color = Color(0.957, 0.882, 0.733, 1)
+NoirProfileButton/colors/font_focus_color = Color(0.957, 0.882, 0.733, 1)
+NoirProfileButton/colors/font_hover_color = Color(0.973, 0.91, 0.69, 1)
+NoirProfileButton/colors/font_hover_pressed_color = Color(0.973, 0.91, 0.69, 1)
+NoirProfileButton/colors/font_pressed_color = Color(0.973, 0.91, 0.69, 1)
+NoirProfileButton/colors/icon_normal_color = Color(1, 1, 1, 1)
+NoirProfileButton/colors/icon_hover_color = Color(1.1, 1.1, 1.1, 1)
+NoirProfileButton/colors/icon_pressed_color = Color(1.1, 1.1, 1.1, 1)
+NoirProfileButton/colors/icon_disabled_color = Color(1, 1, 1, 1)
+NoirProfileButton/constants/h_separation = 22
+NoirProfileButton/constants/icon_max_width = 44
+NoirProfileButton/font_sizes/font_size = 31
+NoirProfileButton/fonts/font = SubResource("serif_lining")
+NoirProfileButton/styles/disabled = SubResource("profile_row")
+NoirProfileButton/styles/focus = SubResource("empty")
+NoirProfileButton/styles/hover = SubResource("profile_row")
+NoirProfileButton/styles/hover_pressed = SubResource("profile_row")
+NoirProfileButton/styles/normal = SubResource("profile_row")
+NoirProfileButton/styles/pressed = SubResource("profile_row")
+NoirProfileDelete/base_type = &"Button"
+NoirProfileDelete/colors/font_color = Color(0.85, 0.39, 0.38, 1)
+NoirProfileDelete/colors/font_focus_color = Color(0.85, 0.39, 0.38, 1)
+NoirProfileDelete/colors/font_hover_color = Color(0.96, 0.55, 0.47, 1)
+NoirProfileDelete/colors/font_hover_pressed_color = Color(0.96, 0.55, 0.47, 1)
+NoirProfileDelete/colors/font_pressed_color = Color(0.96, 0.55, 0.47, 1)
+NoirProfileDelete/colors/font_disabled_color = Color(0.85, 0.39, 0.38, 0.5)
+NoirProfileDelete/font_sizes/font_size = 30
+NoirProfileDelete/fonts/font = SubResource("serif_text_italic")
+NoirProfileDelete/styles/disabled = SubResource("empty")
+NoirProfileDelete/styles/focus = SubResource("empty")
+NoirProfileDelete/styles/hover = SubResource("empty")
+NoirProfileDelete/styles/hover_pressed = SubResource("empty")
+NoirProfileDelete/styles/normal = SubResource("empty")
+NoirProfileDelete/styles/pressed = SubResource("empty")
+NoirProfileLink/base_type = &"Label"
+NoirProfileLink/colors/font_color = Color(0.851, 0.702, 0.4, 1)
+NoirProfileLink/font_sizes/font_size = 28
+NoirProfileLink/fonts/font = SubResource("serif_lining")
+NoirProfileSection/base_type = &"Label"
+NoirProfileSection/colors/font_shadow_color = Color(0, 0.02, 0.02, 0.8)
+NoirProfileSection/constants/shadow_offset_x = 0
+NoirProfileSection/constants/shadow_offset_y = 3
+NoirProfileSection/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirProfileSection/font_sizes/font_size = 42
+NoirProfileSection/fonts/font = SubResource("serif_lining")
+NoirProfilePath/base_type = &"Label"
+NoirProfilePath/colors/font_shadow_color = Color(0, 0.02, 0.02, 0.8)
+NoirProfilePath/constants/shadow_offset_x = 0
+NoirProfilePath/constants/shadow_offset_y = 3
+NoirProfilePath/colors/font_color = Color(0.957, 0.882, 0.733, 1)
+NoirProfilePath/font_sizes/font_size = 44
+NoirProfilePath/fonts/font = SubResource("serif_lining")
+NoirProfileLevel/base_type = &"Label"
+NoirProfileLevel/colors/font_color = Color(0.965, 0.898, 0.788, 1)
+NoirProfileLevel/colors/font_shadow_color = Color(0, 0.03, 0.025, 0.7)
+NoirProfileLevel/constants/shadow_offset_x = 2
+NoirProfileLevel/constants/shadow_offset_y = 3
+NoirProfileLevel/font_sizes/font_size = 67
+NoirProfileLevel/fonts/font = SubResource("profile_digits")
+NoirProfileLevelLong/base_type = &"NoirProfileLevel"
+NoirProfileLevelLong/font_sizes/font_size = 50
+NoirProfileName/base_type = &"NoirCardName"
+NoirProfileName/colors/font_shadow_color = Color(0, 0, 0, 0.65)
+NoirProfileName/constants/shadow_offset_x = 0
+NoirProfileName/constants/shadow_offset_y = 4
+NoirProfileName/font_sizes/font_size = 74
+NoirProfileNameLong/base_type = &"NoirProfileName"
+NoirProfileNameLong/font_sizes/font_size = 34
+NoirProfileHonor/base_type = &"NoirCardHonor"
+NoirProfileHonor/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+NoirProfileHonor/constants/shadow_offset_y = 2
+NoirProfileHonor/font_sizes/font_size = 38
+NoirProfileStat/base_type = &"NoirCardStat"
+NoirProfileStat/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+NoirProfileStat/constants/shadow_offset_y = 3
+NoirProfileStat/font_sizes/font_size = 50
+NoirProfileWord/base_type = &"NoirCardWord"
+NoirProfileWord/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+NoirProfileWord/constants/shadow_offset_y = 2
+NoirProfileWord/font_sizes/font_size = 32
+
+NoirProfileBack/base_type = &"NoirFlat"
+NoirProfileBack/constants/icon_max_width = 72
+NoirProfileBack/styles/hover = SubResource("profile_back")
+NoirProfileBack/styles/normal = SubResource("profile_back")
+NoirProfileBack/styles/pressed = SubResource("profile_back")
+NoirProfileIcon/base_type = &"NoirFlat"
+NoirProfileIcon/constants/icon_max_width = 36
+NoirProfileIcon/styles/hover = SubResource("profile_icon")
+NoirProfileIcon/styles/normal = SubResource("profile_icon")
+NoirProfileIcon/styles/pressed = SubResource("profile_icon")
+NoirProfilePill/base_type = &"PanelContainer"
+NoirProfilePill/styles/panel = SubResource("profile_pill")
+NoirProfileRow/base_type = &"NoirProfileSection"
+NoirProfileRow/font_sizes/font_size = 32
+NoirProfileProvider/base_type = &"NoirProfileSection"
+NoirProfileProvider/font_sizes/font_size = 28
+NoirProfileChip/base_type = &"NoirProfileSection"
+NoirProfileChip/font_sizes/font_size = 25
+NoirProfileXp/base_type = &"NoirProfileSection"
+NoirProfileXp/font_sizes/font_size = 30
+NoirProfileXpBar/base_type = &"ProgressBar"
+NoirProfileXpBar/styles/background = SubResource("profile_xp_bg")
+NoirProfileXpBar/styles/fill = SubResource("profile_xp_fill")
+NoirProfileNameMid/base_type = &"NoirProfileName"
+NoirProfileNameMid/font_sizes/font_size = 52
+NoirFaceMark/base_type = &"Label"
+NoirFaceMark/colors/font_color = Color(0.118, 0.086, 0.059, 1)
+NoirFaceMark/font_sizes/font_size = 24
+NoirFaceMark/fonts/font = ExtResource("1_sans")
+NoirFaceMark/styles/normal = SubResource("face_mark")
+NoirFaceTile/base_type = &"Button"
+NoirFaceTile/styles/disabled = SubResource("face_tile")
+NoirFaceTile/styles/focus = SubResource("empty")
+NoirFaceTile/styles/hover = SubResource("face_tile_hover")
+NoirFaceTile/styles/hover_pressed = SubResource("face_tile_on")
+NoirFaceTile/styles/normal = SubResource("face_tile")
+NoirFaceTile/styles/pressed = SubResource("face_tile_on")
+NoirProfileHonor/colors/font_color = Color(0.93, 0.72, 0.4, 1)
+NoirProfileHeading/base_type = &"NoirWindowTitle"
+NoirProfileHeading/font_sizes/font_size = 40

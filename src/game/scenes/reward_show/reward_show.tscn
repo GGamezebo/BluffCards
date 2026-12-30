@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/reward_show/reward_show.gd" id="script"]
+[ext_resource type="Resource" path="res://src/common/player_profile.tres" id="profile"]
+[ext_resource type="Resource" path="res://src/game/scenes/online/online_events.tres" id="online"]
+[ext_resource type="Resource" path="res://src/common/rewards/reward_set.tres" id="looks"]
+[ext_resource type="Resource" path="res://src/common/log_settings.tres" id="log"]
+[ext_resource type="PackedScene" path="res://src/ui/dialogs/level_up/level_up.tscn" id="window"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="player"]
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/level_up.wav" id="level_up"]
+
+[sub_resource type="Resource" id="level_cue"]
+script = ExtResource("cue")
+takes = Array[AudioStream]([ExtResource("level_up")])
+volume_db = -2.0
+
+[node name="RewardShow" type="Control" node_paths=PackedStringArray("window", "sfx")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+profile = ExtResource("profile")
+online_events = ExtResource("online")
+looks = ExtResource("looks")
+log_settings = ExtResource("log")
+window = NodePath("Window")
+sfx = NodePath("Sfx")
+level_cue = SubResource("level_cue")
+
+[node name="Window" parent="." instance=ExtResource("window")]
+visible = false
+layout_mode = 1
+
+[node name="Sfx" type="Node" parent="."]
+script = ExtResource("player")
+voice_count = 2

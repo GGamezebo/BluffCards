@@ -118,6 +118,42 @@ func _close_result(scene: Node) -> void:
 	await _wait(2)
 
 
+func test_history_opponent_card() -> void:
+	var data := _record()
+	data.players[0]["card"] = {"level": 8, "title": "", "respect": 14}
+	var scene := await _open_result(data)
+	var events: OnlineEvents = scene.online_events
+	var sent := []
+	var on_add := func(id: String) -> void: sent.append(id)
+	events.ev_add_friend.connect(on_add)
+	var card: ClubCard = scene.club_card
+	var row: ResultRow = scene.places_box.get_child(0)
+	var avatar := row.get_node("Body/Cells/Avatar/OpenCard") as Button
+	expect(avatar.visible, "opponent can be opened")
+	expect(not scene.places_box.get_child(1).get_node("Body/Cells/Avatar/OpenCard").visible, "no own contact")
+	expect(not scene.places_box.get_child(2).get_node("Body/Cells/Avatar/OpenCard").visible, "no contact on old rows")
+	avatar.pressed.emit()
+	expect(card.visible and not card.reactions_button.visible and not card.menu_button.visible, "only friendship")
+	expect(not row.is_open, "card does not open bonuses")
+	var ask: int = scene._relation_request
+	events.ev_relation.emit("game:g1:2", ClubCard.INCOMING, ask)
+	expect_eq(card.relation, ClubCard.INCOMING, "incoming by original seat")
+	card.friend_button.pressed.emit()
+	card.friend_button.pressed.emit()
+	expect_eq(sent, ["game:g1:2"], "one request, no name lookup")
+	events.ev_friend_answer.emit("game:g1:2", "")
+	expect(not card.friend_button.disabled, "can retry")
+	card.friend_button.pressed.emit()
+	card.close()
+	events.ev_friend_answer.emit("game:g1:2", ClubCard.FRIEND)
+	expect(not card.visible, "late answer never reopens")
+	avatar.pressed.emit()
+	events.ev_relation.emit("game:g1:2", ClubCard.NONE, ask)
+	expect(card.friend_button.disabled and card.relation == ClubCard.FRIEND, "stale relation ignored")
+	events.ev_add_friend.disconnect(on_add)
+	await _close_result(scene)
+
+
 func test_result_of_a_record_is_complete_and_apart_from_the_live_table() -> void:
 	var live: TableView = load("res://src/common/table_view.tres")
 	var kept := live.data
@@ -249,7 +285,8 @@ func test_again_from_history() -> void:
 	var searches: Array = []
 	var note := func(mode: String, size: int, fee: int) -> void: searches.append([mode, size, fee])
 	lobby.online_events.ev_find_table.connect(note)
-	for step in [[_record({"mode": "series", "size": 6}), null], [_record({"mode": "series", "fee": 100}), true], [_record({"mode": "series", "fee": 2500}), false], [_record({"kind": "friends"}), null]]:
+	# Records without a size are on four seats: tournaments of the time before 6 → 4.
+	for step in [[_record({"mode": "series"}), null], [_record({"mode": "series", "fee": 100}), true], [_record({"mode": "series", "fee": 2500}), false], [_record({"kind": "friends"}), null]]:
 		hfsm.add_event("ev.open_record", {"record": step[0]})
 		await _wait()
 		var scene: Node = hfsm.get_mounted_scene("Record")

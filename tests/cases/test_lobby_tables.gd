@@ -1,6 +1,6 @@
 extends TestCase
 
-## Lobby tables: «Быстрая игра» and «Турниры» on 4 or 6 seats ask the server for that table size;
+## Lobby tables: quick games on 4 or 6 seats and tournaments on 6 seats ask the server for that table size;
 ## prizes and the paid club come from the server catalog in PlayerProfile.
 
 var _requests: Array = []
@@ -44,80 +44,46 @@ func test_home_quick_tables_send_their_size() -> void:
 	await _close(scene)
 
 
-func test_tournaments_free_and_paid_sizes() -> void:
+func test_tournament_halls() -> void:
 	var scene := await _open()
-	var tournaments: TournamentsWindow = scene.tournaments_window
-	scene.get_node("Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door").pressed.emit()
-	expect(tournaments.visible, "the gold door opens «Турниры»")
-	var four: TableCard = tournaments.free_cards[0]
-	expect_eq(four.prize_label.text, "120", "free series prize from the catalog")
-	four.play_button.pressed.emit()
-	expect_eq(_requests, [["series", 4, 0]], "free tournament on four seats")
-
-	expect_eq(tournaments.paid_seats(), 6, "paid club starts on the six-seat table")
-	var row := tournaments.list.get_child(0) as CupRow
-	expect_eq([row.name_label.text, row.bank_label.text, row.bank_caption.text],
-		["Бронза", "600", "банк · 6 мест"], "six-seat bank is six fees")
-	expect_eq(row.entry_label.text, "Взнос 100", "entry cost on the row")
-	expect_eq(tournaments.list.get_child_count(), 5, "one trophy per catalog fee")
-	tournaments.seats_tabs.row.get_child(0).pressed.emit()
-	await tree.process_frame
-	expect_eq(tournaments.paid_seats(), 4, "seats switch picks the four-seat table")
-	row = tournaments.list.get_child(0) as CupRow
-	expect_eq([row.bank_label.text, row.bank_caption.text], ["400", "банк · 4 места"], "four-seat bank is four fees")
-	expect(tournaments.note_label.text.contains("70\u00a0%"), "four-seat shares in the note")
-
-	_requests.clear()
-	row.pressed.emit()
-	expect(scene.fee_dialog.visible, "entry fee asks for confirmation")
-	scene.fee_dialog.ev_primary.emit()
-	expect_eq(_requests, [["series", 4, 100]], "paid tournament keeps the picked size")
-	await _close(scene)
-
-
-func test_trophy_rows_states_and_catalog() -> void:
-	var scene := await _open()
-	var tournaments: TournamentsWindow = scene.tournaments_window
+	var t: TournamentsWindow = scene.tournaments_window
+	scene.window_stack.open_stacked_window(t)
 	var profile := PlayerProfile.new()
-	profile.balance = 1000
-	tournaments.setup(profile)
-	var rows: Array = tournaments.list.get_children()
-	expect_eq([rows[0].disabled, rows[1].disabled, rows[2].disabled], [false, false, true], "only affordable fees are open")
-	expect(rows[1].go_button.visible and not rows[1].lack_label.visible, "open row invites with the gold plate")
-	expect(rows[2].lack_label.visible and not rows[2].go_button.visible, "a closed row has no plate to press")
-	expect_eq(rows[2].lack_label.text, "Не хватает\n1 500", "next row shows the exact chip shortfall")
-	expect(rows[2].progress.visible and absf(rows[2].progress.value - 0.4) < 0.001, "next row has the progress bar")
-	expect(not rows[1].progress.visible and not rows[3].progress.visible, "only the next trophy has a bar")
-	expect_eq(rows[4].lack_label.text, "Не хватает\n49 000", "far rows keep an accurate shortfall")
-
-	profile.fees = [50, 200, 900] as Array[int]
-	profile.balance = 200
-	tournaments.setup(profile)
-	rows = tournaments.list.get_children()
-	expect_eq(rows.size(), 3, "rows follow the catalog fees")
-	expect_eq([rows[0].name_label.text, rows[1].name_label.text, rows[2].name_label.text],
-		["Бронза", "Золото", "Корона"], "looks spread over any number of fees")
-	expect(rows[2].disabled and rows[2].progress.visible, "dearest unaffordable row is next")
-	rows[1].pressed.emit()
-	expect(scene.fee_dialog.visible, "tapping an open trophy asks for confirmation")
+	profile.apply({"balance": 1000, "tournament_rewards": [{"fee": 100, "places": [
+		{"net":200,"prestige":12}, {"net":80,"prestige":6}, {"net":20,"prestige":3},
+		{"net":-100,"prestige":0}, {"net":-100,"prestige":0}, {"net":-100,"prestige":0}]}]})
+	t.setup(profile)
+	t.play.pressed.emit()
+	expect_eq(_requests, [["series",6,0]], "free cup")
+	var pictures: Array = []
+	for i in 6:
+		t.choices.get_child(i).pressed.emit()
+		expect(t.art.texture != null and not pictures.has(t.art.texture), "distinct hall")
+		pictures.append(t.art.texture)
+		expect_eq(t.play.disabled, i > 2, "balance gates entry")
+	t.choices.get_child(1).pressed.emit()
+	expect(t.results.visible, "net preview")
+	expect_eq(t.results.get_child(7).text, "+80", "entry already deducted")
+	expect_eq(t.results.get_child(8).text, "+6", "prestige")
+	expect_eq(t.results.get_child(13).text, "−100", "lost fee")
+	t.setup(profile)
+	expect_eq(t.art.texture, pictures[1], "keeps selected hall")
 	await _close(scene)
 
 
-func test_five_distinct_trophy_textures() -> void:
-	var scene := await _open()
-	var tournaments: TournamentsWindow = scene.tournaments_window
-	var profile := PlayerProfile.new()
-	tournaments.setup(profile)
-	var rows: Array = tournaments.list.get_children()
-	expect_eq(rows.size(), 5, "one trophy row per catalog fee")
-	var seen: Array = []
-	for row in rows:
-		var tex: Texture2D = (row as CupRow).trophy.texture
-		expect(tex != null, "every tier has a trophy texture")
-		expect(not seen.has(tex), "no two tiers share a trophy texture")
-		seen.append(tex)
-	expect_eq(seen.size(), 5, "five different trophies")
-	await _close(scene)
+func test_hall_layout() -> void:
+	for size in [Vector2i(640,1136),Vector2i(720,1280),Vector2i(2275,1280)]:
+		var scene := await _open(size)
+		var t: TournamentsWindow = scene.tournaments_window
+		scene.window_stack.open_stacked_window(t)
+		t.choices.get_child(5).pressed.emit()
+		for i in 5:
+			await tree.process_frame
+		expect_eq(swipe_blockers(t.scroll), [] as Array[String], "scroll reaches action")
+		expect(t.choices.size.x <= t.scroll.size.x, "fees fit")
+		expect(t.art.size.x > 0 and t.art.size.x <= t.scroll.size.x, "picture fits")
+		expect(t.title.size.x <= t.scroll.size.x, "title fits")
+		await _close(scene)
 
 
 func test_cups_atlas_regions_are_inside_and_unique() -> void:
@@ -153,144 +119,6 @@ func test_cups_atlas_regions_are_inside_and_unique() -> void:
 				"regions %s and %s do not overlap" % [names[a], names[b]])
 
 
-func test_cup_row_texts_are_not_cut_off() -> void:
-	var scene := await _open()
-	var tournaments: TournamentsWindow = scene.tournaments_window
-	scene.get_node("Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door").pressed.emit()
-	var profile := PlayerProfile.new()
-	profile.balance = 1000
-	tournaments.setup(profile)
-	await tree.process_frame
-	await tree.process_frame
-	for row in tournaments.list.get_children():
-		var cup := row as CupRow
-		var rect := cup.get_global_rect()
-		var parts: Array[Control] = [cup.go_button if cup.go_button.visible else cup.lack_label,
-			cup.entry_label, cup.bank_label, cup.bank_caption, cup.name_label]
-		for part in parts:
-			expect(part.size.x > 0.0 and part.size.x >= part.get_minimum_size().x - 0.5,
-				"%s of «%s» keeps its full width" % [part.name, cup.name_label.text])
-			expect(rect.encloses(part.get_global_rect()), "%s of «%s» stays inside the row" % [part.name, cup.name_label.text])
-		expect(cup.bank_label.get_global_rect().end.x <= cup.entry_label.get_global_rect().position.x,
-			"the bank of «%s» does not run into the fee" % cup.name_label.text)
-	await _close(scene)
-
-
-func test_nothing_in_the_scrolls_swallows_a_swipe() -> void:
-	var scene := await _open()
-	expect_eq(swipe_blockers(scene.home_window.get_node("Scroll")), [] as Array[String], "the home page passes swipes on")
-	var tournaments: TournamentsWindow = scene.tournaments_window
-	scene.window_stack.open_stacked_window(tournaments)
-	await tree.process_frame
-	expect_eq(swipe_blockers(tournaments.scroll), [] as Array[String], "«Турниры» passes swipes on")
-	for card in tournaments.free_cards:
-		expect_eq(card.play_button.mouse_filter, Control.MOUSE_FILTER_PASS, "«Играть» still takes a tap")
-	for option in tournaments.seats_tabs.row.get_children():
-		expect_eq((option as Control).mouse_filter, Control.MOUSE_FILTER_PASS, "the seats switch still takes a tap")
-	for row in tournaments.list.get_children():
-		expect_eq((row as CupRow).mouse_filter, Control.MOUSE_FILTER_PASS, "a trophy row still takes a tap")
-		expect_eq((row as CupRow).go_button.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the gold plate leaves the tap to the row")
-	await _close(scene)
-
-
-func test_swipe_scrolls_and_tap_presses() -> void:
-	var scene := await _open()
-	var tournaments: TournamentsWindow = scene.tournaments_window
-	scene.window_stack.open_stacked_window(tournaments)
-	await tree.process_frame
-	await tree.process_frame
-	var starts: Dictionary = {
-		"an open trophy": tournaments.list.get_child(0),
-		"a free table": tournaments.free_cards[0].title_label,
-		"«Играть»": tournaments.free_cards[0].play_button,
-		"the seats switch": tournaments.seats_tabs.row.get_child(0),
-	}
-	for title: String in starts:
-		tournaments.scroll.scroll_vertical = 0
-		await tree.process_frame
-		await finger(starts[title], -160.0)
-		expect(tournaments.scroll.scroll_vertical > 0, "a swipe from %s scrolls the page" % title)
-		expect(not scene.fee_dialog.visible and _requests.is_empty() and tournaments.paid_seats() == 6,
-			"a swipe from %s presses nothing" % title)
-	var locked := tournaments.list.get_child(4) as CupRow
-	expect(locked.disabled, "the dearest trophy is closed to this player")
-	tournaments.scroll.scroll_vertical = 100000
-	await tree.process_frame
-	await tree.process_frame
-	var before := tournaments.scroll.scroll_vertical
-	await finger(locked, 160.0)
-	expect(tournaments.scroll.scroll_vertical < before, "a swipe from a closed trophy scrolls the page")
-
-	tournaments.scroll.scroll_vertical = 0
-	await tree.process_frame
-	await tree.process_frame
-	await finger(tournaments.list.get_child(0), 0.0)
-	expect(scene.fee_dialog.visible, "a tap on an open trophy asks for confirmation")
-	scene.fee_dialog.close()
-	await finger(tournaments.free_cards[0].play_button, 0.0)
-	expect_eq(_requests, [["series", 4, 0]], "a tap on «Играть» asks for one table")
-	await _close(scene)
-
-
-func test_rows_and_scroll_survive_updates() -> void:
-	var scene := await _open()
-	var tournaments: TournamentsWindow = scene.tournaments_window
-	scene.window_stack.open_stacked_window(tournaments)
-	var profile := PlayerProfile.new()
-	profile.balance = 1000
-	tournaments.setup(profile)
-	await tree.process_frame
-	await tree.process_frame
-	var rows := tournaments.list.get_children()
-	tournaments.scroll.scroll_vertical = 200
-	profile.balance = 3000
-	tournaments.setup(profile)
-	await tree.process_frame
-	await tree.process_frame
-	expect_eq(tournaments.list.get_children(), rows, "a profile update repaints the same rows")
-	expect(not (rows[2] as CupRow).disabled, "the repainted row opens with the new balance")
-	expect_eq(tournaments.scroll.scroll_vertical, 200, "a profile update keeps the scroll position")
-	tournaments.seats_tabs.row.get_child(0).pressed.emit()
-	await tree.process_frame
-	await tree.process_frame
-	expect_eq(tournaments.paid_seats(), 4, "four seats picked")
-	expect_eq(tournaments.list.get_children(), rows, "the seats switch repaints the same rows")
-	expect_eq(tournaments.scroll.scroll_vertical, 200, "the seats switch keeps the scroll position")
-	var picked: Array = []
-	tournaments.ev_fee_chosen.connect(func(fee: int, seats: int) -> void: picked.append([fee, seats]))
-	(rows[1] as CupRow).pressed.emit()
-	expect_eq(picked, [[500, 4]], "a reused row asks once, for its fee and the picked seats")
-	scene.window_stack.close_stacked_window()
-	scene.window_stack.open_stacked_window(tournaments)
-	expect_eq(tournaments.scroll.scroll_vertical, 0, "the window opens from the top")
-	await _close(scene)
-
-
-func test_trophies_use_the_width() -> void:
-	for wide in [false, true]:
-		var scene := await _open(Vector2i(2275, 1280) if wide else Vector2i(720, 1280))
-		var tournaments: TournamentsWindow = scene.tournaments_window
-		scene.window_stack.open_stacked_window(tournaments)
-		for i in 3:
-			await tree.process_frame
-		var rows := tournaments.list.get_children()
-		var first := (rows[0] as Control).get_global_rect()
-		var second := (rows[1] as Control).get_global_rect()
-		expect_eq(is_equal_approx(first.position.y, second.position.y), wide, "two trophies side by side only on a wide screen")
-		var column := tournaments.list.get_global_rect()
-		for row in rows:
-			var rect := (row as Control).get_global_rect()
-			expect(column.grow(0.5).encloses(rect), "every trophy stays inside the list")
-		if not wide:
-			expect(first.size.x >= column.size.x - 0.5, "one column fills the phone's width")
-		tournaments.scroll.scroll_vertical = 100000
-		await tree.process_frame
-		await tree.process_frame
-		expect((rows.back() as Control).get_global_rect().end.y < tournaments.scroll.get_global_rect().end.y,
-			"the last trophy is fully reachable")
-		await _close(scene)
-
-
 func test_fee_modal_cancel_and_confirm() -> void:
 	var scene := await _open()
 	var tournaments: TournamentsWindow = scene.tournaments_window
@@ -298,7 +126,8 @@ func test_fee_modal_cancel_and_confirm() -> void:
 	profile.balance = 1000
 	tournaments.setup(profile)
 	scene.profile.balance = 1000
-	var row := tournaments.list.get_child(0) as CupRow
+	tournaments.choices.get_child(1).pressed.emit()
+	var row := tournaments.play
 	_requests.clear()
 	row.pressed.emit()
 	expect(scene.fee_dialog.visible, "the fee modal opens")

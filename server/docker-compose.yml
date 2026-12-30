@@ -38,6 +38,8 @@ services:
       NAKAMA_REFRESH_KEY: ${NAKAMA_REFRESH_KEY:-bluffcards_dev_refresh_key}
       NAKAMA_CONSOLE_SIGNING_KEY: ${NAKAMA_CONSOLE_SIGNING_KEY:-bluffcards_dev_console_signing_key}
       NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:-bluffcards_dev_http_key}
+      BC_CLUB_GIFT: ${BC_CLUB_GIFT:-0}
+      BC_DEV: ${BC_DEV:-0}
     entrypoint:
       - /bin/sh
       - -ec
@@ -55,6 +57,8 @@ services:
         --session.refresh_encryption_key "$${NAKAMA_REFRESH_KEY}"
         --console.signing_key "$${NAKAMA_CONSOLE_SIGNING_KEY}"
         --runtime.http_key "$${NAKAMA_HTTP_KEY}"
+        --runtime.env "BC_CLUB_GIFT=$${BC_CLUB_GIFT}"
+        --runtime.env "BC_DEV=$${BC_DEV}"
     depends_on:
       postgres:
         condition: service_healthy

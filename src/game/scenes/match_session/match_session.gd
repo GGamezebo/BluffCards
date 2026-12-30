@@ -29,13 +29,19 @@ var _joined: bool = false
 var _leaving: bool = false
 var _profile_synced: bool = false
 var _finish_timeout: Tween
+## The new table of a rematch still waits for its people: the result stays on screen.
+var _reserved: bool = false
+## Asked once to move to the new table.
+var _moving: bool = false
 
 
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("match", log_settings)
 	_match_id = str(data.get("match_id", ""))
 	_request = data.duplicate()
-	table_view.set_view({})
+	_reserved = bool(data.get("rematch", false))
+	if not _reserved:
+		table_view.set_view({})
 	table_view.entrance_events.clear()
 	_listener.add(match_events.ev_intent, _send)
 	_listener.add(match_events.ev_leave, _leave)
@@ -106,6 +112,10 @@ func _on_match_state(state: NakamaRTAPI.MatchData) -> void:
 		MatchOps.VIEW:
 			var view: Dictionary = parsed.get("view", {})
 			var events: Array = parsed.get("events", [])
+			_reserved = bool(view.get("reserved", false))
+			if _reserved:
+				_log.debug("rematch_waits", {"match": _match_id})
+				return
 			if not _screen_for(view) in TABLE_SCREENS:
 				table_view.entrance_events.clear()
 			if not _screen in TABLE_SCREENS and events.any(func(e: Dictionary) -> bool: return str(e.get("t", "")) == "deal"):
@@ -115,12 +125,35 @@ func _on_match_state(state: NakamaRTAPI.MatchData) -> void:
 			_log.debug("view", {"phase": view.get("phase", ""), "events": events.size()})
 			_sync_profile(view)
 			_route(view)
+			if not table_view.rematch().is_empty():
+				_on_rematch()
+		MatchOps.REMATCH_STATE:
+			if table_view.phase() == "finished" and str(parsed.get("game", "")) == str(table_view.data.get("game", "")):
+				table_view.data["rematch"] = parsed
+				_on_rematch()
 		MatchOps.REACTION:
 			match_events.ev_reaction.emit(parsed)
 		MatchOps.ERROR:
 			var code := str(parsed.get("error", ""))
 			_log.info("server_error", {"code": code})
+			if code == "rematch_empty" and _reserved and not _leaving:
+				_leaving = true
+				online_events.ev_toast.emit("Реванш не собрался")
+				add_event("ev.open_menu")
+				return
 			match_events.ev_error.emit(code)
+
+
+## Tells the result; once the new match exists and the player is carried there, opens it.
+func _on_rematch() -> void:
+	match_events.ev_rematch.emit()
+	var rematch := table_view.rematch()
+	var next := str(rematch.get("match", ""))
+	if str(rematch.get("state", "")) != "started" or next.is_empty() or _moving or _leaving:
+		return
+	_moving = true
+	_log.info("rematch", {"match": _match_id, "next": next})
+	online_events.ev_open_rematch.emit(next)
 
 
 ## Chips change at the paid seat and at the final prizes: refresh the lobby balance then.
@@ -197,7 +230,7 @@ func _leave(window: String) -> void:
 	_leaving = true
 	_cancel_finish()
 	var phase := table_view.phase()
-	if _joined and phase != "finished":
+	if _joined and (phase != "finished" or _reserved):
 		_send(MatchOps.LEAVE, {})
 	_log.info("leave", {"match": _match_id, "phase": phase, "cost": table_view.leave_cost(), "watching": table_view.is_watching()})
 	if phase in ["playing", "interlude"] and table_view.me() >= 0:

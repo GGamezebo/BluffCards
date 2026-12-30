@@ -76,6 +76,8 @@ function dayOrNew(nk: nkruntime.Nakama, userId: string, key: string, prices: Con
   } else {
     writes.push(contractWrite(userId, CONTRACTS, 'latest', {day: key, prev: ''}, '*'));
   }
+  // Freeze the offer on creation. Already shown days keep their original prices.
+  prices = bonusPrices(prices, playerClubPercent(nk, userId));
   return {day: newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key, last), prices), version: '*', writes: writes};
 }
 
@@ -95,7 +97,8 @@ function applyContracts(nk: nkruntime.Nakama, logger: nkruntime.Logger, userId: 
       var chest = contractsDone(day) && !day.chest.claimed && key < contractDayOf(Date.now()) ? day.chest.coins : 0;
       if (chest > 0) day.chest.claimed = true;
       if (found.version !== '*') day.rev++;
-      commitContracts(nk, logger, userId, found.writes.concat([
+      var completed = played.shot.steps.filter(function (step) { return step.before < step.need && step.after >= step.need; });
+      commitContracts(nk, logger, userId, found.writes.concat(passWrites(nk, userId, ended, completed.length * 2), [
         contractWrite(userId, CONTRACTS, key, day, found.version),
         contractWrite(userId, CONTRACT_RECEIPTS, gameId, {shot: played.shot, coins: coins, chest: chest}, '*'),
       ]), coins + chest, {reason: 'contracts', game: gameId, day: key, chest: chest});

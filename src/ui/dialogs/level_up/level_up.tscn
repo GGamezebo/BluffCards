@@ -1,0 +1,681 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/fill.webp" id="fill"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/frame.webp" id="frame"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/shadow.webp" id="shadow"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/grain.webp" id="grain"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/shell_side.webp" id="shell_side"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/shell_low.webp" id="shell_low"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/shell_foot.webp" id="shell_foot"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/glow.webp" id="glow"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/rays.webp" id="rays"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/sparks.webp" id="sparks"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/flash.webp" id="flash"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/wings.webp" id="wings"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/emblem_shadow.webp" id="emblem_shadow"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/stone.webp" id="stone"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/rim.webp" id="rim"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/emblem_fan.webp" id="emblem_fan"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/divider.webp" id="divider"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/divider_small.webp" id="divider_small"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/haze.webp" id="haze"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/city.webp" id="city"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/scene_mask.webp" id="scene_mask"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/portrait_mask.webp" id="portrait_mask"]
+[ext_resource type="Script" path="res://src/ui/dialogs/level_up/level_up.gd" id="script"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt"]
+[ext_resource type="PackedScene" path="res://src/ui/dialogs/level_up/reward_token.tscn" id="token"]
+[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="portrait"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="atlas"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
+[ext_resource type="Shader" path="res://core/shaders/shine.gdshader" id="shine"]
+[ext_resource type="Shader" path="res://core/shaders/vertical_tint.gdshader" id="tint"]
+[ext_resource type="Shader" path="res://core/shaders/smooth_upscale.gdshader" id="smooth_shader"]
+[ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="feedback"]
+
+[sub_resource type="Gradient" id="cloth_colors"]
+offsets = PackedFloat32Array(0, 0.3, 0.7, 1)
+colors = PackedColorArray(0.004, 0.176, 0.145, 1, 0.002, 0.157, 0.13, 1, 0, 0.118, 0.1, 1, 0, 0.09, 0.078, 1)
+
+[sub_resource type="GradientTexture2D" id="cloth"]
+gradient = SubResource("cloth_colors")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.36)
+fill_to = Vector2(1.1, 0.8)
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="shine"]
+resource_local_to_scene = true
+shader = ExtResource("shine")
+shader_parameter/way = 1.0
+shader_parameter/width = 0.16
+shader_parameter/slope = 0.45
+shader_parameter/light = Color(1, 0.96, 0.8, 0.75)
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("smooth_shader")
+shader_parameter/gold = Color(1, 0.72, 0.4, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("tint")
+shader_parameter/top = Color(1, 0.86, 0.55, 1)
+shader_parameter/bottom = Color(0.89, 0.62, 0.24, 1)
+shader_parameter/span = Vector2(14, 82)
+
+[sub_resource type="AtlasTexture" id="face"]
+atlas = ExtResource("atlas")
+region = Rect2(192, 0, 192, 240)
+filter_clip = true
+
+[node name="LevelUp" type="Control" node_paths=PackedStringArray("scrim", "stage", "center", "card", "title", "glow", "rays", "sparks", "burst", "wing_left", "wing_right", "emblem", "rim", "flash", "number", "emblem_fan", "divider", "reward", "gap", "scene_art", "city", "person", "portrait", "picture", "preview_box", "words", "caption", "reward_name", "choice", "tokens", "actions", "primary", "later", "error", "catcher")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+tilt = ExtResource("tilt")
+token_scene = ExtResource("token")
+scrim = NodePath("Scrim")
+stage = NodePath("Stage")
+center = NodePath("Stage/Center")
+card = NodePath("Stage/Center/Card")
+title = NodePath("Stage/Center/Card/Box/Head/Title")
+glow = NodePath("Stage/Center/Card/Box/Head/Glow")
+rays = NodePath("Stage/Center/Card/Box/Head/Rays")
+sparks = NodePath("Stage/Center/Card/Box/Head/Sparks")
+burst = NodePath("Stage/Center/Card/Box/Head/Burst")
+wing_left = NodePath("Stage/Center/Card/Box/Head/WingLeft")
+wing_right = NodePath("Stage/Center/Card/Box/Head/WingRight")
+emblem = NodePath("Stage/Center/Card/Box/Head/Emblem")
+rim = NodePath("Stage/Center/Card/Box/Head/Emblem/Rim")
+flash = NodePath("Stage/Center/Card/Box/Head/Flash")
+number = NodePath("Stage/Center/Card/Box/Head/Emblem/Number")
+emblem_fan = NodePath("Stage/Center/Card/Box/Head/Emblem/Fan")
+divider = NodePath("Stage/Center/Card/Box/Head/Divider")
+reward = NodePath("Stage/Center/Card/Box/Reward")
+gap = NodePath("Stage/Center/Card/Box/Gap")
+scene_art = NodePath("Stage/Center/Card/Box/Reward/Scene")
+city = NodePath("Stage/Center/Card/Box/Reward/Scene/City")
+person = NodePath("Stage/Center/Card/Box/Reward/Person")
+portrait = NodePath("Stage/Center/Card/Box/Reward/Person/Portrait")
+picture = NodePath("Stage/Center/Card/Box/Reward/Picture")
+preview_box = NodePath("Stage/Center/Card/Box/Reward/Preview")
+words = NodePath("Stage/Center/Card/Box/Reward/Words")
+caption = NodePath("Stage/Center/Card/Box/Reward/Words/Caption")
+reward_name = NodePath("Stage/Center/Card/Box/Reward/Words/Name")
+choice = NodePath("Stage/Center/Card/Box/Choice")
+tokens = NodePath("Stage/Center/Card/Box/Choice/Tokens")
+actions = NodePath("Stage/Center/Card/Box/Actions")
+primary = NodePath("Stage/Center/Card/Box/Actions/Apply")
+later = NodePath("Stage/Center/Card/Box/Actions/Later")
+error = NodePath("Stage/Center/Card/Box/Actions/Error")
+catcher = NodePath("Catcher")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"NoirLevelUpScrim"
+
+[node name="Stage" type="Control" parent="."]
+mouse_filter = 2
+layout_mode = 3
+anchors_preset = 0
+offset_right = 720.0
+offset_bottom = 1280.0
+
+[node name="Center" type="CenterContainer" parent="Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -4.0
+mouse_filter = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+
+[node name="Card" type="PanelContainer" parent="Stage/Center"]
+custom_minimum_size = Vector2(691.29, 0)
+theme_type_variation = &"NoirLevelUpCard"
+layout_mode = 2
+
+[node name="Back" type="Control" parent="Stage/Center/Card"]
+mouse_filter = 2
+layout_mode = 2
+
+[node name="Shadow" type="NinePatchRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_right = 0.59165
+anchor_bottom = 0.59165
+offset_left = -50.71
+offset_top = -50.71
+offset_right = 9.29
+offset_bottom = 9.29
+scale = Vector2(1.69020, 1.69020)
+mouse_filter = 2
+texture = ExtResource("shadow")
+patch_margin_left = 82
+patch_margin_top = 82
+patch_margin_right = 82
+patch_margin_bottom = 82
+
+[node name="Cloth" type="NinePatchRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_right = 1.65661
+anchor_bottom = 1.65661
+offset_left = -3.38
+offset_top = -3.38
+offset_right = 7.82
+offset_bottom = 7.82
+scale = Vector2(0.60364, 0.60364)
+mouse_filter = 2
+texture = ExtResource("fill")
+patch_margin_left = 151
+patch_margin_top = 151
+patch_margin_right = 151
+patch_margin_bottom = 151
+clip_children = 1
+
+[node name="Color" type="TextureRect" parent="Stage/Center/Card/Back/Cloth"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("cloth")
+expand_mode = 1
+
+[node name="Grain" type="TextureRect" parent="Stage/Center/Card/Back/Cloth"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("grain")
+stretch_mode = 1
+expand_mode = 1
+
+[node name="ShellLeft" type="TextureRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+offset_left = 16.06
+offset_top = 311
+offset_right = 125.92
+offset_bottom = 572.98
+mouse_filter = 2
+texture = ExtResource("shell_side")
+expand_mode = 1
+
+[node name="ShellRight" type="TextureRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+offset_left = 565.37
+offset_top = 311
+offset_right = 675.23
+offset_bottom = 572.98
+mouse_filter = 2
+texture = ExtResource("shell_side")
+expand_mode = 1
+flip_h = true
+
+[node name="ShellLowRight" type="TextureRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 570.44
+offset_top = -325.36
+offset_right = 676.93
+offset_bottom = -218.88
+mouse_filter = 2
+texture = ExtResource("shell_low")
+expand_mode = 1
+
+[node name="ShellLowLeft" type="TextureRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.37
+offset_top = -325.36
+offset_right = 120.85
+offset_bottom = -218.88
+mouse_filter = 2
+texture = ExtResource("shell_low")
+expand_mode = 1
+flip_h = true
+modulate = Color(1, 1, 1, 0.6)
+
+[node name="ShellFootLeft" type="TextureRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 14.37
+offset_top = -109.02
+offset_right = 213.81
+offset_bottom = -14.37
+mouse_filter = 2
+texture = ExtResource("shell_foot")
+expand_mode = 1
+
+[node name="ShellFootRight" type="TextureRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 477.48
+offset_top = -109.02
+offset_right = 676.93
+offset_bottom = -14.37
+mouse_filter = 2
+texture = ExtResource("shell_foot")
+expand_mode = 1
+flip_h = true
+
+[node name="Frame" type="NinePatchRect" parent="Stage/Center/Card/Back"]
+layout_mode = 1
+anchor_right = 1.65661
+anchor_bottom = 1.65661
+offset_left = -3.38
+offset_top = -3.38
+offset_right = 7.82
+offset_bottom = 7.82
+scale = Vector2(0.60364, 0.60364)
+mouse_filter = 2
+texture = ExtResource("frame")
+patch_margin_left = 151
+patch_margin_top = 151
+patch_margin_right = 151
+patch_margin_bottom = 151
+
+[node name="Box" type="VBoxContainer" parent="Stage/Center/Card"]
+mouse_filter = 2
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="Control" parent="Stage/Center/Card/Box"]
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 480.02)
+layout_mode = 2
+
+[node name="Glow" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 50.71
+offset_top = 50.71
+offset_right = 638.9
+offset_bottom = 547.62
+mouse_filter = 2
+texture = ExtResource("glow")
+expand_mode = 1
+pivot_offset = Vector2(294.09, 248.46)
+material = SubResource("add")
+
+[node name="Rays" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 32.11
+offset_top = 95.5
+offset_right = 657.49
+offset_bottom = 450.44
+mouse_filter = 2
+texture = ExtResource("rays")
+expand_mode = 1
+pivot_offset = Vector2(312.69, 203.67)
+material = SubResource("add")
+
+[node name="Sparks" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 32.11
+offset_top = 95.5
+offset_right = 657.49
+offset_bottom = 450.44
+mouse_filter = 2
+texture = ExtResource("sparks")
+expand_mode = 1
+pivot_offset = Vector2(312.69, 203.67)
+material = SubResource("add")
+
+[node name="WingLeft" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 110.71
+offset_top = 261.98
+offset_right = 203.67
+offset_bottom = 439.45
+mouse_filter = 2
+texture = ExtResource("wings")
+expand_mode = 1
+
+[node name="WingRight" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 485.09
+offset_top = 261.98
+offset_right = 578.05
+offset_bottom = 439.45
+mouse_filter = 2
+texture = ExtResource("wings")
+expand_mode = 1
+flip_h = true
+
+[node name="Title" type="Label" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 21.97
+offset_top = 32.11
+offset_right = 679.46
+offset_bottom = 121.69
+mouse_filter = 2
+theme_type_variation = &"NoirLevelUpTitle"
+text = "Новый уровень"
+horizontal_alignment = 1
+vertical_alignment = 1
+pivot_offset = Vector2(323.67, 44.79)
+
+[node name="Emblem" type="Control" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 193.53
+offset_top = 159.72
+offset_right = 496.07
+offset_bottom = 438.61
+mouse_filter = 2
+pivot_offset = Vector2(151.27, 139.44)
+
+[node name="Shadow" type="TextureRect" parent="Stage/Center/Card/Box/Head/Emblem"]
+layout_mode = 0
+offset_left = -27.04
+offset_top = -17.75
+offset_right = 329.59
+offset_bottom = 320.29
+mouse_filter = 2
+texture = ExtResource("emblem_shadow")
+expand_mode = 1
+
+[node name="Stone" type="TextureRect" parent="Stage/Center/Card/Box/Head/Emblem"]
+layout_mode = 0
+offset_left = 28.73
+offset_top = 28.73
+offset_right = 273.81
+offset_bottom = 250.15
+mouse_filter = 2
+texture = ExtResource("stone")
+expand_mode = 1
+
+[node name="Rim" type="TextureRect" parent="Stage/Center/Card/Box/Head/Emblem"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 302.55
+offset_bottom = 278.88
+mouse_filter = 2
+texture = ExtResource("rim")
+expand_mode = 1
+material = SubResource("shine")
+
+[node name="Number" type="Label" parent="Stage/Center/Card/Box/Head/Emblem"]
+layout_mode = 0
+offset_left = 27.89
+offset_top = 49.86
+offset_right = 279.73
+offset_bottom = 229.02
+mouse_filter = 2
+theme_type_variation = &"NoirLevelUpNumber"
+text = "10"
+horizontal_alignment = 1
+vertical_alignment = 0
+pivot_offset = Vector2(123.38, 89.58)
+
+[node name="Fan" type="TextureRect" parent="Stage/Center/Card/Box/Head/Emblem"]
+layout_mode = 0
+offset_left = 70.99
+offset_top = 66.76
+offset_right = 231.56
+offset_bottom = 210.43
+mouse_filter = 2
+texture = ExtResource("emblem_fan")
+expand_mode = 1
+visible = false
+pivot_offset = Vector2(80.28, 72.68)
+
+[node name="Flash" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 91.27
+offset_top = 45.64
+offset_right = 598.33
+offset_bottom = 552.7
+mouse_filter = 2
+texture = ExtResource("flash")
+expand_mode = 1
+visible = false
+pivot_offset = Vector2(253.53, 253.53)
+material = SubResource("add")
+
+[node name="Burst" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 32.11
+offset_top = 95.5
+offset_right = 657.49
+offset_bottom = 450.44
+mouse_filter = 2
+texture = ExtResource("sparks")
+expand_mode = 1
+visible = false
+pivot_offset = Vector2(312.69, 203.67)
+material = SubResource("add")
+
+[node name="Divider" type="TextureRect" parent="Stage/Center/Card/Box/Head"]
+layout_mode = 0
+offset_left = 129.3
+offset_top = 442.83
+offset_right = 561.99
+offset_bottom = 498.61
+mouse_filter = 2
+texture = ExtResource("divider")
+expand_mode = 1
+z_index = 1
+pivot_offset = Vector2(215.92, 28.73)
+
+[node name="Gap" type="Control" parent="Stage/Center/Card/Box"]
+mouse_filter = 2
+visible = false
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="Reward" type="Control" parent="Stage/Center/Card/Box"]
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 322.83)
+layout_mode = 2
+
+[node name="Scene" type="TextureRect" parent="Stage/Center/Card/Box/Reward"]
+layout_mode = 0
+offset_left = 14.37
+offset_top = 0
+offset_right = 458.89
+offset_bottom = 322.83
+mouse_filter = 2
+texture = ExtResource("scene_mask")
+expand_mode = 1
+clip_children = 1
+
+[node name="Haze" type="TextureRect" parent="Stage/Center/Card/Box/Reward/Scene"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 444.52
+offset_bottom = 322.83
+mouse_filter = 2
+texture = ExtResource("haze")
+expand_mode = 1
+
+[node name="City" type="TextureRect" parent="Stage/Center/Card/Box/Reward/Scene"]
+layout_mode = 0
+offset_left = -16.9
+offset_top = -10.14
+offset_right = 461.42
+offset_bottom = 332.97
+mouse_filter = 2
+texture = ExtResource("city")
+expand_mode = 1
+offset_transform_enabled = true
+
+[node name="Person" type="TextureRect" parent="Stage/Center/Card/Box/Reward"]
+layout_mode = 0
+offset_left = 49.86
+offset_top = 10.99
+offset_right = 293.25
+offset_bottom = 315.22
+mouse_filter = 2
+texture = ExtResource("portrait_mask")
+expand_mode = 1
+clip_children = 1
+
+[node name="Portrait" type="Control" parent="Stage/Center/Card/Box/Reward/Person" node_paths=PackedStringArray("face")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("portrait")
+portrait_id = 1
+face = NodePath("Face")
+
+[node name="Face" type="TextureRect" parent="Stage/Center/Card/Box/Reward/Person/Portrait"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 243.39
+offset_bottom = 304.24
+mouse_filter = 2
+texture = SubResource("face")
+expand_mode = 1
+material = SubResource("smooth")
+
+[node name="Picture" type="TextureRect" parent="Stage/Center/Card/Box/Reward"]
+layout_mode = 0
+offset_left = 36.34
+offset_top = 16.9
+offset_right = 357.48
+offset_bottom = 312.69
+mouse_filter = 2
+expand_mode = 1
+visible = false
+stretch_mode = 5
+
+[node name="Preview" type="Control" parent="Stage/Center/Card/Box/Reward"]
+layout_mode = 0
+offset_left = 36.34
+offset_top = 6.0
+offset_right = 377.48
+offset_bottom = 316.0
+mouse_filter = 2
+
+[node name="Words" type="VBoxContainer" parent="Stage/Center/Card/Box/Reward"]
+layout_mode = 0
+offset_left = 385.37
+offset_top = 1.69
+offset_right = 667.63
+offset_bottom = 300.86
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Caption" type="Label" parent="Stage/Center/Card/Box/Reward/Words"]
+mouse_filter = 2
+custom_minimum_size = Vector2(260.29, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"NoirLevelUpCaption"
+text = "Новый титул"
+horizontal_alignment = 1
+
+[node name="Name" type="Label" parent="Stage/Center/Card/Box/Reward/Words"]
+mouse_filter = 2
+custom_minimum_size = Vector2(282.26, 0)
+layout_mode = 2
+theme_type_variation = &"NoirLevelUpReward"
+material = SubResource("gold")
+text = "Шулер"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Line" type="Control" parent="Stage/Center/Card/Box/Reward/Words"]
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 43.1)
+layout_mode = 2
+
+[node name="Fan" type="TextureRect" parent="Stage/Center/Card/Box/Reward/Words/Line"]
+layout_mode = 0
+offset_left = 43.1
+offset_top = 5.92
+offset_right = 230.71
+offset_bottom = 43.1
+mouse_filter = 2
+texture = ExtResource("divider_small")
+expand_mode = 1
+
+[node name="Choice" type="ScrollContainer" parent="Stage/Center/Card/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 98)
+layout_mode = 2
+vertical_scroll_mode = 0
+horizontal_scroll_mode = 3
+
+[node name="Tokens" type="HBoxContainer" parent="Stage/Center/Card/Box/Choice"]
+mouse_filter = 2
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Actions" type="Control" parent="Stage/Center/Card/Box"]
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 225.64)
+layout_mode = 2
+
+[node name="Apply" type="Button" parent="Stage/Center/Card/Box/Actions"]
+layout_mode = 0
+offset_left = 70.14
+offset_top = 12.68
+offset_right = 621.15
+offset_bottom = 104.79
+focus_mode = 0
+theme_type_variation = &"NoirLevelUpButton"
+text = "Применить"
+
+[node name="Error" type="Label" parent="Stage/Center/Card/Box/Actions"]
+layout_mode = 0
+offset_left = 70.14
+offset_top = 107.33
+offset_right = 621.15
+offset_bottom = 133.53
+mouse_filter = 2
+theme_type_variation = &"NoirLevelUpError"
+text = "Не сохранилось. Попробуйте ещё раз"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Later" type="Button" parent="Stage/Center/Card/Box/Actions"]
+layout_mode = 0
+offset_left = 210.43
+offset_top = 106.48
+offset_right = 480.86
+offset_bottom = 195.22
+focus_mode = 0
+theme_type_variation = &"NoirLevelUpLater"
+text = "Позже"
+
+[node name="Catcher" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="ApplyFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Stage/Center/Card/Box/Actions/Apply")
+lit_modulate = Color(1.07, 1.07, 1.07, 1)
+
+[node name="LaterFeedback" type="Node" parent="." node_paths=PackedStringArray("button")]
+script = ExtResource("feedback")
+button = NodePath("../Stage/Center/Card/Box/Actions/Later")
+lit_modulate = Color(1.15, 1.15, 1.15, 1)

@@ -17,6 +17,7 @@ interface GamePlayer {
   coins: number;
   /** Seat at the table: the list is sorted by place, `extra.moment` names seats. Missing in old records. */
   seat?: number;
+  card?: {cups?: {[fee: string]: number}; level?: number; title?: string; respect: number};
   /** «Бонусы мастерства» already inside `coins` (place prize = coins − their sum), with the chips really
    *  given. Only in a finished game; missing = none, or a record from before the bonuses. */
   awards?: AwardItem[];
@@ -29,6 +30,8 @@ interface ResultExtra {
   personalStats?: PersonalStats;
   /** What the game gave to the owner's «Контракты дня»; missing = none, or not counted yet (bc_games adds it). */
   contracts?: ContractShot;
+  /** Experience and prestige the game gave to the owner, in any mode; missing = none, or not known to be saved. */
+  progress?: ProgressShot;
 }
 
 interface GameRecord {
@@ -46,6 +49,8 @@ interface GameRecord {
   forfeit: boolean;
   /** Best place first once the game is over, else in seat order. */
   players: GamePlayer[];
+  /** Server-only targets in seat order. Never include this field in bc_games. */
+  contacts?: string[];
   /** Only in a finished game: written before the end it would give hidden cards away. */
   extra?: ResultExtra;
   /** false = the owner has not opened this result yet. Missing (running or old games) = nothing to see. */

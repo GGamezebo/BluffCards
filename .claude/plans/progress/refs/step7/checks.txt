@@ -1,0 +1,200 @@
+qa9167a.log
+[8238] INFO online title_saved title=regular
+[dev] ok  clean edge
+[471440] INFO result open record=false place=4.00 coins=8.00 kind=public moment=true
+[473945] INFO rewards open level=10 rewards=2
+[progress] game=0ebda7d9-f667-41e6-a45c-e044e6481b39 {"after":{"level":10.0,"prestige":0.0,"prestigeNeed":0.0,"xp":44.0,"xpNeed":325.0},"before":{"level":9.0,"prestige":0.0,"prestigeNeed":0.0,"xp":299.0,"xpNeed":300.0},"max":false,"parts":[{"id":"finish","xp":30.0},{"count":3.0,"id":"caught","xp":15.0}],"prestige":0.0,"v":1.0,"xp":45.0}
+[dev] ok  carry
+[dev] ok  both rewards
+[477194] INFO online title_saved title=sharper
+[dev] ok  no charge or pending
+[dev] ok  no auto search
+[e2e] OK
+
+qa9167a2.log
+[dev] ok  persisted
+[progress] archive=0ebda7d9-f667-41e6-a45c-e044e6481b39 {"after":{"level":10.0,"prestige":0.0,"prestigeNeed":0.0,"xp":44.0,"xpNeed":325.0},"before":{"level":9.0,"prestige":0.0,"prestigeNeed":0.0,"xp":299.0,"xpNeed":300.0},"max":false,"parts":[{"id":"finish","xp":30.0},{"count":3.0,"id":"caught","xp":15.0}],"prestige":0.0,"v":1.0,"xp":45.0}
+[dev] ok  no repeated window
+
+78archive.log
+[dev] ok  persisted
+[progress] archive=0ebda7d9-f667-41e6-a45c-e044e6481b39 {"after":{"level":10.0,"prestige":0.0,"prestigeNeed":0.0,"xp":44.0,"xpNeed":325.0},"before":{"level":9.0,"prestige":0.0,"prestigeNeed":0.0,"xp":299.0,"xpNeed":300.0},"max":false,"parts":[{"id":"finish","xp":30.0},{"count":3.0,"id":"caught","xp":15.0}],"prestige":0.0,"v":1.0,"xp":45.0}
+[dev] ok  start at 9
+[dev] ok  end at 10
+[dev] ok  same game
+[dev] ok  no repeated window
+
+qa74inspect.log
+[dev] ok  profile title and header
+[dev] ok  confirmation before deletion
+[dev] ok  deletion cancelled
+[dev] ok  level preview
+[dev] ok  position kept
+[dev] ok  no auto search
+
+qa73guest.log
+[dev] ok  guest without prizes
+[dev] ok  sharper at the next table
+[progress] public fields ["seat", "id", "name", "avatar", "bot", "level", "title", "host", "connected", "away", "left", "respect", "ready", "alive", "cards", "minus", "out"]
+[dev] ok  private balance
+[dev] ok  private xp
+[dev] ok  private level_xp
+[dev] ok  private new_rewards
+[dev] ok  private level_items
+[dev] ok  private level_grants
+[dev] ok  private progress
+[dev] ok  title in card
+[dev] ok  friend action
+[29836] INFO match server_error code=reaction_locked
+[32236] INFO table reaction_show seat=0 kind=throw id=5 target=1
+[dev] ok  guest refused
+
+qa73holder.log
+[dev] ok  earned rights
+[dev] ok  earned throw
+
+qa72owner.log
+[dev] ok  a new account owns nothing
+[dev] ok  three locked ones refused: ["reaction_locked", "reaction_locked", "reaction_locked"]
+[dev] ok  the client does not offer them
+[dev] ok  all six prizes at once: 6
+[dev] ok  too soon: not sent
+[dev] ok  a cake is aimed
+[dev] ok  a cancelled aim throws nothing
+[dev] ok  each came back once: ["phrase:8:0", "emoji:8:0", "throw:5:0"]
+[dev] ok  a repeated grant doubles nothing
+[dev] ok  the second cake is sent
+[dev] ok  after a reconnect the right is still there: ["phrase:8:0", "emoji:8:0", "throw:5:0", "throw:5:0", "emoji:8:0"]
+
+qa72witness.log
+[dev] ok  a new account owns nothing
+[dev] ok  seen by one who does not own it
+[dev] ok  muted: the second one is not shown
+
+qa71hist.log
+[30346] INFO table leave phase=playing cost=forfeit
+[30347] INFO match leave match=61f4228b-0352-4310-807f-94366216ea3e.bluffcards phase=playing cost=forfeit watching=false
+[118847] INFO online game_result place=4 coins=0.00
+[e2e] record moment=true place=4
+[e2e] balance 1000 → 1000
+[e2e] OK in 127.0 s
+
+qa76prepare.log
+[2086] INFO online connected server=127.0.0.1:7360
+[dev] ok  fresh
+pending ["title:sharper", "throw:cake"]
+[dev] ok  disconnect before show
+
+qa76first.log
+[1889] INFO online connected server=127.0.0.1:7360
+rows 2 selected throw:cake
+[dev] ok  two
+[dev] ok  only title left
+
+qa76second.log
+[2317] INFO online connected server=127.0.0.1:7360
+rows 1 selected title:sharper
+[dev] ok  only unseen
+WARNING: [7154] WARN online socket_closed
+[7172] INFO online title_saved title=sharper
+[10204] INFO online connected server=127.0.0.1:7360
+
+qa76final.log
+[2035] INFO online connected server=127.0.0.1:7360
+[dev] ok  saved once
+provider messages ["Вход через Google появится в версии для магазина", "Вход через Apple появится в версии для магазина", "Вход через Telegram появится в версии для магазина"]
+[dev] ok  provider placeholders
+
+78left.log
+[1912] INFO online connected server=127.0.0.1:7360
+initial left ["title:sharper", "throw:cake"]
+[dev] ok  both clients loaded two items
+[dev] ok  matching users
+fresh ["title:sharper", "throw:cake", "title:virtuoso"]
+remaining ["title:virtuoso"] owned 7
+[dev] ok  new reward kept and later left title
+
+78right.log
+[3073] INFO online connected server=127.0.0.1:7360
+initial right ["title:sharper", "throw:cake"]
+[dev] ok  both clients loaded two items
+[dev] ok  matching users
+remaining ["title:virtuoso"] owned 7
+[dev] ok  new reward kept and later left title
+
+78verify.log
+[2504] INFO online connected server=127.0.0.1:7360
+initial verify []
+[dev] ok  no replay on login
+
+qa78old.log
+[2560] INFO online connected server=127.0.0.1:7360
+LEGACY ["phrase:8", "emoji:8", "throw:5"]
+LEGACY after ["phrase:8", "emoji:8", "throw:5", "emoji:0"]
+
+71-live7.log
+0 7 210 40 8 0 275
+1 7 210 65 8 25 275
+2 7 210 55 8 15 275
+3 7 210 70 8 30 275
+OK 71 22 [
+
+77-cup.log
+winner series 100 {"v":1,"xp":70,"prestige":8,"parts":[{"id":"finish","xp":30},{"id":"place","xp":40,"place":1}],"before":{"level":90,"xp":1075,"xpNeed":1075,"prestigeNeed":50,"prestige":49},"after":{"level":91,"xp":70,"xpNeed":1075,"prestigeNeed":125,"prestige":57},"max":false}
+
+77-series.log
+winner series 0 {"v":1,"xp":70,"prestige":0,"parts":[{"id":"finish","xp":30},{"id":"place","xp":40,"place":1}],"before":{"level":90,"xp":1075,"xpNeed":1075,"prestigeNeed":50,"prestige":49},"after":{"level":90,"xp":1075,"xpNeed":1075,"prestigeNeed":50,"prestige":49},"max":false}
+
+77-friends.log
+winner friends series 0 {"v":1,"xp":70,"prestige":0,"parts":[{"id":"finish","xp":30},{"id":"place","xp":40,"place":1}],"before":{"level":90,"xp":1075,"xpNeed":1075,"prestigeNeed":50,"prestige":49},"after":{"level":90,"xp":1075,"xpNeed":1075,"prestigeNeed":50,"prestige":49},"max":false}
+
+77-max.log
+winner series 100 {"v":1,"xp":70,"prestige":8,"parts":[{"id":"finish","xp":30},{"id":"place","xp":40,"place":1}],"before":{"level":99,"xp":1075,"xpNeed":1075,"prestigeNeed":1625,"prestige":1624},"after":{"level":100,"xp":0,"xpNeed":0,"prestigeNeed":0,"prestige":1632},"max":true}
+
+71-rpc.log
+level 1 0 100 prestige 0 items 0
+level 1 99 100 prestige 0 items 0
+level 2 0 125 prestige 0 items 1
+level 2 124 125 prestige 0 items 1
+level 3 0 150 prestige 0 items 2
+level 4 174 175 prestige 0 items 2
+level 5 0 200 prestige 0 items 3
+level 6 224 225 prestige 0 items 3
+level 7 0 250 prestige 0 items 4
+level 7 210 250 prestige 0 items 4
+level 8 25 275 prestige 0 items 4
+level 9 299 300 prestige 0 items 4
+level 10 0 325 prestige 0 items 6
+level 14 424 425 prestige 0 items 6
+level 15 0 450 prestige 0 items 7
+level 15 449 450 prestige 0 items 7
+level 16 0 475 prestige 0 items 7
+level 90 1075 1075 prestige 49 items 7
+level 91 0 1075 prestige 50 items 7
+level 99 1075 1075 prestige 1624 items 7
+level 100 0 0 prestige 1625 items 7
+level 100 0 0 prestige 1625 items 7
+two concurrent sessions + extra grant + replay OK
+
+77-audio.log
+res://assets/audio/sfx/accents/level_up.wav muted=false frames=81920 peak=0.391027957201
+res://assets/audio/sfx/accents/level_up.wav muted=true frames=77824 peak=0.0
+res://assets/audio/sfx/throws/hit_cake.wav muted=false frames=77824 peak=0.30931550264359
+res://assets/audio/sfx/throws/hit_cake.wav muted=true frames=77824 peak=0.0
+
+71-proxy2.log
+/v2/account/authenticate/device 200 undefined 578
+/v2/rpc/bc_profile 200 undefined 1189
+/v2/rpc/bc_contracts 200 undefined 426
+
+71-xp.log
+[xp_review] done, 0 wrong
+
+77-all.log
+[tests] test_level_up.gd — 102 checks
+[tests] test_reaction_window.gd — 70 checks
+[tests] 348 tests, 13720 checks, 0 failures
+
+78-server.log
+[rules] 12792 checks, 0 failures
+[module] 141 checks, 0 failures

@@ -15,7 +15,21 @@ signal ev_done
 @export var glow: CanvasItem
 @export_group("Feel")
 @export var fill_sec: float = 0.34
+## Pause between the end of `held` and the first step.
+@export var release_sec: float = 0.25
 
+## The goals wait with their first step until this is off (a window stands over them).
+var held: bool = false:
+	set(value):
+		held = value
+		if _tween != null and _tween.is_valid():
+			if held:
+				_tween.pause()
+			else:
+				_tween.play()
+				# The wait for the bar is long over: only a breath after the window is left of it.
+				_tween.custom_step(maxf(0.0, _wait_sec - release_sec - _tween.get_total_elapsed_time()))
+var _wait_sec: float = 0.0
 var _shown: String = ""
 var _tween: Tween
 
@@ -53,9 +67,12 @@ func setup(result: Dictionary, live: bool, fresh: Callable, delay: float) -> voi
 			cells[i].show_step(steps[i], int(steps[i]["before" if play else "after"]))
 	if play and is_inside_tree() and steps.any(func(s: Dictionary) -> bool: return int(s["after"]) > int(s["before"])):
 		_tween = create_tween().set_trans(Tween.TRANS_SINE)
-		_tween.tween_interval(maxf(0.01, delay))
+		_wait_sec = maxf(0.01, delay)
+		_tween.tween_interval(_wait_sec)
 		for i in mini(cells.size(), steps.size()):
 			cells[i].play(_tween, fill_sec, ev_done.emit)
+		if held:
+			_tween.pause()
 
 
 func show_glow() -> void:

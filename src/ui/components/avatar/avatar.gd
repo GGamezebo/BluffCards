@@ -54,6 +54,11 @@ func _refresh() -> void:
 		@warning_ignore("integer_division")
 		var cell := Vector2(index % columns, index / columns) * cell_size
 		atlas.region = Rect2(cell + head_offset, Vector2(head_side, head_side))
+		if avatar_id == 1001:
+			atlas.atlas = preload("res://assets/art/noir/rewards/magician.png")
+			atlas.region = Rect2(Vector2.ZERO, Vector2.ONE * atlas.atlas.get_width())
+		else:
+			atlas.atlas = preload("res://assets/art/portraits/noir_portraits.webp")
 		portrait.texture = atlas
 	ring_panel.visible = ring
 	modulate.a = 0.45 if dimmed else 1.0

@@ -32,6 +32,8 @@ interface AwardItem {
 }
 
 interface AwardSeat {
+  bonus?: number;
+  basePaid?: number;
   /** Voluntary successful checks in a row. */
   streak: number;
   /** Made at least one own move. */
@@ -49,6 +51,7 @@ interface AwardEvent {
 }
 
 interface AwardTracker {
+  bonuses?: number[];
   /** Most bonus chips of one player in this game (live setting `awardCap`); 0 = no bonuses. */
   cap: number;
   seats: {[seat: number]: AwardSeat};
@@ -62,6 +65,7 @@ function newAwards(cap: number): AwardTracker {
 
 function awardSeat(tracker: AwardTracker, seat: number): AwardSeat {
   if (!tracker.seats[seat]) tracker.seats[seat] = {streak: 0, moved: false, items: [], no: 0};
+  if (tracker.bonuses && tracker.bonuses[seat]) tracker.seats[seat].bonus = tracker.bonuses[seat];
   return tracker.seats[seat];
 }
 
@@ -78,8 +82,14 @@ function giveAwards(who: AwardSeat, earned: string[], cap: number, cfg: AwardCon
     var has: AwardItem | null = null;
     for (var k = 0; k < who.items.length; k++) if (who.items[k].id === rule.id) has = who.items[k];
     if (has && has.count >= rule.limit) continue;
-    var coins = Math.min(rule.coins, cap - awardTotal(who.items));
-    if (coins <= 0) continue;
+    var base = who.basePaid === undefined ? awardTotal(who.items) : who.basePaid;
+    var earnedBase = Math.min(rule.coins, cap - base);
+    if (earnedBase <= 0) continue;
+    var coins = earnedBase;
+    if (who.bonus) {
+      who.basePaid = base + earnedBase;
+      coins = clubAmount(who.basePaid, who.bonus) - clubAmount(base, who.bonus);
+    }
     if (!has) {
       has = {id: rule.id, count: 0, coins: 0};
       who.items.push(has);

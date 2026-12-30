@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Resource" path="res://src/ui/theme/noir_theme.tres" id="noir_theme_tres"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_prize.gd" id="path_prize_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/title_sharper.webp" id="title_sharper_webp"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_status.gd" id="path_status_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/lock.webp" id="lock_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/go.webp" id="go_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/tick.webp" id="tick_webp"]
+
+[node name="PathPrize" type="Control" node_paths=PackedStringArray("picture", "title", "status")]
+custom_minimum_size = Vector2(0, 173.45)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 231.26
+offset_bottom = 173.45
+mouse_filter = 2
+theme = ExtResource("noir_theme_tres")
+script = ExtResource("path_prize_gd")
+picture = NodePath("Picture")
+title = NodePath("Title")
+status = NodePath("Status")
+
+[node name="Picture" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1
+offset_left = 6.17
+offset_top = 6.17
+offset_right = -6.17
+offset_bottom = 137.22
+mouse_filter = 2
+texture = ExtResource("title_sharper_webp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1
+offset_left = 0
+offset_top = 125.65
+offset_right = 0
+offset_bottom = 162.66
+mouse_filter = 2
+theme_type_variation = &"NoirPathPrize"
+text = "Шулер"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="Status" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 1
+anchor_right = 1
+offset_left = -35.46
+offset_top = 3.08
+offset_right = 0
+offset_bottom = 38.54
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("path_status_gd")
+signs = Dictionary[int, Texture2D]({
+0: ExtResource("lock_webp"),
+2: ExtResource("go_webp"),
+3: ExtResource("tick_webp"),
+4: ExtResource("tick_webp")
+})

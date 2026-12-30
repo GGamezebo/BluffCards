@@ -60,6 +60,17 @@ custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 size_flags_vertical = 4
 
+[node name="OpenCard" type="Button" parent="Body/Cells/Avatar"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"NoirFlat"
+flat = true
+
 [node name="Name" type="Label" parent="Body/Cells"]
 layout_mode = 2
 size_flags_horizontal = 3

@@ -1,0 +1,31 @@
+{
+  "balance": 1000,
+  "items": [
+    {
+      "id": "guest",
+      "kind": "title",
+      "level": 2.0
+    },
+    {
+      "id": "your_move",
+      "kind": "phrase",
+      "level": 3.0
+    },
+    {
+      "id": "regular",
+      "kind": "title",
+      "level": 5.0
+    },
+    {
+      "id": "wink",
+      "kind": "emoji",
+      "level": 7.0
+    }
+  ],
+  "level": 9,
+  "need": 300,
+  "pending": [],
+  "prestige": 0,
+  "title": "regular",
+  "xp": 299
+}

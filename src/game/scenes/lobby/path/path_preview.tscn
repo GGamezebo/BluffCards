@@ -1,0 +1,374 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://core/shaders/smooth_upscale.gdshader" id="smooth_upscale"]
+[ext_resource type="Shader" path="res://core/shaders/vertical_tint.gdshader" id="vertical_tint_gdshader"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="noir_portraits_webp"]
+[ext_resource type="Resource" path="res://src/ui/theme/noir_theme.tres" id="noir_theme_tres"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_preview.gd" id="path_preview_gd"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt_tres"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/path/path_token.tscn" id="path_token_tscn"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/preview_940.webp" id="preview_940_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/preview_1080.webp" id="preview_1080_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/fan.webp" id="fan_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/art_mask.png" id="art_mask_png"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/haze.webp" id="haze_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/city.webp" id="city_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/level_up/portrait_mask.webp" id="portrait_mask_webp"]
+[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="portrait_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/rewards/cake.webp" id="cake_webp"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/path/path_status.gd" id="path_status_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/lock.webp" id="lock_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/go.webp" id="go_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/tick.webp" id="tick_webp"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/player_path/back.webp" id="back_webp"]
+
+[sub_resource type="ShaderMaterial" id="smooth"]
+shader = ExtResource("smooth_upscale")
+shader_parameter/gold = Color(1, 0.72, 0.4, 1)
+
+[sub_resource type="ShaderMaterial" id="gold"]
+shader = ExtResource("vertical_tint_gdshader")
+shader_parameter/top = Color(1, 0.86, 0.55, 1)
+shader_parameter/bottom = Color(0.89, 0.62, 0.24, 1)
+shader_parameter/span = Vector2(6, 58)
+
+[sub_resource type="AtlasTexture" id="face"]
+atlas = ExtResource("noir_portraits_webp")
+region = Rect2(192, 0, 192, 240)
+filter_clip = true
+
+[node name="PathPreview" type="Control" node_paths=PackedStringArray("scrim", "card", "frame", "back", "kind_label", "portrait_scene", "city", "portrait", "owner_name", "picture", "preview_box", "title", "status", "status_label", "choice", "tokens", "error", "primary", "later")]
+mouse_filter = 0
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("noir_theme_tres")
+script = ExtResource("path_preview_gd")
+tilt = ExtResource("tilt_tres")
+token_scene = ExtResource("path_token_tscn")
+frame_one = ExtResource("preview_940_webp")
+frame_many = ExtResource("preview_1080_webp")
+scrim = NodePath("Scrim")
+card = NodePath("Card")
+frame = NodePath("Card/Frame")
+back = NodePath("Card/Back")
+kind_label = NodePath("Card/Kind")
+portrait_scene = NodePath("Card/Scene")
+city = NodePath("Card/Scene/Mask/City")
+portrait = NodePath("Card/Scene/Person/Portrait")
+owner_name = NodePath("Card/Owner")
+picture = NodePath("Card/Picture")
+preview_box = NodePath("Card/Preview")
+title = NodePath("Card/Title")
+status = NodePath("Card/State/Sign")
+status_label = NodePath("Card/State/Text")
+choice = NodePath("Card/Choice")
+tokens = NodePath("Card/Choice/Tokens")
+error = NodePath("Card/Error")
+primary = NodePath("Card/Primary")
+later = NodePath("Card/Later")
+
+[node name="Scrim" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_type_variation = &"NoirPathScrim"
+
+[node name="Card" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 20.81
+offset_top = 231.26
+offset_right = 699.19
+offset_bottom = 971.31
+mouse_filter = 0
+
+[node name="Frame" type="TextureRect" parent="Card"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("preview_940_webp")
+expand_mode = 1
+
+[node name="Kind" type="Label" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 107.92
+offset_top = 29.29
+offset_right = 570.45
+offset_bottom = 75.55
+mouse_filter = 2
+theme_type_variation = &"NoirPathPreviewKind"
+text = "Титул"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Fan" type="TextureRect" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 317.6
+offset_top = 70.92
+offset_right = 360.77
+offset_bottom = 106.38
+mouse_filter = 2
+texture = ExtResource("fan_webp")
+expand_mode = 1
+
+[node name="Scene" type="Control" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 92.51
+offset_top = 107.92
+offset_right = 585.87
+offset_bottom = 400.86
+mouse_filter = 2
+
+[node name="Mask" type="TextureRect" parent="Card/Scene"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 0
+offset_top = 0
+offset_right = 493.36
+offset_bottom = 292.93
+mouse_filter = 2
+texture = ExtResource("art_mask_png")
+expand_mode = 1
+clip_children = 1
+
+[node name="Haze" type="TextureRect" parent="Card/Scene/Mask"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 0
+offset_top = 0
+offset_right = 493.36
+offset_bottom = 292.93
+mouse_filter = 2
+texture = ExtResource("haze_webp")
+expand_mode = 1
+
+[node name="City" type="TextureRect" parent="Card/Scene/Mask"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = -15.42
+offset_top = -46.25
+offset_right = 508.78
+offset_bottom = 308.35
+mouse_filter = 2
+texture = ExtResource("city_webp")
+expand_mode = 1
+offset_transform_enabled = true
+
+[node name="Person" type="TextureRect" parent="Card/Scene"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 127.97
+offset_top = 0
+offset_right = 365.4
+offset_bottom = 296.79
+mouse_filter = 2
+texture = ExtResource("portrait_mask_webp")
+expand_mode = 1
+clip_children = 1
+
+[node name="Portrait" type="Control" parent="Card/Scene/Person" node_paths=PackedStringArray("face")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("portrait_gd")
+portrait_id = 1
+face = NodePath("Face")
+
+[node name="Face" type="TextureRect" parent="Card/Scene/Person/Portrait"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 0
+offset_top = 0
+offset_right = 237.43
+offset_bottom = 296.79
+mouse_filter = 2
+texture = SubResource("face")
+expand_mode = 1
+material = SubResource("smooth")
+
+[node name="Picture" type="TextureRect" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 185.01
+offset_top = 115.63
+offset_right = 493.36
+offset_bottom = 393.15
+mouse_filter = 2
+texture = ExtResource("cake_webp")
+expand_mode = 1
+visible = false
+stretch_mode = 5
+
+[node name="Preview" type="Control" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 154.18
+offset_top = 107.92
+offset_right = 524.2
+offset_bottom = 408.57
+mouse_filter = 2
+
+[node name="Owner" type="Label" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 77.09
+offset_top = 402.4
+offset_right = 601.28
+offset_bottom = 445.57
+mouse_filter = 2
+theme_type_variation = &"NoirPathPreviewOwner"
+text = "Маша"
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Title" type="Label" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 46.25
+offset_top = 442.48
+offset_right = 632.12
+offset_bottom = 504.15
+mouse_filter = 2
+theme_type_variation = &"NoirPathPreviewName"
+text = "Завсегдатай"
+horizontal_alignment = 1
+vertical_alignment = 1
+material = SubResource("gold")
+
+[node name="State" type="HBoxContainer" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 46.25
+offset_top = 510.32
+offset_right = 632.12
+offset_bottom = 548.87
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 12
+
+[node name="Sign" type="TextureRect" parent="Card/State"]
+layout_mode = 2
+custom_minimum_size = Vector2(32, 32)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+script = ExtResource("path_status_gd")
+signs = Dictionary[int, Texture2D]({
+0: ExtResource("lock_webp"),
+2: ExtResource("go_webp"),
+3: ExtResource("tick_webp"),
+4: ExtResource("tick_webp")
+})
+
+[node name="Text" type="Label" parent="Card/State"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"NoirPathPreviewNote"
+text = "Выбран"
+vertical_alignment = 1
+
+[node name="Choice" type="ScrollContainer" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 30.84
+offset_top = 556.57
+offset_right = 647.54
+offset_bottom = 652.16
+mouse_filter = 0
+visible = false
+vertical_scroll_mode = 0
+horizontal_scroll_mode = 3
+
+[node name="Tokens" type="HBoxContainer" parent="Card/Choice"]
+layout_mode = 2
+mouse_filter = 1
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Error" type="Label" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 46.25
+offset_top = -174.22
+offset_right = 632.12
+offset_bottom = -146.47
+mouse_filter = 2
+theme_type_variation = &"NoirLevelUpError"
+text = "Не сохранилось. Попробуйте ещё раз"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Primary" type="Button" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 107.92
+offset_top = -135.67
+offset_right = 570.45
+offset_bottom = -44.71
+mouse_filter = 0
+focus_mode = 0
+theme_type_variation = &"NoirLevelUpButton"
+text = "Применить"
+
+[node name="Later" type="Button" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 107.92
+offset_top = -135.67
+offset_right = 570.45
+offset_bottom = -44.71
+mouse_filter = 0
+visible = false
+focus_mode = 0
+theme_type_variation = &"NoirLevelUpLater"
+text = "Закрыть"
+
+[node name="Back" type="Button" parent="Card"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 15.42
+offset_top = 12.33
+offset_right = 103.3
+offset_bottom = 100.21
+mouse_filter = 0
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+accessibility_name = "Назад"
+
+[node name="Ring" type="TextureRect" parent="Card/Back"]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 8.48
+offset_top = 9.25
+offset_right = 79.4
+offset_bottom = 80.17
+mouse_filter = 2
+texture = ExtResource("back_webp")
+expand_mode = 1

@@ -19,6 +19,8 @@ var CONFIG = {
     momentMinPacket: 2,
     prizeRetrySec: 5,
     prizeRetrySlowAfterSec: 600,
+    rematchMinLeftSec: 5,
+    rematchJoinSec: 10,
     awards: {
         rules: [
             { id: 'series', coins: 3, limit: 1 },
@@ -66,6 +68,7 @@ var TUNING = {
     botReactChance: 0.3,
     interludeSec: 15,
     finishedSec: 90,
+    rematchSec: 15,
     emptyRoomSec: 30,
     reactGapSec: 3,
     reactWindowSec: 10,
@@ -77,27 +80,119 @@ var TUNING = {
     contractMid: 10,
     contractHard: 15,
     contractChest: 10,
+    // Off until accepted; a local server switches it on with BC_CLUB_GIFT=1 or bc_admin_tuning.
+    clubGift: 0,
 };
 /** local.yml `runtime.env` names of the live settings it may preset. */
 var TUNING_ENV = {
     BC_SEARCH_SEC: 'searchSec',
     BC_BOT_DELAY_SCALE: 'botDelayScale',
     BC_REVEAL_SEC: 'revealSec',
+    BC_CLUB_GIFT: 'clubGift',
 };
 /** Seats of a public table: the requested size if allowed, the mode default if none (or 0) was sent, 0 if not allowed. */
 function publicSizeFor(mode, size) {
     if (!size)
         return CONFIG.defaultSeats[mode] || CONFIG.publicSizes[0];
     var seats = Number(size);
+    if (mode === 'series' && seats !== 6)
+        return 0;
     return CONFIG.publicSizes.indexOf(seats) >= 0 ? seats : 0;
 }
 /** Bot names look like players' names: bots are not marked at public tables (concept/formats.md). */
 var BOT_NAMES = ['Ира', 'Макс', 'Маша', 'Глеб', 'Лена', 'Саша', 'Ника', 'Олег', 'Яна', 'Вера',
     'Тимур', 'Аня', 'Боря', 'Зоя', 'Кирилл', 'Лиза', 'Миша', 'Нина', 'Паша', 'Рита'];
-/** Avatar ids known to the client (src/ui/components/avatar). */
+/** Avatar ids given by the server itself: to bots and to players who have not chosen a picture. */
 var AVATAR_COUNT = 10;
+/** Pictures a player may choose from: every cell of the portrait atlas (src/ui/components/portrait). */
+var AVATAR_CHOICE = 72;
+/** Levels, prestige and seasons (concept/economy.md; formulas in progress.ts). */
+var PROGRESS = {
+    /** Season 1 starts on 21.12.2026 00:00 Moscow time; seasons follow each other without a gap. */
+    firstSeasonMs: Date.UTC(2026, 11, 20, 21),
+    // Keep the announced end of season 1. From February 2027 use Moscow calendar months.
+    firstSeasonEndMs: Date.UTC(2027, 0, 31, 21),
+    seasonOffsetMs: 3 * 3600000,
+    /** Experience: a game played to the end, places 1..3, a liar caught (counted up to the max per game). */
+    xpFinish: 30,
+    masteryGames: 30,
+    prizeFirstSeason: 2,
+    prizeMinTournaments: 10,
+    prizeGraceMs: 15 * 60000,
+    prizeTiers: [{ top: 1, chips: 5000 }, { top: 5, chips: 2500 }, { top: 10, chips: 1500 },
+        { top: 20, chips: 800 }, { top: 35, chips: 400 }, { top: 50, chips: 200 }],
+    xpPlaces: [40, 20, 10],
+    xpCaught: 5,
+    xpCaughtMax: 3,
+    /** Level L to L+1 costs base + step * (L - 1); from `levelFlatFrom` on the cost stays the same. */
+    levelBaseXp: 100,
+    levelStepXp: 25,
+    levelFlatFrom: 40,
+    maxLevel: 100,
+    /** Lifetime prestige for the last levels (91..100). */
+    levelPrestige: [50, 125, 225, 350, 500, 675, 875, 1100, 1350, 1625],
+    /** Prestige by place per table size, and its multiplier by entry fee (paid club only). */
+    prestige: { 4: [8, 3], 6: [12, 6, 3] },
+    prestigeFee: { 100: 1, 500: 1.5, 2500: 2, 10000: 2.5, 50000: 3 },
+    /** Leaders screen: rows of the top; rows when the player is among them; neighbours above and below. */
+    topRows: 10,
+    topRowsInside: 12,
+    neighbours: 2,
+    writeAttempts: 5,
+};
 var WALLET_KEY = 'chips';
 var LEADERBOARD_CHIPS = 'chips';
+/** Lifetime prestige; the seasonal boards are LEADERBOARD_SEASON + season number. */
+var LEADERBOARD_PRESTIGE = 'prestige_all';
+var LEADERBOARD_SEASON = 'prestige_s';
+/** Storage key of a player's Progress. */
+var PROGRESS_KEY = 'progress';
+/** Per user, key = game id: the experience of that game was given (create-only, with what it gave). Server-only. */
+var PROGRESS_RECEIPTS = 'progress_receipts';
+/** Per user, key = game id: a game whose experience or prestige boards are not written yet,
+ *  {seat, parts, prestige, ended}; finished by settlePendingProgress. Server-only. */
+var PROGRESS_PENDING = 'progress_pending';
+// Permanent tiers replace one another. Only the server prices rewards.
+var CLUB_TIERS = [{ level: 3, percent: 10 }, { level: 10, percent: 20 }, { level: 20, percent: 30 },
+    { level: 30, percent: 40 }, { level: 50, percent: 50 }];
+function clubPercent(level) {
+    var percent = 0;
+    CLUB_TIERS.forEach(function (tier) { if (level >= tier.level)
+        percent = tier.percent; });
+    return percent;
+}
+// Round the running total, so two 5-chip envelopes at +10% pay 11, not 12.
+function clubAmount(base, percent) {
+    return base + Math.round(base * percent / 100);
+}
+function clubPrices(values, percent) {
+    var sum = 0;
+    return values.map(function (value) {
+        var before = clubAmount(sum, percent);
+        sum += value;
+        return clubAmount(sum, percent) - before;
+    });
+}
+var LEVEL_REWARDS = [
+    { level: 2, kind: 'title', id: 'guest' },
+    { level: 3, kind: 'phrase', id: 'your_move' },
+    { level: 5, kind: 'title', id: 'regular' },
+    { level: 7, kind: 'emoji', id: 'wink' },
+    { level: 10, kind: 'title', id: 'sharper' },
+    { level: 10, kind: 'throw', id: 'cake' },
+    { level: 15, kind: 'title', id: 'virtuoso' },
+];
+CLUB_TIERS.forEach(function (tier) {
+    LEVEL_REWARDS.push({ level: tier.level, kind: 'club', id: String(tier.percent) });
+});
+/** Per user: the owned items and those not shown yet, {items, unseen} (`RewardsBox`). */
+var LEVEL_ITEMS_KEY = 'level_items';
+/** Per user: counted prizes already paid and those not shown yet, {paid, unseen} (`GrantsBox`). */
+var LEVEL_GRANTS_KEY = 'level_grants';
+/** Keys one bc_rewards_seen may carry. */
+var REWARD_KEYS_MAX = 200;
+/** A public table's bot shows a level of 1..this, like a regular of the club. */
+var BOT_LEVELS = 12;
 var COLLECTION = 'bluff';
 /** Per user, key = game id: the prize of that game was given (written with the chips, create-only). Server-only. */
 var PRIZE_RECEIPTS = 'prize_receipts';
@@ -109,6 +204,17 @@ var CONTRACTS = 'contracts';
 var CONTRACT_RECEIPTS = 'contract_receipts';
 /** Per user, key = game id: a game whose contracts could not be counted yet, {facts, ended}. Server-only. */
 var CONTRACT_PENDING = 'contract_pending';
+/** «Подарок клуба» (club_gift.ts): envelopes in a cycle and the catalogue of version 1. A claim names the id it
+ *  saw; a received envelope keeps the amount it was paid with. Not a level reward, opens no reaction. */
+var CLUB_GIFT_CYCLE = 7;
+var CLUB_GIFT_SCHEDULE = {
+    id: 'v1',
+    rewards: [5, 5, 10, 10, 15, 15, 40].map(function (n) { return { kind: 'chips', amount: n }; }),
+};
+/** Per user, in COLLECTION: the one ClubGiftState. Server-only. */
+var CLUB_GIFT_KEY = 'club_gift_v1';
+/** Claim attempts after a version conflict. */
+var CLUB_GIFT_ATTEMPTS = 3;
 var ROOM_CODES = 'room_codes';
 var ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var ROOM_CODE_LENGTH = 6;
@@ -136,6 +242,7 @@ var TUNING_FIELDS = [
     { key: 'botReactChance', group: 'Боты', label: 'Шанс реакции бота на вскрытие (0–1)', unit: '', min: 0, max: 1, int: false },
     { key: 'interludeSec', group: 'Стол', label: 'Пауза между раздачами серии', unit: 'с', min: 3, max: 120, int: false },
     { key: 'finishedSec', group: 'Стол', label: 'Стол открыт после конца', unit: 'с', min: 10, max: 600, int: false },
+    { key: 'rematchSec', group: 'Стол', label: 'Реванш: сбор игроков (0 — выключен)', unit: 'с', min: 0, max: 60, int: false },
     { key: 'emptyRoomSec', group: 'Стол', label: 'Пустая комната закрывается через', unit: 'с', min: 5, max: 600, int: false },
     { key: 'reactGapSec', group: 'Реакции', label: 'Реакции: пауза между двумя', unit: 'с', min: 0, max: 30, int: false },
     { key: 'reactWindowSec', group: 'Реакции', label: 'Реакции: окно подсчёта', unit: 'с', min: 1, max: 120, int: false },
@@ -147,6 +254,7 @@ var TUNING_FIELDS = [
     { key: 'contractMid', group: 'Контракты дня', label: 'Средняя цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
     { key: 'contractHard', group: 'Контракты дня', label: 'Сложная цель, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
     { key: 'contractChest', group: 'Контракты дня', label: 'Сундук за все три, фишки (с нового дня игрока)', unit: '', min: 0, max: 200, int: true },
+    { key: 'clubGift', group: 'Подарок клуба', label: 'Включён (1) или выключен (0)', unit: '', min: 0, max: 1, int: true },
 ];
 /** Pairs [low, high]: the value tables get for low may not exceed high. */
 var TUNING_ORDER = [['botMinSec', 'botMaxSec'], ['autoMinSec', 'autoMaxSec'], ['reactGapSec', 'reactWindowSec']];
@@ -362,6 +470,8 @@ function randomName(rand) {
 // Source of truth: concept/rules.md. Cards are ints 0..51, rank = card / 4 (0 = «2» … 12 = «Т»).
 var RANK_COUNT = 13;
 var DECK_SIZE = 52;
+var SIX_RANK = 4; // Card IDs 16..51 keep their original suits and artwork.
+var SHORT_HAND = 6;
 /** Hand size by players in the deal (concept/rules.md «Раздача и добор»). */
 var HAND_SMALL_TABLE = 7;
 var HAND_LARGE_TABLE = 5;
@@ -411,7 +521,8 @@ function handSizeFor(players) {
 }
 var Deal = /** @class */ (function () {
     /** `seats` in clockwise order; `first` is an index into it. `deck` (top = last) only for scripted deals. */
-    function Deal(seats, first, rng, deck) {
+    function Deal(seats, first, rng, deck, tableSize) {
+        if (tableSize === void 0) { tableSize = seats.length; }
         this.pile = [];
         this.packet = [];
         /** Sizes of the packets in the pile (oldest first), for the table fan. */
@@ -426,8 +537,9 @@ var Deal = /** @class */ (function () {
         this.players = [];
         for (var i = 0; i < seats.length; i++)
             this.players.push({ seat: seats[i], hand: [], minus: [], exit: 0 });
-        this.deck = deck ? deck.slice() : shuffled(fullDeck(), rng);
-        this.handSize = handSizeFor(seats.length);
+        this.minRank = tableSize === 4 ? SIX_RANK : 0;
+        this.deck = deck ? deck.slice() : shuffled(fullDeck().slice(this.minRank * 4), rng);
+        this.handSize = this.minRank ? SHORT_HAND : handSizeFor(seats.length);
         this.first = first;
         this.actor = first;
         this.opener = first;
@@ -484,7 +596,7 @@ var Deal = /** @class */ (function () {
         }
         var opening = this.phase === 'open';
         if (opening) {
-            if (typeof rank !== 'number' || rank % 1 !== 0 || rank < 0 || rank >= RANK_COUNT)
+            if (typeof rank !== 'number' || rank % 1 !== 0 || rank < this.minRank || rank >= RANK_COUNT)
                 return 'bad_rank';
             if (this.isDead(rank))
                 return 'dead_rank';
@@ -551,7 +663,7 @@ var Deal = /** @class */ (function () {
         this.last = -1;
         this.rounds++;
         this.reveal = null;
-        if (this.dead().length === RANK_COUNT) {
+        if (this.dead().length === RANK_COUNT - this.minRank) {
             this.phase = 'done';
             this.events.push({ t: 'done', seat: -1 });
         }
@@ -621,13 +733,15 @@ var Deal = /** @class */ (function () {
 }());
 /** One table: a quick game (one deal) or a series to one winner («На вылет»). */
 var Series = /** @class */ (function () {
-    function Series(mode, seats) {
+    function Series(mode, seats, publicTable) {
+        if (publicTable === void 0) { publicTable = false; }
         /** Eliminated groups in order (first group left first). */
         this.eliminated = [];
         this.dealNo = 0;
         this.firstSeat = -1;
         this.lastResult = null;
         this.quickOrder = [];
+        this.cup = publicTable && mode === 'series' && seats.length === 6;
         this.mode = mode;
         this.seats = seats.slice();
         this.alive = seats.slice();
@@ -650,12 +764,44 @@ var Series = /** @class */ (function () {
         }
         this.firstSeat = this.alive[first];
         this.dealNo++;
-        return new Deal(this.alive, first, rng, deck);
+        return new Deal(this.alive, first, rng, deck, this.cup && this.dealNo === 2 ? 4 : this.seats.length);
+    };
+    /** Only at a resolved round boundary. Each unburned rank can add one minus.
+     * An exited player cannot gain any and wins a tie against any active player.
+     * In qualifying only the order inside the top four may still change. */
+    Series.prototype.stopIfDecided = function (deal) {
+        if (!this.cup || deal.phase !== 'open' || deal.rounds === 0 || deal.pile.length)
+            return false;
+        var left = RANK_COUNT - deal.minRank - deal.dead().length;
+        var alive = this.alive;
+        var order = deal.standings().filter(function (s) { return alive.indexOf(s.seat) >= 0; });
+        for (var j = this.dealNo === 1 ? 4 : 1; j < order.length; j++) {
+            for (var i = 0; i < j; i++) {
+                var better = order[i];
+                if (better.exit >= 1000 && better.minus + left >= order[j].minus)
+                    return false;
+            }
+        }
+        if (deal.events.length && deal.events[deal.events.length - 1].t === 'turn')
+            deal.events.pop();
+        deal.phase = 'done';
+        deal.events.push({ t: 'done', seat: -1 });
+        return true;
     };
     Series.prototype.finishDeal = function (deal) {
         var standings = deal.standings();
         var out = [];
-        if (this.mode === 'series') {
+        if (this.cup) {
+            var eligible = this.alive;
+            var ranked = standings.filter(function (s) { return eligible.indexOf(s.seat) >= 0; });
+            var keep = this.dealNo === 1 ? 4 : 1;
+            for (var k = ranked.length - 1; k >= keep; k--) {
+                out.push(ranked[k].seat);
+                this.eliminated.push([ranked[k].seat]);
+            }
+            this.alive = eligible.filter(function (seat) { return out.indexOf(seat) < 0; });
+        }
+        else if (this.mode === 'series') {
             // A seat surrendered during the deal is already out: a bot only played its cards.
             var alive = this.alive;
             var rated = standings.filter(function (s) { return alive.indexOf(s.seat) >= 0; });
@@ -663,7 +809,7 @@ var Series = /** @class */ (function () {
             for (var i = 0; i < rated.length; i++)
                 if (rated[i].minus === worst)
                     out.push(rated[i].seat);
-            // A full tie cannot happen with 13 minuses and < 13 players; never empty the table anyway.
+            // A 3–3–3 tie on the short deck repeats the deal without eliminating anyone.
             if (out.length === this.alive.length)
                 out = [];
             if (out.length > 0) {
@@ -709,7 +855,7 @@ var FREE_PRIZES = {
 /** Paid club: the bank is every seat's fee; shares of it by place, per seat count. */
 var PAID_SHARES = {
     4: [0.7, 0.3],
-    6: [0.55, 0.3, 0.15],
+    6: [0.5, 0.3, 0.2],
 };
 var PAID_FEES = [100, 500, 2500, 10000, 50000];
 /**
@@ -752,11 +898,15 @@ function tableCatalog(sizes) {
     var modes = ['quick', 'series'];
     for (var m = 0; m < modes.length; m++) {
         for (var i = 0; i < sizes.length; i++) {
+            if (!publicSizeFor(modes[m], sizes[i]))
+                continue;
             var prizes = (FREE_PRIZES[modes[m]] || {})[sizes[i]] || [];
             free.push({ mode: modes[m], size: sizes[i], prize: prizes[0] || 0 });
         }
     }
     for (var j = 0; j < sizes.length; j++) {
+        if (!publicSizeFor('series', sizes[j]))
+            continue;
         var shares = PAID_SHARES[sizes[j]] || [];
         paid.push({ size: sizes[j], shares: shares.map(function (x) { return Math.round(x * 100); }) });
     }
@@ -771,6 +921,17 @@ function placeOf(placements, seat) {
         start += placements[g].length;
     }
     return 0;
+}
+/** Net chips and prestige for each place, using the same calculation as settlement. */
+function tournamentRewards() {
+    var order = [[0], [1], [2], [3], [4], [5]];
+    return [0].concat(PAID_FEES).map(function (fee) {
+        var chips = prizesFor(order, 'public', 'series', fee, 6);
+        var prestige = prestigeFor(order, 'public', fee, 6);
+        return { fee: fee, places: order.map(function (_, seat) {
+                return { net: chips[seat] - fee, prestige: prestige[seat] };
+            }) };
+    });
 }
 // «Момент партии»: one public episode of a finished public quick game, shown under its result.
 // A check opened the only card of the claimed rank in a mixed packet. Pure logic over the deal;
@@ -871,6 +1032,8 @@ function newAwards(cap) {
 function awardSeat(tracker, seat) {
     if (!tracker.seats[seat])
         tracker.seats[seat] = { streak: 0, moved: false, items: [], no: 0 };
+    if (tracker.bonuses && tracker.bonuses[seat])
+        tracker.seats[seat].bonus = tracker.bonuses[seat];
     return tracker.seats[seat];
 }
 function awardTotal(items) {
@@ -889,9 +1052,15 @@ function giveAwards(who, earned, cap, cfg) {
                 has = who.items[k];
         if (has && has.count >= rule.limit)
             continue;
-        var coins = Math.min(rule.coins, cap - awardTotal(who.items));
-        if (coins <= 0)
+        var base = who.basePaid === undefined ? awardTotal(who.items) : who.basePaid;
+        var earnedBase = Math.min(rule.coins, cap - base);
+        if (earnedBase <= 0)
             continue;
+        var coins = earnedBase;
+        if (who.bonus) {
+            who.basePaid = base + earnedBase;
+            coins = clubAmount(who.basePaid, who.bonus) - clubAmount(base, who.bonus);
+        }
         if (!has) {
             has = { id: rule.id, count: 0, coins: 0 };
             who.items.push(has);
@@ -1007,8 +1176,13 @@ function contractDayOf(ms) {
 function contractDayStart(day) {
     return Date.parse(day + 'T00:00:00.000Z');
 }
-function contractPrices(cfg) {
-    return { tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest };
+function contractPrices(cfg, bonus) {
+    if (bonus === void 0) { bonus = 0; }
+    return bonusPrices({ tiers: [cfg.contractEasy, cfg.contractMid, cfg.contractHard], chest: cfg.contractChest }, bonus);
+}
+function bonusPrices(prices, bonus) {
+    var values = clubPrices(prices.tiers.concat([prices.chest]), bonus);
+    return { tiers: values.slice(0, -1), chest: values[values.length - 1] };
 }
 function goalsMeet(a, b) {
     return CONTRACT_WORDS[a.kind].some(function (w) { return CONTRACT_WORDS[b.kind].indexOf(w) >= 0; });
@@ -1146,7 +1320,7 @@ function botDecide(view, style, rng) {
     var openCards = view.hand.filter(function (c) { return rankOf(c) === best; });
     if (rng.next() < style.pureBluff) {
         var alive = [];
-        for (var q = 0; q < RANK_COUNT; q++)
+        for (var q = view.minRank || 0; q < RANK_COUNT; q++)
             if (view.dead.indexOf(q) < 0 && counts[q] === 0)
                 alive.push(q);
         if (alive.length > 0) {
@@ -1168,7 +1342,7 @@ function botViewOf(deal, index) {
         packetSize: deal.packet.length,
         pileSize: deal.pile.length,
         mandatory: deal.mandatory(),
-        dead: deal.dead(),
+        minRank: deal.minRank, dead: deal.dead(),
     };
 }
 /** Apply a bot decision for the current actor; falls back to the safest legal move. */
@@ -1185,6 +1359,110 @@ function botAct(deal, style, rng) {
         var hand = deal.players[index].hand;
         deal.play(index, [hand[0]], rankOf(hand[0]));
     }
+}
+// Player progress (concept/economy.md): seasons, club prestige, experience and levels.
+// Pure formulas only, no Nakama calls here: npm test runs this file in node. Numbers: PROGRESS in
+// config.ts; storage, leaderboards and the RPC: leaders.ts.
+/** The season running at this moment (before the first one starts: season 1). */
+function seasonAt(nowMs) {
+    if (nowMs < PROGRESS.firstSeasonEndMs)
+        return { number: 1, endsAt: PROGRESS.firstSeasonEndMs };
+    var offset = PROGRESS.seasonOffsetMs;
+    var first = new Date(PROGRESS.firstSeasonEndMs + offset);
+    var local = new Date(nowMs + offset);
+    var year = local.getUTCFullYear();
+    var month = local.getUTCMonth();
+    var elapsed = (year - first.getUTCFullYear()) * 12 + month - first.getUTCMonth();
+    return { number: 2 + elapsed, endsAt: Date.UTC(year, month + 1, 1) - offset };
+}
+/** Stored progress as of a season: prestige of an older season does not count any more. */
+function progressFrom(value, season) {
+    var v = value || {};
+    return {
+        cups: v.cups || {},
+        xp: Number(v.xp || 0),
+        prestige: Number(v.prestige || 0),
+        season: season,
+        seasonPrestige: Number(v.season || 0) === season ? Number(v.seasonPrestige || 0) : 0,
+    };
+}
+/** Experience from `level` to the next one. */
+function xpToNext(level) {
+    return PROGRESS.levelBaseXp + PROGRESS.levelStepXp * (Math.min(level, PROGRESS.levelFlatFrom) - 1);
+}
+/** Last levels ask for lifetime prestige on top of the experience (it is not spent). */
+function prestigeForLevel(level) {
+    return PROGRESS.levelPrestige[level - (PROGRESS.maxLevel - PROGRESS.levelPrestige.length) - 1] || 0;
+}
+function levelOf(xp, prestige) {
+    var level = 1;
+    var rest = xp;
+    while (level < PROGRESS.maxLevel && rest >= xpToNext(level) && prestige >= prestigeForLevel(level + 1)) {
+        rest -= xpToNext(level);
+        level++;
+    }
+    if (level >= PROGRESS.maxLevel)
+        return { level: level, xp: 0, xpNeed: 0, prestigeNeed: 0 };
+    return { level: level, xp: Math.min(rest, xpToNext(level)), xpNeed: xpToNext(level), prestigeNeed: prestigeForLevel(level + 1) };
+}
+/** Experience of a seat for a finished game by reasons: played to the end, place (not for the last
+ *  one), liars caught by the player's own checks. */
+function xpParts(placements, seat, caught) {
+    var parts = [{ id: 'finish', xp: PROGRESS.xpFinish }];
+    var last = placements.length > 1 && placements[placements.length - 1].indexOf(seat) >= 0;
+    var place = placeOf(placements, seat);
+    var forPlace = !last && place > 0 ? PROGRESS.xpPlaces[place - 1] || 0 : 0;
+    if (forPlace > 0)
+        parts.push({ id: 'place', xp: forPlace, place: place });
+    var paid = Math.min(caught, PROGRESS.xpCaughtMax);
+    if (paid > 0)
+        parts.push({ id: 'caught', xp: paid * PROGRESS.xpCaught, count: paid });
+    return parts;
+}
+function xpSum(parts) {
+    return parts.reduce(function (sum, p) { return sum + p.xp; }, 0);
+}
+function xpForGame(placements, seat, caught) {
+    return xpSum(xpParts(placements, seat, caught));
+}
+function progressPoint(p) {
+    var l = levelOf(p.xp, p.prestige);
+    return { level: l.level, xp: l.xp, xpNeed: l.xpNeed, prestigeNeed: l.prestigeNeed, prestige: p.prestige };
+}
+function progressShot(before, after, parts) {
+    var to = progressPoint(after);
+    return {
+        v: 1, xp: after.xp - before.xp, prestige: after.prestige - before.prestige, parts: parts,
+        before: progressPoint(before), after: to, max: to.level >= PROGRESS.maxLevel,
+    };
+}
+/** Prestige per seat: prize places of the paid club only. Tied players share the points of the
+ *  places they occupy; the entry fee is a small multiplier. */
+function prestigeFor(placements, kind, fee, seats) {
+    var points = {};
+    var table = PROGRESS.prestige[seats] || [];
+    var scale = kind === 'public' ? PROGRESS.prestigeFee[fee] || 0 : 0;
+    var start = 0;
+    for (var g = 0; g < placements.length; g++) {
+        var group = placements[g];
+        var pool = 0;
+        for (var k = 0; k < group.length; k++)
+            pool += table[start + k] || 0;
+        for (var m = 0; m < group.length; m++)
+            points[group[m]] = Math.round(pool * scale / group.length);
+        start += group.length;
+    }
+    return points;
+}
+/** What the player lacks to pass the one right above: {place, need}; null at the top or off the table. */
+function nextGoal(rows, mine) {
+    if (!mine || mine.rank <= 1)
+        return null;
+    for (var i = 0; i < rows.length; i++) {
+        if (rows[i].rank === mine.rank - 1)
+            return { place: rows[i].rank, need: Math.max(1, rows[i].score - mine.score + 1) };
+    }
+    return null;
 }
 // Server-side data: wallet + chips leaderboard, player profile, recent opponents, companies,
 // room codes, block list, active table. Only server code writes these (clients read via RPC).
@@ -1206,7 +1484,7 @@ function readObject(nk, userId, key) {
 }
 function writeObject(nk, userId, key, value, version) {
     var req = {
-        collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: 1, permissionWrite: 0,
+        collection: COLLECTION, key: key, userId: userId, value: value, permissionRead: key === 'games' ? 0 : 1, permissionWrite: 0,
     };
     if (version !== undefined)
         req.version = version;
@@ -1226,7 +1504,7 @@ function defaultAvatar(userId) {
 function readProfile(nk, userId) {
     var obj = readObject(nk, userId, 'profile');
     var v = obj ? obj.value : {};
-    return {
+    var p = {
         visited: !!v.visited,
         lessonDone: !!v.lessonDone,
         respect: Number(v.respect || 0),
@@ -1236,12 +1514,15 @@ function readProfile(nk, userId) {
             ? Math.max(0, Math.min(CONFIG.completedGamesCap, Math.floor(Number(v.completedGames) || 0)))
             : obj ? completedFromEvidence(nk, userId) : 0,
     };
+    if (typeof v.title === 'string')
+        p.title = v.title;
+    return p;
 }
 /** A game of this player ended in full: counts toward `completedGames` (capped). */
 function addCompletedGame(nk, userId) {
     updateProfile(nk, userId, function (p) { p.completedGames = Math.min(CONFIG.completedGamesCap, p.completedGames + 1); });
 }
-/** Read-modify-write with optimistic locking (respect may arrive from several matches). */
+/** Read-modify-write with optimistic locking (respect may arrive from several matches). False = not saved. */
 function updateProfile(nk, userId, change) {
     for (var attempt = 0; attempt < 3; attempt++) {
         var obj = readObject(nk, userId, 'profile');
@@ -1249,12 +1530,13 @@ function updateProfile(nk, userId, change) {
         change(p);
         try {
             writeObject(nk, userId, 'profile', p, obj ? obj.version : '*');
-            return;
+            return true;
         }
         catch (e) {
             // Version conflict: retry with the fresh object.
         }
     }
+    return false;
 }
 function chipsOf(nk, userId) {
     var account = nk.accountGetId(userId);
@@ -1332,6 +1614,11 @@ function updateGames(nk, userId, change) {
 /** Add or update a game in the player's last games. */
 function saveGame(nk, logger, userId, record) {
     var saved = updateGames(nk, userId, function (list) { return putGame(list, record, CONFIG.gamesKept); });
+    if (saved && !record.ended && record.kind === 'public' && record.mode === 'series') {
+        var previous = saved.filter(function (g) { return g.id !== record.id && g.kind === 'public' && g.mode === 'series' && g.ended > 0; })[0];
+        var gap = previous ? record.started - previous.ended : -1;
+        logger.info('cup entry fee=%d previousGapMs=%d again10m=%d', record.fee, gap, gap >= 0 && gap <= 600000 ? 1 : 0);
+    }
     if (saved === null)
         logger.error('games save_failed user=%s game=%s', userId, record.id);
 }
@@ -1373,7 +1660,7 @@ function payAndSaveGame(nk, logger, userId, record, meta) {
         try {
             nk.multiUpdate([], [{
                     collection: COLLECTION, key: 'games', userId: userId, value: { games: putGame(list, record, CONFIG.gamesKept) },
-                    permissionRead: 1, permissionWrite: 0, version: obj ? obj.version : '*',
+                    permissionRead: 0, permissionWrite: 0, version: obj ? obj.version : '*',
                 }, {
                     collection: PRIZE_RECEIPTS, key: record.id, userId: userId, value: { coins: record.coins, match: record.match },
                     permissionRead: 0, permissionWrite: 0, version: '*',
@@ -1447,13 +1734,6 @@ function markGameSeen(nk, userId, id) {
     });
     return list === null ? -1 : unseenGames(list);
 }
-function readCompanies(nk, userId) {
-    var obj = readObject(nk, userId, 'companies');
-    return obj ? obj.value.companies || [] : [];
-}
-function writeCompanies(nk, userId, list) {
-    writeObject(nk, userId, 'companies', { companies: list });
-}
 function readBlocked(nk, userId) {
     var obj = readObject(nk, userId, 'blocked');
     return obj ? obj.value.ids || [] : [];
@@ -1482,9 +1762,10 @@ function setRoomMatch(nk, code, matchId) {
         }]);
 }
 function clearRoomMatch(nk, code, matchId) {
-    if (roomMatchOf(nk, code) === matchId || roomMatchOf(nk, code) === '') {
-        nk.storageDelete([{ collection: ROOM_CODES, key: code, userId: SYSTEM_USER }]);
-    }
+    var row = nk.storageRead([{ collection: ROOM_CODES, key: code, userId: SYSTEM_USER }])[0];
+    if (!row || row.value.matchId !== matchId || row.value.company)
+        return;
+    nk.storageDelete([{ collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: row.version }]);
 }
 /** Seed from a crypto source (uuid v4 uses the OS CSPRNG); logged per deal for disputes. */
 function cryptoSeed(nk) {
@@ -1600,6 +1881,8 @@ function dayOrNew(nk, userId, key, prices) {
     else {
         writes.push(contractWrite(userId, CONTRACTS, 'latest', { day: key, prev: '' }, '*'));
     }
+    // Freeze the offer on creation. Already shown days keep their original prices.
+    prices = bonusPrices(prices, playerClubPercent(nk, userId));
     return { day: newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key, last), prices), version: '*', writes: writes };
 }
 /** Adds a finished game to the day it ended in and pays the goals it closed. Once per game: a repeat returns
@@ -1621,7 +1904,8 @@ function applyContracts(nk, logger, userId, gameId, ended, facts, prices) {
                 day.chest.claimed = true;
             if (found.version !== '*')
                 day.rev++;
-            commitContracts(nk, logger, userId, found.writes.concat([
+            var completed = played.shot.steps.filter(function (step) { return step.before < step.need && step.after >= step.need; });
+            commitContracts(nk, logger, userId, found.writes.concat(passWrites(nk, userId, ended, completed.length * 2), [
                 contractWrite(userId, CONTRACTS, key, day, found.version),
                 contractWrite(userId, CONTRACT_RECEIPTS, gameId, { shot: played.shot, coins: coins, chest: chest }, '*'),
             ]), coins + chest, { reason: 'contracts', game: gameId, day: key, chest: chest });
@@ -1769,6 +2053,968 @@ function withContracts(nk, logger, userId, games) {
 function countsForContracts(g) {
     return g.kind === 'public' && g.mode === 'quick' && !(g.fee > 0) && g.ended > 0;
 }
+// «Подарок клуба»: one envelope per UTC day, seven in a cycle; only a confirmed claim moves the player on,
+// missed days add nothing. Pure functions (no Nakama): the state, the view, the check of a claim.
+// Storage and money: club_gift_store.ts. The day comes from the server clock only.
+var CLUB_GIFT_VERSION = 1;
+var CLUB_GIFT_DAY = /^\d{4}-\d{2}-\d{2}$/;
+function newGiftState() {
+    return { version: CLUB_GIFT_VERSION, total: 0, lastDay: '', lastAmount: 0, lastScheduleId: '' };
+}
+function isWhole(n, min) {
+    return typeof n === 'number' && isFinite(n) && n % 1 === 0 && n >= min && n <= 9007199254740991;
+}
+/** The stored value checked field by field; null = damaged (never read as a fresh start). */
+function giftStateOf(value) {
+    if (!value || typeof value !== 'object')
+        return null;
+    if (value.version !== CLUB_GIFT_VERSION || !isWhole(value.total, 0) || !isWhole(value.lastAmount, 0))
+        return null;
+    if (typeof value.lastDay !== 'string' || typeof value.lastScheduleId !== 'string')
+        return null;
+    if (value.total === 0) {
+        if (value.lastDay !== '' || value.lastAmount !== 0 || value.lastScheduleId !== '')
+            return null;
+    }
+    else {
+        if (!CLUB_GIFT_DAY.test(value.lastDay) || !value.lastAmount || !value.lastScheduleId)
+            return null;
+        var start = contractDayStart(value.lastDay);
+        if (!isFinite(start) || contractDayOf(start) !== value.lastDay)
+            return null;
+    }
+    var stored = { version: value.version, total: value.total, lastDay: value.lastDay, lastAmount: value.lastAmount, lastScheduleId: value.lastScheduleId };
+    if (isWhole(value.lastBonus, 1))
+        stored.lastBonus = value.lastBonus;
+    return stored;
+}
+/** Seven chip rewards, each a whole positive amount. */
+function giftScheduleValid(schedule) {
+    if (!schedule || typeof schedule.id !== 'string' || schedule.id === '' || !(schedule.rewards instanceof Array))
+        return false;
+    if (schedule.rewards.length !== CLUB_GIFT_CYCLE)
+        return false;
+    return schedule.rewards.every(function (r) { return r && r.kind === 'chips' && isWhole(r.amount, 1); });
+}
+function giftClaimedOn(state, day) {
+    return state.total > 0 && state.lastDay === day;
+}
+/** What the player sees now. null = the stored day is after today (the server clock went back). */
+function giftView(state, nowMs, schedule) {
+    var day = contractDayOf(nowMs);
+    if (state.lastDay > day)
+        return null;
+    var claimed = giftClaimedOn(state, day);
+    var slot = claimed ? (state.total - 1) % CLUB_GIFT_CYCLE + 1 : state.total % CLUB_GIFT_CYCLE + 1;
+    return {
+        bonus: claimed ? (state.lastBonus || 0) : schedule.bonus || 0,
+        day: day, serverNowMs: nowMs, nextUtcMs: contractDayStart(day) + DAY_MS, scheduleId: schedule.id,
+        rewards: schedule.rewards.map(function (r) { return { kind: r.kind, amount: r.amount }; }),
+        total: state.total, slot: slot, claimed: claimed,
+        amount: claimed ? state.lastAmount : schedule.rewards[slot - 1].amount,
+    };
+}
+/** The payload of bc_club_gift_claim, or null when a field is missing or of a wrong type. */
+function giftClaimOf(payload) {
+    if (!payload || typeof payload !== 'object')
+        return null;
+    if (typeof payload.day !== 'string' || !CLUB_GIFT_DAY.test(payload.day))
+        return null;
+    if (typeof payload.scheduleId !== 'string' || payload.scheduleId === '')
+        return null;
+    if (!isWhole(payload.expectedTotal, 0))
+        return null;
+    return { day: payload.day, scheduleId: payload.scheduleId, expectedTotal: payload.expectedTotal };
+}
+function giftDecision(error) {
+    return { error: error, repeat: false, amount: 0, slot: 0, next: null };
+}
+/** Checks a claim against the stored state, in this order: the clock, the day the player saw, a claim made
+ *  today already (a repeat, nothing more to pay), the catalogue, the count the player saw. Errors:
+ *  busy (stored day after today), old_day, stale. */
+function decideGift(state, claim, nowMs, schedule) {
+    var day = contractDayOf(nowMs);
+    if (state.lastDay > day)
+        return giftDecision('busy');
+    if (claim.day !== day)
+        return giftDecision('old_day');
+    if (giftClaimedOn(state, day)) {
+        return { error: '', repeat: true, amount: state.lastAmount, slot: (state.total - 1) % CLUB_GIFT_CYCLE + 1, next: null };
+    }
+    if (claim.scheduleId !== schedule.id || claim.expectedTotal !== state.total)
+        return giftDecision('stale');
+    var slot = state.total % CLUB_GIFT_CYCLE + 1;
+    var amount = schedule.rewards[slot - 1].amount;
+    return {
+        error: '', repeat: false, amount: amount, slot: slot,
+        next: { version: CLUB_GIFT_VERSION, total: state.total + 1, lastDay: day, lastAmount: amount, lastScheduleId: schedule.id, lastBonus: schedule.bonus },
+    };
+}
+// Storage and money of «Подарок клуба»: one object per player, written with its chips in one nk.multiUpdate,
+// version-checked ('*' when new). A conflict reads again and checks the claim again, so two sessions, a double
+// tap or a lost answer pay one envelope; a day change between attempts ends in old_day, never in tomorrow's.
+/** The player's object; a missing one is the start. null = unreadable or damaged (busy, never a new cycle). */
+function readGift(nk, logger, userId) {
+    var objects;
+    try {
+        objects = nk.storageRead([{ collection: COLLECTION, key: CLUB_GIFT_KEY, userId: userId }]) || [];
+    }
+    catch (e) {
+        logger.error('club_gift read_failed user=%s error=%s', userId, String(e));
+        return null;
+    }
+    if (objects.length === 0)
+        return { state: newGiftState(), version: '*' };
+    var state = giftStateOf(objects[0].value);
+    if (!state) {
+        logger.error('club_gift damaged user=%s', userId);
+        return null;
+    }
+    return { state: state, version: objects[0].version };
+}
+/** The state and the chips together or not at all; throws when the object changed since it was read. */
+function commitGift(nk, logger, userId, next, version, slot) {
+    var changeset = {};
+    changeset[WALLET_KEY] = next.lastAmount;
+    nk.multiUpdate([], [{
+            collection: COLLECTION, key: CLUB_GIFT_KEY, userId: userId, value: next, permissionRead: 0, permissionWrite: 0, version: version,
+        }], [], [{ userId: userId, changeset: changeset, metadata: { reason: 'club_gift', day: next.lastDay, slot: slot, scheduleId: next.lastScheduleId } }], true);
+    // Committed: a failure of the report below must not look like a failure of the payment.
+    try {
+        var balance = chipsOf(nk, userId);
+        logger.info('wallet change user=%s delta=%d balance=%d reason=club_gift', userId, next.lastAmount, balance);
+        writeChipsRecord(nk, userId, balance);
+    }
+    catch (e) {
+        logger.error('wallet leaderboard_failed user=%s error=%s', userId, String(e));
+    }
+}
+function giftFailed(error) {
+    return { error: error, view: null, credited: 0 };
+}
+/** Today's envelope for the claim the player saw. Errors: busy, old_day, stale. */
+function claimGift(nk, logger, userId, claim, schedule) {
+    var problem = '';
+    for (var attempt = 0; attempt < CLUB_GIFT_ATTEMPTS; attempt++) {
+        var now = Date.now();
+        var got = readGift(nk, logger, userId);
+        if (!got)
+            return giftFailed('busy');
+        var decision = decideGift(got.state, claim, now, schedule);
+        if (decision.error === 'busy')
+            logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
+        if (decision.error) {
+            logger.info('club_gift refused user=%s error=%s', userId, decision.error);
+            return giftFailed(decision.error);
+        }
+        if (decision.repeat || !decision.next)
+            return { error: '', view: giftView(got.state, now, schedule), credited: 0 };
+        try {
+            commitGift(nk, logger, userId, decision.next, got.version, decision.slot);
+        }
+        catch (e) {
+            problem = String(e); // A newer object, a refusal or a lost answer: the next read tells which.
+            continue;
+        }
+        logger.info('club_gift claim user=%s day=%s slot=%d amount=%d total=%d', userId, decision.next.lastDay, decision.slot, decision.amount, decision.next.total);
+        return { error: '', view: giftView(decision.next, now, schedule), credited: decision.amount };
+    }
+    logger.error('club_gift claim_failed user=%s error=%s', userId, problem);
+    return giftFailed('busy');
+}
+// Season prizes. The result, wallet change and optional temporary title share a single transaction.
+var KING_TITLE = 'season_king';
+var SEASON_TICKETS = 'season_tickets';
+function prizeTournament(state, s) {
+    return state.kind === 'public' && state.mode === 'series' && state.fee > 0 && s.human && !s.forfeit;
+}
+// Called inside the versioned game-id journal write. A retry cannot add another tournament.
+function countTournament(writes, form, id, ended, points) {
+    var season = seasonAt(ended);
+    if (season.number < PROGRESS.prizeFirstSeason || Date.now() >= season.endsAt + PROGRESS.prizeGraceMs)
+        return;
+    var qualified = form.paid >= PROGRESS.prizeMinTournaments && form.points > 0;
+    form.paid = (form.paid || 0) + 1;
+    form.points = (form.points || 0) + points;
+    if (points)
+        form.reached = Math.max(form.reached || 0, ended);
+    writes.push({ collection: COLLECTION, key: 'season_summary_' + season.number, userId: id,
+        value: { season: season.number, paid: form.paid, points: form.points }, permissionRead: 0, permissionWrite: 0 });
+    if (form.paid < PROGRESS.prizeMinTournaments || !form.points || (qualified && !points))
+        return;
+    writes.push({ collection: 'season_field_' + season.number, key: 'score', userId: id,
+        value: { points: form.points, reached: form.reached }, permissionRead: 0, permissionWrite: 0 });
+    if (!qualified)
+        writes.push({ collection: SEASON_TICKETS, userId: id, key: String(season.number),
+            value: { due: season.endsAt + PROGRESS.prizeGraceMs }, version: '*', permissionRead: 0, permissionWrite: 0 });
+}
+function prizeField(nk, number, freeze) {
+    var key = 'season_final_' + number;
+    var saved = freeze && readObject(nk, SYSTEM_USER, key);
+    if (saved)
+        return saved.value.rows;
+    var rows = [], cursor = '';
+    do {
+        var page = nk.storageList(undefined, 'season_field_' + number, 100, cursor);
+        (page.objects || []).forEach(function (obj) {
+            rows.push({ id: obj.userId, points: obj.value.points, reached: obj.value.reached });
+        });
+        cursor = page.cursor || '';
+    } while (cursor);
+    rows.sort(function (a, b) {
+        return b.points - a.points || a.reached - b.reached || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+    });
+    if (freeze) {
+        try {
+            nk.storageWrite([{ collection: COLLECTION, userId: SYSTEM_USER, key: key, value: { rows: rows },
+                    version: '*', permissionRead: 0, permissionWrite: 0 }]);
+        }
+        catch (e) {
+            var winner = readObject(nk, SYSTEM_USER, key);
+            if (!winner)
+                throw e;
+            return winner.value.rows;
+        }
+    }
+    return rows;
+}
+function seasonStanding(rows, id, number) {
+    var i = 0;
+    while (i < rows.length && rows[i].id !== id)
+        i++;
+    if (i === rows.length)
+        return null;
+    var first = i;
+    while (first > 0 && rows[first - 1].points === rows[i].points)
+        first--;
+    var result = { season: number, rank: i + 1, total: rows.length, top: 0, chips: 0, king: i === 0, need: 0, target: 0 };
+    for (var j = 0; j < PROGRESS.prizeTiers.length; j++) {
+        var tier = PROGRESS.prizeTiers[j];
+        var count = Math.floor(tier.top * rows.length / 100);
+        if (first < count) {
+            result.top = tier.top;
+            result.chips = tier.chips;
+            break;
+        }
+        if (count > 0) {
+            result.target = tier.top;
+            result.need = rows[count - 1].points - rows[i].points;
+        }
+    }
+    return result;
+}
+// Keep the private game journal out of history reads and never issue prizes from a view.
+function seasonHistory(nk, id, current) {
+    var requests = [];
+    for (var n = current - 1; n >= Math.max(PROGRESS.prizeFirstSeason, current - 12); n--) {
+        requests.push({ collection: COLLECTION, key: 'season_summary_' + n, userId: id }, { collection: COLLECTION, key: 'season_paid_' + n, userId: id });
+    }
+    if (!requests.length)
+        return [];
+    var fields = {};
+    nk.storageRead(requests).forEach(function (o) { fields[o.key] = o.value; });
+    var rows = [];
+    for (var i = 0; i < requests.length; i += 2) {
+        var summary = fields[requests[i].key], paid = fields[requests[i + 1].key];
+        if (!summary && !paid)
+            continue;
+        rows.push({ season: (summary || paid).season, games: summary ? summary.paid : 0,
+            points: summary ? summary.points : 0, rank: paid ? paid.rank : 0, total: paid ? paid.total : 0,
+            top: paid ? paid.top : 0, chips: paid ? paid.chips : 0, king: !!(paid && paid.king),
+            pending: !paid && summary.paid >= PROGRESS.prizeMinTournaments && summary.points > 0 });
+    }
+    return rows;
+}
+function seasonForecast(nk, id, season) {
+    var form = readObject(nk, id, 'form_s' + season.number);
+    var paid = form ? form.value.paid || 0 : 0;
+    var qualified = paid >= PROGRESS.prizeMinTournaments && form && form.value.points > 0;
+    return { history: seasonHistory(nk, id, season.number), season: season.number, starts: PROGRESS.prizeFirstSeason, paid: paid, required: PROGRESS.prizeMinTournaments,
+        tiers: PROGRESS.prizeTiers, standing: qualified ? seasonStanding(prizeField(nk, season.number, false), id, season.number) : null };
+}
+function ownsSeasonTitle(nk, id) {
+    var previous = seasonAt(Date.now()).number - 1;
+    if (previous < PROGRESS.prizeFirstSeason)
+        return false;
+    var receipt = readObject(nk, id, 'season_paid_' + previous);
+    return !!receipt && receipt.value.king === true;
+}
+function commitSeason(nk, logger, id, key, result, dev) {
+    var chips = {};
+    chips[WALLET_KEY] = result.chips;
+    nk.multiUpdate([], [{ collection: COLLECTION, key: key, userId: id, version: '*',
+            permissionRead: 0, permissionWrite: 0, value: result }], [], result.chips ? [{ userId: id,
+            changeset: chips, metadata: { reason: dev ? 'dev_season' : 'season_prize', season: result.season } }] : [], true);
+    if (result.chips) {
+        try {
+            writeChipsRecord(nk, id, chipsOf(nk, id));
+        }
+        catch (e) {
+            logger.warn('season balance board delayed user=%s error=%s', id, String(e));
+        }
+    }
+}
+// Issue at most one envelope per login. The ticket is removed only when the client acknowledges it.
+function settleSeason(nk, logger, id) {
+    var now = Date.now();
+    if (seasonAt(now).number <= PROGRESS.prizeFirstSeason)
+        return null;
+    try {
+        var tickets = nk.storageList(id, SEASON_TICKETS, 100, '').objects || [];
+        tickets.sort(function (a, b) { return Number(a.key) - Number(b.key); });
+        for (var i = 0; i < tickets.length; i++) {
+            var t = tickets[i], number = Number(t.key);
+            if (now < t.value.due || number >= seasonAt(now).number)
+                continue;
+            var key = 'season_paid_' + number;
+            var saved = readObject(nk, id, key);
+            if (saved)
+                return saved.value;
+            var result = seasonStanding(prizeField(nk, number, true), id, number);
+            if (!result)
+                throw new Error('season entrant missing');
+            commitSeason(nk, logger, id, key, result, false);
+            return result;
+        }
+    }
+    catch (e) {
+        logger.warn('season settlement deferred user=%s error=%s', id, String(e));
+    }
+    return null;
+}
+var rpcSeasonSeen = function (ctx, logger, nk, payload) {
+    var number = Number(parse(payload).season);
+    var id = ctx.userId;
+    if (!readObject(nk, id, 'season_paid_' + number))
+        return fail('unknown_season');
+    nk.storageDelete([{ collection: SEASON_TICKETS, key: String(number), userId: id }]);
+    return ok({});
+};
+// Player progress in Nakama: the stored totals, the club leaderboards and RPC bc_leaders.
+// Formulas: progress.ts. Boards: `prestige_s<N>` (one per season), `prestige_all`, `chips`.
+// Prestige records hold the player's running total (BEST), so a missed write heals with the next one.
+function seasonBoardId(season) {
+    return LEADERBOARD_SEASON + season;
+}
+function createBoard(nk, id) {
+    nk.leaderboardCreate(id, true, "descending" /* nkruntime.SortOrder.DESCENDING */, "set" /* nkruntime.Operator.SET */, null, {}, true);
+}
+/** Boards that live through a server start; the season board also appears on its first use
+ *  (a season may start while the server runs; creating an existing board does nothing). */
+function ensureBoards(nk) {
+    createBoard(nk, LEADERBOARD_CHIPS);
+    createBoard(nk, LEADERBOARD_PRESTIGE);
+    createBoard(nk, seasonBoardId(seasonAt(Date.now()).number));
+}
+function readProgress(nk, userId) {
+    var obj = readObject(nk, userId, PROGRESS_KEY);
+    return progressFrom(obj ? obj.value : null, seasonAt(Date.now()).number);
+}
+function playerClubPercent(nk, userId) {
+    var progress = readProgress(nk, userId);
+    return clubPercent(levelOf(progress.xp, progress.prestige).level);
+}
+function rewardKey(item) {
+    return item.kind + ':' + item.id;
+}
+/** The stored object → box. An inventory from before `unseen` existed is known to its owner: nothing is announced again. */
+function rewardsBox(value) {
+    var v = value || {};
+    // Freeze the legacy title before granting anything. Viewing a reward never equips it.
+    var items = (v.items || []).slice();
+    var unseen = (v.unseen || []).slice();
+    var previous = items.filter(function (item) { return unseen.indexOf(rewardKey(item)) < 0; });
+    return { items: items, unseen: unseen, defaultTitle: typeof v.defaultTitle === 'string' ? v.defaultTitle : eldestTitle(previous) };
+}
+/** Reconcile permanent items on profile refresh, including releases that add earlier rewards.
+ * Save the original grant level so retiring or moving a definition never revokes ownership.
+ * A new item and its «not shown yet» are one write; showing it is confirmed by markRewardsSeen. null = not readable now. */
+function grantRewards(nk, logger, userId, level) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_ITEMS_KEY);
+            var box = rewardsBox(obj && obj.value);
+            var before = box.items.length;
+            var known = {};
+            box.items.forEach(function (item) { known[rewardKey(item)] = true; });
+            LEVEL_REWARDS.forEach(function (item) {
+                var id = rewardKey(item);
+                if (isCounted(item) || known[id] || !item.kind || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
+                    return;
+                known[id] = true;
+                box.items.push(item);
+                box.unseen.push(id);
+            });
+            if (box.items.length !== before) {
+                writeObject(nk, userId, LEVEL_ITEMS_KEY, box, obj ? obj.version : '*');
+                logger.info('progress items_granted user=%s count=%d unseen=%d', userId, box.items.length - before, box.unseen.length);
+            }
+            return box;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress items_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+function levelRewards(nk, logger, userId, level) {
+    var box = grantRewards(nk, logger, userId, level);
+    return box && box.items;
+}
+/** These items were on the player's screen. Only the named ones leave `unseen`: what another device or a later
+ *  release granted meanwhile keeps waiting. A repeat changes nothing. Returns what still waits, null = not saved. */
+function markRewardsSeen(nk, logger, userId, keys) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_ITEMS_KEY);
+            if (!obj)
+                return [];
+            var box = rewardsBox(obj.value);
+            var left = box.unseen.filter(function (key) { return keys.indexOf(key) < 0; });
+            if (left.length === box.unseen.length)
+                return left;
+            box.unseen = left;
+            writeObject(nk, userId, LEVEL_ITEMS_KEY, box, obj.version);
+            return left;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress seen_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+/** The eldest title among these items, '' when there is none. */
+function eldestTitle(items) {
+    var best = null;
+    items.forEach(function (item) { if (item.kind === 'title' && (!best || item.level > best.level))
+        best = item; });
+    return best ? best.id : '';
+}
+/** The explicit choice wins, including an intentionally empty title. */
+function shownTitle(profile, box) {
+    return profile.title !== undefined ? profile.title : (box ? box.defaultTitle : '');
+}
+/** Adds a finished game to the player's totals, once per game; prestige also goes to the leaderboards.
+ *  Returns what the game gave, taken from the write that was really kept (a repeat returns the same);
+ *  null = nothing is known to be written, or an old receipt: tell the player nothing. */
+function awardProgress(nk, logger, seat, parts, prestige, gameId, endedAt) {
+    return applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt).shot;
+}
+// Signed end timestamps by game id. Late losses can split a previously reported streak.
+// Always publish the current season snapshot, including on retries of old receipts.
+function publishForm(nk, seat, game, ended, won, tournamentPoints) {
+    var season = seasonAt(ended).number;
+    var key = 'form_s' + season;
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        var obj = readObject(nk, seat.id, key);
+        var games = obj ? obj.value.games : {};
+        if (!games[game]) {
+            games[game] = won ? ended : -ended;
+            try {
+                var form = obj ? obj.value : {};
+                form.games = games;
+                var writes = [{ collection: COLLECTION, key: key, userId: seat.id, value: form,
+                        version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0 }];
+                if (tournamentPoints !== undefined)
+                    countTournament(writes, form, seat.id, ended, tournamentPoints);
+                nk.storageWrite(writes);
+            }
+            catch (e) {
+                if (attempt + 1 === PROGRESS.writeAttempts)
+                    throw e;
+                continue;
+            }
+        }
+        var ids = Object.keys(games).sort(function (a, b) {
+            return Math.abs(games[a]) - Math.abs(games[b]) || (a < b ? -1 : a === b ? 0 : 1);
+        });
+        var wins = 0, run = 0, best = 0;
+        ids.forEach(function (id) {
+            if (games[id] > 0) {
+                wins++;
+                run++;
+            }
+            else
+                run = 0;
+            best = Math.max(best, run);
+        });
+        if (best) {
+            createBoard(nk, 'streak_s' + season);
+            nk.leaderboardRecordWrite('streak_s' + season, seat.id, seat.name, best, 0, { avatar: seat.avatar });
+        }
+        if (ids.length >= PROGRESS.masteryGames) {
+            createBoard(nk, 'mastery_s' + season);
+            nk.leaderboardRecordWrite('mastery_s' + season, seat.id, seat.name, Math.round(10000 * wins / ids.length), 0, { avatar: seat.avatar });
+        }
+        // A concurrent writer might have published before our older write.
+        var latest = readObject(nk, seat.id, key);
+        if (latest && Object.keys(latest.value.games).length === ids.length)
+            return;
+    }
+    throw new Error('form_write_conflict');
+}
+function applyProgress(nk, logger, seat, parts, prestige, gameId, endedAt, won, tournament, cupFee) {
+    var result = parts.length || prestige || won === undefined
+        ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, won ? cupFee : undefined, won !== undefined)
+        : { saved: true, boards: true, shot: null };
+    if (won !== undefined) {
+        try {
+            publishForm(nk, seat, gameId, endedAt, won, tournament ? prestige : undefined);
+        }
+        catch (e) {
+            result.boards = false;
+            logger.error('form failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+        }
+    }
+    return result;
+}
+function cupRank(nk, season, id) {
+    try {
+        var mine = nk.leaderboardRecordsList(seasonBoardId(season), [id], 1).ownerRecords || [];
+        return mine.length ? Number(mine[0].rank) : 0;
+    }
+    catch (_) {
+        return 0;
+    }
+}
+function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, cupFee, publicGame) {
+    if (publicGame === void 0) { publicGame = false; }
+    var xp = xpSum(parts);
+    // Always the season the game ended in: a receipt of a late game names the newer season of the totals.
+    var season = seasonAt(endedAt).number;
+    var receipt = { collection: PROGRESS_RECEIPTS, key: gameId, userId: seat.id };
+    var total = null;
+    var repeat = false;
+    var error = '';
+    // One read more than writes: the answer of the last write may be lost too.
+    for (var attempt = 0; attempt <= PROGRESS.writeAttempts && !total; attempt++) {
+        try {
+            // Room ids are reused. A receipt per game also covers a lost write acknowledgement.
+            var saved = nk.storageRead([receipt]);
+            if (saved.length) {
+                total = saved[0].value;
+                repeat = true;
+                break;
+            }
+            if (attempt === PROGRESS.writeAttempts)
+                break;
+            var obj = readObject(nk, seat.id, PROGRESS_KEY);
+            var inSeason = Math.max(season, Number(obj && obj.value.season || 0));
+            var before = progressFrom(obj ? obj.value : null, inSeason);
+            var next = progressFrom(before, inSeason);
+            if (cupFee !== undefined && next.cups) {
+                var key = String(cupFee);
+                next.cups[key] = (next.cups[key] || 0) + 1;
+            }
+            next.xp += xp;
+            next.prestige += prestige;
+            if (next.season === season)
+                next.seasonPrestige += prestige;
+            var kept = {
+                xp: next.xp, prestige: next.prestige, season: next.season, seasonPrestige: next.seasonPrestige,
+                shot: progressShot(before, next, parts),
+            };
+            nk.storageWrite(passWrites(nk, seat.id, endedAt, publicGame && xp > 0 ? 1 : 0).concat([
+                { collection: COLLECTION, key: PROGRESS_KEY, userId: seat.id, value: next,
+                    version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0 },
+                { collection: receipt.collection, key: gameId, userId: seat.id, value: kept,
+                    version: '*', permissionRead: 0, permissionWrite: 0 },
+            ]));
+            total = kept;
+        }
+        catch (e) {
+            error = String(e); // Version conflict: retry with the fresh object.
+        }
+    }
+    if (!total) {
+        logger.error('progress award_failed game=%s user=%s xp=%d prestige=%d error=%s', gameId, seat.id, xp, prestige, error);
+        return { saved: false, boards: false, shot: null };
+    }
+    logger.info('progress award game=%s user=%s xp=%d prestige=%d total_xp=%d total_prestige=%d season=%d season_prestige=%d level=%d repeat=%s', gameId, seat.id, xp, prestige, total.xp, total.prestige, season, total.seasonPrestige, levelOf(total.xp, total.prestige).level, String(repeat));
+    var boards = true;
+    if (prestige > 0) {
+        // Committed: a board that fails must not hide what was earned; the caller tries the game again.
+        try {
+            var prior = !repeat ? cupRank(nk, season, seat.id) : 0;
+            writePrestigeRecords(nk, seat, total, season);
+            if (!repeat && total.shot) {
+                var current = cupRank(nk, season, seat.id);
+                if (current > 0) {
+                    total.shot.rankBefore = prior;
+                    total.shot.rankAfter = current;
+                }
+            }
+        }
+        catch (e) {
+            boards = false;
+            logger.error('progress board_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+        }
+    }
+    return { saved: true, boards: boards, shot: total.shot || null };
+}
+/** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
+function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won, tournament, cupFee) {
+    try {
+        nk.storageWrite([{ collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
+                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee } }]);
+        return true;
+    }
+    catch (e) {
+        logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
+        return false;
+    }
+}
+function dropParkedProgress(nk, logger, userId, gameId) {
+    try {
+        nk.storageDelete([{ collection: PROGRESS_PENDING, key: gameId, userId: userId }]);
+    }
+    catch (e) {
+        logger.warn('progress unpark_failed game=%s user=%s error=%s', gameId, userId, String(e));
+    }
+}
+/** Finish the games kept by parkProgress with what each one kept (reasons, prestige, end): the season and
+ *  the amounts are the game's, never recounted. Only the owner's own. Never throws. */
+function settlePendingProgress(nk, logger, userId) {
+    var objects = [];
+    try {
+        objects = nk.storageList(userId, PROGRESS_PENDING, 100, '').objects || [];
+    }
+    catch (e) {
+        logger.error('progress pending_read_failed user=%s error=%s', userId, String(e));
+    }
+    for (var i = 0; i < objects.length; i++) {
+        var value = objects[i].value || {};
+        if (!value.ended || !value.parts)
+            continue;
+        var who = value.seat || {};
+        try {
+            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament, value.cupFee);
+            if (!done.saved || !done.boards)
+                continue;
+            logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
+            dropParkedProgress(nk, logger, userId, objects[i].key);
+        }
+        catch (e) {
+            logger.error('progress pending_failed game=%s user=%s error=%s', objects[i].key, userId, String(e));
+        }
+    }
+}
+/** «Игры» with what each finished game gave to the level: a record written before its experience was saved
+ *  takes the snapshot from the owner's receipt. An old receipt has none: nothing to show. */
+function withProgress(nk, logger, userId, games) {
+    var bare = games.filter(function (g) { return g.ended > 0 && !g.forfeit && !(g.extra && g.extra.progress); });
+    if (bare.length === 0)
+        return games;
+    try {
+        var shots = {};
+        nk.storageRead(bare.map(function (g) { return { collection: PROGRESS_RECEIPTS, key: g.id, userId: userId }; }))
+            .forEach(function (o) { if (o.value && o.value.shot)
+            shots[o.key] = o.value.shot; });
+        bare.forEach(function (g) {
+            if (!shots[g.id])
+                return;
+            g.extra = g.extra || {};
+            g.extra.progress = shots[g.id];
+        });
+    }
+    catch (e) {
+        logger.warn('progress receipts_read_failed user=%s error=%s', userId, String(e));
+    }
+    return games;
+}
+function writePrestigeRecords(nk, seat, total, season) {
+    if (total.season === season) {
+        createBoard(nk, seasonBoardId(season));
+        nk.leaderboardRecordWrite(seasonBoardId(season), seat.id, seat.name, total.seasonPrestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
+    }
+    nk.leaderboardRecordWrite(LEADERBOARD_PRESTIGE, seat.id, seat.name, total.prestige, 0, { avatar: seat.avatar }, "best" /* nkruntime.OverrideOperator.BEST */);
+}
+/** Every record of a deleted account, past seasons included. */
+function deleteLeaderRecords(nk, logger, userId) {
+    var boards = [LEADERBOARD_CHIPS, LEADERBOARD_PRESTIGE];
+    for (var s = seasonAt(Date.now()).number; s >= 1; s--)
+        boards.push(seasonBoardId(s), 'streak_s' + s, 'mastery_s' + s);
+    for (var i = 0; i < boards.length; i++) {
+        try {
+            nk.leaderboardRecordDelete(boards[i], userId);
+        }
+        catch (e) {
+            logger.debug('leaders delete_skipped board=%s user=%s error=%s', boards[i], userId, String(e));
+        }
+    }
+}
+/** Records → rows. Record usernames and avatars are snapshots; names come from the accounts, pictures from the
+ *  profiles: both may have been changed since. */
+function leaderRows(nk, records, userId) {
+    var names = {};
+    if (records.length > 0) {
+        var users = nk.usersGetId(records.map(function (r) { return r.ownerId; })) || [];
+        for (var u = 0; u < users.length; u++)
+            names[users[u].userId] = users[u].displayName || users[u].username;
+    }
+    var avatars = {};
+    if (records.length > 0) {
+        try {
+            nk.storageRead(records.map(function (r) { return { collection: COLLECTION, key: 'profile', userId: r.ownerId }; })).forEach(function (o) {
+                if (o.value.avatar !== undefined)
+                    avatars[o.userId] = Number(o.value.avatar);
+            });
+        }
+        catch (e) {
+            // The snapshot in the record is good enough.
+        }
+    }
+    return records.map(function (r) {
+        return { rank: Number(r.rank), user_id: r.ownerId, name: names[r.ownerId] || r.username || '', score: Number(r.score),
+            avatar: avatars[r.ownerId] !== undefined ? avatars[r.ownerId] : Number((r.metadata || {}).avatar || 0), me: r.ownerId === userId };
+    });
+}
+/** Payload {board: season | streak | mastery | hall | rich, scope: all | friends}; no board = rich (older clients).
+ *  Answer: rows (the top, or every friend), near (the player and the neighbours, when below the
+ *  top), me, goal {place, need}, season {number, ends_in_sec}. */
+var rpcLeaders = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var req = parse(payload);
+    var scope = req.scope === 'friends' ? 'friends' : 'all';
+    var board = req.board === 'season' || req.board === 'hall' || req.board === 'streak' || req.board === 'mastery' ? req.board : 'rich';
+    var now = Date.now();
+    var season = seasonAt(now);
+    var boardId = LEADERBOARD_CHIPS;
+    if (board === 'hall')
+        boardId = LEADERBOARD_PRESTIGE;
+    var qualification;
+    if (board === 'streak' || board === 'mastery') {
+        settlePendingProgress(nk, logger, userId);
+        boardId = board + '_s' + season.number;
+        createBoard(nk, boardId);
+        if (board === 'mastery') {
+            var form = readObject(nk, userId, 'form_s' + season.number);
+            qualification = { games: form ? Object.keys(form.value.games).length : 0, required: PROGRESS.masteryGames };
+        }
+    }
+    if (board === 'season') {
+        boardId = seasonBoardId(season.number);
+        createBoard(nk, boardId);
+    }
+    var rows = [];
+    var near = [];
+    var mine = null;
+    if (scope === 'all') {
+        var list = nk.leaderboardRecordsList(boardId, [userId], PROGRESS.topRowsInside);
+        var own = leaderRows(nk, list.ownerRecords || [], userId);
+        mine = own.length > 0 ? own[0] : null;
+        var inside = mine !== null && mine.rank <= PROGRESS.topRows;
+        rows = leaderRows(nk, (list.records || []).slice(0, inside ? PROGRESS.topRowsInside : PROGRESS.topRows), userId);
+        if (mine && !inside) {
+            try {
+                near = leaderRows(nk, nk.leaderboardRecordsHaystack(boardId, userId, PROGRESS.neighbours * 2 + 1, '', 0).records || [], userId);
+            }
+            catch (e) {
+                logger.error('leaders neighbours_failed board=%s user=%s error=%s', boardId, userId, String(e));
+                near = [mine];
+            }
+        }
+    }
+    else {
+        var owners = [userId];
+        var friends = nk.friendsList(userId, 100, 0).friends || [];
+        for (var i = 0; i < friends.length; i++)
+            if (friends[i].user)
+                owners.push(friends[i].user.userId);
+        rows = leaderRows(nk, nk.leaderboardRecordsList(boardId, owners, 1).ownerRecords || [], userId);
+        rows.sort(function (a, b) { return b.score - a.score || a.rank - b.rank; });
+        for (var k = 0; k < rows.length; k++) {
+            rows[k].rank = k + 1;
+            if (rows[k].me)
+                mine = rows[k];
+        }
+    }
+    logger.debug('rpc leaders user=%s board=%s scope=%s rows=%d near=%d', userId, board, scope, rows.length, near.length);
+    var prize;
+    if (board === 'season') {
+        try {
+            prize = seasonForecast(nk, userId, season);
+        }
+        catch (e) {
+            logger.warn('season forecast_failed error=%s', String(e));
+        }
+    }
+    return ok({
+        prize: prize, board: board, scope: scope, qualification: qualification, rows: rows, near: near, me: mine, goal: nextGoal(near.length > 0 ? near : rows, mine),
+        season: { number: season.number, ends_in_sec: Math.max(0, Math.ceil((season.endsAt - now) / 1000)) },
+    });
+};
+// Prizes of levels by their kinds. The catalogue LEVEL_REWARDS (config.ts) says what a level gives: any number of
+// prizes of any kinds. A kind behaves in one of two ways:
+//   · permanent item (title, phrase, emoji, throw, any kind not named here): owned forever, kept by its key
+//     `kind:id` in LEVEL_ITEMS_KEY (leaders.ts, grantRewards). What may be put on has a slot of its own with its
+//     own check (a title: bc_set_title); a reaction has none and works as soon as it is owned.
+//   · counted prize (an `amount` in the catalogue): paid once by the server through COUNTED_REWARDS, never kept
+//     among the items. The payment and its mark `kind:id` in LEVEL_GRANTS_KEY are one write.
+/** Counted kinds → what `amount` of them changes in the wallet. A new one (tickets, packs) needs an entry here. */
+var COUNTED_REWARDS = {
+    chips: function (amount) { return amount; },
+};
+/** Reactions everybody has: ids 0..n-1 of the protocol (concept/reactions.md). */
+var FREE_REACTIONS = { emoji: 8, phrase: 8, 'throw': 5 };
+/** Reactions that are prizes: `kind:number` of the protocol → the reward that opens it. Numbers are never reused
+ *  nor moved: clients of every version draw by them. */
+var REWARD_REACTIONS = {
+    'phrase:8': 'phrase:your_move',
+    'emoji:8': 'emoji:wink',
+    'throw:5': 'throw:cake',
+    'throw:6': 'throw:star',
+    'phrase:9': 'phrase:bravo',
+};
+function hasOwn(map, key) {
+    return Object.prototype.hasOwnProperty.call(map, key);
+}
+/** The reward that opens this reaction: '' = free for everybody, null = no such reaction. */
+function reactionReward(kind, id) {
+    if (!hasOwn(FREE_REACTIONS, kind) || typeof id !== 'number' || id % 1 !== 0 || id < 0)
+        return null;
+    if (id < FREE_REACTIONS[kind])
+        return '';
+    var key = kind + ':' + id;
+    return hasOwn(REWARD_REACTIONS, key) ? REWARD_REACTIONS[key] : null;
+}
+function isCounted(item) {
+    return item.amount !== undefined || hasOwn(COUNTED_REWARDS, item.kind);
+}
+function grantsBox(value) {
+    var v = value || {};
+    return { paid: (v.paid || []).slice(), unseen: (v.unseen || []).slice() };
+}
+/** Pays the counted prizes of the levels passed that were not paid yet: chips and marks together or not at all,
+ *  so a repeat, a second device or a lost answer never pays twice. null = not readable now. */
+function grantCounted(nk, logger, userId, level) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_GRANTS_KEY);
+            var box = grantsBox(obj && obj.value);
+            var known = {};
+            box.paid.forEach(function (item) { known[rewardKey(item)] = true; });
+            var chips = 0;
+            var added = 0;
+            LEVEL_REWARDS.forEach(function (item) {
+                var key = rewardKey(item);
+                var amount = Number(item.amount);
+                if (!isCounted(item) || known[key] || !item.id || item.level < 1 || item.level > level || item.level % 1 !== 0)
+                    return;
+                if (!hasOwn(COUNTED_REWARDS, item.kind) || !(amount > 0) || amount % 1 !== 0) {
+                    logger.error('progress grant_unknown kind=%s id=%s', item.kind, item.id); // Waits for a server that can pay it.
+                    return;
+                }
+                known[key] = true;
+                chips += COUNTED_REWARDS[item.kind](amount);
+                added++;
+                box.paid.push({ level: item.level, kind: item.kind, id: item.id, amount: amount });
+                box.unseen.push(key);
+            });
+            if (added > 0) {
+                commitContracts(nk, logger, userId, [{ collection: COLLECTION, key: LEVEL_GRANTS_KEY, userId: userId, value: box,
+                        version: obj ? obj.version : '*', permissionRead: 1, permissionWrite: 0 }], chips, { reason: 'level_reward' });
+                logger.info('progress grants_paid user=%s count=%d chips=%d', userId, added, chips);
+            }
+            return box;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress grants_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+/** Counted prizes that were on the player's screen (as markRewardsSeen). null = not saved. */
+function markGrantsSeen(nk, logger, userId, keys) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, userId, LEVEL_GRANTS_KEY);
+            if (!obj)
+                return [];
+            var box = grantsBox(obj.value);
+            var left = box.unseen.filter(function (key) { return keys.indexOf(key) < 0; });
+            if (left.length === box.unseen.length)
+                return left;
+            box.unseen = left;
+            writeObject(nk, userId, LEVEL_GRANTS_KEY, box, obj.version);
+            return left;
+        }
+        catch (e) {
+            if (attempt + 1 === PROGRESS.writeAttempts)
+                logger.error('progress grants_seen_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    return null;
+}
+/** Keys of the reactions among these items: what the table lets their owner send. */
+function ownedReactions(items) {
+    return items.filter(function (item) { return hasOwn(FREE_REACTIONS, item.kind); }).map(rewardKey);
+}
+// Free calendar pass. The write is part of the same transaction as the game or contract receipt.
+var PASS_KEY = 'club_pass';
+var PASS_STEPS = [
+    { need: 2, key: 'phrase:bravo' }, { need: 5, key: 'back:deco' },
+    { need: 9, key: 'cloth:blue' }, { need: 14, key: 'throw:star' },
+    { need: 20, key: 'effect:gold' }, { need: 27, key: 'back:casino' },
+    { need: 35, key: 'cloth:wine' }, { need: 45, key: 'avatar:magician' },
+];
+function passState(value) {
+    var v = value || {};
+    return JSON.parse(JSON.stringify({ scores: v.scores || {}, owned: v.owned || [], equipped: v.equipped || {} }));
+}
+function passFor(nk, user) {
+    var obj = readObject(nk, user, PASS_KEY);
+    return passState(obj && obj.value);
+}
+function passReactions(nk, user) {
+    return passFor(nk, user).owned.filter(function (key) {
+        return key === 'throw:star' || key === 'phrase:bravo';
+    });
+}
+function passWrites(nk, user, ended, points) {
+    if (points <= 0)
+        return [];
+    var obj = readObject(nk, user, PASS_KEY);
+    var pass = passState(obj && obj.value);
+    var season = String(seasonAt(ended).number);
+    var prior = pass.scores[season] || 0;
+    var score = Math.min(60, prior + points);
+    if (score === prior)
+        return [];
+    pass.scores[season] = score;
+    PASS_STEPS.concat([{ need: 60, key: 'badge:' + season }]).forEach(function (step) {
+        if (step.need <= score && pass.owned.indexOf(step.key) < 0)
+            pass.owned.push(step.key);
+    });
+    return [contractWrite(user, COLLECTION, PASS_KEY, pass, obj ? obj.version : '*')];
+}
+function passView(pass, now) {
+    var season = seasonAt(now);
+    return { season: season.number, ends: season.endsAt, score: pass.scores[String(season.number)] || 0,
+        steps: PASS_STEPS.concat([{ need: 60, key: 'badge:' + season.number }]), owned: pass.owned, equipped: pass.equipped };
+}
+var rpcEquip = function (ctx, logger, nk, payload) {
+    var req = parse(payload);
+    var user = ctx.userId;
+    if (['back', 'cloth', 'effect'].indexOf(req.slot) < 0 || typeof req.key !== 'string')
+        return fail('bad_slot');
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        try {
+            var obj = readObject(nk, user, PASS_KEY);
+            var pass = passState(obj && obj.value);
+            if (req.key && (req.key.split(':')[0] !== req.slot || pass.owned.indexOf(req.key) < 0))
+                return fail('locked');
+            pass.equipped[req.slot] = req.key;
+            nk.storageWrite([contractWrite(user, COLLECTION, PASS_KEY, pass, obj ? obj.version : '*')]);
+            return ok({ pass: passView(pass, Date.now()) });
+        }
+        catch (_) { /* another device may have earned a prize */ }
+    }
+    return fail('busy');
+};
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
 // is played on the client (src/game/scenes/lesson), no match runs for it.
@@ -1786,11 +3032,12 @@ var OP_RESPECT = 9;
 var OP_AGAIN = 10;
 var OP_NEXT = 11;
 var OP_REMOVE_BOT = 12;
+var OP_REMATCH = 13;
 /** Server → client. */
 var OP_VIEW = 100;
 var OP_REACTION = 101;
 var OP_ERROR = 102;
-var REACTION_KINDS = { emoji: 8, phrase: 8, 'throw': 5 };
+var OP_REMATCH_STATE = 103;
 /** Nakama hands the match state back as Go-wrapped data on every call (its arrays are not JS
  *  arrays: concat / sort misbehave). Copy it into plain JS and put the class methods back. */
 function rehydrate(raw) {
@@ -1851,8 +3098,11 @@ function leaveCost(state, seat) {
 }
 function updateLabel(state, dispatcher) {
     var label = JSON.stringify({
+        p: state.kind === 'friends' ? state.phase : undefined,
+        n: state.kind === 'friends' ? state.seats.length : undefined,
+        a: state.kind === 'friends' ? humansSeated(state).map(function (s) { return s.presence ? s.avatar : -1; }) : undefined,
         k: state.kind, m: state.mode, s: state.size, f: state.fee,
-        o: state.kind === 'public' && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
+        o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
         u: humansSeated(state).map(function (s) { return s.id; }),
     });
     if (label !== state.label) {
@@ -1869,19 +3119,47 @@ function newBot(state, nk) {
     for (var k = 0; k < AVATAR_COUNT && usedAvatars.indexOf(avatar) >= 0; k++) {
         avatar = (avatar + 1) % AVATAR_COUNT;
     }
+    var id = nk.uuidv4();
+    // Out of the id, not of the table's random numbers: the deals stay as they were.
+    var level = 1 + hashString(id) % BOT_LEVELS;
     return {
-        id: nk.uuidv4(), name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
+        id: id, name: name, avatar: avatar, bot: true, human: false, left: false, forfeit: false,
         style: randInt(state.rng, BOT_STYLES.length), presence: null, away: false, skips: 0,
-        respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [],
+        respect: 3 + randInt(state.rng, 40), paid: 0, ready: true, reacts: [], respected: [], caught: 0,
+        level: level, title: eldestTitle(LEVEL_REWARDS.filter(function (item) { return item.level <= level; })),
     };
 }
-function humanSeat(nk, presence) {
-    var profile = readProfile(nk, presence.userId);
-    return {
-        id: presence.userId, name: displayNameOf(nk, presence.userId), avatar: profile.avatar, bot: false,
+/** Level and title of a person for the others at the table, and the reactions they may send. A storage failure
+ *  keeps what was known. */
+function refreshLook(nk, logger, seat) {
+    try {
+        var progress = readProgress(nk, seat.id);
+        var level = levelOf(progress.xp, progress.prestige).level;
+        var profile = readProfile(nk, seat.id);
+        var box = grantRewards(nk, logger, seat.id, level);
+        if (box)
+            seat.reactions = ownedReactions(box.items);
+        seat.reactions = (seat.reactions || []).concat(passReactions(nk, seat.id));
+        seat.title = shownTitle(profile, box);
+        if (seat.title === KING_TITLE && !ownsSeasonTitle(nk, seat.id))
+            seat.title = box ? box.defaultTitle : '';
+        seat.level = level;
+        seat.cups = progress.cups;
+    }
+    catch (e) {
+        logger.warn('match look_failed user=%s error=%s', seat.id, String(e));
+    }
+}
+/** `presence` null: the seat is kept for somebody on the way (a rematch). */
+function humanSeat(nk, logger, userId, presence) {
+    var profile = readProfile(nk, userId);
+    var seat = {
+        id: userId, name: displayNameOf(nk, userId), avatar: profile.avatar, bot: false,
         human: true, left: false, forfeit: false, style: 0, presence: presence, away: false, skips: 0,
-        respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], completed: profile.completedGames,
+        respect: profile.respect, paid: 0, ready: false, reacts: [], respected: [], caught: 0, completed: profile.completedGames,
     };
+    refreshLook(nk, logger, seat);
+    return seat;
 }
 /** `completed_games` of the view: the viewer's own count (frozen at join) at a public quick table,
  *  the cap everywhere else (series, friends: no newcomer treatment). A watcher gets the
@@ -1916,10 +3194,11 @@ function viewFor(state, me, own) {
     var seats = state.seats.map(function (s, i) {
         var idx = dealIndex(state, i);
         var p = idx >= 0 && deal ? deal.players[idx] : null;
+        // Bots are named only in friends rooms (the host adds them); public bots look like players.
+        var shownBot = state.kind !== 'public' && s.bot && !s.human;
         return {
             seat: i, id: s.id, name: s.name, avatar: s.avatar,
-            // Bots are named only in friends rooms (the host adds them); public bots look like players.
-            bot: state.kind !== 'public' && s.bot && !s.human,
+            bot: shownBot, cups: s.cups || {}, level: shownBot ? undefined : s.level, title: shownBot ? undefined : s.title,
             host: state.kind === 'friends' && s.id === state.host,
             connected: !s.human || s.presence !== null,
             away: s.away, left: s.left, respect: s.respect, ready: s.ready,
@@ -1945,7 +3224,7 @@ function viewFor(state, me, own) {
             phase: deal.phase, deck: deal.deck.length, pile: deal.pile.length, packets: deal.packets.slice(),
             packet: deal.packet.length, claim: deal.rank, actor: seatOfIndex(state, deal.actor),
             last: seatOfIndex(state, deal.last), opener: seatOfIndex(state, deal.opener),
-            mandatory: deal.mandatory(), dead: dead, hand_size: deal.handSize, round: deal.rounds,
+            mandatory: deal.mandatory(), dead: dead, min_rank: deal.minRank, hand_size: deal.handSize, round: deal.rounds,
             reveal: r ? { pick: r.pick, card: r.card, truth: r.truth, loser: seatOfIndex(state, r.loser), checker: seatOfIndex(state, r.checker), rank: r.rank, count: r.count } : null,
             turn_total: automatic ? (state.actDue - state.turnStarted) / CONFIG.tickRate : timed ? state.timer : 0,
             turn_left: automatic ? Math.max(0, state.actDue - state.tick) / CONFIG.tickRate
@@ -1980,6 +3259,8 @@ function viewFor(state, me, own) {
                 res.moment = extra.moment;
             if (extra.personalStats)
                 res.personalStats = extra.personalStats;
+            if (extra.progress)
+                res.progress = extra.progress;
             if (extra.contracts)
                 res.contracts = extra.contracts;
             else if (own >= 0 && state.contracts.some(function (c) { return c.game === state.gameId && c.seat === own; }))
@@ -2010,10 +3291,14 @@ function viewFor(state, me, own) {
         deal_no: state.series ? state.series.dealNo : 0,
         seats: seats, deal: d, hand: hand, history: state.history.slice(-CONFIG.historySize), result: res,
         watchers: state.watchers.map(function (w) { return w.name; }),
+        rematch: state.phase === 'finished' && state.rematch ? rematchFor(state, me) : undefined,
+        reserved: (state.reserved && state.phase === 'waiting') || undefined,
         next_left: state.phase === 'interlude' ? Math.max(0, (state.phaseDue - state.tick) / CONFIG.tickRate) : 0,
     };
 }
 function sendViews(state, dispatcher, events) {
+    if (state.kind === 'friends')
+        updateLabel(state, dispatcher);
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         if (!s.human || s.presence === null)
@@ -2062,20 +3347,29 @@ function startTable(state, nk, logger, dispatcher, ctx) {
     var order = [];
     for (var i = 0; i < state.seats.length; i++)
         order.push(i);
-    state.series = new Series(state.mode, order);
+    state.series = new Series(state.mode, order, state.kind === 'public');
     state.result = null;
     state.moment = null;
     state.personal = newPersonal();
     state.shots = {};
+    state.progress = {};
     state.endedAt = 0;
+    state.rematch = null;
     state.awards = newAwards(state.kind === 'public' && state.mode === 'quick' && state.fee === 0 ? state.cfg.awardCap : 0);
     state.history = [];
     state.gameId = nk.uuidv4();
     state.startedAt = Date.now();
     for (var h = 0; h < state.seats.length; h++) {
         var s = state.seats[h];
+        s.caught = 0;
         if (!s.human || s.left)
             continue;
+        refreshLook(nk, logger, s);
+        if (state.awards.cap > 0 && s.level) {
+            if (!state.awards.bonuses)
+                state.awards.bonuses = [];
+            state.awards.bonuses[h] = clubPercent(s.level);
+        }
         setActiveMatch(nk, s.id, ctx.matchId);
         saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, {}));
     }
@@ -2147,6 +3441,7 @@ function afterAction(state, nk, logger, dispatcher, ctx, manual) {
     recordHistory(state, events);
     if (events.some(function (e) { return e.t === 'reveal'; }))
         noteMoment(state);
+    countCaught(state, events, manual);
     queueBotReactions(state, events);
     // After the public log: an award is news for its owner only (sendViews).
     // A table's bot earns signs by its own moves too: a result without them would tell bots from people.
@@ -2161,6 +3456,19 @@ function afterAction(state, nk, logger, dispatcher, ctx, manual) {
         scheduleTurn(state);
     }
     sendViews(state, dispatcher, events);
+}
+/** Liars caught: only checks the player made, not the server's moves for an absent one. */
+function countCaught(state, events, manual) {
+    if (!manual)
+        return;
+    for (var i = 0; i < events.length; i++) {
+        var e = events[i];
+        if (e.t !== 'reveal' || e.truth)
+            continue;
+        var s = state.seats[e.seat];
+        if (s && s.human && !s.left && !s.away)
+            s.caught++;
+    }
 }
 function endDeal(state, nk, logger, dispatcher, ctx) {
     var series = state.series;
@@ -2178,11 +3486,15 @@ function endDeal(state, nk, logger, dispatcher, ctx) {
         state.seats[k].ready = state.seats[k].bot || series.alive.indexOf(k) < 0;
     return [];
 }
-/** The moment and the player's own numbers, the same for the final view and for «Игры». Call it only
+/** The moment, the player's own numbers and experience, the same for the final view and for «Игры». Call it only
  *  once the game is over: the moment holds cards nobody has seen. */
 function resultExtra(state, own) {
     var extra = {};
-    if (own < 0 || state.kind !== 'public' || state.mode !== 'quick')
+    if (own < 0)
+        return extra;
+    if (state.progress[own])
+        extra.progress = state.progress[own];
+    if (state.kind !== 'public' || state.mode !== 'quick')
         return extra;
     if (state.moment)
         extra.moment = state.moment;
@@ -2205,6 +3517,9 @@ function gameRecord(state, matchId, me, placements, prizes, awards) {
             minus: deal && index >= 0 ? deal.players[index].minus.length : -1, me: i === me, forfeit: s.forfeit,
             coins: s.forfeit ? 0 : prizes[i] || 0, seat: i,
         };
+        if (placements && i !== me && (state.kind === 'public' || s.human)) {
+            player.card = { cups: s.cups, level: s.level, title: s.title, respect: s.respect };
+        }
         if (awards[i])
             player.awards = awards[i];
         return player;
@@ -2226,6 +3541,9 @@ function reportResults(state, placements, prizes, awards, nk, logger, ctx) {
         // One player's storage failure never stops the others' results.
         try {
             var record = gameRecord(state, ctx.matchId, i, placements, prizes, awards);
+            record.contacts = state.seats.map(function (player, seat) {
+                return seat !== i && (state.kind === 'public' || player.human) ? player.id : '';
+            });
             record.extra = resultExtra(state, i);
             record.seen = false;
             if (record.coins > 0) {
@@ -2307,13 +3625,90 @@ function retryContracts(state, nk, logger, dispatcher, ctx) {
     if (counted)
         sendViews(state, dispatcher, []);
 }
+/** A game's experience or boards the end could not write: kept with what it gave, for retryProgress. */
+function holdProgress(state, seat, parts, prestige, won, nk, logger, ctx) {
+    var s = state.seats[seat];
+    if (!state.progressPending)
+        state.progressPending = [];
+    var tournament = prizeTournament(state, s);
+    state.progressPending.push({ tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
+        parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
+        parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament, state.mode === 'series' ? state.fee : undefined) });
+    logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
+}
+/** Progress the end could not finish: again (a repeat adds nothing: receipt; boards are BEST of the totals),
+ *  and into storage when it fails, so bc_profile finishes it even after the table closed. Told once saved. */
+function retryProgress(state, nk, logger, dispatcher, ctx) {
+    if (!state.progressPending || state.progressPending.length === 0)
+        return;
+    var told = false;
+    state.progressPending = state.progressPending.filter(function (p) {
+        if (state.tick < p.due)
+            return true;
+        var done = { saved: false, boards: false, shot: null };
+        try {
+            done = applyProgress(nk, logger, p.who, p.parts, p.prestige, p.game, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
+        }
+        catch (e) {
+            logger.error('match progress_retry_failed match=%s user=%s game=%s error=%s', ctx.matchId, p.user, p.game, String(e));
+        }
+        if (done.shot && p.game === state.gameId && !state.progress[p.seat]) {
+            state.progress[p.seat] = done.shot;
+            told = true;
+        }
+        if (done.saved && done.boards) {
+            logger.info('match progress_late match=%s user=%s game=%s', ctx.matchId, p.user, p.game);
+            if (p.parked)
+                dropParkedProgress(nk, logger, p.user, p.game);
+            return false;
+        }
+        if (!p.parked)
+            p.parked = parkProgress(nk, logger, p.who, p.game, p.parts, p.prestige, p.ended, p.won, p.tournament, state.mode === 'series' ? state.fee : undefined);
+        p.due = state.tick + secTicks(CONFIG.prizeRetrySec);
+        return true;
+    });
+    if (told)
+        sendViews(state, dispatcher, []);
+}
 /** Whether this user's prize of the game on the table still waits for its payment. */
 function prizeWaiting(state, userId) {
     return state.payouts.some(function (p) { return p.user === userId && p.game === state.gameId; });
 }
-/** A held prize or uncounted contracts not yet in storage: the table must not close and lose it. */
+/** A held prize, uncounted contracts or unsaved progress not yet in storage: the table must not close and lose it. */
 function holdsPrizes(state) {
-    return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; });
+    return state.payouts.some(function (p) { return !p.parked; }) || state.contracts.some(function (c) { return !c.parked; })
+        || (state.progressPending || []).some(function (p) { return !p.parked; });
+}
+/** Whoever deleted the account has nothing to be written to: storage refuses it for good, and the table would
+ *  try and stay open for ever. Asked only when a retry is due; no answer = nobody is dropped. */
+function dropDeletedPlayers(state, nk, logger, ctx) {
+    var held = [];
+    held = held.concat(state.payouts, state.contracts, state.progressPending || []);
+    var ids = [];
+    held.forEach(function (p) { if (state.tick >= p.due && ids.indexOf(p.user) < 0)
+        ids.push(p.user); });
+    if (ids.length === 0)
+        return;
+    var gone = [];
+    try {
+        var users = nk.usersGetId(ids);
+        if (!users)
+            return;
+        var known = [];
+        for (var i = 0; i < users.length; i++)
+            known.push(users[i].userId);
+        gone = ids.filter(function (id) { return known.indexOf(id) < 0; });
+    }
+    catch (e) {
+        logger.warn('match users_read_failed match=%s error=%s', ctx.matchId, String(e));
+    }
+    if (gone.length === 0)
+        return;
+    var stays = function (p) { return gone.indexOf(p.user) < 0; };
+    state.payouts = state.payouts.filter(stays);
+    state.contracts = state.contracts.filter(stays);
+    state.progressPending = (state.progressPending || []).filter(stays);
+    gone.forEach(function (id) { logger.info('match pending_dropped match=%s user=%s reason=account_deleted', ctx.matchId, id); });
 }
 /** Pay held prizes again (a repeat pays nothing: receipt); keep one in storage when it fails, so it is
  *  paid later even if the table closes. Told to the player only once paid. */
@@ -2362,7 +3757,7 @@ function retryPrizes(state, nk, logger, dispatcher, ctx) {
     if (paid)
         sendViews(state, dispatcher, []);
 }
-/** Placements, prizes (public tables only; bots and players who left a running game get nothing),
+/** Placements, experience, prestige, prizes (public tables only; bots and players who left a running game get nothing),
  *  records for «Игры», recent players. */
 function finishTable(state, nk, logger, ctx) {
     if (state.phase === 'finished')
@@ -2374,14 +3769,20 @@ function finishTable(state, nk, logger, ctx) {
     // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
     var shown = {};
     var awards = {};
+    var prestige = prestigeFor(placements, state.kind, state.fee, state.size);
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
         var coins = prizes[i] || 0;
         shown[i] = s.forfeit ? 0 : coins;
         if ((!s.human || s.forfeit) && coins > 0)
             logger.info('match prize_burned match=%s seat=%d coins=%d', ctx.matchId, i, coins);
-        if (s.forfeit)
+        var won = state.kind === 'public' && s.human
+            ? !s.forfeit && !s.away && placements[0].length === 1 && placements[0][0] === i : undefined;
+        if (s.forfeit) {
+            if (won !== undefined && !applyProgress(nk, logger, s, [], 0, state.gameId, state.endedAt, won).boards)
+                holdProgress(state, i, [], 0, won, nk, logger, ctx);
             continue;
+        }
         finishAwards(state.awards, state.deal, i, CONFIG.awards);
         var earned = state.awards.seats[i] ? state.awards.seats[i].items : [];
         if (earned.length > 0) {
@@ -2395,6 +3796,21 @@ function finishTable(state, nk, logger, ctx) {
         }
         catch (e) {
             logger.error('match active_clear_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+        }
+        // An absent player keeps what the seat won, but earns no experience for the server's moves.
+        var parts = s.away ? [] : xpParts(placements, i, s.caught);
+        if (parts.length > 0 || prestige[i] > 0 || won !== undefined) {
+            var done = { saved: false, boards: false, shot: null };
+            try {
+                done = applyProgress(nk, logger, s, parts, prestige[i] || 0, state.gameId, state.endedAt, won, prizeTournament(state, s), state.mode === 'series' ? state.fee : undefined);
+                if (done.shot)
+                    state.progress[i] = done.shot;
+            }
+            catch (e) {
+                logger.error('match progress_failed match=%s user=%s error=%s', ctx.matchId, s.id, String(e));
+            }
+            if (!done.saved || !done.boards)
+                holdProgress(state, i, parts, prestige[i] || 0, won, nk, logger, ctx);
         }
     }
     // Before reportResults: a legacy profile's count is derived from «Игры», which must not hold this game yet.
@@ -2410,6 +3826,9 @@ function finishTable(state, nk, logger, ctx) {
                 logger.error('match completed_failed match=%s user=%s error=%s', ctx.matchId, cs.id, String(e));
             }
         }
+    }
+    if (state.kind === 'public' && state.mode === 'series') {
+        logger.info('cup finished fee=%d durationMs=%d rounds=%d humans=%d forfeits=%d', state.fee, state.endedAt - state.startedAt, series.dealNo, state.seats.filter(function (p) { return p.human; }).length, state.seats.filter(function (p) { return p.forfeit; }).length);
     }
     countContracts(state, placements, nk, logger, ctx); // First: the records keep what it gave. It never throws.
     reportResults(state, placements, shown, awards, nk, logger, ctx);
@@ -2427,6 +3846,7 @@ function finishTable(state, nk, logger, ctx) {
     }
     state.phase = 'finished';
     state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
+    state.rematch = newRematch(state);
     var last = series.lastResult;
     state.result = {
         standings: last ? last.standings : [], out: last ? last.out : [], placements: placements, prizes: shown, awards: awards, final: true,
@@ -2474,7 +3894,7 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
             handleMove(state, seat, m, data, nk, logger, dispatcher, ctx);
             return;
         case OP_REACT:
-            handleReact(state, seat, m.sender, data, dispatcher);
+            handleReact(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
             return;
         case OP_BACK:
             if (seat >= 0 && state.seats[seat].away) {
@@ -2527,10 +3947,13 @@ function handleMessage(state, m, nk, logger, dispatcher, ctx) {
             return;
         case OP_AGAIN:
             if (state.kind === 'friends' && state.phase === 'finished') {
-                resetRoom(state, nk);
+                resetRoom(state, nk, logger);
                 logger.info('match again match=%s seats=%d', ctx.matchId, state.seats.length);
                 sendViews(state, dispatcher, []);
             }
+            return;
+        case OP_REMATCH:
+            voteRematch(state, seat, m.sender, data, nk, logger, dispatcher, ctx);
             return;
         case OP_NEXT:
             if (state.phase === 'interlude' && seat >= 0) {
@@ -2564,12 +3987,13 @@ function handleMove(state, seat, m, data, nk, logger, dispatcher, ctx) {
     state.seats[seat].skips = 0;
     afterAction(state, nk, logger, dispatcher, ctx, true);
 }
-function handleReact(state, seat, sender, data, dispatcher) {
+function handleReact(state, seat, sender, data, nk, logger, dispatcher, ctx) {
     if (seat < 0)
         return;
     var kind = String(data.kind);
     var id = Number(data.id);
-    if (!(kind in REACTION_KINDS) || id % 1 !== 0 || id < 0 || id >= REACTION_KINDS[kind])
+    var reward = reactionReward(kind, id);
+    if (reward === null)
         return sendError(dispatcher, sender, 'bad_reaction');
     var s = state.seats[seat];
     var now = state.tick;
@@ -2582,7 +4006,26 @@ function handleReact(state, seat, sender, data, dispatcher) {
     var target = kind === 'throw' ? Number(data.target) : -1;
     if (kind === 'throw' && (!state.seats[target] || target === seat))
         return sendError(dispatcher, sender, 'bad_target');
+    if (reward && !mayReact(s, reward, nk, logger)) {
+        logger.info('match reaction_locked match=%s seat=%d reward=%s', ctx.matchId, seat, reward);
+        return sendError(dispatcher, sender, 'reaction_locked');
+    }
     broadcastReaction(state, dispatcher, seat, kind, id, target);
+}
+/** The sender owns the prize that opens this reaction. One not known here may have been given since the game began
+ *  (on another device): it is looked up once more, as often as the pause between reactions allows. */
+function mayReact(seat, reward, nk, logger) {
+    if (seat.reactions && seat.reactions.indexOf(reward) >= 0)
+        return true;
+    try {
+        var obj = readObject(nk, seat.id, LEVEL_ITEMS_KEY);
+        seat.reactions = ownedReactions(rewardsBox(obj && obj.value).items).concat(passReactions(nk, seat.id));
+    }
+    catch (e) {
+        logger.warn('match reactions_unknown user=%s error=%s', seat.id, String(e));
+        return false;
+    }
+    return seat.reactions.indexOf(reward) >= 0;
 }
 function broadcastReaction(state, dispatcher, seat, kind, id, target) {
     var presences = connectedHumans(state).map(function (s) { return s.presence; })
@@ -2604,7 +4047,7 @@ function giveRespect(state, seat, target, nk, logger, ctx) {
     logger.info('match respect match=%s from=%d to=%d', ctx.matchId, seat, target);
 }
 /** Friends room «Ещё раз»: same company back to the room, queued friends take free seats. */
-function resetRoom(state, nk) {
+function resetRoom(state, nk, logger) {
     state.seats = state.seats.filter(function (s) { return !s.human || (!s.left && s.presence !== null); });
     for (var i = 0; i < state.seats.length; i++) {
         var s = state.seats[i];
@@ -2613,9 +4056,14 @@ function resetRoom(state, nk) {
         s.ready = false;
         s.respected = [];
     }
+    // Keep seated players first, then waiting friends, then fill remaining places with existing bots.
+    var bots = state.seats.filter(function (s) { return !s.human; });
+    var excess = Math.min(bots.length, Math.max(0, state.seats.length + state.watchers.length - state.size));
+    if (excess)
+        state.seats = state.seats.filter(function (s) { return s.human || excess-- <= 0; });
     while (state.watchers.length > 0 && state.seats.length < state.size) {
         var w = state.watchers.shift();
-        state.seats.push(humanSeat(nk, w.presence));
+        state.seats.push(humanSeat(nk, logger, w.id, w.presence));
     }
     // The host may have left during the game: somebody has to be able to start the next one.
     var humans = humansSeated(state);
@@ -2664,7 +4112,13 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
     var events = [];
     if (s.presence && s.presence.sessionId !== presence.sessionId)
         return;
-    if (state.phase === 'waiting') {
+    if (state.phase === 'waiting' && state.reserved && !voluntary) {
+        s.presence = null; // Agreed to this game: the seat waits for the way back.
+        logger.info('match reserved_lost match=%s seat=%d', ctx.matchId, seat);
+    }
+    else if (state.phase === 'waiting') {
+        if (state.reserved)
+            clearActiveMatch(nk, s.id, ctx.matchId);
         if (s.paid > 0) {
             try {
                 changeChips(nk, logger, s.id, s.paid, 'fee_refund', { match: ctx.matchId });
@@ -2685,6 +4139,7 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
     }
     else {
         s.presence = null;
+        dropRematchVote(state, s.id);
         if (voluntary)
             clearActiveMatch(nk, s.id, ctx.matchId);
         logger.info('match disconnect match=%s seat=%d', ctx.matchId, seat);
@@ -2708,17 +4163,18 @@ var matchInit = function (ctx, logger, nk, params) {
         mode = 'series';
     var size = kind === 'public' ? publicSizeFor(mode, params.size) || CONFIG.defaultSeats[mode] : CONFIG.roomSizes.indexOf(Number(params.size)) >= 0 ? Number(params.size) : CONFIG.roomSizes[0];
     var tuning = loadTuning(ctx, nk, logger);
+    var reserved = kind === 'public' ? reservedUsers(params) : [];
     var state = {
         kind: kind, mode: mode, fee: fee,
         size: size,
         timer: kind === 'public' ? tuning.values.turnSec : CONFIG.roomTimers[0],
-        phase: 'waiting', seats: [], watchers: [], host: String(params.host || ''), code: String(params.code || ''),
+        phase: 'waiting', seats: reserved.map(function (id) { return humanSeat(nk, logger, id, null); }), watchers: [], host: String(params.host || ''), code: String(params.code || ''),
         company: String(params.company || ''),
-        searchDeadline: 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
+        searchDeadline: reserved.length > 0 ? secTicks(CONFIG.rematchJoinSec) : 0, series: null, deal: null, rng: new SeedRng(cryptoSeed(nk)), seed: 0, gameId: '', startedAt: 0, endedAt: 0,
         actDue: 0, turnDeadline: 0, turnStarted: 0, revealDue: 0, phaseDue: 0, emptySince: 0,
-        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], label: '', tick: 0, cfg: tuning.values,
+        history: [], result: null, moment: null, personal: newPersonal(), awards: newAwards(0), reactQueue: [], payouts: [], shots: {}, contracts: [], progress: {}, progressPending: [], rematch: null, reserved: reserved.length > 0, label: '', tick: 0, cfg: tuning.values,
     };
-    state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' ? 1 : 0, u: [] });
+    state.label = JSON.stringify({ k: kind, m: mode, s: size, f: fee, o: kind === 'public' && !state.reserved ? 1 : 0, u: reserved });
     logger.info('match init kind=%s mode=%s size=%d fee=%d code=%s tuning=%s', kind, mode, size, fee, state.code, JSON.stringify(tuning.overrides));
     return { state: state, tickRate: CONFIG.tickRate, label: state.label };
 };
@@ -2730,7 +4186,7 @@ var matchJoinAttempt = function (ctx, logger, nk, dispatcher, tick, state, prese
         return { state: state, accept: !left, rejectMessage: left ? 'left_early' : '' };
     }
     if (state.kind === 'public') {
-        if (state.phase !== 'waiting' || state.seats.length >= state.size)
+        if (state.reserved || state.phase !== 'waiting' || state.seats.length >= state.size)
             return { state: state, accept: false, rejectMessage: 'table_full' };
         if (state.fee > 0 && chipsOf(nk, presence.userId) < state.fee)
             return { state: state, accept: false, rejectMessage: 'not_enough_chips' };
@@ -2755,12 +4211,14 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
                 continue;
             }
             s.presence = p;
+            dropRematchVote(state, s.id); // Agreed before the connection was lost: that is not a yes now.
+            refreshLook(nk, logger, s);
             logger.info('match rejoin match=%s seat=%d', ctx.matchId, seat);
             scheduleTurnIfActor(state, seat);
             continue;
         }
         if (state.phase === 'waiting' && state.seats.length < state.size) {
-            var ns = humanSeat(nk, p);
+            var ns = humanSeat(nk, logger, p.userId, p);
             if (state.kind === 'public' && state.fee > 0) {
                 try {
                     changeChips(nk, logger, p.userId, -state.fee, 'table_fee', { match: ctx.matchId });
@@ -2785,7 +4243,7 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
         }
     }
     var events = [];
-    if (state.phase === 'waiting' && state.kind === 'public' && state.seats.length >= state.size) {
+    if (state.phase === 'waiting' && state.kind === 'public' && (state.reserved ? everybodyCame(state) : state.seats.length >= state.size)) {
         events = startTable(state, nk, logger, dispatcher, ctx);
     }
     updateLabel(state, dispatcher);
@@ -2817,16 +4275,28 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     state.reactQueue = state.reactQueue.filter(function (r) { return r.due > tick; });
     for (var q = 0; q < due.length; q++)
         broadcastReaction(state, dispatcher, due[q].seat, due[q].kind, due[q].id, due[q].target);
+    stepRematch(state, nk, logger, dispatcher, ctx);
+    dropDeletedPlayers(state, nk, logger, ctx);
     retryPrizes(state, nk, logger, dispatcher, ctx);
     retryContracts(state, nk, logger, dispatcher, ctx);
+    retryProgress(state, nk, logger, dispatcher, ctx);
     // A prize not yet paid nor kept in storage lives only here: the table stays until it is one or the other.
     var holding = holdsPrizes(state);
     switch (state.phase) {
         case 'waiting':
             // A new table waits for its first player; an abandoned lobby closes.
-            if (!holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
+            if (!state.reserved && !holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
                 return null;
-            if (state.kind === 'public' && state.seats.length > 0 && state.searchDeadline > 0 && tick >= state.searchDeadline) {
+            if (state.kind === 'public' && (state.reserved || state.seats.length > 0) && state.searchDeadline > 0
+                && (tick >= state.searchDeadline || (state.reserved && anyone && everybodyCame(state)))) {
+                if (state.reserved && connectedHumans(state).length < 2) {
+                    connectedHumans(state).forEach(function (s) {
+                        sendError(dispatcher, s.presence, 'rematch_empty');
+                    });
+                    state.seats.forEach(function (s) { clearActiveMatch(nk, s.id, ctx.matchId); });
+                    logger.info('rematch too_few match=%s seats=%d', ctx.matchId, state.seats.length);
+                    return null;
+                }
                 sendViews(state, dispatcher, startTable(state, nk, logger, dispatcher, ctx));
                 updateLabel(state, dispatcher);
             }
@@ -2861,6 +4331,7 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     if (deal.phase === 'reveal') {
         if (state.revealDue > 0 && tick >= state.revealDue) {
             deal.settle();
+            state.series.stopIfDecided(deal);
             afterAction(state, nk, logger, dispatcher, ctx);
         }
         return;
@@ -2900,6 +4371,20 @@ var matchTerminate = function (ctx, logger, nk, dispatcher, tick, state) {
  *  "playing" (left early: no way back, the result comes later) | "gone". */
 var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     state = rehydrate(state);
+    if (data === 'refresh_company' && state.kind === 'friends' && state.code) {
+        var row = nk.storageRead([{ collection: ROOM_CODES, key: state.code, userId: SYSTEM_USER }])[0];
+        if (row && row.value.matchId === ctx.matchId && row.value.company) {
+            state.company = row.value.company;
+            if (state.phase === 'waiting') {
+                if (row.value.size > state.size && CONFIG.roomSizes.indexOf(row.value.size) >= 0) {
+                    state.size = row.value.size;
+                    updateLabel(state, dispatcher);
+                }
+                sendViews(state, dispatcher, []);
+            }
+        }
+        return { state: state, data: '' };
+    }
     var parts = String(data).split(':');
     if (parts[0] === 'seated') {
         var seat = seatOfUser(state, parts[1]);
@@ -2916,11 +4401,192 @@ var matchSignal = function (ctx, logger, nk, dispatcher, tick, state, data) {
     }
     return { state: state, data: '' };
 };
+// «Реванш»: the people of a finished free public quick game gather for one more, together. The old table only
+// collects the votes; the game itself is a new match with seats kept for those who agreed, so the result, the
+// held prizes and the respect of the old one stay as they were for everybody else.
+function newRematch(state) {
+    if (state.kind !== 'public' || state.mode !== 'quick' || state.fee !== 0 || !(state.cfg.rematchSec > 0))
+        return null;
+    var players = state.seats.filter(function (s) { return s.human && !s.left && !s.forfeit && !s.away; }).map(function (s) { return s.id; });
+    return { phase: 'idle', players: players, votes: [], due: 0, match: '', missed: [] };
+}
+/** Who can still say yes or no: in the right to vote and at the table now. */
+function rematchCandidates(state) {
+    var r = state.rematch;
+    if (!r)
+        return [];
+    return state.seats.filter(function (s) {
+        return s.human && !s.left && s.presence !== null && r.players.indexOf(s.id) >= 0;
+    }).map(function (s) { return s.id; });
+}
+function rematchTimeLeft(state) {
+    return state.phaseDue - state.tick;
+}
+function mayOpenRematch(state) {
+    return rematchTimeLeft(state) >= secTicks(CONFIG.rematchMinLeftSec) && rematchCandidates(state).length >= 2;
+}
+/** The gathering as the player of `seat` may know it: only who agreed, never how many people there are, who said
+ *  no or who is a bot. */
+function rematchFor(state, seat) {
+    var none = { game: state.gameId, state: 'none' };
+    var r = state.rematch;
+    if (state.phase !== 'finished' || !r || seat < 0)
+        return none;
+    var id = state.seats[seat].id;
+    if (r.players.indexOf(id) < 0 || !state.seats[seat].human)
+        return none;
+    if (r.phase === 'idle')
+        return mayOpenRematch(state) ? { game: state.gameId, state: 'offer' } : none;
+    var mine = r.votes.indexOf(id) >= 0;
+    var seats = r.votes.map(function (v) { return seatOfUser(state, v); });
+    if (r.phase === 'started' && mine)
+        return { game: state.gameId, state: 'started', match: r.match, voted: true, seats: seats };
+    if (r.phase === 'open') {
+        return {
+            game: state.gameId, state: 'open', voted: mine, seats: seats, total: state.cfg.rematchSec,
+            left: Math.max(0, r.due - state.tick) / CONFIG.tickRate,
+        };
+    }
+    return { game: state.gameId, state: 'closed', missed: r.missed.indexOf(id) >= 0 || undefined };
+}
+/** A message of its own, not a new view: nothing on the result screen has to be drawn again. */
+function sendRematch(state, dispatcher, actor, request) {
+    if (actor === void 0) { actor = -1; }
+    if (!state.rematch)
+        return;
+    for (var i = 0; i < state.seats.length; i++) {
+        var s = state.seats[i];
+        if (!s.human || s.presence === null || state.rematch.players.indexOf(s.id) < 0)
+            continue;
+        var info = rematchFor(state, i);
+        if (i === actor && typeof request === 'number')
+            info.ack = request;
+        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(info), [s.presence]);
+    }
+}
+/** The account plays at another living table right now (a second device): it cannot be carried to a third. */
+function playsElsewhere(nk, logger, userId, matchId) {
+    try {
+        var active = activeMatchOf(nk, userId);
+        return active !== '' && active !== matchId && nk.matchGet(active) !== null;
+    }
+    catch (e) {
+        logger.warn('rematch active_read_failed user=%s error=%s', userId, String(e));
+        return true; // Not known: rather no rematch than two games at once.
+    }
+}
+/** OP_REMATCH {game, on}: the own vote, given or taken back. */
+function voteRematch(state, seat, sender, data, nk, logger, dispatcher, ctx) {
+    var r = state.rematch;
+    var s = seat >= 0 ? state.seats[seat] : null;
+    // Only the session that holds the seat now: an older device of the same account speaks for nobody.
+    if (state.phase !== 'finished' || !r || !s || !data || data.game !== state.gameId || typeof data.on !== 'boolean'
+        || !s.presence || s.presence.sessionId !== sender.sessionId || r.players.indexOf(s.id) < 0) {
+        return sendError(dispatcher, sender, 'rematch_closed');
+    }
+    var at = r.votes.indexOf(s.id);
+    var gathering = r.phase === 'open' && state.tick < r.due;
+    if (data.on && at < 0 && (gathering || (r.phase === 'idle' && mayOpenRematch(state)))) {
+        if (playsElsewhere(nk, logger, s.id, ctx.matchId))
+            return sendError(dispatcher, sender, 'rematch_closed');
+        if (r.phase === 'idle') {
+            r.phase = 'open';
+            r.due = state.tick + Math.min(secTicks(state.cfg.rematchSec), rematchTimeLeft(state));
+            logger.info('rematch open match=%s game=%s seat=%d ticks=%d', ctx.matchId, state.gameId, seat, r.due - state.tick);
+        }
+        r.votes.push(s.id);
+        logger.info('rematch vote match=%s seat=%d votes=%d', ctx.matchId, seat, r.votes.length);
+        sendRematch(state, dispatcher);
+    }
+    else if (!data.on && at >= 0 && gathering) {
+        logger.info('rematch cancel match=%s seat=%d', ctx.matchId, seat);
+        dropRematchVote(state, s.id);
+        sendRematch(state, dispatcher, seat, data.request);
+    }
+    else {
+        // A repeat, or too late: the answer is how things stand (for who was carried over, the new match).
+        var answer = rematchFor(state, seat);
+        if (!data.on && typeof data.request === 'number')
+            answer.ack = data.request;
+        dispatcher.broadcastMessage(OP_REMATCH_STATE, JSON.stringify(answer), [sender]);
+    }
+}
+/** The vote of who left, lost the connection or came back as a new session. Nothing brings it back but a new tap. */
+function dropRematchVote(state, userId) {
+    var r = state.rematch;
+    if (!r || r.phase !== 'open')
+        return;
+    r.votes = r.votes.filter(function (v) { return v !== userId; });
+    if (r.votes.length === 0)
+        r.phase = 'closed';
+}
+function closeRematch(state, reason, logger, dispatcher, ctx) {
+    var r = state.rematch;
+    r.phase = 'closed';
+    r.missed = r.votes;
+    r.votes = [];
+    logger.info('rematch closed match=%s reason=%s waited=%d', ctx.matchId, reason, r.missed.length);
+    sendRematch(state, dispatcher);
+}
+/** Every tick of a finished table, after the messages: starts, waits or gives up. */
+function stepRematch(state, nk, logger, dispatcher, ctx) {
+    var r = state.rematch;
+    if (!r || state.phase !== 'finished')
+        return;
+    if (r.phase === 'idle' && rematchTimeLeft(state) < secTicks(CONFIG.rematchMinLeftSec))
+        closeRematch(state, 'table_closing', logger, dispatcher, ctx);
+    if (r.phase !== 'open')
+        return;
+    var here = rematchCandidates(state);
+    if (here.length < 2)
+        return closeRematch(state, 'alone', logger, dispatcher, ctx);
+    if (state.tick < r.due && r.votes.length < here.length)
+        return;
+    if (r.votes.length < 2)
+        return closeRematch(state, 'timeout', logger, dispatcher, ctx);
+    startRematch(state, r, nk, logger, dispatcher, ctx);
+}
+/** One new match for all who agreed. `started` is final: a repeat can only learn its id. */
+function startRematch(state, r, nk, logger, dispatcher, ctx) {
+    if (r.votes.some(function (id) { return playsElsewhere(nk, logger, id, ctx.matchId); })) {
+        return closeRematch(state, 'plays_elsewhere', logger, dispatcher, ctx);
+    }
+    try {
+        r.match = nk.matchCreate(MATCH_MODULE, { kind: 'public', mode: state.mode, size: state.size, fee: 0, rematch: JSON.stringify(r.votes) });
+    }
+    catch (e) {
+        logger.warn('rematch create_failed match=%s error=%s', ctx.matchId, String(e));
+        return closeRematch(state, 'create_failed', logger, dispatcher, ctx);
+    }
+    r.phase = 'started';
+    r.votes.forEach(function (id) {
+        try {
+            setActiveMatch(nk, id, r.match); // Who loses the connection right now comes back to this game.
+        }
+        catch (e) {
+            logger.warn('rematch active_failed match=%s user=%s error=%s', r.match, id, String(e));
+        }
+    });
+    logger.info('rematch start match=%s next=%s size=%d votes=%d', ctx.matchId, r.match, state.size, r.votes.length);
+    sendRematch(state, dispatcher);
+}
+// ---------------------------------------------------------------- the new table
+/** Users a new match keeps its seats for; [] = an ordinary table. */
+function reservedUsers(params) {
+    if (!params.rematch)
+        return [];
+    var ids = JSON.parse(String(params.rematch));
+    return Array.isArray(ids) ? ids.map(String) : [];
+}
+function everybodyCame(state) {
+    return connectedHumans(state).length >= 2 && state.seats.every(function (s) { return !s.human || s.presence !== null; });
+}
 // RPCs of the lobby (concept/design catalog): profile, tables, friends rooms and companies,
-// leaderboard, friends, report / block, account. Payloads are JSON; errors come back as {error}.
+// friends, report / block, account (leaderboards: leaders.ts). Payloads are JSON; errors come back as {error}.
 var NOTIFY_ROOM_INVITE = 100;
 /** A game the player left has finished: its place and chips. */
 var NOTIFY_GAME_RESULT = 101;
+var NOTIFY_COMPANY = 102;
 function ok(value) {
     return JSON.stringify(value);
 }
@@ -2954,7 +4620,8 @@ function providerOf(account) {
     return 'guest';
 }
 /** Still-seated table of the player (rejoin after a restart), else ''. */
-function liveActiveMatch(nk, userId) {
+function liveActiveMatch(nk, userId, strict) {
+    if (strict === void 0) { strict = false; }
     var matchId = activeMatchOf(nk, userId);
     if (!matchId)
         return '';
@@ -2964,6 +4631,8 @@ function liveActiveMatch(nk, userId) {
         return nk.matchSignal(matchId, 'seated:' + userId) === 'yes' ? matchId : '';
     }
     catch (e) {
+        if (strict)
+            throw e; // Search must not create another table when the active seat is uncertain.
         return '';
     }
 }
@@ -2971,9 +4640,18 @@ var rpcProfile = function (ctx, logger, nk) {
     var userId = ctx.userId;
     settlePendingPrizes(nk, logger, userId); // A prize a table could not pay: before the balance is read.
     settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
+    settlePendingProgress(nk, logger, userId); // Experience a table could not save: before the level is read.
+    var envelope = settleSeason(nk, logger, userId);
+    var progress = readProgress(nk, userId);
+    var level = levelOf(progress.xp, progress.prestige);
+    var rewards = grantRewards(nk, logger, userId, level.level);
+    var grants = grantCounted(nk, logger, userId, level.level); // Before the balance is read too.
     var account = nk.accountGetId(userId);
     var profile = readProfile(nk, userId);
     var catalog = tableCatalog(CONFIG.publicSizes);
+    var items = rewards && rewards.items;
+    var king = ownsSeasonTitle(nk, userId);
+    var expired = profile.title === KING_TITLE && !king;
     return ok({
         user_id: userId,
         name: account.user.displayName || account.user.username,
@@ -2985,9 +4663,27 @@ var rpcProfile = function (ctx, logger, nk) {
         completed_games: profile.completedGames,
         unseen_games: unseenGames(readGames(nk, userId)),
         respect: profile.respect,
+        prestige: progress.prestige,
+        pass: passView(passFor(nk, userId), Date.now()),
+        cups: progress.cups || {},
+        season_prestige: progress.seasonPrestige,
+        level: level.level, club_bonus: clubPercent(level.level),
+        level_xp: level.xp,
+        level_xp_need: level.xpNeed,
+        level_prestige_need: level.prestigeNeed,
+        level_rewards: LEVEL_REWARDS,
+        level_items: items,
+        level_grants: grants && grants.paid.length ? grants.paid : undefined, // Counted prizes, already paid.
+        // Items no client has shown yet: `kind:id`, confirmed by bc_rewards_seen. No field = not known now.
+        new_rewards: rewards ? rewards.unseen.concat(grants ? grants.unseen : []) : undefined,
+        season_envelope: envelope, season_king: king,
+        title: expired ? (rewards ? rewards.defaultTitle : '') : shownTitle(profile, rewards),
+        title_auto: expired || profile.title === undefined,
         provider: providerOf(account),
         active_match: liveActiveMatch(nk, userId),
+        dev: devAllowed(ctx.env) || undefined, // The dev window may be offered (dev.ts).
         fees: PAID_FEES,
+        tournament_rewards: tournamentRewards(),
         free_tables: catalog.free_tables,
         paid_tables: catalog.paid_tables,
     });
@@ -3010,10 +4706,12 @@ var rpcGames = function (ctx, logger, nk) {
     var userId = ctx.userId;
     settlePendingPrizes(nk, logger, userId);
     settlePendingContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values);
-    var games = withContracts(nk, logger, userId, readGames(nk, userId)).map(function (g) {
+    settlePendingProgress(nk, logger, userId);
+    var games = withProgress(nk, logger, userId, withContracts(nk, logger, userId, readGames(nk, userId))).map(function (g) {
         var row = {};
         for (var key in g)
-            row[key] = g[key];
+            if (key !== 'contacts')
+                row[key] = g[key];
         row.state = g.ended > 0 ? 'done' : runningState(nk, g, userId);
         return row;
     });
@@ -3075,6 +4773,70 @@ var rpcContractsClaim = function (ctx, logger, nk, payload) {
         return fail('busy');
     return contractsAnswer(nk, userId, claim.day, now, { coins: claim.coins });
 };
+function clubGiftAnswer(nk, logger, userId, view, more) {
+    var answer = {};
+    for (var k in view)
+        answer[k] = view[k];
+    for (var m in more)
+        answer[m] = more[m];
+    try {
+        answer.balance = chipsOf(nk, userId);
+    }
+    catch (e) {
+        answer.balance = null; // Unknown, not zero: the client reads the profile.
+        logger.warn('club_gift balance_failed user=%s error=%s', userId, String(e));
+    }
+    return ok(answer);
+}
+function playerGiftSchedule(nk, userId) {
+    try {
+        var bonus = playerClubPercent(nk, userId);
+        if (!bonus)
+            return CLUB_GIFT_SCHEDULE;
+        var values = clubPrices(CLUB_GIFT_SCHEDULE.rewards.map(function (r) { return r.amount; }), bonus);
+        return { id: CLUB_GIFT_SCHEDULE.id + '-club' + bonus, bonus: bonus,
+            rewards: values.map(function (amount) { return { kind: 'chips', amount: amount }; }) };
+    }
+    catch (e) {
+        return null; // A failed progress read must never sell the player a lower tier.
+    }
+}
+/** Today's «Подарок клуба» of the caller; gives nothing. {error: 'off' | 'busy'}. */
+var rpcClubGift = function (ctx, logger, nk) {
+    var userId = ctx.userId;
+    if (!loadTuning(ctx, nk, logger).values.clubGift)
+        return fail('off');
+    var got = readGift(nk, logger, userId);
+    if (!got)
+        return fail('busy');
+    var schedule = playerGiftSchedule(nk, userId);
+    if (!schedule)
+        return fail('busy');
+    var view = giftView(got.state, Date.now(), schedule);
+    if (!view) {
+        logger.error('club_gift future_day user=%s stored=%s', userId, got.state.lastDay);
+        return fail('busy');
+    }
+    return clubGiftAnswer(nk, logger, userId, view, {});
+};
+/** Today's envelope. Payload {day, scheduleId, expectedTotal} as shown by bc_club_gift; amount and slot come
+ *  from the server only. {credited} = chips added by this call (0 on a repeat). {error: 'off' | 'bad_request' |
+ *  'busy' | 'old_day' | 'stale'}. */
+var rpcClubGiftClaim = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    if (!loadTuning(ctx, nk, logger).values.clubGift)
+        return fail('off');
+    var claim = giftClaimOf(parse(payload));
+    if (!claim)
+        return fail('bad_request');
+    var schedule = playerGiftSchedule(nk, userId);
+    if (!schedule)
+        return fail('busy');
+    var result = claimGift(nk, logger, userId, claim, schedule);
+    if (result.error || !result.view)
+        return fail(result.error || 'busy');
+    return clubGiftAnswer(nk, logger, userId, result.view, { credited: result.credited });
+};
 var rpcMarkVisited = function (ctx, logger, nk) {
     updateProfile(nk, ctx.userId, function (p) { p.visited = true; });
     return ok({ ok: true });
@@ -3094,11 +4856,79 @@ var rpcSetName = function (ctx, logger, nk, payload) {
     logger.info('rpc set_name user=%s length=%d', userId, check.name.length);
     return ok({ name: check.name });
 };
+/** The picture of the player's character. Payload {id}: a number of the portrait atlas. {error: 'bad_avatar' | 'busy'}.
+ *  A table keeps the picture its player sat down with. */
+var rpcSetAvatar = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var id = parse(payload).id;
+    if (id === 1001) {
+        if (passFor(nk, userId).owned.indexOf('avatar:magician') < 0)
+            return fail('locked');
+    }
+    else if (typeof id !== 'number' || Math.floor(id) !== id || id < 0 || id >= AVATAR_CHOICE)
+        return fail('bad_avatar');
+    if (!updateProfile(nk, userId, function (p) { p.avatar = id; })) {
+        logger.warn('rpc set_avatar_failed user=%s', userId);
+        return fail('busy');
+    }
+    logger.info('rpc set_avatar user=%s avatar=%d', userId, id);
+    return ok({ avatar: id });
+};
+/** The title shown to the others. Payload {id}: an owned title, '' = none. {error: 'bad_title' | 'locked' | 'busy'}. */
+var rpcSetTitle = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var id = parse(payload).id;
+    if (typeof id !== 'string')
+        return fail('bad_title');
+    if (id === KING_TITLE) {
+        if (!ownsSeasonTitle(nk, userId))
+            return fail('locked');
+    }
+    else if (id !== '') {
+        var progress = readProgress(nk, userId);
+        var items = levelRewards(nk, logger, userId, levelOf(progress.xp, progress.prestige).level);
+        if (!items)
+            return fail('busy');
+        if (!items.some(function (item) { return item.kind === 'title' && item.id === id; })) {
+            logger.info('rpc set_title refused user=%s', userId);
+            return fail('locked');
+        }
+    }
+    if (!updateProfile(nk, userId, function (p) { p.title = id; })) {
+        logger.warn('rpc set_title_failed user=%s', userId);
+        return fail('busy');
+    }
+    logger.info('rpc set_title user=%s title=%s', userId, id);
+    return ok({ title: id });
+};
+/** Rewards that were on the player's screen. Payload {keys: ['kind:id']} → {unseen}: what still waits. {error: 'bad_keys' | 'busy'}. */
+var rpcRewardsSeen = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var keys = parse(payload).keys;
+    if (!Array.isArray(keys) || keys.length === 0 || keys.length > REWARD_KEYS_MAX || !keys.every(function (k) { return typeof k === 'string'; }))
+        return fail('bad_keys');
+    var items = markRewardsSeen(nk, logger, userId, keys);
+    var grants = markGrantsSeen(nk, logger, userId, keys);
+    if (!items || !grants)
+        return fail('busy');
+    var left = items.concat(grants);
+    logger.info('rpc rewards_seen user=%s keys=%d unseen=%d', userId, keys.length, left.length);
+    return ok({ unseen: left });
+};
 var rpcSuggestName = function () {
     return ok({ name: randomName(Math.random) });
 };
 /** Matchmaking: an open table of this kind without blocked players, else a new one. */
 var rpcFindTable = function (ctx, logger, nk, payload) {
+    try {
+        var active = liveActiveMatch(nk, ctx.userId, true);
+        if (active)
+            return ok({ match_id: active, active: true });
+    }
+    catch (e) {
+        logger.warn('find_table active check failed: %s', e);
+        return fail('already_playing');
+    }
     var req = parse(payload);
     var userId = ctx.userId;
     var mode = req.mode === 'series' ? 'series' : 'quick';
@@ -3135,8 +4965,8 @@ var rpcFindTable = function (ctx, logger, nk, payload) {
     logger.info('rpc find_table created match=%s mode=%s size=%d fee=%d user=%s', matchId, mode, size, fee, userId);
     return ok({ match_id: matchId });
 };
-function createRoomMatch(nk, logger, userId, code, company) {
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: code, company: company });
+function createRoomMatch(nk, logger, userId, code, company, size) {
+    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: code, company: company, size: String(size) });
     setRoomMatch(nk, code, matchId);
     logger.info('rpc room_created match=%s code=%s user=%s', matchId, code, userId);
     return matchId;
@@ -3150,11 +4980,12 @@ function freeRoomCode(nk) {
     }
     return newRoomCode();
 }
-var rpcCreateRoom = function (ctx, logger, nk) {
+var rpcCreateRoom = function (ctx, logger, nk, payload) {
+    var size = Number(parse(payload).size) || CONFIG.roomSizes[0];
     var userId = ctx.userId;
     var code = freeRoomCode(nk);
     var name = displayNameOf(nk, userId);
-    return ok({ match_id: createRoomMatch(nk, logger, userId, code, 'Стол · ' + name), code: code });
+    return ok({ match_id: createRoomMatch(nk, logger, userId, code, 'Стол · ' + name, size), code: code });
 };
 /** A code from an invite: the room alive now, or a fresh room for a company's permanent code. */
 var rpcJoinRoom = function (ctx, logger, nk, payload) {
@@ -3170,7 +5001,7 @@ var rpcJoinRoom = function (ctx, logger, nk, payload) {
         return ok({ match_id: matchId, code: code });
     if (!value.company)
         return fail('room_not_found');
-    return ok({ match_id: createRoomMatch(nk, logger, ctx.userId, code, String(value.company)), code: code });
+    return openPermanentRoom(nk, ctx.userId, code, String(value.company), String(value.owner), objects[0]);
 };
 /** The first mission is played on the client; the server only remembers that it was played. */
 var rpcLessonDone = function (ctx, logger, nk) {
@@ -3178,49 +5009,80 @@ var rpcLessonDone = function (ctx, logger, nk) {
     logger.info('lesson done user=%s', ctx.userId);
     return ok({});
 };
-var rpcLeaders = function (ctx, logger, nk, payload) {
-    var userId = ctx.userId;
-    var scope = parse(payload).scope === 'friends' ? 'friends' : 'all';
-    var rows = [];
-    var mine = null;
-    // Record usernames are a snapshot from the last chips change; names come from the accounts (renames).
-    var names = {};
-    var nameRecords = function (records) {
-        var ids = records.map(function (r) { return r.ownerId; }).filter(function (id) { return !(id in names); });
-        if (ids.length === 0)
-            return;
-        var users = nk.usersGetId(ids) || [];
-        for (var u = 0; u < users.length; u++)
-            names[users[u].userId] = users[u].displayName || users[u].username;
-    };
-    var toRow = function (r) {
-        return { rank: r.rank, user_id: r.ownerId, name: names[r.ownerId] || r.username, score: r.score,
-            avatar: (r.metadata || {}).avatar || 0, me: r.ownerId === userId };
-    };
-    if (scope === 'all') {
-        var list = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, [userId], 50);
-        nameRecords((list.records || []).concat(list.ownerRecords || []));
-        rows = (list.records || []).map(toRow);
-        if (list.ownerRecords && list.ownerRecords.length)
-            mine = toRow(list.ownerRecords[0]);
+function confirmedIds(nk, userId) {
+    var ids = [];
+    var cursor = '';
+    do {
+        var page = nk.friendsList(userId, 1000, 0, cursor || undefined);
+        (page.friends || []).forEach(function (f) {
+            if (f.user && !f.state)
+                ids.push(f.user.userId);
+        });
+        cursor = page.cursor || '';
+    } while (cursor);
+    return ids;
+}
+/** Resolve both directions in batches, including members outside the personal friend list. */
+function excludedPeers(nk, userId, peers) {
+    var blocked = readBlocked(nk, userId);
+    for (var i = 0; i < peers.length; i += 100) {
+        nk.storageRead(peers.slice(i, i + 100).map(function (id) {
+            return { collection: COLLECTION, key: 'blocked', userId: id };
+        })).forEach(function (row) {
+            if ((row.value.ids || []).indexOf(userId) >= 0)
+                blocked.push(row.userId);
+        });
     }
-    else {
-        var owners = [userId];
-        var friends = nk.friendsList(userId, 100, 0).friends || [];
-        for (var i = 0; i < friends.length; i++)
-            if (friends[i].user)
-                owners.push(friends[i].user.userId);
-        var fl = nk.leaderboardRecordsList(LEADERBOARD_CHIPS, owners, 0);
-        nameRecords(fl.ownerRecords || []);
-        rows = (fl.ownerRecords || []).map(toRow).sort(function (a, b) { return b.score - a.score; });
-        for (var k = 0; k < rows.length; k++) {
-            rows[k].rank = k + 1;
-            if (rows[k].me)
-                mine = rows[k];
-        }
+    return blocked;
+}
+/** Read the original owner lists, including companies created before sharing existed.
+ * Every view names the OTHER players only. A personal block overrides a shared group. */
+function sharedCompanies(nk, userId) {
+    var friends = confirmedIds(nk, userId);
+    var owners = [userId].concat(friends);
+    var result = [];
+    for (var offset = 0; offset < owners.length; offset += 100) {
+        var rows = nk.storageRead(owners.slice(offset, offset + 100).map(function (id) {
+            return { collection: COLLECTION, key: 'companies', userId: id };
+        }));
+        rows.forEach(function (row) {
+            var owner = row.userId;
+            var allowed = owner === userId ? friends : null;
+            (row.value.companies || []).forEach(function (c) {
+                if (c.revision && c.owner) {
+                    // Edited groups are stored for each member. Read only the caller's copy.
+                    if (owner === userId)
+                        result.push(c);
+                    return;
+                }
+                if (owner !== userId && c.members.indexOf(userId) < 0)
+                    return;
+                if (!allowed)
+                    allowed = confirmedIds(nk, owner);
+                if (owner !== userId && allowed.indexOf(userId) < 0)
+                    return;
+                var others = owner === userId ? [] : [owner];
+                c.members.forEach(function (id) {
+                    if (id !== userId && others.indexOf(id) < 0 && allowed.indexOf(id) >= 0)
+                        others.push(id);
+                });
+                result.push({ id: c.id, name: c.name, code: c.code, members: others, owner: owner });
+            });
+        });
     }
-    return ok({ scope: scope, rows: rows, me: mine });
-};
+    var peers = [];
+    result.forEach(function (c) {
+        c.members.forEach(function (id) { if (peers.indexOf(id) < 0)
+            peers.push(id); });
+    });
+    if (!peers.length)
+        return result;
+    var blocked = excludedPeers(nk, userId, peers);
+    return result.filter(function (c) {
+        c.members = c.members.filter(function (id) { return blocked.indexOf(id) < 0; });
+        return blocked.indexOf(c.owner) < 0;
+    });
+}
 var rpcSocial = function (ctx, logger, nk) {
     var userId = ctx.userId;
     var friends = (nk.friendsList(userId, 100).friends || []).filter(function (f) { return f.user && f.state !== 3; })
@@ -3229,57 +5091,329 @@ var rpcSocial = function (ctx, logger, nk) {
         return { id: u.userId, name: u.displayName || u.username, online: u.online, state: f.state,
             avatar: readProfile(nk, u.userId).avatar };
     });
-    return ok({ friends: friends, recent: readRecent(nk, userId), companies: readCompanies(nk, userId) });
+    var companies = sharedCompanies(nk, userId);
+    var ids = [];
+    companies.forEach(function (c) {
+        c.members.forEach(function (id) { if (ids.indexOf(id) < 0)
+            ids.push(id); });
+    });
+    var connected = [];
+    var names = {};
+    for (var i = 0; i < ids.length; i += 100) {
+        nk.usersGetId(ids.slice(i, i + 100)).forEach(function (u) {
+            names[u.userId] = u.displayName || u.username;
+            if (u.online)
+                connected.push(u.userId);
+        });
+    }
+    var tables = [];
+    if (companies.length) {
+        var rooms = nk.storageRead(companies.map(function (c) {
+            return { collection: ROOM_CODES, key: c.code, userId: SYSTEM_USER };
+        }));
+        rooms.forEach(function (room) {
+            var id = room.value.matchId;
+            var company = companies.filter(function (c) { return c.code === room.key && c.owner === room.value.owner; })[0];
+            if (!company || !id || room.value.closed)
+                return;
+            var match = nk.matchGet(id);
+            if (!match || !match.label)
+                return;
+            var label = parse(match.label);
+            if (label.k !== 'friends' || !label.a || label.p === 'finished')
+                return;
+            var faces = [];
+            label.u.forEach(function (uid, index) {
+                if (company.members.indexOf(uid) >= 0 && label.a[index] >= 0)
+                    faces.push(label.a[index]);
+            });
+            if (faces.length)
+                tables.push({ company_id: company.id, match_id: id, name: company.name,
+                    avatars: faces, seats: label.n, size: label.s, join: label.p === 'waiting' && label.n < label.s });
+        });
+    }
+    return ok({ friends: friends, recent: readRecent(nk, userId), companies: companies, tables: tables, company_names: names, company_online: connected });
 };
-/** Friend request (mutual once the other side adds back). Bots' ids are ignored quietly. */
-var rpcAddFriend = function (ctx, logger, nk, payload) {
-    var target = String(parse(payload).user_id || '');
-    if (!target || target === ctx.userId)
-        return fail('bad_user');
+/** Requests to players who have no account (a public table's bot, a deleted one): kept for the sender only
+ *  in server-only storage, so such a player answers like any other who has not accepted yet. */
+var UNANSWERED = 'unanswered';
+var UNANSWERED_KEPT = 200;
+function readUnanswered(nk, userId) {
+    var obj = readObject(nk, userId, UNANSWERED);
+    return obj ? { ids: obj.value.ids || [], version: obj.version } : { ids: [], version: '*' };
+}
+/** What `target` is to the player: none | sent (my request waits) | incoming (theirs waits) | friend. */
+function relationOf(nk, userId, target) {
+    var cursor = '';
+    do {
+        var page = nk.friendsList(userId, 1000, undefined, cursor || undefined);
+        var found = (page.friends || []).filter(function (f) { return f.user && f.user.userId === target; })[0];
+        if (found)
+            return ['friend', 'sent', 'incoming'][Number(found.state || 0)] || 'none';
+        cursor = page.cursor || '';
+    } while (cursor);
+    return readUnanswered(nk, userId).ids.indexOf(target) >= 0 ? 'sent' : 'none';
+}
+/** A history reference only resolves inside the caller's own finished games. */
+function friendTarget(nk, owner, payload) {
+    var ref = String(parse(payload).user_id || '');
+    if (ref.length > 64)
+        return '';
+    if (ref.indexOf('game:') !== 0)
+        return ref;
+    var parts = ref.split(':');
+    if (parts.length !== 3 || !parts[1] || !/^[0-9]$/.test(parts[2]))
+        return '';
+    var games = readGames(nk, owner);
+    for (var i = 0; i < games.length; i++) {
+        var g = games[i];
+        if (g.id === parts[1] && g.ended > 0 && g.contacts)
+            return g.contacts[Number(parts[2])] || '';
+    }
+    return '';
+}
+/** Payload {user_id} → {state}, see relationOf. */
+var rpcRelation = function (ctx, logger, nk, payload) {
     try {
-        nk.friendsAdd(ctx.userId, ctx.username, [target], [], {});
+        var target = friendTarget(nk, ctx.userId, payload);
+        if (!target || target === ctx.userId)
+            return fail('bad_user');
+        return ok({ state: relationOf(nk, ctx.userId, target) });
     }
     catch (e) {
-        logger.debug('rpc add_friend skipped user=%s target=%s', ctx.userId, target);
+        logger.warn('rpc relation_failed user=%s error=%s', ctx.userId, String(e));
+        return fail('busy');
     }
-    return ok({ ok: true });
 };
+/** Friend request, or the consent to theirs. Payload {user_id} → {ok, state}: the relation read after it,
+ *  never a guess. Nothing is sent again to a friend or while a request waits. {error: 'bad_user' | 'busy'}. */
+var rpcAddFriend = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    try {
+        var target = friendTarget(nk, userId, payload);
+        if (!target || target === userId)
+            return fail('bad_user');
+        var state = relationOf(nk, userId, target);
+        if (state === 'friend' || state === 'sent')
+            return ok({ ok: true, state: state });
+        if (nk.usersGetId([target]).length > 0) {
+            try {
+                nk.friendsAdd(userId, ctx.username, [target], [], {});
+            }
+            catch (e) {
+                logger.warn('rpc add_friend_failed user=%s error=%s', userId, String(e)); // The relation below tells.
+            }
+        }
+        else {
+            var kept = readUnanswered(nk, userId);
+            nk.storageWrite([{ collection: COLLECTION, key: UNANSWERED, userId: userId, version: kept.version,
+                    value: { ids: kept.ids.concat([target]).slice(-UNANSWERED_KEPT) }, permissionRead: 0, permissionWrite: 0 }]);
+        }
+        state = relationOf(nk, userId, target);
+        logger.info('rpc add_friend user=%s state=%s', userId, state);
+        return state === 'friend' || state === 'sent' ? ok({ ok: true, state: state }) : fail('busy');
+    }
+    catch (e) {
+        logger.warn('rpc add_friend_failed user=%s error=%s', userId, String(e));
+        return fail('busy');
+    }
+};
+var COMPANY_LIMIT = 6;
+function companyRoomSize(count) {
+    return count <= CONFIG.roomSizes[0] ? CONFIG.roomSizes[0] : COMPANY_LIMIT;
+}
 var rpcCreateCompany = function (ctx, logger, nk, payload) {
     var req = parse(payload);
     var userId = ctx.userId;
     var name = String(req.name || '').trim().slice(0, 24);
     if (!name)
         return fail('bad_name');
-    var members = Array.isArray(req.members) ? req.members.map(String).slice(0, 9) : [];
-    var list = readCompanies(nk, userId);
+    var members = Array.isArray(req.members) ? req.members.map(String) : [];
+    var allowed = confirmedIds(nk, userId);
+    if (members.length + 1 > COMPANY_LIMIT)
+        return fail('full');
+    if (members.some(function (id, i) {
+        return id === userId || members.indexOf(id) !== i || allowed.indexOf(id) < 0;
+    }))
+        return fail('bad_members');
+    var excluded = excludedPeers(nk, userId, members);
+    if (members.some(function (id) { return excluded.indexOf(id) >= 0; }))
+        return fail('bad_members');
+    var saved = readObject(nk, userId, 'companies');
+    var list = saved ? saved.value.companies : [];
     var code = freeRoomCode(nk);
     var company = { id: nk.uuidv4(), name: name, code: code, members: members };
     list.push(company);
-    writeCompanies(nk, userId, list);
-    nk.storageWrite([{
-            collection: ROOM_CODES, key: code, userId: SYSTEM_USER,
-            value: { matchId: '', company: name, owner: userId }, permissionRead: 0, permissionWrite: 0,
-        }]);
+    try {
+        nk.storageWrite([{
+                collection: COLLECTION, key: 'companies', userId: userId, value: { companies: list },
+                version: saved ? saved.version : '*', permissionRead: 0, permissionWrite: 0,
+            }, {
+                collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: '*',
+                value: { matchId: '', company: name, owner: userId, size: companyRoomSize(members.length + 1) }, permissionRead: 0, permissionWrite: 0,
+            }]);
+    }
+    catch (e) {
+        return fail('busy');
+    }
+    members.forEach(function (id) {
+        try {
+            nk.notificationSend(id, 'company', {}, NOTIFY_COMPANY, userId, false);
+        }
+        catch (e) {
+            logger.warn('company notify failed %s', e);
+        }
+    });
     logger.info('rpc company_created user=%s code=%s members=%d', userId, code, members.length);
     return ok({ company: company });
+};
+/** One version-checked write updates the code and all per-player views together.
+ * An old group has only the creator's list. Freeze its current roster on first edit. */
+var rpcEditCompany = function (ctx, logger, nk, payload) {
+    var req = parse(payload);
+    var actor = ctx.userId;
+    var view = sharedCompanies(nk, actor).filter(function (c) { return c.id === req.company_id; })[0];
+    if (!view || !view.owner)
+        return fail('company_not_found');
+    var owner = view.owner;
+    var source = readObject(nk, owner, 'companies');
+    if (!source)
+        return fail('company_not_found');
+    var current = source.value.companies.filter(function (c) { return c.id === view.id; })[0];
+    if (!current || (current.owner && current.owner !== owner) || (current.revision || 0) !== req.revision)
+        return fail('stale');
+    var name = current.name;
+    var nextOwner = owner;
+    var roster = [owner];
+    var valid = current.revision ? current.members : confirmedIds(nk, owner);
+    current.members.forEach(function (id) {
+        if (valid.indexOf(id) >= 0 && roster.indexOf(id) < 0)
+            roster.push(id);
+    });
+    if (roster.indexOf(actor) < 0)
+        return fail('company_not_found');
+    var affected = roster.slice();
+    var target = String(req.target || '');
+    if (actor !== owner && req.action !== 'leave')
+        return fail('not_owner');
+    switch (req.action) {
+        case 'rename':
+            name = String(req.name || '').trim();
+            if (!name || name.length > 24 || /[\r\n]/.test(name))
+                return fail('bad_name');
+            break;
+        case 'add':
+            if (roster.length >= COMPANY_LIMIT)
+                return fail('full');
+            if (!target || roster.indexOf(target) >= 0 || confirmedIds(nk, actor).indexOf(target) < 0 ||
+                excludedPeers(nk, actor, [target]).indexOf(target) >= 0)
+                return fail('bad_members');
+            roster.push(target);
+            affected.push(target);
+            break;
+        case 'transfer':
+            if (target === actor || roster.indexOf(target) < 0 || view.members.indexOf(target) < 0)
+                return fail('bad_members');
+            nextOwner = target;
+            break;
+        case 'leave':
+            if (actor === owner)
+                return fail('transfer_first');
+            roster.splice(roster.indexOf(actor), 1);
+            break;
+        case 'close':
+            if (roster.length !== 1)
+                return fail('transfer_first');
+            roster = [];
+            break;
+        default: return fail('bad_action');
+    }
+    var room = nk.storageRead([{ collection: ROOM_CODES, key: current.code, userId: SYSTEM_USER }])[0];
+    if (room && room.value.owner && room.value.owner !== owner)
+        return fail('stale');
+    var writes = [{
+            collection: ROOM_CODES, key: current.code, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
+            version: room ? room.version : '*',
+            value: roster.length ? { matchId: room ? room.value.matchId : '', owner: nextOwner, company: name, size: companyRoomSize(roster.length) } : { closed: true },
+        }];
+    var revision = (current.revision || 0) + 1;
+    affected.forEach(function (id) {
+        var old = id === owner ? source : readObject(nk, id, 'companies');
+        var list = old ? old.value.companies.filter(function (c) { return c.id !== current.id; }) : [];
+        if (roster.indexOf(id) >= 0)
+            list.push({
+                id: current.id, code: current.code, name: name, owner: nextOwner, revision: revision,
+                members: roster.filter(function (member) { return member !== id; }),
+            });
+        writes.push({ collection: COLLECTION, key: 'companies', userId: id, version: old ? old.version : '*',
+            value: { companies: list }, permissionRead: 0, permissionWrite: 0 });
+    });
+    try {
+        nk.storageWrite(writes);
+    }
+    catch (e) {
+        return fail('stale');
+    }
+    if ((req.action === 'rename' || req.action === 'add') && room && room.value.matchId) {
+        try {
+            nk.matchSignal(room.value.matchId, 'refresh_company');
+        }
+        catch (e) {
+            logger.debug('company room no longer live');
+        }
+    }
+    affected.forEach(function (id) {
+        if (id === actor)
+            return;
+        try {
+            nk.notificationSend(id, 'company', {}, NOTIFY_COMPANY, actor, false);
+        }
+        catch (e) {
+            logger.warn('company notify failed %s', e);
+        }
+    });
+    return ok({ ok: true, revision: revision });
 };
 /** Company room by its permanent code: join the live one or open it. */
 var rpcOpenCompany = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
     var id = String(parse(payload).company_id || '');
-    var company = readCompanies(nk, userId).filter(function (c) { return c.id === id; })[0];
+    var company = sharedCompanies(nk, userId).filter(function (c) { return c.id === id; })[0];
     if (!company)
         return fail('company_not_found');
-    var live = roomMatchOf(nk, company.code);
-    if (live)
-        return ok({ match_id: live, code: company.code });
-    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: company.code, company: company.name });
-    nk.storageWrite([{
-            collection: ROOM_CODES, key: company.code, userId: SYSTEM_USER,
-            value: { matchId: matchId, company: company.name, owner: userId }, permissionRead: 0, permissionWrite: 0,
-        }]);
-    return ok({ match_id: matchId, code: company.code });
+    var row = nk.storageRead([{ collection: ROOM_CODES, key: company.code, userId: SYSTEM_USER }])[0];
+    return openPermanentRoom(nk, userId, company.code, company.name, company.owner, row);
 };
+/** A concurrent opener uses the winning room. An unclaimed empty match expires on its own. */
+function openPermanentRoom(nk, userId, code, name, owner, row) {
+    if (row && (row.value.closed || (row.value.owner && row.value.owner !== owner)))
+        return fail('company_not_found');
+    if (row && row.value.company)
+        name = row.value.company;
+    var live = row && row.value.matchId;
+    if (live && nk.matchGet(live))
+        return ok({ match_id: live, code: code });
+    var size = row && row.value.size;
+    if (!size) {
+        var saved = readObject(nk, owner, 'companies');
+        var groups = saved ? saved.value.companies : [];
+        var group = groups.filter(function (c) { return c.code === code; })[0];
+        size = companyRoomSize(group ? group.members.length + 1 : 1);
+    }
+    var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'friends', host: userId, code: code, company: name, size: String(size) });
+    try {
+        nk.storageWrite([{
+                collection: ROOM_CODES, key: code, userId: SYSTEM_USER, version: row ? row.version : '*',
+                value: { matchId: matchId, company: name, owner: owner, size: size }, permissionRead: 0, permissionWrite: 0,
+            }]);
+    }
+    catch (e) {
+        matchId = roomMatchOf(nk, code);
+        if (!matchId)
+            return fail('busy');
+    }
+    return ok({ match_id: matchId, code: code });
+}
 /** In-app invites (socket notifications); push services come with the platform builds. */
 var rpcInvite = function (ctx, logger, nk, payload) {
     var req = parse(payload);
@@ -3289,16 +5423,18 @@ var rpcInvite = function (ctx, logger, nk, payload) {
         return fail('room_not_found');
     var ids = Array.isArray(req.user_ids) ? req.user_ids.map(String) : [];
     if (req.company_id) {
-        var company = readCompanies(nk, userId).filter(function (c) { return c.id === String(req.company_id); })[0];
+        var company = sharedCompanies(nk, userId).filter(function (c) { return c.id === String(req.company_id); })[0];
         if (company)
             ids = ids.concat(company.members);
     }
     var name = displayNameOf(nk, userId);
     var sent = 0;
     for (var i = 0; i < ids.length && i < 20; i++) {
-        if (ids[i] === userId)
+        if (ids[i] === userId || ids.indexOf(ids[i]) !== i)
             continue;
         try {
+            if (readBlocked(nk, ids[i]).indexOf(userId) >= 0 || readBlocked(nk, userId).indexOf(ids[i]) >= 0)
+                continue;
             nk.notificationSend(ids[i], name + ' зовёт за стол', { code: code, from: name }, NOTIFY_ROOM_INVITE, userId, true);
             sent++;
         }
@@ -3311,6 +5447,8 @@ var rpcInvite = function (ctx, logger, nk, payload) {
 };
 var rpcReport = function (ctx, logger, nk, payload) {
     var req = parse(payload);
+    if (!req.user_id || req.user_id === ctx.userId)
+        return fail('bad_user');
     nk.storageWrite([{
             collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
             value: { from: ctx.userId, target: String(req.user_id || ''), reason: String(req.reason || '').slice(0, 40), time: Date.now() },
@@ -3322,7 +5460,7 @@ var rpcReport = function (ctx, logger, nk, payload) {
 var rpcBlock = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
     var target = String(parse(payload).user_id || '');
-    if (!target)
+    if (!target || target === userId)
         return fail('bad_user');
     var ids = readBlocked(nk, userId);
     if (ids.indexOf(target) < 0)
@@ -3334,7 +5472,7 @@ var rpcBlock = function (ctx, logger, nk, payload) {
 var rpcDeleteAccount = function (ctx, logger, nk) {
     var userId = ctx.userId;
     logger.info('rpc delete_account user=%s', userId);
-    nk.leaderboardRecordDelete(LEADERBOARD_CHIPS, userId);
+    deleteLeaderRecords(nk, logger, userId);
     nk.accountDeleteId(userId, false);
     return ok({ ok: true });
 };
@@ -3386,10 +5524,199 @@ var rpcAdminTuning = function (ctx, logger, nk, payload) {
     }
     return asciiJson({ settings: tuningReport(base, next), ignored: problems.concat(clean.dropped) });
 };
+// Dev tools of a test server: chips, level, experience, prestige, contracts and rewards on demand, for the
+// caller's own account only. They work only when the server runs with BC_DEV=1 (server/.env): without it
+// bc_dev answers `forbidden` and bc_profile says nothing about it. The client's build decides nothing.
+/** Largest amount of one press. */
+var DEV_MAX = 10000000;
+function devAllowed(env) {
+    return String((env || {})['BC_DEV'] || '') === '1';
+}
+/** Experience at which this level begins. */
+function xpAtLevel(level) {
+    var xp = 0;
+    for (var l = 1; l < level; l++)
+        xp += xpToNext(l);
+    return xp;
+}
+/** Changes the caller's totals and the prestige boards. False = not saved. */
+function devProgress(nk, userId, change) {
+    for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
+        var obj = readObject(nk, userId, PROGRESS_KEY);
+        var season = seasonAt(Date.now()).number;
+        var p = progressFrom(obj ? obj.value : null, season);
+        var before = p.prestige;
+        change(p);
+        try {
+            writeObject(nk, userId, PROGRESS_KEY, p, obj ? obj.version : '*');
+        }
+        catch (e) {
+            continue; // A game ended meanwhile: take its totals and try again.
+        }
+        if (p.prestige !== before) {
+            // The boards keep the best score: a lower one needs the old record gone.
+            if (p.prestige < before) {
+                nk.leaderboardRecordDelete(LEADERBOARD_PRESTIGE, userId);
+                createBoard(nk, seasonBoardId(season));
+                nk.leaderboardRecordDelete(seasonBoardId(season), userId);
+            }
+            if (p.prestige > 0)
+                writePrestigeRecords(nk, { id: userId, name: displayNameOf(nk, userId), avatar: readProfile(nk, userId).avatar }, p, season);
+        }
+        return true;
+    }
+    return false;
+}
+/** The start of a level; the last ones also get the prestige they ask for. */
+function toLevel(p, level) {
+    var to = Math.max(1, Math.min(PROGRESS.maxLevel, level));
+    p.xp = xpAtLevel(to);
+    p.prestige = Math.max(p.prestige, prestigeForLevel(to));
+}
+/** `contracts_done` = every goal reached (paid as in a game, the chest is ready), `contracts_reset` = the same goals from
+ *  zero and the chest closed, `contracts_new` = other goals from zero. */
+function devContracts(nk, logger, userId, cfg, op) {
+    if (!cfg.contracts)
+        return false;
+    var prices = contractPrices(cfg);
+    for (var attempt = 0; attempt < 5; attempt++) {
+        var opened = openContracts(nk, logger, userId, Date.now(), prices);
+        if (!opened)
+            return false;
+        var key = opened.today.day;
+        var got = readContracts(nk, userId, [key])[key];
+        if (!got)
+            continue;
+        var day = got.value;
+        var rev = day.rev;
+        var coins = 0;
+        if (op === 'contracts_done') {
+            day.goals.forEach(function (g) {
+                if (!goalDone(g))
+                    coins += g.coins;
+                g.have = g.need;
+            });
+        }
+        else if (op === 'contracts_reset') {
+            day.goals.forEach(function (g) { g.have = 0; });
+            day.chest.claimed = false;
+        }
+        else {
+            var last = day.goals.map(function (g) { return g.id; });
+            day = newContractDay(key, pickContracts(CONFIG.contracts, CONFIG.contractsFirstDay, userId, key + '/' + rev, last), contractPrices(cfg, playerClubPercent(nk, userId)));
+        }
+        day.rev = rev + 1;
+        try {
+            commitContracts(nk, logger, userId, [contractWrite(userId, CONTRACTS, key, day, got.version)], coins, { reason: 'dev' });
+            return true;
+        }
+        catch (e) {
+            // Changed meanwhile: read again.
+        }
+    }
+    return false;
+}
+/** Everything the level gave is granted anew and announced as new; the choice of a title is forgotten. */
+function devRewards(nk, logger, userId) {
+    if (!updateProfile(nk, userId, function (p) { delete p.title; }))
+        return false;
+    writeObject(nk, userId, LEVEL_ITEMS_KEY, { items: [], unseen: [] });
+    var p = readProgress(nk, userId);
+    return grantRewards(nk, logger, userId, levelOf(p.xp, p.prestige).level) !== null;
+}
+/** One command of the dev window. Payload {op, value} → {ok} | {error: 'forbidden' | 'bad_op' | 'bad_value' | 'busy'}. */
+var rpcDev = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    if (!userId || !devAllowed(ctx.env))
+        return fail('forbidden');
+    var req = parse(payload);
+    var op = String(req.op || '');
+    var value = req.value === undefined ? 0 : req.value;
+    if (typeof value !== 'number' || value % 1 !== 0 || Math.abs(value) > DEV_MAX)
+        return fail('bad_value');
+    var done = false;
+    if (op === 'season_test') {
+        var key = 'dev_season_test_v1';
+        if (readObject(nk, userId, key))
+            return fail('already_paid');
+        var tier = PROGRESS.prizeTiers[PROGRESS.prizeTiers.length - 1];
+        try {
+            commitSeason(nk, logger, userId, key, { season: 0, chips: tier.chips, top: tier.top }, true);
+            done = true;
+        }
+        catch (e) {
+            if (readObject(nk, userId, key))
+                return fail('already_paid');
+            return fail('busy');
+        }
+    }
+    else if (op === 'chips') {
+        try {
+            changeChips(nk, logger, userId, Math.max(value, -chipsOf(nk, userId)), 'dev', {});
+            done = true;
+        }
+        catch (e) {
+            logger.warn('dev chips_failed user=%s error=%s', userId, String(e));
+        }
+    }
+    else if (op === 'xp') {
+        done = devProgress(nk, userId, function (p) { p.xp = Math.max(0, p.xp + value); });
+    }
+    else if (op === 'level') {
+        done = devProgress(nk, userId, function (p) { toLevel(p, value); });
+    }
+    else if (op === 'level_add') {
+        done = devProgress(nk, userId, function (p) { toLevel(p, levelOf(p.xp, p.prestige).level + value); });
+    }
+    else if (op === 'level_edge') {
+        // One point short of the next level: any finished game raises it.
+        done = devProgress(nk, userId, function (p) {
+            var level = levelOf(p.xp, p.prestige).level;
+            if (level >= PROGRESS.maxLevel)
+                return;
+            toLevel(p, level + 1);
+            p.xp -= 1;
+        });
+    }
+    else if (op === 'prestige') {
+        done = devProgress(nk, userId, function (p) {
+            p.prestige = Math.max(0, p.prestige + value);
+            p.seasonPrestige = Math.max(0, p.seasonPrestige + value);
+        });
+    }
+    else if (op === 'contracts_done' || op === 'contracts_reset' || op === 'contracts_new') {
+        done = devContracts(nk, logger, userId, loadTuning(ctx, nk, logger).values, op);
+    }
+    else if (op === 'rewards') {
+        done = devRewards(nk, logger, userId);
+    }
+    else if (op === 'games_add') {
+        // The first games with hints (completedGames): counted as if they were played. The last one ends
+        // the whole onboarding: without the lesson the menu shows no «Контракты дня».
+        done = updateProfile(nk, userId, function (p) {
+            p.completedGames = Math.max(0, Math.min(CONFIG.completedGamesCap, p.completedGames + value));
+            if (p.completedGames >= CONFIG.completedGamesCap)
+                p.lessonDone = p.visited = true;
+        });
+    }
+    else if (op === 'newcomer') {
+        done = updateProfile(nk, userId, function (p) {
+            p.visited = false;
+            p.lessonDone = false;
+            p.named = false;
+            p.completedGames = 0;
+        });
+    }
+    else {
+        return fail('bad_op');
+    }
+    logger.info('dev command user=%s op=%s value=%d done=%s', userId, op, value, String(done));
+    return done ? ok({ ok: true }) : fail('busy');
+};
 // Nakama entry point: registers the table match, the lobby RPCs and the account hook.
 // Built by `npm run build` into ../nakama/modules/index.js (one ES5 file, global functions).
 var InitModule = function (ctx, logger, nk, initializer) {
-    nk.leaderboardCreate(LEADERBOARD_CHIPS, true, "descending" /* nkruntime.SortOrder.DESCENDING */, "set" /* nkruntime.Operator.SET */, null, {}, true);
+    ensureBoards(nk);
     initializer.registerMatch(MATCH_MODULE, {
         matchInit: matchInit,
         matchJoinAttempt: matchJoinAttempt,
@@ -3404,17 +5731,26 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_game_seen', rpcGameSeen);
     initializer.registerRpc('bc_contracts', rpcContracts);
     initializer.registerRpc('bc_contracts_claim', rpcContractsClaim);
+    initializer.registerRpc('bc_club_gift', rpcClubGift);
+    initializer.registerRpc('bc_club_gift_claim', rpcClubGiftClaim);
     initializer.registerRpc('bc_mark_visited', rpcMarkVisited);
     initializer.registerRpc('bc_set_name', rpcSetName);
+    initializer.registerRpc('bc_equip', rpcEquip);
+    initializer.registerRpc('bc_set_title', rpcSetTitle);
+    initializer.registerRpc('bc_set_avatar', rpcSetAvatar);
+    initializer.registerRpc('bc_rewards_seen', rpcRewardsSeen);
     initializer.registerRpc('bc_suggest_name', rpcSuggestName);
     initializer.registerRpc('bc_find_table', rpcFindTable);
     initializer.registerRpc('bc_create_room', rpcCreateRoom);
     initializer.registerRpc('bc_join_room', rpcJoinRoom);
     initializer.registerRpc('bc_lesson_done', rpcLessonDone);
     initializer.registerRpc('bc_leaders', rpcLeaders);
+    initializer.registerRpc('bc_season_seen', rpcSeasonSeen);
     initializer.registerRpc('bc_social', rpcSocial);
+    initializer.registerRpc('bc_relation', rpcRelation);
     initializer.registerRpc('bc_add_friend', rpcAddFriend);
     initializer.registerRpc('bc_create_company', rpcCreateCompany);
+    initializer.registerRpc('bc_edit_company', rpcEditCompany);
     initializer.registerRpc('bc_open_company', rpcOpenCompany);
     initializer.registerRpc('bc_invite', rpcInvite);
     initializer.registerRpc('bc_report', rpcReport);
@@ -3422,8 +5758,11 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_delete_account', rpcDeleteAccount);
     initializer.registerRpc('bc_link', rpcLink);
     initializer.registerRpc('bc_admin_tuning', rpcAdminTuning);
+    initializer.registerRpc('bc_dev', rpcDev); // Refuses without BC_DEV=1; Nakama cannot register inside an `if`.
     initializer.registerAfterAuthenticateDevice(afterAuthenticateDevice);
     ensureTuningStored(nk, logger);
     var tuning = loadTuning(ctx, nk, logger);
+    if (devAllowed(ctx.env))
+        logger.warn('dev tools are ON (BC_DEV=1): any player can give themself chips and levels');
     logger.info('bluffcards module loaded tuning=%s search=%d bot_scale=%d', JSON.stringify(tuning.overrides), tuning.values.searchSec, tuning.values.botDelayScale);
 };
