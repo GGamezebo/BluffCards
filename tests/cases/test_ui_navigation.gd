@@ -59,9 +59,9 @@ func test_online_friend_shortcut() -> void:
 	var data := {"friends": [{"id": "f", "state": 0, "name": "Александра Сокол"},
 		{"id": "s", "state": 1, "name": "Исходящая", "online": true}]}
 	scene.online_events.ev_social.emit(data)
-	expect(not scene.online_dot.visible, "outgoing is not a friend")
+	expect(not scene.online_badge.visible, "outgoing is not a friend")
 	scene.online_events.ev_friend_presence.emit("f", true)
-	expect(scene.online_dot.visible, "online friend marks the dock")
+	expect(scene.online_badge.visible, "online friend marks the dock")
 	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
 	await _layout()
 	var calls := []
@@ -75,7 +75,7 @@ func test_online_friend_shortcut() -> void:
 	window.main_button.pressed.emit()
 	expect_eq(calls, [["f"], ["f"]], "group action kept")
 	scene.online_events.ev_friend_presence.emit("", false)
-	expect(not scene.online_dot.visible and window._invited.has("f"), "disconnect hides the dot and keeps the selection")
+	expect(not scene.online_badge.visible and window._invited.has("f"), "disconnect hides the dot and keeps the selection")
 	await _close(scene)
 
 
@@ -85,7 +85,7 @@ func test_requests_badge_and_order() -> void:
 	var friends := [{"id":"sent", "name":"А", "state":1}, {"id":"off", "name":"Б", "state":0},
 		{"id":"on", "name":"В", "state":0, "online":true}, {"id":"in", "name":"Г", "state":2}]
 	scene.online_events.ev_social.emit({"friends": friends})
-	expect(not scene.online_dot.visible and scene.requests_badge.visible and scene.requests_badge.text == "1", "only incoming requests count")
+	expect(scene.online_badge.visible and scene.online_badge.text == "1" and scene.requests_badge.visible and scene.requests_badge.text == "1", "only incoming requests count")
 	window.tabs.ev_selected.emit(2)
 	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
 	await _layout()
@@ -96,6 +96,11 @@ func test_requests_badge_and_order() -> void:
 			keys.append(child.key)
 	expect_eq(keys, ["in", "on", "off", "sent"], "requests, online, offline, outgoing")
 	expect(scene.requests_badge.visible, "viewing does not accept")
+	expect(not scene.online_badge.get_global_rect().intersects(scene.requests_badge.get_global_rect()), "both counts fit")
+	scene.online_events.ev_friend_presence.emit("off", true)
+	expect_eq(scene.online_badge.text, "2", "online count changes independently of requests")
+	scene.online_events.ev_friend_presence.emit("off", false)
+	await _layout()
 	window._toggle_invite("on")
 	var answers := []
 	var receive := func(id: String) -> void: answers.append(id)
@@ -252,7 +257,7 @@ func test_shared_company_presence_is_separate_from_friends() -> void:
 	scene.get_node("Column/Frame/Dock/Friends").pressed.emit()
 	window.tabs.ev_selected.emit(1)
 	await _layout()
-	expect(not scene.online_dot.visible and window.online_count == 0, "company member is not added to friends")
+	expect(not scene.online_badge.visible and window.online_count == 0, "company member is not added to friends")
 	var invites := []
 	window.ev_gather_company.connect(func(id: String, ids: Array) -> void: invites.append([id, ids]))
 	var button := window.list.find_child("Invite", true, false) as Button

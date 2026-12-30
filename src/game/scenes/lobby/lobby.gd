@@ -84,7 +84,7 @@ const LIVE_TABLE := preload("res://src/game/scenes/lobby/live_table.tscn")
 @onready var _table_refresh: Timer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables/Refresh
 var _tables: Array = []
 
-@onready var online_dot: Panel = $Column/Frame/Dock/Friends/Online
+@onready var online_badge: Label = $Column/Frame/Dock/Friends/Online
 const CompanyControls := preload("res://src/game/scenes/lobby/company_controls.gd")
 @onready var company_controls: CompanyControls = $ManageCompany/Center/Panel/Box/Content/Controls
 @onready var requests_badge: Label = $Column/Frame/Dock/Friends/Requests
@@ -364,7 +364,9 @@ func _show_social(data: Dictionary) -> void:
 func _show_requests() -> void:
 	var count := friends_window.incoming
 	requests_badge.visible = count > 0
-	online_dot.visible = count == 0 and friends_window.online_count > 0
+	var online := friends_window.online_count
+	online_badge.visible = online > 0
+	online_badge.text = str(online) if online < 100 else "99+"
 	requests_badge.text = str(count) if count < 100 else "99+"
 
 
