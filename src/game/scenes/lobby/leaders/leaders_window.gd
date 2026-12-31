@@ -10,6 +10,8 @@ signal ev_request(board: String, scope: String)
 signal ev_tournaments
 signal ev_prize(data: Dictionary)
 
+@onready var info: Button = $Margin/Box/Heading/Info
+@onready var details: Label = $Margin/Box/Details
 @onready var prize_button: Button = $Margin/Box/Header/Prize
 
 const SCOPES: Array[String] = ["all", "friends"]
@@ -50,15 +52,16 @@ var _answers: Dictionary = {}
 
 
 func _ready() -> void:
+	info.toggled.connect(func(open: bool) -> void:
+		details.visible = open
+		info.text = "×" if open else "i")
 	for i in boards.size():
 		var button := tabs.row.get_child(i) as Button
 		button.accessibility_name = tabs.options[i]
 		button.tooltip_text = tabs.options[i]
 		button.text = ""
 		button.icon = boards[i].icon
-		button.add_theme_color_override("icon_pressed_color", Color("34210f"))
-		button.add_theme_color_override("icon_hover_pressed_color", Color("34210f"))
-		button.add_theme_color_override("icon_normal_color", Color("edd096"))
+		button.theme_type_variation = &"NoirTab"
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 44)
@@ -104,6 +107,7 @@ func _key() -> String:
 
 
 func _open_table() -> void:
+	info.button_pressed = false
 	scroll.scroll_vertical = 0
 	_render()
 	ev_request.emit(_style().board, SCOPES[scope_switch.selected])
@@ -133,9 +137,9 @@ func _render() -> void:
 	_clear()
 	prize_button.visible = style.board == "season" and data.get("prize") is Dictionary
 	_render_heading(style, data.get("season", {}))
+	podiums[tabs.selected].setup(rows, style)
 	for i in podiums.size():
 		podiums[i].visible = i == tabs.selected
-	podiums[tabs.selected].setup(rows, style)
 	for row: Dictionary in rows.slice(podiums[tabs.selected].places.size()):
 		_add_row(list, row, style)
 	if data.is_empty():
@@ -150,7 +154,9 @@ func _render() -> void:
 
 func _render_heading(style: LeaderboardStyle, season: Dictionary) -> void:
 	var number := int(season.get("number", 0))
-	heading_label.text = "◆ %s ◆" % (style.heading.replace("%d", str(number) if number > 0 else "").strip_edges())
+	heading_label.text = style.heading
+	details.text = style.explanation
+	$Margin/Box/Description.text = style.description
 	season_left_label.visible = style.seasonal and number > 0
 	season_left_label.text = time_left_text(int(season.get("ends_in_sec", 0)))
 
@@ -166,8 +172,13 @@ func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
 	join_box.visible = not mine is Dictionary
 	tournaments_button.visible = style.board not in ["mastery", "streak"]
 	join_label.text = style.join_text
+	var meter: ProgressBar = $Margin/Box/Dock/Join/Qualification
+	meter.hide()
 	if style.board == "mastery" and data.has("qualification"):
 		var q: Dictionary = data.qualification
+		meter.max_value = q.required
+		meter.value = q.games
+		meter.visible = q.games < q.required
 		join_label.text = "Публичные партии · %d/%d" % [q.games, q.required]
 	goal_label.visible = mine is Dictionary
 	if mine is Dictionary:
@@ -179,7 +190,7 @@ func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
 		else:
 			dock_title.text = "◆ ВЫ И СОСЕДИ ◆"
 	else:
-		dock_title.text = "◆ ВАС ПОКА НЕТ ◆"
+		dock_title.text = "◆ ДО РЕЙТИНГА ◆" if meter.visible else "◆ ВАС ПОКА НЕТ ◆"
 	dock.show()
 
 

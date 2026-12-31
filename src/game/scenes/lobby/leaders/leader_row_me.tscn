@@ -6,13 +6,13 @@
 theme_type_variation = &"NoirLeaderRowMe"
 
 [node name="Rank" parent="Box" index="0"]
-theme_type_variation = &"NoirLeaderInk"
+theme_type_variation = &"NoirLeaderScore"
 
 [node name="Name" parent="Box" index="2"]
-theme_type_variation = &"NoirLeaderInk"
+theme_type_variation = &"NoirLeaderScore"
 
 [node name="Score" parent="Box" index="3"]
-theme_type_variation = &"NoirLeaderInk"
+theme_type_variation = &"NoirLeaderScore"
 
 [node name="Rim" parent="Box/Medal" index="1"]
 theme_type_variation = &"NoirMedalRimMe"

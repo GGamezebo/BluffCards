@@ -44,7 +44,7 @@ text_overrun_behavior = 3
 
 [node name="Score" type="Label" parent="Box"]
 layout_mode = 2
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirLeaderScore"
 text = "812"
 
 [node name="Icon" type="TextureRect" parent="Box"]

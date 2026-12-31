@@ -6,6 +6,7 @@
 
 [sub_resource type="AtlasTexture" id="cell"]
 atlas = ExtResource("2_atlas")
+filter_clip = true
 region = Rect2(0, 0, 192, 240)
 
 [node name="Medal" type="Control" node_paths=PackedStringArray("face")]

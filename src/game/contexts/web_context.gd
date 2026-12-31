@@ -9,6 +9,9 @@ var _text_fields := WebTextFields.new()
 
 
 func _enter() -> void:
+	var browser := JavaScriptBridge.get_interface("window")
+	if browser:
+		ClubBust.web_root = str(JavaScriptBridge.create_object("URL", "./", browser.location.href).href)
 	if platform_caps != null:
 		platform_caps.platform = "web"
 		platform_caps.share_sheet = false
@@ -20,5 +23,6 @@ func _enter() -> void:
 
 
 func deinit() -> void:
+	ClubBust.web_root = ""
 	_text_fields.stop()
 	super.deinit()

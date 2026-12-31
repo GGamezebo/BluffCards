@@ -31,3 +31,20 @@ func test_profile_art_uses_own_portrait_and_watches_only_on_screen() -> void:
 	art.queue_free()
 	await tree.process_frame
 	expect(not sensor.wanted, "leaving the tree releases the sensor")
+
+
+func test_profile_preserves_whole_illustration_at_both_stage_heights() -> void:
+	var art := load("res://src/game/scenes/lobby/profile_art.tscn").instantiate() as ProfileArt
+	tree.root.add_child(art)
+	var ids := range(art.portrait.count)
+	ids.append(1001)
+	for height in [470, 690]:
+		art.size = Vector2(852, height)
+		for id in ids:
+			art.setup(id)
+			var frame := art.large if art.large.visible else art.portrait.face
+			var area := Rect2(art.global_position, art.size * Vector2(0.57, 1))
+			expect(area.encloses(frame.get_global_rect()), "portrait %d inside stage at %d" % [id, height])
+			expect_eq(frame.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "preserve proportions")
+	art.queue_free()
+	await tree.process_frame

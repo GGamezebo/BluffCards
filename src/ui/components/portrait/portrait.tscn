@@ -6,6 +6,7 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_hcw1o"]
 atlas = ExtResource("2_atlas")
+filter_clip = true
 region = Rect2(0, 0, 192, 240)
 
 [node name="Portrait" type="Control" unique_id=1025997869 node_paths=PackedStringArray("face")]
@@ -51,6 +52,7 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("AtlasTexture_hcw1o")
 expand_mode = 1
+texture_filter = 4
 stretch_mode = 6
 
 [node name="Frame" type="Panel" parent="." unique_id=332640161]

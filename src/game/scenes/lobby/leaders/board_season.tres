@@ -6,6 +6,10 @@
 [resource]
 script = ExtResource("1_s")
 board = "season"
+explanation = "Занимайте призовые места в платных турнирах. В начале нового сезона отсчёт престижа начнётся заново."
+description = "Престиж за текущий сезон"
+light = Color(0.14, 0.235, 0.376, 1)
+monochrome = 0
 heading = "Чемпионы"
 empty_text = "Сезон только начался.\nПервое место свободно."
 icon = ExtResource("2_icon")

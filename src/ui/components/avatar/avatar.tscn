@@ -12,6 +12,7 @@ corner_radius_bottom_left = 200
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6ie7l"]
 atlas = ExtResource("2_atlas")
+filter_clip = true
 region = Rect2(0, 6, 192, 192)
 
 [sub_resource type="StyleBoxFlat" id="rim"]
@@ -88,6 +89,7 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("AtlasTexture_6ie7l")
 expand_mode = 1
+texture_filter = 4
 stretch_mode = 6
 
 [node name="Rim" type="Panel" parent="." unique_id=23864842]

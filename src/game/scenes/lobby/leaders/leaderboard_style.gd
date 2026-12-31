@@ -6,7 +6,11 @@ extends Resource
 
 ## Board id of RPC bc_leaders.
 @export var board: String = "season"
-## Ornament line over the podium; `%d` takes the season number.
+## Always visible under the category name.
+@export var description: String
+@export_multiline var explanation: String
+@export var light: Color
+@export_range(0.0, 1.0) var monochrome: float = 0.0
 @export var heading: String = "СЕЗОН %d"
 ## Shows the time left in the season next to the heading.
 @export var seasonal: bool = true
@@ -14,8 +18,8 @@ extends Resource
 @export var unit_forms: PackedStringArray = ["престижа", "престижа", "престижа"]
 @export var icon: Texture2D
 @export var icon_tint: Color = Color(0.851, 0.702, 0.4, 1)
-## On the player's own gold row.
-@export var icon_tint_mine: Color = Color(0.169, 0.106, 0.043, 1)
+## On the player's highlighted row.
+@export var icon_tint_mine: Color = Color(0.973, 0.91, 0.69, 1)
 ## Shown while nobody is in the table.
 @export_multiline var empty_text: String = "Таблица пока пуста."
 ## How to get into the table, for a player who is not there.

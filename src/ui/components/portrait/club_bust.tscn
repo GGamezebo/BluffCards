@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/components/portrait/club_bust.gd" id="script"]
+[ext_resource type="Shader" path="res://src/ui/components/portrait/club_bust.gdshader" id="light"]
+[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="atlas"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="tilt"]
+
+[sub_resource type="AtlasTexture" id="tile"]
+atlas = ExtResource("atlas")
+region = Rect2(0, 0, 192, 240)
+filter_clip = true
+
+[sub_resource type="ShaderMaterial" id="mat"]
+shader = ExtResource("light")
+
+[node name="Bust" type="Control" node_paths=PackedStringArray("face", "download")]
+offset_right = 230.0
+offset_bottom = 320.0
+mouse_filter = 2
+script = ExtResource("script")
+face = NodePath("Face")
+download = NodePath("Download")
+tilt = ExtResource("tilt")
+
+[node name="Face" type="TextureRect" parent="."]
+material = SubResource("mat")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("tile")
+expand_mode = 1
+texture_filter = 4
+stretch_mode = 5
+
+[node name="Download" type="HTTPRequest" parent="."]
+timeout = 10.0
+body_size_limit = 262144

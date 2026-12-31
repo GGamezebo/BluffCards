@@ -5,20 +5,14 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/profile/city.png" id="city"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/profile/masha.png" id="masha"]
 [ext_resource type="Shader" path="res://src/game/scenes/lobby/profile_art.gdshader" id="water"]
-[ext_resource type="Script" path="res://src/ui/components/portrait/portrait.gd" id="portrait"]
-[ext_resource type="Texture2D" path="res://assets/art/portraits/noir_portraits.webp" id="atlas"]
 
 [ext_resource type="Texture2D" path="res://assets/art/noir/profile/fedora.png" id="fedora"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/club_card/portrait_mask.png" id="mask"]
+
+[ext_resource type="PackedScene" path="res://src/ui/components/portrait/club_bust.tscn" id="bust"]
 
 [sub_resource type="ShaderMaterial" id="river"]
 resource_local_to_scene = true
 shader = ExtResource("water")
-
-[sub_resource type="AtlasTexture" id="face"]
-atlas = ExtResource("atlas")
-region = Rect2(0, 0, 192, 240)
-filter_clip = true
 
 [node name="ProfileArt" type="Control" node_paths=PackedStringArray("city", "portrait", "large")]
 clip_contents = true
@@ -42,42 +36,23 @@ expand_mode = 1
 
 [node name="Large" type="TextureRect" parent="."]
 layout_mode = 1
-anchor_left = -0.075
+anchor_left = 0.0
 anchor_top = 0.022
-anchor_right = 0.616
+anchor_right = 0.56
 anchor_bottom = 1.0
 mouse_filter = 2
 texture = ExtResource("masha")
 expand_mode = 1
-stretch_mode = 4
+texture_filter = 4
+stretch_mode = 5
 
-[node name="Portrait" type="Control" parent="." node_paths=PackedStringArray("face")]
+[node name="Portrait" parent="." instance=ExtResource("bust")]
 visible = false
 layout_mode = 1
-anchor_left = -0.048
+anchor_left = 0.0
 anchor_top = 0.01
-anchor_right = 0.554
+anchor_right = 0.56
 anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("portrait")
-face = NodePath("Mask/Face")
-
-[node name="Mask" type="TextureRect" parent="Portrait"]
-clip_children = 1
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = ExtResource("mask")
-expand_mode = 1
-
-[node name="Face" type="TextureRect" parent="Portrait/Mask"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-texture = SubResource("face")
-expand_mode = 1
-stretch_mode = 6
+offset_right = 0.0
+offset_bottom = 0.0
+fade = 0.18

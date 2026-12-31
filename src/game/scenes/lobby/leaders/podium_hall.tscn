@@ -1,277 +1,250 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/podium.gd" id="1_s"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/podium_place.gd" id="2_place"]
-[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="3_noir"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/rays.svg" id="5_rays"]
-[ext_resource type="PackedScene" path="res://src/ui/components/portrait/portrait.tscn" id="10_face"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/plate_paper.tscn" id="12_plate"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/podium.gd" id="podium"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/podium_place.gd" id="place"]
+[ext_resource type="PackedScene" path="res://src/ui/components/portrait/club_bust.tscn" id="face"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
 
-[sub_resource type="Gradient" id="g_bg"]
-colors = PackedColorArray(0.353, 0.086, 0.094, 1, 0.165, 0.035, 0.043, 1)
-
-[sub_resource type="GradientTexture2D" id="bg"]
-gradient = SubResource("g_bg")
-width = 8
-height = 128
-fill_to = Vector2(0, 1)
-
-[sub_resource type="Gradient" id="g_glow"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(1, 0.745, 0.431, 0.4, 1, 0.745, 0.431, 0)
+[sub_resource type="Gradient" id="light"]
+colors = PackedColorArray(1, 1, 1, 0.65, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture2D" id="glow"]
-gradient = SubResource("g_glow")
-width = 256
-height = 256
+gradient = SubResource("light")
+width = 128
+height = 128
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="Gradient" id="g_shade"]
-offsets = PackedFloat32Array(0.6, 1)
-colors = PackedColorArray(0.039, 0.008, 0.012, 0, 0.039, 0.008, 0.012, 0.6)
-
-[sub_resource type="GradientTexture2D" id="shade"]
-gradient = SubResource("g_shade")
-width = 8
-height = 128
-fill_to = Vector2(0, 1)
-
-[node name="PodiumHall" type="Control" node_paths=PackedStringArray("card", "places")]
-custom_minimum_size = Vector2(0, 380)
-layout_mode = 3
-anchors_preset = 0
+[node name="Podium" type="Control" node_paths=PackedStringArray("card", "places")]
+custom_minimum_size = Vector2(0, 492)
 offset_right = 672.0
-offset_bottom = 380.0
+offset_bottom = 492.0
 size_flags_horizontal = 3
 size_flags_vertical = 0
 mouse_filter = 2
-theme = ExtResource("3_noir")
-script = ExtResource("1_s")
+theme = ExtResource("theme")
+script = ExtResource("podium")
+design_height = 492.0
 card = NodePath("Card")
-places = [NodePath("Card/Stage/First"), NodePath("Card/Stage/Second"), NodePath("Card/Stage/Third")]
+places = [NodePath("Card/First"), NodePath("Card/Second"), NodePath("Card/Third")]
 
 [node name="Card" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 0
+layout_mode = 0
 offset_right = 672.0
-offset_bottom = 380.0
+offset_bottom = 492.0
 mouse_filter = 2
 
-[node name="Shape" type="Panel" parent="Card"]
-clip_children = 1
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = -2.0
-offset_bottom = -2.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"NoirFill"
-
-[node name="Back" type="TextureRect" parent="Card/Shape"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = SubResource("bg")
-expand_mode = 1
-
-[node name="Rays" type="TextureRect" parent="Card/Shape"]
-self_modulate = Color(1, 1, 1, 0.13)
-texture_filter = 4
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -517.0
-offset_top = -351.0
-offset_right = 517.0
-offset_bottom = 683.0
-grow_horizontal = 2
-mouse_filter = 2
-texture = ExtResource("5_rays")
-expand_mode = 1
-
-[node name="Glow" type="TextureRect" parent="Card/Shape"]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -214.0
-offset_top = -77.0
-offset_right = 214.0
-offset_bottom = 351.0
-grow_horizontal = 2
+[node name="Light" type="TextureRect" parent="Card"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 672.0
+offset_bottom = 492.0
 mouse_filter = 2
 texture = SubResource("glow")
 expand_mode = 1
 
-[node name="Shade" type="TextureRect" parent="Card/Shape"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Second" type="Control" parent="Card" node_paths=PackedStringArray("portrait", "name_label", "score_label")]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 170.0
+offset_right = 672.0
+offset_bottom = 318.0
 mouse_filter = 2
-texture = SubResource("shade")
-expand_mode = 1
-
-[node name="Stage" type="Control" parent="Card"]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -336.0
-offset_right = 336.0
-offset_bottom = 380.0
-grow_horizontal = 2
-mouse_filter = 2
-
-[node name="Second" type="Control" parent="Card/Stage" node_paths=PackedStringArray("portrait", "name_label", "score_label", "icon")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 18.0
-offset_top = 78.0
-offset_right = 217.0
-offset_bottom = 348.0
-mouse_filter = 2
-script = ExtResource("2_place")
+script = ExtResource("place")
 portrait = NodePath("Face")
-name_label = NodePath("Plate/Box/Name")
-score_label = NodePath("Plate/Box/Row/Score")
-icon = NodePath("Plate/Box/Row/Icon")
+name_label = NodePath("Name")
+score_label = NodePath("Score")
 
-[node name="Face" parent="Card/Stage/Second" instance=ExtResource("10_face")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 20.0
+[node name="Rule" type="ColorRect" parent="Card/Second"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = -7.0
+offset_right = 660.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 0.27)
+
+[node name="Face" parent="Card/Second" instance=ExtResource("face")]
+layout_mode = 0
+offset_left = 212.0
 offset_top = 0.0
-offset_right = 179.0
-offset_bottom = 196.0
+offset_right = 340.0
+offset_bottom = 148.0
+mouse_filter = 2
+portrait_id = 35
+monochrome = 1.0
+fade = 0.21
+
+[node name="Rank" type="Label" parent="Card/Second"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 7.0
+offset_right = 145.0
+offset_bottom = 141.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardBig"
+text = "02"
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Name" type="Label" parent="Card/Second"]
+layout_mode = 0
+offset_left = 402.0
+offset_top = 22.0
+offset_right = 660.0
+offset_bottom = 71.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardName"
+text = "Игрок"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Score" type="Label" parent="Card/Second"]
+layout_mode = 0
+offset_left = 402.0
+offset_top = 71.0
+offset_right = 660.0
+offset_bottom = 126.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardValue"
+text = "1 240"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Third" type="Control" parent="Card" node_paths=PackedStringArray("portrait", "name_label", "score_label")]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 334.0
+offset_right = 672.0
+offset_bottom = 482.0
+mouse_filter = 2
+script = ExtResource("place")
+portrait = NodePath("Face")
+name_label = NodePath("Name")
+score_label = NodePath("Score")
+
+[node name="Rule" type="ColorRect" parent="Card/Third"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = -7.0
+offset_right = 660.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(0.851, 0.702, 0.4, 0.27)
+
+[node name="Face" parent="Card/Third" instance=ExtResource("face")]
+layout_mode = 0
+offset_left = 212.0
+offset_top = 0.0
+offset_right = 340.0
+offset_bottom = 148.0
+mouse_filter = 2
 portrait_id = 19
+monochrome = 1.0
+fade = 0.21
 
-[node name="Plate" parent="Card/Stage/Second" instance=ExtResource("12_plate")]
-layout_mode = 1
-anchors_preset = 0
+[node name="Rank" type="Label" parent="Card/Third"]
+layout_mode = 0
 offset_left = 0.0
-offset_top = 177.0
-offset_right = 199.0
-offset_bottom = 269.0
-
-[node name="Rank" type="Label" parent="Card/Stage/Second"]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 11.0
-offset_top = -9.0
-offset_right = 55.0
-offset_bottom = 35.0
-theme_type_variation = &"NoirRankToken"
-text = "2"
+offset_top = 7.0
+offset_right = 145.0
+offset_bottom = 141.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardBig"
+text = "03"
 horizontal_alignment = 1
 vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="Third" type="Control" parent="Card/Stage" node_paths=PackedStringArray("portrait", "name_label", "score_label", "icon")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 454.0
-offset_top = 78.0
-offset_right = 653.0
-offset_bottom = 348.0
+[node name="Name" type="Label" parent="Card/Third"]
+layout_mode = 0
+offset_left = 402.0
+offset_top = 22.0
+offset_right = 660.0
+offset_bottom = 71.0
 mouse_filter = 2
-script = ExtResource("2_place")
+theme_type_variation = &"NoirBoardName"
+text = "Игрок"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Score" type="Label" parent="Card/Third"]
+layout_mode = 0
+offset_left = 402.0
+offset_top = 71.0
+offset_right = 660.0
+offset_bottom = 126.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardValue"
+text = "1 240"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="First" type="Control" parent="Card" node_paths=PackedStringArray("portrait", "name_label", "score_label")]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 6.0
+offset_right = 672.0
+offset_bottom = 154.0
+mouse_filter = 2
+script = ExtResource("place")
 portrait = NodePath("Face")
-name_label = NodePath("Plate/Box/Name")
-score_label = NodePath("Plate/Box/Row/Score")
-icon = NodePath("Plate/Box/Row/Icon")
+name_label = NodePath("Name")
+score_label = NodePath("Score")
 
-[node name="Face" parent="Card/Stage/Third" instance=ExtResource("10_face")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 20.0
+[node name="Face" parent="Card/First" instance=ExtResource("face")]
+layout_mode = 0
+offset_left = 212.0
 offset_top = 0.0
-offset_right = 179.0
-offset_bottom = 196.0
-portrait_id = 44
+offset_right = 340.0
+offset_bottom = 148.0
+mouse_filter = 2
+portrait_id = 67
+monochrome = 1.0
+fade = 0.21
 
-[node name="Plate" parent="Card/Stage/Third" instance=ExtResource("12_plate")]
-layout_mode = 1
-anchors_preset = 0
+[node name="Rank" type="Label" parent="Card/First"]
+layout_mode = 0
 offset_left = 0.0
-offset_top = 177.0
-offset_right = 199.0
-offset_bottom = 269.0
-
-[node name="Rank" type="Label" parent="Card/Stage/Third"]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 11.0
-offset_top = -9.0
-offset_right = 55.0
-offset_bottom = 35.0
-theme_type_variation = &"NoirRankToken"
-text = "3"
+offset_top = 7.0
+offset_right = 145.0
+offset_bottom = 141.0
+mouse_filter = 2
+theme_type_variation = &"NoirBoardBig"
+text = "01"
 horizontal_alignment = 1
 vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="First" type="Control" parent="Card/Stage" node_paths=PackedStringArray("portrait", "name_label", "score_label", "icon")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 229.0
-offset_top = 26.0
-offset_right = 443.0
-offset_bottom = 347.0
+[node name="Name" type="Label" parent="Card/First"]
+layout_mode = 0
+offset_left = 402.0
+offset_top = 22.0
+offset_right = 660.0
+offset_bottom = 71.0
 mouse_filter = 2
-script = ExtResource("2_place")
-portrait = NodePath("Face")
-name_label = NodePath("Plate/Box/Name")
-score_label = NodePath("Plate/Box/Row/Score")
-icon = NodePath("Plate/Box/Row/Icon")
-
-[node name="Face" parent="Card/Stage/First" instance=ExtResource("10_face")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 7.0
-offset_top = 0.0
-offset_right = 206.0
-offset_bottom = 247.0
-portrait_id = 48
-
-[node name="Plate" parent="Card/Stage/First" instance=ExtResource("12_plate")]
-layout_mode = 1
-anchors_preset = 0
-offset_left = 0.0
-offset_top = 229.0
-offset_right = 214.0
-offset_bottom = 321.0
-
-[node name="Rank" type="Label" parent="Card/Stage/First"]
-layout_mode = 1
-anchors_preset = 0
-offset_left = -2.0
-offset_top = -9.0
-offset_right = 42.0
-offset_bottom = 35.0
-theme_type_variation = &"NoirRankToken"
-text = "1"
-horizontal_alignment = 1
+theme_type_variation = &"NoirBoardName"
+text = "Игрок"
+horizontal_alignment = 2
 vertical_alignment = 1
+text_overrun_behavior = 3
 
-[node name="Frame" type="Panel" parent="Card"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+[node name="Score" type="Label" parent="Card/First"]
+layout_mode = 0
+offset_left = 402.0
+offset_top = 71.0
+offset_right = 660.0
+offset_bottom = 126.0
 mouse_filter = 2
-theme_type_variation = &"NoirFrame"
+theme_type_variation = &"NoirBoardValue"
+text = "1 240"
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3

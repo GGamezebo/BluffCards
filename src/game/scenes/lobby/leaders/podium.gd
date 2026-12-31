@@ -1,12 +1,10 @@
 class_name Podium
 extends Control
 
-## Illustrated card with the first three places. Each board has its own scene (teal with laurels,
-## claret with framed portraits, navy with chip stacks); the script only fills the places.
-
+## Fixed composition centered in the available column.
 ## Everything drawn; keeps its design height and is scaled as a whole.
 @export var card: Control
-@export var design_height: float = 380.0
+@export var design_height: float = 410.0
 ## First, second, third.
 @export var places: Array[PodiumPlace] = []
 
@@ -14,7 +12,6 @@ extends Control
 var card_scale: float = 1.0:
 	set(value):
 		card_scale = value
-		custom_minimum_size.y = design_height * value
 		_fit()
 
 
@@ -24,11 +21,14 @@ func _ready() -> void:
 
 
 func _fit() -> void:
-	card.scale = Vector2.ONE * card_scale
-	card.size = Vector2(size.x / card_scale, design_height)
+	var zoom := minf(card_scale, size.x / card.size.x)
+	card.scale = Vector2.ONE * zoom
+	card.position = Vector2((size.x - card.size.x * zoom) * 0.5, 0.0)
+	custom_minimum_size.y = design_height * zoom
 
 
 func setup(rows: Array, style: LeaderboardStyle) -> void:
+	$Card/Light.self_modulate = style.light
 	for i in places.size():
 		places[i].visible = i < rows.size()
 		if i < rows.size():

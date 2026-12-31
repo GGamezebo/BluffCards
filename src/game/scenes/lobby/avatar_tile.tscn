@@ -5,6 +5,7 @@
 
 [sub_resource type="AtlasTexture" id="face"]
 atlas = ExtResource("atlas")
+filter_clip = true
 region = Rect2(0, 0, 192, 240)
 
 [node name="AvatarTile" type="Button" node_paths=PackedStringArray("face", "mark")]
@@ -32,19 +33,23 @@ grow_vertical = 2
 mouse_filter = 2
 texture = SubResource("face")
 expand_mode = 1
+texture_filter = 4
 stretch_mode = 6
 
 [node name="Mark" type="Label" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = 1
+anchors_preset = 3
 anchor_left = 1.0
+anchor_top = 1.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = -46.0
-offset_top = 8.0
+offset_top = -46.0
 offset_right = -8.0
-offset_bottom = 46.0
+offset_bottom = -8.0
 grow_horizontal = 0
+grow_vertical = 0
 theme_type_variation = &"NoirFaceMark"
 text = "✓"
 horizontal_alignment = 1

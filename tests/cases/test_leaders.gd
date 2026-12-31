@@ -95,7 +95,11 @@ func test_neighbours_goal_and_late_answers() -> void:
 	expect_eq(_names(window.list), ["4 Ира", "5 Макс", "6 Капитан", "7 Жемчужина", "8 Тихон", "9 Скарлетт", "10 Олег"], "the rest of the top")
 	expect_eq(_names(window.near_list), ["246 Тихая Выдра", "247 Борис", "248 Вы", "249 Маша", "250 Вера"], "neighbours")
 	expect_eq([window.dock_title.text, window.goal_label.text], ["◆ ВЫ И СОСЕДИ ◆", "До 247-го места: 4 престижа"], "goal")
-	expect_eq([window.heading_label.text, window.season_left_label.text], ["◆ Чемпионы ◆", "Ещё 12 дней"], "season line")
+	window.info.button_pressed = true
+	expect(window.details.visible and window.details.text == window.boards[0].explanation, "ranking details")
+	window.info.button_pressed = false
+	expect(not window.details.visible, "dismiss ranking details")
+	expect_eq([window.heading_label.text, window.season_left_label.text], ["Чемпионы", "Ещё 12 дней"], "season line")
 	_press(window.tabs, 4)
 	scene.online_events.ev_leaders.emit(Demo.answer("hall", "all", "far"))
 	expect(window.note_label.visible and window.list.get_child_count() == 0, "an answer for another tab is not shown")

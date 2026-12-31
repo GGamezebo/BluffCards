@@ -6,6 +6,10 @@
 [resource]
 script = ExtResource("1_s")
 board = "streak"
+explanation = "Учитываем победы подряд за публичными столами. Поражение прервёт серию, но рекорд сезона сохранится."
+description = "Лучшая серия побед за сезон"
+light = Color(0.46, 0.09, 0.13, 1)
+monochrome = 0
 heading = "Непобедимые"
 empty_text = "Пока нет побед."
 join_text = "Побеждайте подряд за публичными столами"

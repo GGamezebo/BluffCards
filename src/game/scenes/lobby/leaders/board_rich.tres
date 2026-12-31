@@ -6,6 +6,10 @@
 [resource]
 script = ExtResource("1_s")
 board = "rich"
+explanation = "Место зависит от текущего баланса. Выигрыш добавляет фишки, а траты и проигрыши уменьшают баланс."
+description = "Фишки на счету сейчас"
+light = Color(0.38, 0.21, 0.11, 1)
+monochrome = 0
 heading = "Богачи"
 join_text = "Выиграйте фишки за любым столом, чтобы попасть в таблицу"
 seasonal = false

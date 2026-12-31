@@ -36,7 +36,7 @@ width = 64
 height = 2
 
 [sub_resource type="Gradient" id="g_list_fade"]
-colors = PackedColorArray(0.027, 0.063, 0.07, 0, 0.027, 0.063, 0.07, 1)
+colors = PackedColorArray(0.021, 0.031, 0.039, 0, 0.021, 0.031, 0.039, 1)
 
 [sub_resource type="GradientTexture2D" id="list_fade"]
 gradient = SubResource("g_list_fade")
@@ -75,6 +75,14 @@ join_box = NodePath("Margin/Box/Dock/Join")
 join_label = NodePath("Margin/Box/Dock/Join/Text")
 tournaments_button = NodePath("Margin/Box/Dock/Join/Tournaments")
 
+[node name="Night" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.021, 0.031, 0.039, 1)
+
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -89,7 +97,7 @@ theme_override_constants/margin_bottom = 12
 
 [node name="Box" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="Header" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
@@ -130,6 +138,7 @@ options = PackedStringArray("Все", "Друзья")
 
 [node name="Tabs" parent="Margin/Box" instance=ExtResource("3_seg")]
 layout_mode = 2
+theme_type_variation = &"NoirClear"
 options = PackedStringArray("Чемпионы", "Непобедимые", "Мастера", "Легенды", "Богачи")
 
 [node name="Heading" type="HBoxContainer" parent="Margin/Box"]
@@ -138,6 +147,7 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="LineLeft" type="TextureRect" parent="Margin/Box/Heading"]
+visible = false
 custom_minimum_size = Vector2(20, 2)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -148,8 +158,18 @@ expand_mode = 1
 
 [node name="Text" type="Label" parent="Margin/Box/Heading"]
 layout_mode = 2
-theme_type_variation = &"NoirLeaderHeading"
-text = "◆ СЕЗОН ◆"
+theme_type_variation = &"NoirProfileHeading"
+text = "Чемпионы"
+
+[node name="Info" type="Button" parent="Margin/Box/Heading"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"NoirRoundButton"
+toggle_mode = true
+text = "i"
+tooltip_text = "Как считается рейтинг?"
 
 [node name="LineRight" type="TextureRect" parent="Margin/Box/Heading"]
 custom_minimum_size = Vector2(20, 2)
@@ -164,8 +184,20 @@ expand_mode = 1
 visible = false
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"NoirSeasonPill"
+theme_type_variation = &"NoirSmall"
 text = "Ещё 12 дней"
+
+[node name="Description" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+text = "Престиж за текущий сезон"
+autowrap_mode = 3
+
+[node name="Details" type="Label" parent="Margin/Box"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"NoirSmall"
+autowrap_mode = 3
 
 [node name="Table" type="Control" parent="Margin/Box"]
 layout_mode = 2
@@ -185,7 +217,7 @@ vertical_scroll_mode = 3
 [node name="Body" type="BoxContainer" parent="Margin/Box/Table/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 vertical = true
 
 [node name="Season" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("6_season")]
@@ -195,7 +227,7 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 
-[node name="Mastery" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("6_season")]
+[node name="Mastery" parent="Margin/Box/Table/Scroll/Body" instance=ExtResource("7_hall")]
 visible = false
 layout_mode = 2
 
@@ -246,7 +278,7 @@ expand_mode = 1
 [node name="Dock" type="VBoxContainer" parent="Margin/Box"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 6
 
 [node name="Title" type="HBoxContainer" parent="Margin/Box/Dock"]
 layout_mode = 2
@@ -277,7 +309,7 @@ expand_mode = 1
 
 [node name="Near" type="PanelContainer" parent="Margin/Box/Dock"]
 layout_mode = 2
-theme_type_variation = &"NoirLeaderNear"
+theme_type_variation = &"NoirClear"
 
 [node name="List" type="VBoxContainer" parent="Margin/Box/Dock/Near"]
 layout_mode = 2
@@ -301,6 +333,13 @@ theme_type_variation = &"NoirNote"
 text = "Займите призовое место в платном турнире, чтобы попасть в таблицу"
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Qualification" type="ProgressBar" parent="Margin/Box/Dock/Join"]
+visible = false
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_type_variation = &"NoirProgress"
+show_percentage = false
 
 [node name="Tournaments" type="Button" parent="Margin/Box/Dock/Join"]
 custom_minimum_size = Vector2(0, 88)

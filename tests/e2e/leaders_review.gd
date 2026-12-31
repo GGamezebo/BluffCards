@@ -11,6 +11,7 @@ const STATES := {
 	"season": [0, 0, "far", 349, 37], "streak": [1, 0, "far", 349, 37], "mastery": [2, 0, "far", 349, 37], "hall": [3, 0, "far", 349, 37], "rich": [4, 0, "far", 349, 37],
 	"top": [0, 0, "top", 980, 64], "none": [0, 0, "none", 0, 12], "friends": [0, 1, "far", 349, 100],
 	"empty": [0, 0, "empty", 0, 1],
+	"qualifying": [2, 0, "none", 0, 1],
 }
 
 func _initialize() -> void:
@@ -39,6 +40,8 @@ func _run() -> void:
 			window.on_window_enter()
 			var board: String = window.boards[s[0]].board
 			var data := Demo.answer(board, LeadersWindow.SCOPES[s[1]], s[2])
+			if state == "qualifying":
+				data.qualification = {"games": 18, "required": 30}
 			if s[2] == "empty":
 				data.merge({"rows": [], "me": null, "goal": null}, true)
 			window.setup(data)

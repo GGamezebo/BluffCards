@@ -48,7 +48,7 @@ export/convert_text_resources_to_binary=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/hfsm_editor/plugin.cfg", "res://addons/ui_preview/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/hfsm_editor/plugin.cfg", "res://addons/ui_preview/plugin.cfg", "res://addons/bust_export/plugin.cfg")
 
 [gui]
 
