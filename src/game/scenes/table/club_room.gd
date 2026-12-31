@@ -60,6 +60,19 @@ extends Control
 
 const _POWER_STEP := 0.05
 
+# Paid halls in ascending fee order. Tint the cloth and its lights together.
+const _FELT_TINTS := [
+	Color(1.04, 1.04, 0.74), # Green
+	Color(1.08, 0.94, 1.31), # Blue
+	Color(2.25, 0.91, 0.66), # Amber
+	Color(2.48, 0.75, 0.94), # Rose
+	Color(1.85, 0.81, 1.23), # Black diamond
+]
+
+
+func tint_felt(index: int) -> void:
+	felt.modulate = _FELT_TINTS[index] if index >= 0 and index < _FELT_TINTS.size() else Color.WHITE
+
 
 ## Seat scale when the seats span the main column: the mock look on a phone.
 func fit_scale(main_width: float) -> float:

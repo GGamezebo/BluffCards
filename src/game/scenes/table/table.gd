@@ -302,9 +302,6 @@ func initialize(data: Dictionary) -> void:
 	match profile.equipped("back"):
 		"back:deco": _deck_back = preload("res://assets/art/noir/backs/art_deco.png")
 		"back:casino": _deck_back = preload("res://assets/art/noir/backs/casino.png")
-	match profile.equipped("cloth"):
-		"cloth:blue": club_room.felt.color = Color("183b69")
-		"cloth:wine": club_room.felt.color = Color("672638")
 	if profile.equipped("effect") == "effect:gold":
 		var shine := create_tween()
 		shine.tween_property(club_room.rail_glint, "modulate", Color(2.0, 1.65, 0.7), 0.32)
@@ -312,6 +309,14 @@ func initialize(data: Dictionary) -> void:
 	_apply_deck_back()
 	if data.get("demo", false):
 		table_view.set_view(demo_view.data.duplicate(true))
+	match profile.equipped("cloth"):
+		"cloth:blue": club_room.felt.color = Color("183b69")
+		"cloth:wine": club_room.felt.color = Color("672638")
+		_:
+			if table_view.mode() == "series" and table_view.kind() == "public":
+				var fees := profile.fees.duplicate()
+				fees.sort()
+				club_room.tint_felt(fees.find(table_view.fee()))
 	_listener.add(match_events.ev_view, _on_view)
 	_listener.add(match_events.ev_finish_table, _finish_when_idle)
 	_listener.add(match_events.ev_reaction, _on_reaction)
