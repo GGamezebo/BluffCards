@@ -73,7 +73,7 @@ class RematchHall {
   owned(id: string): string {
     var s = this.old.server;
     var kept: any = {};
-    for (var k in s.storage) if (k.split('/')[1] === id && !/\/(active|games)$/.test(k)) kept[k] = s.storage[k].value;
+    for (var k in s.storage) if (k.split('/')[0] !== METRIC_GAME && k.split('/')[1] === id && !/\/(active|games)$/.test(k)) kept[k] = s.storage[k].value;
     return JSON.stringify([s.chips[id], s.ledger.filter(function (l) { return l.userId === id; }), kept]);
   }
 }

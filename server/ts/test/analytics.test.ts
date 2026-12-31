@@ -1,0 +1,24 @@
+test('analytics: unique visits, one row per human, no game secrets', function () {
+  var t = new FakeTable({kind:'public',mode:'quick',size:4}, ['u','v']);
+  var nk = t.server.nk;
+  recordVisit(nk,t.server.logger,'u');
+  recordVisit(nk,t.server.logger,'u');
+  expectEq(nk.storageList('u',METRIC_DAY,10,'').objects!.length,1,'daily dedup');
+  var key = {collection:METRIC_GAME,userId:'u',key:t.state.gameId};
+  var start = nk.storageRead([key])[0].value;
+  expect(start.humans === 2 && start.wait >= 0 && start.duration === null,'real seats and wait');
+  t.state.seats[0].lostLink = true;
+  t.state.seats[1].presence = null;
+  t.state.seats[1].lostLink = true;
+  finishAs(t,[[1],[0],[2],[3]]);
+  var row = nk.storageRead([key])[0].value;
+  expect(row.duration >= 0 && row.completed && row.lost && row.exit === 'none' && row.level >= 1,'disconnect distinct from leaving');
+  expect(!nk.storageRead([{collection:METRIC_GAME,userId:'v',key:t.state.gameId}])[0].value.completed, 'autopilot is not completion');
+  expect(!/analytics_|queuedAt|lostLink|exitKind/.test(JSON.stringify(t.server.views)), 'private');
+  expectEq(nk.storageList('u',METRIC_GAME,10,'').objects!.length,1,'finish replaces start');
+  recordCancellation(nk,t.server.logger,t.state.seats[0],t.state,true);
+  expectEq(nk.storageList('u',METRIC_CANCEL,10,'').objects![0].value.reason,'cancel','queue cancellation');
+  nk.storageWrite = function () { throw new Error('down'); };
+  recordTable(nk,t.server.logger,t.state,true);
+  recordVisit(nk,t.server.logger,'new');
+});

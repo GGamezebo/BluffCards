@@ -63,6 +63,7 @@ var rpcProfile: nkruntime.RpcFunction = function (ctx, logger, nk) {
   var grants = grantCounted(nk, logger, userId, level.level); // Before the balance is read too.
   var account = nk.accountGetId(userId);
   var profile = readProfile(nk, userId);
+  recordVisit(nk, logger, userId);
   var catalog = tableCatalog(CONFIG.publicSizes);
   var items = rewards && rewards.items;
   var king = ownsSeasonTitle(nk, userId);

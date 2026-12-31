@@ -1,0 +1,61 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BluffCards · Аналитика</title>
+<style>
+*{box-sizing:border-box}body{background:#081517;color:#f5ebd7;font:15px/1.5 system-ui;margin:0 auto;padding:4vw;max-width:1480px}
+header,nav,.tiles{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header{justify-content:space-between}
+h1,h2,strong{font-family:Georgia,serif}h1{font-size:34px}h2{margin:0 0 8px;font-size:25px}
+a,th,small{color:#efc67b}a{text-decoration:none}nav{gap:22px;margin-bottom:24px}
+section,article{background:#102527;border:1px solid #334343;border-radius:14px;padding:20px;min-width:0}
+section{margin:16px 0}article{flex:1 1 140px}strong{display:block;font-size:32px;color:#87e2bc}
+p,span{color:#b5c7c2}p{margin:5px 0 15px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px;border-bottom:1px solid #284042;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{font-size:13px}tr:hover{background:#183236}.chart{display:flex;height:130px;gap:3px;align-items:end}
+.bar{flex:1;background:#55bc9c;min-height:2px;border-radius:3px 3px 0 0}.bar:hover{background:#ffcc73}
+summary{cursor:pointer;padding:12px 0}small{letter-spacing:1px}article span{font-size:13px}
+</style>
+<header><h1>BluffCards · Аналитика</h1><small id="period"></small></header>
+<nav><a href="#people">Игроки</a><a href="#tables">Партии</a><a href="#queue">Подбор</a><a href="#xp">Прогресс</a><a href="#chips">Фишки</a></nav>
+<main></main>
+<script>
+const data=__DATA__;
+const main=document.querySelector('main');
+const add=(tag,text,parent=main,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el};
+const fmt=x=>x==null?'—':typeof x==='number'?x.toLocaleString('ru-RU'):String(x);
+const percent=(n,d)=>d?fmt(Math.round(n/d*1000)/10)+'%':'—';
+document.querySelector('#period').textContent='__TARGET__ · '+data.since+' — '+data.utc.slice(0,16).replace('T',' ')+' UTC';
+function section(id,name,note){const el=add('section','');el.id=id;add('h2',name,el);add('p',note,el);return el}
+function table(parent,rows,columns){
+ if(!rows?.length){add('span','Нет данных за выбранный период',parent);return}
+ const t=add('table','',add('div','',parent,'scroll'));const head=add('tr','',add('thead','',t));
+ Object.values(columns).forEach(x=>add('th',x,head));const body=add('tbody','',t);
+ for(const r of rows){const tr=add('tr','',body);Object.keys(columns).forEach(k=>add('td',fmt(r[k]),tr))}
+}
+const tiles=add('div','',main,'tiles');
+function tile(title,n,note){const a=add('article','',tiles);add('small',title,a);add('strong',n,a);add('span',note,a)}
+tile('Активны сегодня',fmt(data.daily[0].active),'день ещё идёт');
+for(const r of data.retention) tile('D'+r.n, r.pct==null?'—':fmt(r.pct)+'%',r.eligible?r.returned+' из '+r.eligible:'нет зрелых когорт');
+const tables=(data.search||[]).reduce((s,r)=>s+r.tables,0);
+tile('Без ботов',percent((data.search||[]).reduce((s,r)=>s+r.full_human,0),tables),'Столов в подборе · '+tables);
+const p=section('people','Игроки и первые партии','Активность — загрузка профиля или старт партии. Возврат в конкретный день UTC после регистрации. Учитываются аккаунты, активные в день регистрации, и только полные дни возврата. До запуска сбора история отсутствует.');
+add('span',data.first_day?'Первые записи активности · '+data.first_day+' UTC. До этой даты нет наблюдений.':'Сбор активности ещё не начался.',p);
+const chart=add('div','',p,'chart'),max=Math.max(1,...data.daily.map(r=>r.active));
+for(const r of [...data.daily].reverse()){const bar=add('div','',chart,'bar');if(!data.first_day || r.day<data.first_day){bar.style.background='#455256';bar.title='Нет наблюдений';continue}bar.style.height=(100*r.active/max)+'%';bar.title=r.day+' · '+r.active}
+const details=add('details','',p);add('summary','Активность по дням',details);table(details,data.daily,{day:'UTC',active:'Активные',new_accounts:'Новые'});
+table(p,data.onboarding,{accounts:'Новые за период',lesson:'Прошли урок',first_game:'Завершили ≥ 1',second_game:'Завершили ≥ 2'});
+const games=section('tables','Режимы и выходы','Столы считаются один раз. Остальные события считаются по участникам. Личное завершение — игрок на связи в конце без автопилота или вышел без штрафа. Потеря связи может совпадать со сдачей. Свободный выход — уход без штрафа. Длительность — медиана по участникам.');
+const modes=(data.modes||[]).map(r=>({...r,title:(r.kind==='friends'?'Друзья':r.rematch?'Реванш':r.mode==='series'?'Кубок':'Быстрая')+' · '+r.seats+' · '+r.fee,rate:percent(r.forfeits+r.surrenders,r.finished)}));
+table(games,modes,{title:'Режим · мест · взнос',tables:'Столы',players:'Игроки',entries:'Входы',finished:'Итоги',completed:'Завершили лично',median_s:'Сек.',rate:'Досрочно',forfeits:'Бросили',surrenders:'Сдались',free_exits:'Свободно',lost_link:'Обрыв',away:'Отошли'});
+const queue=section('queue','Подбор','Время каждого игрока от посадки в очередь до старта. P90 — время, в которое уложились 90% участников. Реванши и комнаты друзей исключены.');
+table(queue,data.search,{seconds:'Таймер, с',tables:'Столы',full_human:'Без ботов',solo:'Один человек',median_s:'Медиана, с',p90_s:'P90, с'});
+table(queue,(data.cancellations||[]).map(r=>({...r,reason:r.reason==='cancel'?'Отмена':'Потеря связи'})),{reason:'Поиск прерван',total:'Случаи',avg_s:'Среднее, с'});
+const xp=section('xp','Прогресс','Уровень по результатам партий за период. Время до уровня 2 — среди новых игроков, достигших его.');
+table(xp,data.progression,{players:'Игроки с результатом',avg_xp:'XP на игрока',level_2:'Ур. ≥ 2',level_5:'Ур. ≥ 5',level_10:'Ур. ≥ 10'});
+table(xp,data.speed,{reached:'Достигли ур. 2',hours_to_2:'Медиана, ч'});
+const money=section('chips','Экономика фишек','Баланс активных игроков на момент отчёта. Ниже — операции всех кошельков за период, включая стартовые начисления. Тестовые операции dev вынесены отдельно.');
+table(money,data.balances,{players:'Игроки',mean:'Среднее',median:'Медиана',empty:'Без фишек'});
+const names={starting_chips:'Старт',table_fee:'Взносы',fee_refund:'Возвраты',club_gift:'Подарки',contracts:'Контракты',contracts_chest:'Сундук',level_reward:'Уровни',table_prize:'Призы',season_prize:'Сезон'};
+const ledger=(data.economy||[]).map(r=>({...r,reason:names[r.reason]||r.reason}));
+if(ledger.length){const total={reason:'Итого без dev',operations:0,earned:0,spent:0,net:0};for(const r of ledger)if(!r.reason.startsWith('dev'))for(const k of ['operations','earned','spent','net'])total[k]+=r[k];ledger.push(total)}
+table(money,ledger,{reason:'Источник',operations:'Операции',earned:'Начислено',spent:'Списано',net:'Изменение'});
+</script></html>

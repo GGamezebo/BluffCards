@@ -24,6 +24,9 @@ var OP_ERROR = 102;
 var OP_REMATCH_STATE = 103;
 
 interface Seat {
+  queuedAt?: number;
+  exitKind?: string;
+  lostLink?: boolean;
   /** Nakama user id, or a generated id for a bot (bots look like players at public tables). */
   id: string;
   name: string;
@@ -492,6 +495,7 @@ function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.L
     setActiveMatch(nk, s.id, ctx.matchId as string);
     saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId as string, h, null, {}));
   }
+  recordTable(nk, logger, state, false);
   logger.info('match start match=%s kind=%s mode=%s fee=%d seats=%d humans=%d',
     ctx.matchId, state.kind, state.mode, state.fee, state.seats.length, humansSeated(state).length);
   return beginDeal(state, logger, ctx);
@@ -923,6 +927,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
       logger.error('match recent_failed match=%s user=%s error=%s', ctx.matchId, humans[h].id, String(e));
     }
   }
+  recordTable(nk, logger, state, true);
   state.phase = 'finished';
   state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
   state.rematch = newRematch(state);
@@ -1142,6 +1147,7 @@ function quitGame(state: TableState, seat: number, nk: nkruntime.Nakama, logger:
   var cost = leaveCost(state, seat);
   s.left = true;
   s.bot = true;
+  s.exitKind = cost;
   s.forfeit = cost !== 'free';
   s.presence = null;
   clearActiveMatch(nk, s.id, ctx.matchId as string);
@@ -1181,6 +1187,7 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
         logger.error('match refund_failed user=%s error=%s', s.id, String(e));
       }
     }
+    if (s.queuedAt) recordCancellation(nk, logger, s, state, voluntary);
     state.seats.splice(seat, 1);
     if (state.kind === 'friends' && s.id === state.host) {
       var next = humansSeated(state);
@@ -1191,6 +1198,7 @@ function leaveTable(state: TableState, presence: nkruntime.Presence, nk: nkrunti
     events = quitGame(state, seat, nk, logger, ctx);
   } else {
     s.presence = null;
+    if (!voluntary && state.phase !== 'finished') s.lostLink = true;
     dropRematchVote(state, s.id);
     if (voluntary) clearActiveMatch(nk, s.id, ctx.matchId as string);
     logger.info('match disconnect match=%s seat=%d', ctx.matchId, seat);
@@ -1283,6 +1291,7 @@ var matchJoin: nkruntime.MatchJoinFunction<TableState> = function (ctx, logger, 
         }
       }
       if (state.kind === 'friends' && !state.host) state.host = p.userId;
+      if (state.kind === 'public' && !state.reserved) ns.queuedAt = Date.now();
       state.seats.push(ns);
       if (state.kind === 'public' && state.searchDeadline === 0) state.searchDeadline = tick + secTicks(state.cfg.searchSec);
       logger.info('match seat match=%s user=%s seat=%d paid=%d', ctx.matchId, p.userId, state.seats.length - 1, ns.paid);

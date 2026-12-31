@@ -3027,6 +3027,75 @@ var rpcEquip = function (ctx, logger, nk, payload) {
     }
     return fail('busy');
 };
+// Server-only, best effort. Storage belongs to the account; no names, cards or opponent IDs.
+var METRIC_DAY = 'analytics_day';
+var METRIC_GAME = 'analytics_game';
+var METRIC_CANCEL = 'analytics_cancel';
+function metricRow(userId, collection, key, value) {
+    return { userId: userId, collection: collection, key: key, value: value, permissionRead: 0, permissionWrite: 0 };
+}
+function recordVisit(nk, logger, userId) {
+    try {
+        var day = contractDayOf(Date.now());
+        var row = metricRow(userId, METRIC_DAY, day, { active: true });
+        if (!nk.storageRead([{ collection: METRIC_DAY, key: day, userId: userId }]).length)
+            nk.storageWrite([row]);
+    }
+    catch (_) {
+        logger.warn('analytics visit unavailable');
+    }
+}
+function recordCancellation(nk, logger, s, state, voluntary) {
+    try {
+        nk.storageWrite([metricRow(s.id, METRIC_CANCEL, nk.uuidv4(), {
+                mode: state.mode, size: state.size, fee: state.fee, reason: voluntary ? 'cancel' : 'disconnect',
+                wait: Math.max(0, Date.now() - s.queuedAt), budget: state.cfg.searchSec
+            })]);
+    }
+    catch (_) {
+        logger.warn('analytics cancellation unavailable');
+    }
+}
+function recordTable(nk, logger, state, finished) {
+    try {
+        var rows = [];
+        var humans = state.seats.filter(function (s) { return s.human; }).length;
+        state.seats.forEach(function (s, i) {
+            if (!s.human)
+                return;
+            var shot = state.progress[i];
+            rows.push(metricRow(s.id, METRIC_GAME, state.gameId, {
+                kind: state.kind, mode: state.mode, size: state.size, fee: state.fee, rematch: state.reserved,
+                humans: humans, started: state.startedAt, budget: state.cfg.searchSec,
+                wait: s.queuedAt ? Math.max(0, state.startedAt - s.queuedAt) : null,
+                duration: finished ? Math.max(0, state.endedAt - state.startedAt) : null,
+                exit: finished ? s.exitKind || 'none' : null,
+                completed: finished && (s.exitKind === 'free' || (!s.forfeit && !s.away && !!s.presence)),
+                lost: !!s.lostLink, away: !!s.away,
+                xp: shot ? shot.xp : null, level: shot ? shot.after.level : null
+            }));
+        });
+        if (rows.length) {
+            try {
+                nk.storageWrite(rows);
+            }
+            catch (_) {
+                // A deleted account must not block the other participants.
+                rows.forEach(function (r) {
+                    try {
+                        nk.storageWrite([r]);
+                    }
+                    catch (_) {
+                        logger.warn('analytics participant unavailable');
+                    }
+                });
+            }
+        }
+    }
+    catch (_) {
+        logger.warn('analytics game unavailable');
+    }
+}
 // Authoritative table (concept/tech.md «Протокол партии»). One Nakama match = one table:
 // public («Быстрая игра» / «На вылет» / клуб профессионалов) or a friends room. The first mission
 // is played on the client (src/game/scenes/lesson), no match runs for it.
@@ -3385,6 +3454,7 @@ function startTable(state, nk, logger, dispatcher, ctx) {
         setActiveMatch(nk, s.id, ctx.matchId);
         saveGame(nk, logger, s.id, gameRecord(state, ctx.matchId, h, null, {}));
     }
+    recordTable(nk, logger, state, false);
     logger.info('match start match=%s kind=%s mode=%s fee=%d seats=%d humans=%d', ctx.matchId, state.kind, state.mode, state.fee, state.seats.length, humansSeated(state).length);
     return beginDeal(state, logger, ctx);
 }
@@ -3856,6 +3926,7 @@ function finishTable(state, nk, logger, ctx) {
             logger.error('match recent_failed match=%s user=%s error=%s', ctx.matchId, humans[h].id, String(e));
         }
     }
+    recordTable(nk, logger, state, true);
     state.phase = 'finished';
     state.phaseDue = state.tick + secTicks(state.cfg.finishedSec);
     state.rematch = newRematch(state);
@@ -4094,6 +4165,7 @@ function quitGame(state, seat, nk, logger, ctx) {
     var cost = leaveCost(state, seat);
     s.left = true;
     s.bot = true;
+    s.exitKind = cost;
     s.forfeit = cost !== 'free';
     s.presence = null;
     clearActiveMatch(nk, s.id, ctx.matchId);
@@ -4139,6 +4211,8 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
                 logger.error('match refund_failed user=%s error=%s', s.id, String(e));
             }
         }
+        if (s.queuedAt)
+            recordCancellation(nk, logger, s, state, voluntary);
         state.seats.splice(seat, 1);
         if (state.kind === 'friends' && s.id === state.host) {
             var next = humansSeated(state);
@@ -4151,6 +4225,8 @@ function leaveTable(state, presence, nk, logger, dispatcher, ctx, voluntary) {
     }
     else {
         s.presence = null;
+        if (!voluntary && state.phase !== 'finished')
+            s.lostLink = true;
         dropRematchVote(state, s.id);
         if (voluntary)
             clearActiveMatch(nk, s.id, ctx.matchId);
@@ -4244,6 +4320,8 @@ var matchJoin = function (ctx, logger, nk, dispatcher, tick, state, presences) {
             }
             if (state.kind === 'friends' && !state.host)
                 state.host = p.userId;
+            if (state.kind === 'public' && !state.reserved)
+                ns.queuedAt = Date.now();
             state.seats.push(ns);
             if (state.kind === 'public' && state.searchDeadline === 0)
                 state.searchDeadline = tick + secTicks(state.cfg.searchSec);
@@ -4660,6 +4738,7 @@ var rpcProfile = function (ctx, logger, nk) {
     var grants = grantCounted(nk, logger, userId, level.level); // Before the balance is read too.
     var account = nk.accountGetId(userId);
     var profile = readProfile(nk, userId);
+    recordVisit(nk, logger, userId);
     var catalog = tableCatalog(CONFIG.publicSizes);
     var items = rewards && rewards.items;
     var king = ownsSeasonTitle(nk, userId);
