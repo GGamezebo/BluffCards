@@ -14,7 +14,9 @@
   SSH: root@<host> with the key loaded in the Windows ssh-agent (Windows OpenSSH ssh.exe / scp.exe).
   Host layout: /opt/bluffcards/server (docker compose, Nakama module in nakama/modules/index.js),
   /opt/bluffcards/web served by Caddy with precompressed .br/.gz; old builds kept as web.prev-<stamp>.
-  index.wasm (the Godot engine, ~40 MB) is copied on the host when unchanged instead of uploaded.
+  Made for a slow uplink: files the host already has are copied there, index.pck goes as a patch against
+  the host's one (web_patch.py; needs Python here, else it is sent whole), uploads go in parts with retries.
+  Nothing live changes until everything is uploaded.
 #>
 param(
 	[string]$Target = "root@62.83.121.142",
@@ -39,16 +41,50 @@ function Step($text) { Write-Output "== $text" }
 function Remote([string]$script) {
 	# Sent base64-encoded on the command line: a PowerShell pipe would add a BOM and CRLF endings.
 	$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($script -replace "`r", "")))
-	$out = & $ssh -o BatchMode=yes -o ConnectTimeout=15 $Target "echo $b64 | base64 -d | sh 2>&1"
-	if ($LASTEXITCODE -ne 0) { throw "remote step failed (exit $LASTEXITCODE)" }
+	$out = & $ssh -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 $Target "echo $b64 | base64 -d | sh 2>&1"
+	if ($LASTEXITCODE -ne 0) { throw "remote step failed (exit $LASTEXITCODE): $((@($out) | Select-Object -Last 5) -join ' | ')" }
 	return $out
 }
 
+# One scp run; a hung one is killed, so it holds neither the file nor the line.
+function Copy-Scp([string]$from, [string]$to, [int]$timeoutSec) {
+	$p = Start-Process -FilePath $scp -ArgumentList @("-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "-q", "`"$from`"", "`"$to`"") -PassThru -NoNewWindow
+	$null = $p.Handle  # without it ExitCode stays empty
+	if (-not $p.WaitForExit($timeoutSec * 1000)) { $p.Kill(); return $false }
+	return $p.ExitCode -eq 0
+}
+
+# Sends the file in parts: a slow line only takes longer, a broken part is sent again.
 function Upload([string]$local, [string]$remotePath) {
-	$job = Start-Job { param($scp, $src, $dst) & $scp -o BatchMode=yes -q $src $dst; $LASTEXITCODE } -ArgumentList $scp, $local, "${Target}:$remotePath"
-	if (-not (Wait-Job $job -Timeout 600)) { Stop-Job $job; throw "upload timed out: $local" }
-	$code = Receive-Job $job
-	if ($code -ne 0) { throw "upload failed: $local" }
+	$partSize = 2MB
+	$size = (Get-Item $local).Length
+	$count = [Math]::Max(1, [Math]::Ceiling($size / $partSize))
+	$part = Join-Path $env:TEMP "bluffcards-part-$stamp"
+	$buffer = New-Object byte[] $partSize
+	$in = [IO.File]::OpenRead($local)
+	try {
+		for ($n = 0; $n -lt $count; $n++) {
+			$read = $in.Read($buffer, 0, $partSize)
+			$out = [IO.File]::Create($part)
+			try { $out.Write($buffer, 0, $read) } finally { $out.Dispose() }
+			$sent = $false
+			for ($try = 0; $try -lt 4 -and -not $sent; $try++) {
+				if ($try -gt 0) { Start-Sleep -Seconds 3 }
+				$sent = Copy-Scp $part "${Target}:$remotePath.part$n" 240
+			}
+			if (-not $sent) { throw "upload failed: $local, part $($n + 1) of $count" }
+			if ($count -gt 1) { Write-Host "  $($n + 1)/$count" }
+		}
+	} finally {
+		$in.Dispose()
+		Remove-Item $part -ErrorAction SilentlyContinue
+	}
+	Remote @"
+set -e
+: > "$remotePath"
+i=0; while [ `$i -lt $count ]; do cat "$remotePath.part`$i" >> "$remotePath"; rm "$remotePath.part`$i"; i=`$((i+1)); done
+echo "$(Md5 $local)  $remotePath" | md5sum -c -
+"@ | Out-Null
 }
 
 function Md5([string]$path) { (Get-FileHash $path -Algorithm MD5).Hash.ToLower() }
@@ -85,15 +121,18 @@ if (-not $SkipWeb) { Assert-ClientAddress }
 Step "host $Target"
 $state = Remote @"
 cd $Remote/server && docker compose ps --format '{{.Name}} {{.State}}' | grep nakama || true
+started=`$(docker inspect -f '{{.State.StartedAt}}' bluffcards-nakama 2>/dev/null) && [ `$(stat -c %Y nakama/modules/index.js) -gt `$(date -d "`$started" +%s) ] && echo "module not loaded"
 md5sum nakama/modules/index.js 2>/dev/null | cut -d' ' -f1
-md5sum $Remote/web/index.wasm 2>/dev/null | cut -d' ' -f1
 "@
 $lines = @($state)
 $nakamaUp = ($lines | Where-Object { $_ -match "nakama running" }).Count -gt 0
 Write-Output "nakama running: $nakamaUp"
 
 # ── Server module ──
-$restart = $false
+$swapModule = $false
+# A module newer than the running Nakama was put there by a deploy that broke before the restart.
+$restart = ($lines -contains "module not loaded") -and -not $SkipServer
+if ($restart) { Write-Output "the module on the host is not loaded yet: Nakama needs a restart" }
 if (-not $SkipServer) {
 	Step "build server module"
 	Push-Location "$project\server\ts"
@@ -104,19 +143,16 @@ if (-not $SkipServer) {
 	} finally { Pop-Location }
 	$module = "$project\server\nakama\modules\index.js"
 	$localMd5 = Md5 $module
-	$remoteMd5 = if ($lines.Count -ge 2) { $lines[-2] } else { "" }
+	$remoteMd5 = if ($lines.Count -ge 1) { $lines[-1] } else { "" }
 	if ($localMd5 -eq $remoteMd5) {
 		Write-Output "module unchanged ($localMd5)"
 	} elseif ($DryRun) {
 		Write-Output "module would be replaced ($remoteMd5 -> $localMd5) and Nakama restarted"
 	} else {
 		Step "upload module"
+		# Put in place only with the restart below: a failed web step must not leave it there unloaded.
 		Upload $module "$Remote/server/nakama/modules/index.js.new"
-		Remote @"
-cd $Remote/server/nakama/modules
-cp index.js index.js.prev-$stamp
-mv index.js.new index.js
-"@ | Out-Null
+		$swapModule = $true
 		$restart = $true
 	}
 }
@@ -131,40 +167,86 @@ if (-not $SkipWeb) {
 	if ($proc.ExitCode -ne 0 -or -not (Test-Path "$project\build\web\index.pck")) { throw "web export failed (exit $($proc.ExitCode)), see $log" }
 
 	$web = "$project\build\web"
-	$files = Get-ChildItem $web -File | Where-Object { $_.Extension -notin ".import" }
-	$wasmSame = (Md5 "$web\index.wasm") -eq $lines[-1]
-	Write-Output "index.wasm unchanged: $wasmSame"
-	$send = $files | Where-Object { -not ($wasmSame -and $_.Name -eq "index.wasm") }
-	if ($DryRun) {
-		Write-Output "would upload: $(($send | ForEach-Object Name) -join ', ')"
-	} else {
-		Step "upload web"
-		$tar = Join-Path $env:TEMP "bluffcards-web-$stamp.tar.gz"
-		& tar.exe -czf $tar -C $web @($send | ForEach-Object Name)
-		if ($LASTEXITCODE -ne 0) { throw "tar failed" }
-		try { Upload $tar "/tmp/bluffcards-web.tar.gz" } finally { Remove-Item $tar -ErrorAction SilentlyContinue }
-		$keepWasm = if ($wasmSame) { "cp -p $Remote/web/index.wasm $Remote/web/index.wasm.br $Remote/web/index.wasm.gz $Remote/web.new/" } else { "" }
-		Remote @"
+	$files = @(Get-ChildItem $web -File | Where-Object { $_.Extension -ne ".import" })
+	$onHost = @{}
+	foreach ($line in @(Remote "cd $Remote/web && md5sum * || true")) {
+		if ($line -match '^([0-9a-f]{32})\s+\*?(.+)$') { $onHost[$Matches[2]] = $Matches[1] }
+	}
+	$same = @($files | Where-Object { $onHost[$_.Name] -eq (Md5 $_.FullName) } | ForEach-Object Name)
+	$send = @($files | Where-Object { $_.Name -notin $same } | ForEach-Object Name)
+	Write-Output "already on the host: $($same.Count) files, changed: $($send -join ', ')"
+
+	$up = "/tmp/bluffcards-up-$stamp"
+	$new = "$Remote/web.new-$stamp"
+	$tmp = Join-Path $env:TEMP "bluffcards-up-$stamp"
+	New-Item -ItemType Directory -Force $tmp | Out-Null
+	try {
+		$patched = $false
+		$python = Get-Command python -ErrorAction SilentlyContinue
+		if ("index.pck" -in $send -and $onHost["index.pck"] -and $python) {
+			Step "compare index.pck with the host"
+			Remote "mkdir -p $up" | Out-Null
+			if (-not (Copy-Scp "$PSScriptRoot\web_patch.py" "${Target}:$up/web_patch.py" 60)) { throw "upload failed: web_patch.py" }
+			Remote "python3 $up/web_patch.py sums $Remote/web/index.pck $up/sums" | Out-Null
+			if (-not (Copy-Scp "${Target}:$up/sums" "$tmp\sums" 120)) { throw "download failed: sums of index.pck" }
+			& $python.Source "$PSScriptRoot\web_patch.py" diff "$tmp\sums" "$web\index.pck" "$tmp\index.pck.patch" | Out-Null
+			if ($LASTEXITCODE -ne 0) { throw "web_patch.py diff failed" }
+			$patched = $true
+			$send = @($send | Where-Object { $_ -ne "index.pck" })
+			Write-Output ("index.pck: {0:N1} MB to send of {1:N1} MB" -f ((Get-Item "$tmp\index.pck.patch").Length / 1MB), ((Get-Item "$web\index.pck").Length / 1MB))
+		}
+		if ($DryRun) {
+			Remote "rm -rf $up" | Out-Null
+		} else {
+			Step "upload web"
+			Remote "mkdir -p $up" | Out-Null
+			$unpack = ""
+			if ($send.Count -gt 0) {
+				& tar.exe -czf "$tmp\web.tar.gz" -C $web @send
+				if ($LASTEXITCODE -ne 0) { throw "tar failed" }
+				Upload "$tmp\web.tar.gz" "$up/web.tar.gz"
+				$unpack = "tar -xzf $up/web.tar.gz -C $new"
+			}
+			$patch = ""
+			if ($patched) {
+				Upload "$tmp\index.pck.patch" "$up/index.pck.patch"
+				$patch = "python3 $up/web_patch.py apply $Remote/web/index.pck $up/index.pck.patch $new/index.pck"
+			}
+			Step "swap web"
+			Remote @"
 set -e
-rm -rf $Remote/web.new && mkdir -p $Remote/web.new
-tar -xzf /tmp/bluffcards-web.tar.gz -C $Remote/web.new && rm /tmp/bluffcards-web.tar.gz
-$keepWasm
-cd $Remote/web.new
+trap 'rm -rf $new $up' EXIT
+mkdir -p $new
+for f in $($same -join ' '); do
+  for e in "" .br .gz; do [ ! -f "$Remote/web/`$f`$e" ] || cp -p "$Remote/web/`$f`$e" $new/; done
+done
+$unpack
+$patch
+cd $new
 for f in *.html *.js *.pck *.wasm; do
   [ -f "`$f" ] || continue
-  [ -f "`$f.br" ] && [ "`$f.br" -nt "`$f" ] && continue
+  [ -f "`$f.br" ] && [ -f "`$f.gz" ] && continue
   brotli -q 11 -f -k "`$f"
   gzip -9 -f -k "`$f"
 done
-chown -R root:root $Remote/web.new && chmod -R u=rwX,go=rX $Remote/web.new
-cd $Remote && mv web web.prev-$stamp && mv web.new web
+chown -R root:root $new && chmod -R u=rwX,go=rX $new
+cd $Remote && mv web web.prev-$stamp && mv $new web
 "@ | Out-Null
-		Write-Output "web swapped in (backup web.prev-$stamp)"
-	}
+			Write-Output "web swapped in (backup web.prev-$stamp)"
+		}
+	} finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 # ── Nakama ──
 if (-not $DryRun) {
+	if ($swapModule) {
+		Remote @"
+set -e
+cd $Remote/server/nakama/modules
+[ ! -f index.js ] || cp index.js index.js.prev-$stamp
+mv index.js.new index.js
+"@ | Out-Null
+	}
 	if (-not $nakamaUp) {
 		Step "start nakama"
 		Remote "cd $Remote/server && docker compose up -d" | Out-Null
