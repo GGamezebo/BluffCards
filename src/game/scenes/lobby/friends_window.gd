@@ -42,17 +42,20 @@ func _ready() -> void:
 
 
 func on_window_enter() -> void:
+	var previous := _tab
 	if incoming > 0 or online_count > 0:
 		_tab = 0
 		tabs.select(0)
 		(list.get_parent() as ScrollContainer).scroll_vertical = 0
-	_render()
+	if previous != _tab or list.get_child_count() == 1:
+		_render()
 	ev_refresh.emit()
 
 
 func setup(data: Dictionary) -> void:
 	if data.is_empty():
 		_accepting.clear()
+	var previous := _data
 	_data = data.duplicate(true)
 	var requests := []
 	var online := []
@@ -78,7 +81,9 @@ func setup(data: Dictionary) -> void:
 			_online_ids[id] = true
 	_data["friends"] = requests + online + offline + sent
 	_invited = _invited.filter(func(id: String) -> bool: return friends.has(id))
-	_render()
+	# Presence and request updates mutate the current snapshot in place.
+	if previous != _data or is_same(data, previous) or data.is_empty():
+		_render()
 
 
 func set_presence(id: String, connected: bool) -> void:

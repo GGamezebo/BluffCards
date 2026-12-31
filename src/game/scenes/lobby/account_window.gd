@@ -158,6 +158,8 @@ func setup(profile: PlayerProfile) -> void:
 
 
 func _showcase(profile: PlayerProfile) -> void:
+	var previous := trophies.duplicate()
+	var previous_keys := featured.duplicate()
 	trophies.clear()
 	var total := 0
 	for fee in CupShelf.FEES:
@@ -185,6 +187,8 @@ func _showcase(profile: PlayerProfile) -> void:
 			featured.append(key)
 			if featured.size() == 3:
 				break
+	if previous_keys == featured and previous == trophies:
+		return
 	for child in %Shelf.get_children():
 		child.queue_free()
 	for key in featured:

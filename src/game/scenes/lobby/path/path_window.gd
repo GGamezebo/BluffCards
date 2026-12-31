@@ -54,6 +54,7 @@ var _path: PlayerPath
 var _unfolded: Dictionary[int, bool] = {}
 ## What the list was last built from: the same data leaves it alone.
 var _built: String = ""
+var _warming := false
 ## The prizes shown in the preview stand at this level.
 var _looked: int = 0
 var _asked: bool = false
@@ -148,8 +149,18 @@ func _on_profile_changed() -> void:
 		if _path.waits() and not _asked:
 			_asked = true
 			online_events.ev_refresh_profile.emit()
+	elif _built.is_empty() and not _warming:
+		_warm_rows()
 	if preview.is_open():
 		_follow_preview()
+
+
+func _warm_rows() -> void:
+	_warming = true
+	await get_tree().process_frame
+	_warming = false
+	if profile.signed_in and not is_visible_in_tree() and _built.is_empty():
+		_build(true)
 
 
 func _show_player() -> void:
@@ -179,18 +190,19 @@ func _show_prestige() -> void:
 
 # ------------------------------------------------------------- list
 
-func _build() -> void:
+func _build(warm := false) -> void:
 	var data := _path.rows(_unfolded)
 	var states := _path.prizes.keys().map(func(at: int) -> Array:
 		return [at, _path.prizes[at].map(func(prize: Dictionary) -> Array: return [prize["key"], prize["state"]])])
 	var key := str([_path.level, _path.left_xp, data, states])
-	if key == _built:
+	if key == _built and rows.get_child_count() == data.size():
 		return
 	_built = key
 	var kept := scroll.scroll_vertical
 	for child in rows.get_children():
 		rows.remove_child(child)
 		child.queue_free()
+	var started := Time.get_ticks_usec()
 	var above := 0.0
 	var last: PathRow
 	for item in data:
@@ -201,6 +213,11 @@ func _build() -> void:
 			row.push_down(step_air)
 		last = row
 		row.ev_tapped.connect(_on_row.bind(item))
+		if warm and Time.get_ticks_usec() - started >= 2000:
+			await get_tree().process_frame
+			if not is_instance_valid(row) or row.get_parent() != rows or key != _built or not profile.signed_in:
+				return
+			started = Time.get_ticks_usec()
 	_keep_scroll.call_deferred(kept)
 
 

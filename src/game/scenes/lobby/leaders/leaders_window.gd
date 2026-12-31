@@ -48,6 +48,7 @@ const SCOPES: Array[String] = ["all", "friends"]
 @export var tournaments_button: Button
 
 ## "board/scope" → last answer.
+var _shown := ""
 var _answers: Dictionary = {}
 
 
@@ -88,14 +89,23 @@ func setup(data: Dictionary) -> void:
 			note_label.text = "Не удалось загрузить таблицу. Проверьте связь и откройте её ещё раз."
 			note_label.show()
 		return
+	var previous: Dictionary = _answers.get(key, {})
 	_answers[key] = data
-	if key == _key():
-		_render()
+	if key != _key():
+		return
+	if (key == _shown and not previous.is_empty()
+			and previous.get("rows") == data.get("rows") and previous.get("near") == data.get("near")):
+		_render_heading(_style(), data.get("season", {}))
+		prize_button.visible = _style().board == "season" and data.get("prize") is Dictionary
+		_render_dock(data, _style())
+		return
+	_render()
 
 
 ## Another account must not see the tables of the previous one.
 func forget() -> void:
 	_answers.clear()
+	_shown = ""
 
 
 func _style() -> LeaderboardStyle:
@@ -109,7 +119,8 @@ func _key() -> String:
 func _open_table() -> void:
 	info.button_pressed = false
 	scroll.scroll_vertical = 0
-	_render()
+	if _shown != _key() or not _answers.has(_key()):
+		_render()
 	ev_request.emit(_style().board, SCOPES[scope_switch.selected])
 
 
@@ -131,6 +142,7 @@ func _clear() -> void:
 
 
 func _render() -> void:
+	_shown = _key()
 	var style := _style()
 	var data: Dictionary = _answers.get(_key(), {})
 	var rows: Array = data.get("rows", [])
@@ -149,6 +161,8 @@ func _render() -> void:
 	if rows.is_empty():
 		note_label.text = style.empty_text
 		note_label.show()
+	for row: Dictionary in data.get("near", []):
+		_add_row(near_list, row, style)
 	_render_dock(data, style)
 
 
@@ -166,8 +180,6 @@ func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
 	var mine: Variant = data.get("me")
 	var near: Array = data.get("near", [])
 	near_panel.visible = not near.is_empty()
-	for row: Dictionary in near:
-		_add_row(near_list, row, style)
 	_trim_neighbours()
 	join_box.visible = not mine is Dictionary
 	tournaments_button.visible = style.board not in ["mastery", "streak"]

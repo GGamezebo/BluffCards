@@ -91,6 +91,10 @@ func test_neighbours_goal_and_late_answers() -> void:
 	var scene := await _open()
 	var window: LeadersWindow = scene.leaders_window
 	scene.online_events.ev_leaders.emit(Demo.answer("season", "all", "far"))
+	var first := window.list.get_child(0)
+	window.on_window_enter()
+	scene.online_events.ev_leaders.emit(Demo.answer("season", "all", "far"))
+	expect(is_same(first, window.list.get_child(0)), "reuse leaderboard rows on reopen and refresh")
 	expect_eq(window.podiums[0].places.map(func(p: PodiumPlace) -> String: return p.name_label.text), ["Донна Роза", "Рыжий Лис", "Мадам Вуаль"], "podium")
 	expect_eq(_names(window.list), ["4 Ира", "5 Макс", "6 Капитан", "7 Жемчужина", "8 Тихон", "9 Скарлетт", "10 Олег"], "the rest of the top")
 	expect_eq(_names(window.near_list), ["246 Тихая Выдра", "247 Борис", "248 Вы", "249 Маша", "250 Вера"], "neighbours")
