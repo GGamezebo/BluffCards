@@ -54,6 +54,8 @@ func _table(dimensions: Vector2i, seats: int, kind: String, shots: Array) -> voi
 	view["seats"][1].merge({"minus": range(9), "name": "Александра Великол", "level": 100, "title": "", "respect": 1270, "avatar": 22, "cards": 13}, true)
 	view["seats"][2].merge({"bot": kind == "friends"}, true)
 	view["seats"][3].merge({"level": 18, "title": "virtuoso", "respect": 127, "minus": [4, 11]}, true)
+	view["seats"][1]["cups"] = {"0": 128, "100": 45, "500": 8, "2500": 3, "10000": 2, "50000": 1}
+	view["seats"][3]["cups"] = {"100": 12, "2500": 3, "50000": 1}
 	table.match_events.ev_view.emit(view, [])
 	await create_timer(0.5).timeout
 	var card: ClubCard = table.club_card

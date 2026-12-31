@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[node name="Slot" type="VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(92, 0)
+theme_override_constants/separation = 0
+mouse_filter = 2
+
+[node name="Cup" type="TextureRect" parent="."]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Count" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"NoirPrestige"
+horizontal_alignment = 1
+text_overrun_behavior = 3

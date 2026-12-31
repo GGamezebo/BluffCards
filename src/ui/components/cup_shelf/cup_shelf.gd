@@ -1,5 +1,5 @@
 class_name CupShelf
-extends HBoxContainer
+extends MarginContainer
 
 const FEES := [0, 100, 500, 2500, 10000, 50000]
 const LOOKS = preload("res://src/game/scenes/lobby/cup/cup_looks.tres")
@@ -12,10 +12,14 @@ static func trophy(fee: int) -> Texture2D:
 
 
 func setup(cups: Dictionary) -> void:
+	var has_cups := false
 	for i in FEES.size():
 		var count := int(cups.get(str(FEES[i]), 0))
-		var slot := get_child(i)
-		var icon := slot.get_child(0) as TextureRect
-		icon.texture = trophy(FEES[i])
-		icon.modulate = Color.WHITE if count else Color(0.52, 0.52, 0.52, 0.56)
-		(slot.get_child(1) as Label).text = str(count) if count else "—"
+		var slot := $Row.get_child(i) as Control
+		slot.visible = count > 0
+		if count <= 0:
+			continue
+		has_cups = true
+		(slot.get_node("Cup") as TextureRect).texture = trophy(FEES[i])
+		(slot.get_node("Count") as Label).text = "×%d" % count
+	visible = has_cups
