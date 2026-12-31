@@ -199,6 +199,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(leaders_window.ev_tournaments, _open_tournaments)
 	# «Мой профиль» has its own header with the balances: no second bar over it.
 	_listener.add(account_window.visibility_changed, _show_bar)
+	_listener.add(tournaments_window.visibility_changed, _show_bar)
 	_show_bar()
 	_listener.add(%PassPanel.ev_equip, online_events.ev_equip.emit)
 	_listener.add(%PassPanel.ev_magician, func() -> void: online_events.ev_set_avatar.emit(1001, RefCounted.new()))
@@ -413,7 +414,7 @@ func _play_from_path() -> void:
 
 
 func _show_bar() -> void:
-	app_bar.visible = not account_window.visible
+	app_bar.visible = not account_window.visible and not tournaments_window.visible
 
 
 func _open_link() -> void:

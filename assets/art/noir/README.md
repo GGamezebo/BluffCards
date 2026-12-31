@@ -92,3 +92,5 @@ godot_console --headless --path . --import
 ```
 
 - halls/laurel.svg — белые лавровые ветви для призовых мест турнира. Цвет металла задаёт сцена лобби.
+
+- Турниры используют общие слои halls/room.webp, city.webp и felt.webp. Отдельные силуэты award0…5.webp идут по порядку взносов. Исходники и интерактивный макет в concept/style-studies/noir-club/velvet-lounge, старые фоны в original-halls.

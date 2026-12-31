@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Синий бархат · Вечерний зал</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;background:#020712;min-height:100dvh;color:#ffebc1;font:18px system-ui}
+main{width:min(100vw,56.28dvh);aspect-ratio:941/1672;position:relative;container-type:inline-size}
+img{position:absolute;inset:0;width:100%;pointer-events:none}
+#scene{position:absolute;left:0;top:0;width:100%;height:auto;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+button{cursor:pointer;touch-action:manipulation;background:transparent;border:0;border-radius:999px;color:inherit;font:inherit}
+main button{position:absolute}
+button:focus-visible{outline:3px solid white}
+button:hover{box-shadow:inset 0 0 2cqw #ffe6a64d}
+button:active{background:#ffd28435}
+#back,#info{top:2.5%;width:11%;height:6.3%}
+#back{left:3%}#info{right:3%}
+#play{left:5.3%;width:89.3%;top:88.3%;height:7.9%;border-radius:3cqw}
+dialog{width:min(85%,400px);text-align:center;color:inherit;background:#082332;border:1px solid #ecba6d;border-radius:18px;padding:24px}
+dialog::backdrop{background:#0106119e}
+h2{font: bold 25px Georgia;margin:0}
+p{line-height:1.45}
+dialog button{background:#efc57d;color:#251602;padding:10px 28px;font-weight:600}
+</style>
+<main aria-label="Синий бархат">
+<img id="room" src="club.png" alt="">
+<canvas id="scene" width="941" height="720" aria-label="Наклоните телефон или проведите по кубку"></canvas>
+<img id="state" src="fee2.webp" alt="Призы за каждое место">
+<button id="back" aria-label="К исходной ставке"></button>
+<button id="info" aria-label="Банк и правила"></button>
+<div id="fees" role="group" aria-label="Ставка"></div>
+<button id="play" aria-label="Играть"></button>
+</main>
+<dialog><h2></h2><p></p><form method="dialog"><button>Закрыть</button></form></dialog>
+<script>
+const amounts=[0,100,500,2500,10000,50000], format=x=>x.toLocaleString('ru-RU')
+const state=document.querySelector('#state'), modal=document.querySelector('dialog')
+const buttons=amounts.map((fee,i)=>{
+  const button=document.createElement('button')
+  button.ariaLabel=fee?format(fee)+' фишек':'Бесплатно'
+  button.style.cssText='left:'+(5.3+i%3*30.39)+'%;top:'+(44.74+Math.floor(i/3)*7.54)+'%;width:28.48%;height:6.46%;border-radius:2.55cqw'
+  button.onclick=()=>select(i)
+  document.querySelector('#fees').append(button)
+  const preload=new Image()
+  preload.src='fee'+i+'.webp'
+  return button
+})
+let selected
+function select(i){
+  selected=amounts[i]
+  state.src='fee'+i+'.webp'
+  buttons.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===i)))
+}
+function show(title,message){
+  modal.querySelector('h2').textContent=title
+  modal.querySelector('p').textContent=message
+  modal.showModal()
+}
+select(2)
+document.querySelector('#back').onclick=()=>select(2)
+document.querySelector('#info').onclick=()=>show(selected?'Банк — '+format(selected*6)+' фишек':'Вход бесплатный',selected?'В таблице взнос уже вычтен.':'В таблице указаны награды за каждое место.')
+document.querySelector('#play').onclick=()=>show(selected?'Взнос — '+format(selected):'Бесплатный турнир','Это макет зала. Партия не начнётся, фишки останутся на счёте.')
+</script>
+<script src="motion.js"></script>
+</html>

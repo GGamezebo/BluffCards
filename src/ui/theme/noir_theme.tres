@@ -2316,7 +2316,12 @@ shadow_color = Color(0, 0, 0, 0.5)
 shadow_size = 8
 
 [sub_resource type="StyleBoxFlat" id="hall_fee"]
-bg_color = Color(0.11, 0.294, 0.294, 0.4)
+bg_color = Color(0.008, 0.08, 0.14, 0.66)
+border_color = Color(0.78, 0.7, 0.55, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
 content_margin_left = 18.0
 content_margin_right = 18.0
 corner_radius_top_left = 22
@@ -2352,10 +2357,10 @@ content_margin_top = 3.0
 content_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxFlat" id="hall_winner"]
-bg_color = Color(0.851, 0.702, 0.4, 0.14)
+bg_color = Color(0,0,0,0)
 border_width_top = 1
 border_width_bottom = 1
-border_color = Color(0.851, 0.702, 0.4, 0.55)
+border_color = Color(0.851, 0.702, 0.4, 0.35)
 content_margin_top = 4.0
 content_margin_bottom = 4.0
 
@@ -3616,3 +3621,10 @@ NoirHallSelected/styles/normal = SubResource("hall_active")
 NoirHallSelected/styles/hover = SubResource("hall_active")
 NoirHallSelected/styles/pressed = SubResource("hall_active")
 NoirHallSelected/styles/hover_pressed = SubResource("hall_active")
+NoirHallPlay/styles/normal = SubResource("hall_active")
+NoirHallPlay/styles/hover = SubResource("hall_active")
+NoirHallPlay/styles/pressed = SubResource("hall_active")
+NoirHallPlay/styles/hover_pressed = SubResource("hall_active")
+NoirHallPlay/styles/disabled = SubResource("hall_fee")
+NoirHallPlay/colors/font_disabled_color = Color(0.85,0.75,0.58,1)
+NoirHallCaption/colors/font_color = Color(0.95,0.81,0.54,1)

@@ -1,54 +1,59 @@
 shader_type canvas_item;
+
 uniform vec2 lean;
-uniform float aspect = 1.77778;
-uniform int hall;
+uniform bool wide;
+uniform float aspect = 1.78;
 uniform float sweep = -1.0;
 uniform sampler2D previous : source_color, filter_linear;
 uniform float blend = 1.0;
+uniform sampler2D city : source_color, filter_linear;
+uniform sampler2D room : source_color, filter_linear;
+uniform vec4 tone : source_color = vec4(1.0);
 
-float band(float x, float a, float b) {
-	return smoothstep(a,a+0.018,x)*(1.0-smoothstep(b-0.018,b,x));
+float glow(vec2 delta, vec2 radius) {
+	vec2 d = delta / radius;
+	return max(0., 1. - length(d));
 }
 
 void fragment() {
-	// Keep the trophy at its native proportions. Let the room fill the sides.
-	vec2 p = UV - 0.5;
-	float scale = max(1., aspect * .5625);
-	float distance_x = abs(p.x) * scale;
-	float side = max(0., distance_x - .21);
-	float falloff = 1. / .29 - 1. / (.5 * scale - .21);
-	p.x = sign(p.x) * (min(distance_x, .21) + side / (1. + side * falloff));
-	p = p * .974 + .5;
-	float x = p.x;
-	float y = p.y;
-	float glass = 0.0;
-	if (hall == 2) {
-		glass = (band(x,.754,.884)+band(x,.902,1.02))*band(y,.102,.529);
-	} else if (hall == 0) {
-		glass = (band(x,.75,.851)+band(x,.881,.99))*band(y,.06,.33);
-	} else if (hall == 5) {
-		glass = (band(x,.781,.814)+band(x,.828,.852))*band(y,.206,.428);
-	}
-	float sides = smoothstep(.24,.40,abs(x-.5));
-	vec2 uv = p + lean * (0.004 - sides*.006 - glass*.009);
-	vec4 c = texture(TEXTURE,uv);
-	float shine = band(x,.29,.71)*band(y,.13,.79)*max(0.,1.-abs(x+y*.24-sweep)*15.);
-	c.rgb += shine*c.rgb*vec3(.52,.44,.28);
-	if (hall == 3) {
-		c.rgb *= 1.+band(x,-.1,.35)*(.05*sin(TIME*4.)+.04*sin(TIME*7.));
-	}
-	// A small pool of reflected light, tinted by each room.
-	vec2 lamp = vec2(.09,.32);
-	if (hall == 1) { lamp = vec2(.5,.08); }
-	if (hall == 2) { lamp = vec2(.92,.125); }
-	if (hall == 4 || hall == 5) { lamp = vec2(.44,.12); }
-	float glow = 1.-smoothstep(.0,.23,length((p-lamp)*vec2(1.75,1.)));
-	c.rgb += c.rgb*glow*(.08+.065*sin(TIME*1.6));
+	// Only the scenery widens on short screens. Keep the prize centred on the rail.
+	vec2 p = vec2(UV.x * 941., 162. + UV.y * 558.);
+	vec2 sky = (p - vec2(-170.,64.) + lean * vec2(47.,23.)) / vec2(1320.,660.);
+	vec3 scene = texture(city, sky).rgb * vec3(.76,.84,.98);
+	vec2 moon = p - vec2(776.,254.) + lean * vec2(54.,30.);
+	moon.x *= aspect / 1.69;
+	float crescent = (1. - smoothstep(21.,23.,length(moon))) * smoothstep(21.,23.,length(moon+vec2(7.,5.)));
+	scene += vec3(1.,.86,.65)*crescent + vec3(.07,.13,.2)*glow(moon,vec2(74.));
+	vec2 pane = p + lean * vec2(15.,8.);
+	float bars = min(abs(pane.y-584.), min(abs(pane.x-696.),abs(pane.x-916.)));
+	bars = min(bars, min(abs(pane.x-596.),abs(pane.x-220.)));
+	scene = mix(vec3(.008,.046,.081),scene,smoothstep(5.,7.,bars));
+	scene *= .35 + .65 * smoothstep(180.,600.,p.x);
+	scene += vec3(.33,.14,.03)*glow(p-vec2(52.,380.),vec2(269.,241.));
+	vec4 near_layer = texture(room, p / vec2(941.,720.));
+	scene = mix(scene, near_layer.rgb, near_layer.a);
+	scene = mix(scene, tone.rgb * scene.b * 1.6, .65*smoothstep(.01,.22,scene.b-scene.r));
+	scene = mix(vec3(.004,.05,.08),scene,smoothstep(162.,295.,p.y));
+
+	vec2 q = vec2(.5+(UV.x-.5)*aspect*558./512.,(p.y-192.)/480.);
+	vec2 uv = clamp(q,vec2(0.),vec2(1.));
+	vec4 prize = texture(TEXTURE,uv);
 	if (blend < 1.) {
-		c = mix(texture(previous,p),c,blend);
+		prize = mix(texture(previous,uv),prize,blend);
 	}
-	// Dissolve into the lobby, with a shorter fade over the cup than over the scenery.
-	vec2 edge = min(UV, 1. - UV);
-	float mask = smoothstep(.0, .19, edge.x) * smoothstep(0., mix(.09, .32, sides), edge.y);
-	COLOR = vec4(c.rgb, c.a * mask);
+	float in_bounds = step(0.,min(q.x,q.y))*step(max(q.x,q.y),1.);
+	// The reflection contracts towards the stem. Vertical tilt moves the pool of light.
+	float radius = max(.32,1.-smoothstep(.32,.71,q.y));
+	float u = (q.x-.5)/radius;
+	float dx = u - .085 - lean.x*.29 - lean.y*.05;
+	float shine = glow(vec2(dx,q.y-.36-lean.y*.21),vec2(.15,.49));
+	float strip = max(0.,1.-abs(dx)*38.);
+	float flash = max(0.,1.-abs(q.x+.16*q.y-sweep)*14.);
+	float metal = smoothstep(.09,.53,max(prize.r,prize.g));
+	prize.rgb += vec3(1.,.89,.68)*metal*(shine*(.23+.35*strip)+.44*flash);
+	prize.rgb += vec3(.52,.65,.85)*metal*glow(vec2(u+.28+lean.x*.17,q.y-.31),vec2(.062,.28));
+	scene = mix(scene,prize.rgb,prize.a*in_bounds);
+	scene += vec3(.45,.34,.18)*glow(p-vec2(470.-lean.x*280.,684.+lean.x*lean.x*6.),vec2(98.,4.));
+	float edge = wide ? smoothstep(0., .10, min(UV.x, 1.-UV.x)) : 1.;
+	COLOR = vec4(scene,edge * (1.-smoothstep(.973,1.,UV.y)));
 }

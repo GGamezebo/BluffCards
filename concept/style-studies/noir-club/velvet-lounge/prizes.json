@@ -1,0 +1,176 @@
+[
+  {
+    "fee": 0,
+    "places": [
+      {
+        "net": 180,
+        "prestige": 0
+      },
+      {
+        "net": 90,
+        "prestige": 0
+      },
+      {
+        "net": 45,
+        "prestige": 0
+      },
+      {
+        "net": 15,
+        "prestige": 0
+      },
+      {
+        "net": 15,
+        "prestige": 0
+      },
+      {
+        "net": 15,
+        "prestige": 0
+      }
+    ]
+  },
+  {
+    "fee": 100,
+    "places": [
+      {
+        "net": 200,
+        "prestige": 12
+      },
+      {
+        "net": 80,
+        "prestige": 6
+      },
+      {
+        "net": 20,
+        "prestige": 3
+      },
+      {
+        "net": -100,
+        "prestige": 0
+      },
+      {
+        "net": -100,
+        "prestige": 0
+      },
+      {
+        "net": -100,
+        "prestige": 0
+      }
+    ]
+  },
+  {
+    "fee": 500,
+    "places": [
+      {
+        "net": 1000,
+        "prestige": 18
+      },
+      {
+        "net": 400,
+        "prestige": 9
+      },
+      {
+        "net": 100,
+        "prestige": 5
+      },
+      {
+        "net": -500,
+        "prestige": 0
+      },
+      {
+        "net": -500,
+        "prestige": 0
+      },
+      {
+        "net": -500,
+        "prestige": 0
+      }
+    ]
+  },
+  {
+    "fee": 2500,
+    "places": [
+      {
+        "net": 5000,
+        "prestige": 24
+      },
+      {
+        "net": 2000,
+        "prestige": 12
+      },
+      {
+        "net": 500,
+        "prestige": 6
+      },
+      {
+        "net": -2500,
+        "prestige": 0
+      },
+      {
+        "net": -2500,
+        "prestige": 0
+      },
+      {
+        "net": -2500,
+        "prestige": 0
+      }
+    ]
+  },
+  {
+    "fee": 10000,
+    "places": [
+      {
+        "net": 20000,
+        "prestige": 30
+      },
+      {
+        "net": 8000,
+        "prestige": 15
+      },
+      {
+        "net": 2000,
+        "prestige": 8
+      },
+      {
+        "net": -10000,
+        "prestige": 0
+      },
+      {
+        "net": -10000,
+        "prestige": 0
+      },
+      {
+        "net": -10000,
+        "prestige": 0
+      }
+    ]
+  },
+  {
+    "fee": 50000,
+    "places": [
+      {
+        "net": 100000,
+        "prestige": 36
+      },
+      {
+        "net": 40000,
+        "prestige": 18
+      },
+      {
+        "net": 10000,
+        "prestige": 9
+      },
+      {
+        "net": -50000,
+        "prestige": 0
+      },
+      {
+        "net": -50000,
+        "prestige": 0
+      },
+      {
+        "net": -50000,
+        "prestige": 0
+      }
+    ]
+  }
+]

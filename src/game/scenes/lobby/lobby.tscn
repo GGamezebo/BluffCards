@@ -1,5 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://src/game/scenes/lobby/cup/hall_felt.gdshader" id="hall_felt_shader"]
+
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/room.webp" id="hall_room"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/city.webp" id="hall_city"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/felt.webp" id="hall_felt"]
+
 [ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="hall_chip"]
 [ext_resource type="Texture2D" path="res://assets/art/noir/halls/laurel.svg" id="laurel"]
 [ext_resource type="PackedScene" path="res://src/ui/components/result_hint/result_hint.tscn" id="hall_hint"]
@@ -71,21 +77,26 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/club_gift/gift_dialog.tscn" id="gift_dialog"]
 [ext_resource type="Resource" path="res://src/common/club_gift/club_gift.tres" id="gift"]
 
-[ext_resource type="Texture2D" path="res://assets/art/noir/halls/0.png" id="hall0"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/halls/1.png" id="hall1"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/halls/2.png" id="hall2"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/halls/3.png" id="hall3"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/halls/4.png" id="hall4"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/halls/5.png" id="hall5"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/award0.webp" id="hall0"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/award1.webp" id="hall1"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/award2.webp" id="hall2"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/award3.webp" id="hall3"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/award4.webp" id="hall4"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/award5.webp" id="hall5"]
 [ext_resource type="Shader" path="res://src/game/scenes/lobby/cup/hall.gdshader" id="hall_shader"]
 
 [ext_resource type="Texture2D" path="res://assets/art/noir/menu/online_count.svg" id="online_count_art"]
 
 [ext_resource type="Texture2D" path="res://assets/art/noir/menu/request_count.svg" id="request_count_art"]
 
+[sub_resource type="ShaderMaterial" id="hall_felt_mat"]
+shader = ExtResource("hall_felt_shader")
+
 [sub_resource type="ShaderMaterial" id="hall_mat"]
 resource_local_to_scene = true
 shader = ExtResource("hall_shader")
+shader_parameter/city = ExtResource("hall_city")
+shader_parameter/room = ExtResource("hall_room")
 
 [sub_resource type="AtlasTexture" id="door_gold_cup"]
 atlas = ExtResource("47_awards")
@@ -708,7 +719,7 @@ text = "Подключение…"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("scroll", "art", "title", "choices", "summary", "results", "play", "info", "hint")]
+[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("scroll", "art", "title", "choices", "summary", "results", "play", "info", "hint", "felt")]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -726,8 +737,27 @@ results = NodePath("Scroll/Margin/Box/Details/Results")
 play = NodePath("Scroll/Margin/Box/Details/Play")
 info = NodePath("Header/Info")
 hint = NodePath("Overlay/Hint")
+felt = NodePath("Felt")
 tilt = ExtResource("44_tilt")
 pictures = [ExtResource("hall0"), ExtResource("hall1"), ExtResource("hall2"), ExtResource("hall3"), ExtResource("hall4"), ExtResource("hall5")]
+
+[node name="Night" type="ColorRect" parent="Column/Frame/Windows/Tournaments"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.004, 0.05, 0.08, 1)
+
+[node name="Felt" type="TextureRect" parent="Column/Frame/Windows/Tournaments"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("hall_felt_mat")
+texture = ExtResource("hall_felt")
+expand_mode = 1
 
 [node name="Header" type="HBoxContainer" parent="Column/Frame/Windows/Tournaments"]
 layout_mode = 1

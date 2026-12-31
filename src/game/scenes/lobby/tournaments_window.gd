@@ -6,6 +6,10 @@ signal ev_fee_chosen(fee: int, seats: int)
 
 const NAMES := ["Клубная гостиная", "Зелёное сукно", "Синий бархат", "Янтарный зал", "Красная роза", "Чёрный бриллиант"]
 
+# Relative to the blue cloth, in fee order.
+const TONES := [Color("496b71"), Color("13895d"), Color("116d9b"), Color("a06025"), Color("962640"), Color("503d71")]
+
+@export var felt: TextureRect
 @export var scroll: ScrollContainer
 @export var art: TextureRect
 @export var title: Label
@@ -30,7 +34,7 @@ func _ready() -> void:
 	for i in choices.get_child_count():
 		choices.get_child(i).pressed.connect(_pick.bind(i))
 	play.pressed.connect(_enter)
-	info.pressed.connect(hint.present.bind(info))
+	info.pressed.connect(_show_info)
 	art.resized.connect(_fit_panorama)
 	visibility_changed.connect(_watch)
 	scroll.resized.connect(_fit)
@@ -45,18 +49,22 @@ func _fit() -> void:
 	var margin := scroll.get_child(0) as MarginContainer
 	var box := margin.get_child(0) as BoxContainer
 	box.vertical = not wide
+	art.offset_left = 0.0 if wide else -mini(inset, 24)
+	art.offset_right = 0.0 if wide else mini(inset, 24)
 	margin.add_theme_constant_override("margin_left", inset)
 	margin.add_theme_constant_override("margin_right", inset)
+	felt.offset_top = 108.0
+	_material.set_shader_parameter("wide", wide or inset > 24)
 	var compact := not wide and scroll.size.y < 850.0
-	var room := clampf((scroll.size.y - 980.0) / 320.0, 0.0, 1.0) if not wide else 0.0
-	var gap := 4 if compact else 12 + roundi(26 * room)
+	var room := clampf((scroll.size.y - 1040.0) / 340.0, 0.0, 1.0) if not wide else 0.0
+	var gap := 4 if compact else 12 + roundi(32 * room)
 	box.add_theme_constant_override("separation", gap)
 	choices.get_parent().add_theme_constant_override("separation", gap)
 	choices.add_theme_constant_override("v_separation", 6 + roundi(8 * room))
-	results.add_theme_constant_override("v_separation", roundi(22 * room))
+	results.add_theme_constant_override("v_separation", roundi(30 * room))
 	for button: Button in choices.get_children():
 		button.custom_minimum_size.y = 88 + roundi(16 * room)
-	play.custom_minimum_size.y = 88 + roundi(26 * room)
+	play.custom_minimum_size.y = 88 + roundi(32 * room)
 	_fit_art()
 
 
@@ -69,7 +77,7 @@ func _fit_art() -> void:
 	var height := scroll.size.y - details.size.y - box.get_theme_constant("separation")
 	height -= margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom") + 2
 	if box.vertical:
-		hero.custom_minimum_size = Vector2(0, clampf(height, 168.0, maxf(168.0, available * 0.5625)))
+		hero.custom_minimum_size = Vector2(0, clampf(height, 168.0, maxf(168.0, available * 0.72)))
 	else:
 		hero.custom_minimum_size = Vector2(available * 0.48, available * 0.27)
 
@@ -134,7 +142,9 @@ func _pick(index: int) -> void:
 	title.text = NAMES[index]
 	var previous := art.texture
 	art.texture = pictures[index]
-	_material.set_shader_parameter("hall", index)
+	var tone: Color = TONES[index]
+	felt.self_modulate = tone
+	_material.set_shader_parameter("tone", tone)
 	if previous != art.texture and is_visible_in_tree():
 		_animate(previous)
 	for i in choices.get_child_count():
@@ -174,6 +184,12 @@ func _show_rewards() -> void:
 		chips.text = ("+" if net > 0 else "−" if net < 0 else "") + Cards.chips(absi(net))
 		chips.theme_type_variation = &"NoirHallLoss" if net < 0 else (&"NoirHallWinner" if i == 0 else &"NoirHallScore")
 		(results.get_child(start + 2) as Label).text = "+%d" % points if points else "—"
+
+
+func _show_info() -> void:
+	_show_rewards()
+	hint.text += "\nБаланс — %s" % Cards.chips(_profile.balance)
+	hint.present(info)
 
 
 func _enter() -> void:

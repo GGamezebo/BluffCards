@@ -55,11 +55,15 @@ func test_tournament_halls() -> void:
 	t.setup(profile)
 	t.play.pressed.emit()
 	expect_eq(_requests, [["series",6,0]], "free cup")
+	expect(not scene.app_bar.visible, "the tournament hall owns its header")
+	var fabrics: Array[Color] = []
 	var pictures: Array = []
 	for i in 6:
 		t.choices.get_child(i).pressed.emit()
 		expect(t.art.texture != null and not pictures.has(t.art.texture), "distinct hall")
 		pictures.append(t.art.texture)
+		expect(not fabrics.has(t.felt.self_modulate), "hall has a distinct cloth")
+		fabrics.append(t.felt.self_modulate)
 		expect_eq(t.play.disabled, i > 2, "balance gates entry")
 	t.choices.get_child(1).pressed.emit()
 	expect(t.results.visible, "net preview")
@@ -68,6 +72,7 @@ func test_tournament_halls() -> void:
 	expect_eq(t.results.get_child(13).text, "−100", "lost fee")
 	expect(not t.summary.visible, "bank stays out of the standings")
 	t.info.pressed.emit()
+	expect("Баланс" in t.hint.text, "balance is accessible from the hall")
 	expect(t.hint.visible and "600" in t.hint.text, "info shows the six entry fees")
 	t.choices.get_child(0).pressed.emit()
 	expect(not t.hint.visible and t.summary.visible, "switch closes the hint and keeps the fallback prize")
