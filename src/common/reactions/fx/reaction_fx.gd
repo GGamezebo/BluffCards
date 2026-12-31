@@ -70,6 +70,8 @@ func throw_at(from: Rect2, to: Rect2, look: ThrowLook, id: int, target: int) -> 
 	var cfg := feel()
 	var start := _local(from.get_center())
 	var end := _local(to.get_center())
+	if look.gift:
+		end.y -= minf(to.size.y, cfg.throw_px) * 0.25
 	var missile := _sprite(look.icon, cfg.throw_px * look.flight_scale)
 	_fly(0.0, missile, start, end, look, cfg)
 	ev_throw_left.emit(id)
@@ -77,7 +79,10 @@ func throw_at(from: Rect2, to: Rect2, look: ThrowLook, id: int, target: int) -> 
 	flight.tween_method(_fly.bind(missile, start, end, look, cfg), 0.0, 1.0, cfg.throw_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	flight.parallel().tween_callback(func() -> void:
 		_impact(end, minf(to.size.x, to.size.y), look, cfg)
-		ev_throw_hit.emit(id, target)).set_delay(cfg.throw_sec * cfg.throw_touch_at)
+		ev_throw_hit.emit(id, target)).set_delay(cfg.throw_sec * (1.0 if look.gift else cfg.throw_touch_at))
+	if look.gift:
+		flight.tween_property(missile, "position:y", -cfg.throw_px * 0.14, cfg.stamp_hold_sec).as_relative().set_trans(Tween.TRANS_SINE)
+		flight.tween_property(missile, "modulate:a", 0.0, cfg.stamp_fade_sec)
 	flight.tween_callback(missile.queue_free)
 
 

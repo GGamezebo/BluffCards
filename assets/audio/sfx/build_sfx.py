@@ -584,9 +584,11 @@ def throws() -> dict:
     def beer() -> np.ndarray:
         n = int(0.5 * SR)
         t = np.arange(n) / SR
-        slosh = filt(rng(740).standard_normal(n), "bandpass", (400.0, 3200.0), 2) * env(t, 0.004, 0.11)
+        # A toast: the mug rings briefly over the foam.
+        clink = sum(a * np.sin(2 * np.pi * f * t) * env(t, 0.002, tau)
+                    for f, a, tau in [(880, 0.65, 0.12), (1768, 0.32, 0.08), (2980, 0.14, 0.045)])
         fizz = filt(rng(741).standard_normal(n), "highpass", 5000.0, 2) * env(t, 0.03, 0.18) * 0.25
-        return room(stereo(slosh + fizz), **soft)
+        return room(stereo(clink + 0.3 * fizz), **soft)
 
     def kiss() -> np.ndarray:
         n = int(0.2 * SR)

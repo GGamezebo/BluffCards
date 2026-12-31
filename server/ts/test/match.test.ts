@@ -805,7 +805,7 @@ test('club card: seats tell a level and the shown title, a new choice from the n
 test('reactions: the free set for everybody, a prize only for its owner', function () {
   expectEq([reactionReward('emoji', 0), reactionReward('emoji', 7), reactionReward('emoji', 8), reactionReward('phrase', 8), reactionReward('throw', 5)],
     ['', '', 'emoji:wink', 'phrase:your_move', 'throw:cake'], 'numbers of the protocol');
-  expectEq([reactionReward('emoji', 9), reactionReward('throw', 7), reactionReward('emoji', -1), reactionReward('emoji', 1.5), reactionReward('emoji', NaN), reactionReward('constructor', 0), reactionReward('frame', 0)],
+  expectEq([reactionReward('emoji', 99), reactionReward('throw', 99), reactionReward('emoji', -1), reactionReward('emoji', 1.5), reactionReward('emoji', NaN), reactionReward('constructor', 0), reactionReward('frame', 0)],
     [null, null, null, null, null, null, null], 'nothing else exists');
   for (var key in REWARD_REACTIONS) expect(PASS_STEPS.some(function (r) { return r.key === REWARD_REACTIONS[key]; }) || LEVEL_REWARDS.some(function (r) { return rewardKey(r) === REWARD_REACTIONS[key]; }), key + ' is in the catalogue');
 
@@ -833,7 +833,7 @@ test('reactions: the free set for everybody, a prize only for its owner', functi
   for (var kind in FREE_REACTIONS) {
     for (var n = 0; n < FREE_REACTIONS[kind]; n++) expectEq(react('me', {kind: kind, id: n, target: 1}), [1, ''], 'free ' + kind + n);
   }
-  expectEq([react('me', {kind: 'emoji', id: 9}), react('me', {kind: 'constructor', id: 0})], [[0, 'bad_reaction'], [0, 'bad_reaction']], 'made-up ones');
+  expectEq([react('me', {kind: 'emoji', id: 99}), react('me', {kind: 'constructor', id: 0})], [[0, 'bad_reaction'], [0, 'bad_reaction']], 'made-up ones');
 
   // The level comes in the middle of the game (another device): the next try finds the prize.
   var xp = 0;

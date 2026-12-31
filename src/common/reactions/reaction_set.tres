@@ -20,12 +20,506 @@
 
 [ext_resource type="Resource" path="res://src/common/reactions/fx/throws/star.tres" id="t6"]
 
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/2615.svg" id="u2615"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f60e.svg" id="u1f60e"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9fd.svg" id="u1f9fd"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f914.svg" id="u1f914"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f36b.svg" id="u1f36b"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f607.svg" id="u1f607"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f34c.svg" id="u1f34c"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f643.svg" id="u1f643"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f33b.svg" id="u1f33b"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f92b.svg" id="u1f92b"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f954.svg" id="u1f954"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f60f.svg" id="u1f60f"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f340.svg" id="u1f340"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f973.svg" id="u1f973"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9c5.svg" id="u1f9c5"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f62c.svg" id="u1f62c"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f369.svg" id="u1f369"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9d0.svg" id="u1f9d0"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f34b.svg" id="u1f34b"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f92f.svg" id="u1f92f"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f388.svg" id="u1f388"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f634.svg" id="u1f634"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1fa74.svg" id="u1fa74"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f631.svg" id="u1f631"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f353.svg" id="u1f353"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f92d.svg" id="u1f92d"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9e6.svg" id="u1f9e6"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f624.svg" id="u1f624"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f379.svg" id="u1f379"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f929.svg" id="u1f929"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f336.svg" id="u1f336"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f910.svg" id="u1f910"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f490.svg" id="u1f490"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f635.svg" id="u1f635"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9fb.svg" id="u1f9fb"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f97a.svg" id="u1f97a"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9f8.svg" id="u1f9f8"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f925.svg" id="u1f925"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f96c.svg" id="u1f96c"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f913.svg" id="u1f913"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f381.svg" id="u1f381"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f608.svg" id="u1f608"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f967.svg" id="u1f967"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f920.svg" id="u1f920"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f942.svg" id="u1f942"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f633.svg" id="u1f633"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f41f.svg" id="u1f41f"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f976.svg" id="u1f976"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f48e.svg" id="u1f48e"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f921.svg" id="u1f921"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9ca.svg" id="u1f9ca"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f62e.svg" id="u1f62e"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f3c6.svg" id="u1f3c6"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1fae3.svg" id="u1fae3"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f349.svg" id="u1f349"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f917.svg" id="u1f917"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f396.svg" id="u1f396"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1fae1.svg" id="u1fae1"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f9a8.svg" id="u1f9a8"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f63c.svg" id="u1f63c"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f911.svg" id="u1f911"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f978.svg" id="u1f978"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f4a3.svg" id="u1f4a3"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/levels/1f451.svg" id="u1f451"]
+[ext_resource type="Script" path="res://src/common/reactions/fx/throw_look.gd" id="look"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_heart.svg" id="heart"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_drop.svg" id="drop"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_petal.svg" id="petal"]
+[ext_resource type="Texture2D" path="res://assets/art/reactions/bit_shell.svg" id="shell"]
+
+[sub_resource type="Resource" id="t7"]
+script = ExtResource("look")
+icon = ExtResource("u2615")
+title = "Кофе"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t8"]
+script = ExtResource("look")
+icon = ExtResource("u1f9fd")
+title = "Губка"
+spin_turns = 2.0
+stamp = ExtResource("u1f9fd")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t9"]
+script = ExtResource("look")
+icon = ExtResource("u1f36b")
+title = "Шоколад"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t10"]
+script = ExtResource("look")
+icon = ExtResource("u1f34c")
+title = "Банановая кожура"
+spin_turns = 1.5
+stamp = ExtResource("u1f34c")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t11"]
+script = ExtResource("look")
+icon = ExtResource("u1f33b")
+title = "Подсолнух"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t12"]
+script = ExtResource("look")
+icon = ExtResource("u1f954")
+title = "Картошка"
+spin_turns = 1.0
+stamp = ExtResource("u1f954")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t13"]
+script = ExtResource("look")
+icon = ExtResource("u1f340")
+title = "На удачу"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t14"]
+script = ExtResource("look")
+icon = ExtResource("u1f9c5")
+title = "Луковица"
+spin_turns = 2.0
+stamp = ExtResource("u1f9c5")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t15"]
+script = ExtResource("look")
+icon = ExtResource("u1f369")
+title = "Пончик"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t16"]
+script = ExtResource("look")
+icon = ExtResource("u1f34b")
+title = "Кислый лимон"
+spin_turns = 1.5
+stamp = ExtResource("u1f34b")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t17"]
+script = ExtResource("look")
+icon = ExtResource("u1f388")
+title = "Шарик"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t18"]
+script = ExtResource("look")
+icon = ExtResource("u1fa74")
+title = "Тапок"
+spin_turns = 1.0
+stamp = ExtResource("u1fa74")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t19"]
+script = ExtResource("look")
+icon = ExtResource("u1f353")
+title = "Клубника"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t20"]
+script = ExtResource("look")
+icon = ExtResource("u1f9e6")
+title = "Носок"
+spin_turns = 2.0
+stamp = ExtResource("u1f9e6")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t21"]
+script = ExtResource("look")
+icon = ExtResource("u1f379")
+title = "Коктейль"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t22"]
+script = ExtResource("look")
+icon = ExtResource("u1f336")
+title = "Острый перец"
+spin_turns = 1.5
+stamp = ExtResource("u1f336")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t23"]
+script = ExtResource("look")
+icon = ExtResource("u1f490")
+title = "Букет"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t24"]
+script = ExtResource("look")
+icon = ExtResource("u1f9fb")
+title = "Рулон бумаги"
+spin_turns = 1.0
+stamp = ExtResource("u1f9fb")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t25"]
+script = ExtResource("look")
+icon = ExtResource("u1f9f8")
+title = "Медвежонок"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t26"]
+script = ExtResource("look")
+icon = ExtResource("u1f96c")
+title = "Капуста"
+spin_turns = 2.0
+stamp = ExtResource("u1f96c")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t27"]
+script = ExtResource("look")
+icon = ExtResource("u1f381")
+title = "Сюрприз"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t28"]
+script = ExtResource("look")
+icon = ExtResource("u1f967")
+title = "Пирог"
+spin_turns = 1.5
+stamp = ExtResource("u1f967")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t29"]
+script = ExtResource("look")
+icon = ExtResource("u1f942")
+title = "За игру!"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t30"]
+script = ExtResource("look")
+icon = ExtResource("u1f41f")
+title = "Рыбина"
+spin_turns = 1.0
+stamp = ExtResource("u1f41f")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t31"]
+script = ExtResource("look")
+icon = ExtResource("u1f48e")
+title = "Бриллиант"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t32"]
+script = ExtResource("look")
+icon = ExtResource("u1f9ca")
+title = "Ледышка"
+spin_turns = 2.0
+stamp = ExtResource("u1f9ca")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t33"]
+script = ExtResource("look")
+icon = ExtResource("u1f3c6")
+title = "Кубок"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
+[sub_resource type="Resource" id="t34"]
+script = ExtResource("look")
+icon = ExtResource("u1f349")
+title = "Арбуз"
+spin_turns = 1.5
+stamp = ExtResource("u1f349")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t35"]
+script = ExtResource("look")
+icon = ExtResource("u1f396")
+title = "Медаль"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("heart")
+
+[sub_resource type="Resource" id="t36"]
+script = ExtResource("look")
+icon = ExtResource("u1f9a8")
+title = "Скунс"
+spin_turns = 1.0
+stamp = ExtResource("u1f9a8")
+stamp_scale = 0.74
+particle = ExtResource("drop")
+particle_tint = Color(0.95, 0.65, 0.19, 1)
+
+[sub_resource type="Resource" id="t37"]
+script = ExtResource("look")
+icon = ExtResource("u1f4a3")
+title = "Бомбочка"
+spin_turns = 1.5
+stamp = ExtResource("u1f4a3")
+stamp_scale = 0.74
+particle = ExtResource("shell")
+
+[sub_resource type="Resource" id="t38"]
+script = ExtResource("look")
+icon = ExtResource("u1f451")
+title = "Корона"
+category = 1
+gift = true
+spin_turns = 0.0
+particle_gravity = -180.0
+particle_count = 4
+particle = ExtResource("petal")
+
 [resource]
 script = ExtResource("1_s")
-phrases = PackedStringArray("Верю-верю…", "Ну-ну", "Проверяй, не бойся", "Чистая правда!", "Блефуешь!", "Ой, зря", "Быстрее!", "Хорошая игра", "Твой ход!", "Браво, маэстро!")
-emoji = Array[Texture2D]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8")])
-throw_looks = Array[ThrowLook]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6")])
+phrases = PackedStringArray("Верю-верю…", "Ну-ну", "Проверяй, не бойся", "Чистая правда!", "Блефуешь!", "Ой, зря", "Быстрее!", "Хорошая игра", "Твой ход!", "Браво, маэстро!", "Удачи за столом!", "Хитро сыграно!", "А вот и я!", "Карту на стол!", "Здесь что-то не так…", "Красивый ход!", "Рискну!", "Не верю глазам!", "Сдаётся мне…", "Мой секрет", "Беру на себя!", "Дело в шляпе!", "Нас не проведёшь!", "Попался!", "Сыграем ещё?", "А ты хорош!", "Кто тут блефует?", "У меня всё честно", "Ловлю на слове!", "Было близко!", "Проверим интуицию", "Спасибо за игру!", "И глазом не моргнул", "Ну и раздача!", "Ставлю на правду", "Вижу насквозь!", "Как по нотам!", "Остался один ход", "Снимаю шляпу!", "Идём ва-банк!", "Вот это финал!", "Легендарная игра!")
+emoji = Array[Texture2D]([ExtResource("e0"), ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7"), ExtResource("e8"), ExtResource("u1f60e"), ExtResource("u1f914"), ExtResource("u1f607"), ExtResource("u1f643"), ExtResource("u1f92b"), ExtResource("u1f60f"), ExtResource("u1f973"), ExtResource("u1f62c"), ExtResource("u1f9d0"), ExtResource("u1f92f"), ExtResource("u1f634"), ExtResource("u1f631"), ExtResource("u1f92d"), ExtResource("u1f624"), ExtResource("u1f929"), ExtResource("u1f910"), ExtResource("u1f635"), ExtResource("u1f97a"), ExtResource("u1f925"), ExtResource("u1f913"), ExtResource("u1f608"), ExtResource("u1f920"), ExtResource("u1f633"), ExtResource("u1f976"), ExtResource("u1f921"), ExtResource("u1f62e"), ExtResource("u1fae3"), ExtResource("u1f917"), ExtResource("u1fae1"), ExtResource("u1f63c"), ExtResource("u1f911"), ExtResource("u1f978")])
+throw_looks = Array[ThrowLook]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), SubResource("t7"), SubResource("t8"), SubResource("t9"), SubResource("t10"), SubResource("t11"), SubResource("t12"), SubResource("t13"), SubResource("t14"), SubResource("t15"), SubResource("t16"), SubResource("t17"), SubResource("t18"), SubResource("t19"), SubResource("t20"), SubResource("t21"), SubResource("t22"), SubResource("t23"), SubResource("t24"), SubResource("t25"), SubResource("t26"), SubResource("t27"), SubResource("t28"), SubResource("t29"), SubResource("t30"), SubResource("t31"), SubResource("t32"), SubResource("t33"), SubResource("t34"), SubResource("t35"), SubResource("t36"), SubResource("t37"), SubResource("t38")])
 rewards = Dictionary[String, String]({
+"phrase:10": "phrase:line_10",
+"throw:7": "throw:u2615",
+"emoji:9": "emoji:u1f60e",
+"phrase:11": "phrase:line_11",
+"throw:8": "throw:u1f9fd",
+"emoji:10": "emoji:u1f914",
+"phrase:12": "phrase:line_12",
+"throw:9": "throw:u1f36b",
+"emoji:11": "emoji:u1f607",
+"phrase:13": "phrase:line_13",
+"throw:10": "throw:u1f34c",
+"emoji:12": "emoji:u1f643",
+"phrase:14": "phrase:line_14",
+"throw:11": "throw:u1f33b",
+"emoji:13": "emoji:u1f92b",
+"phrase:15": "phrase:line_15",
+"throw:12": "throw:u1f954",
+"emoji:14": "emoji:u1f60f",
+"phrase:16": "phrase:line_16",
+"throw:13": "throw:u1f340",
+"emoji:15": "emoji:u1f973",
+"phrase:17": "phrase:line_17",
+"throw:14": "throw:u1f9c5",
+"emoji:16": "emoji:u1f62c",
+"phrase:18": "phrase:line_18",
+"throw:15": "throw:u1f369",
+"emoji:17": "emoji:u1f9d0",
+"phrase:19": "phrase:line_19",
+"throw:16": "throw:u1f34b",
+"emoji:18": "emoji:u1f92f",
+"phrase:20": "phrase:line_20",
+"throw:17": "throw:u1f388",
+"emoji:19": "emoji:u1f634",
+"phrase:21": "phrase:line_21",
+"throw:18": "throw:u1fa74",
+"emoji:20": "emoji:u1f631",
+"phrase:22": "phrase:line_22",
+"throw:19": "throw:u1f353",
+"emoji:21": "emoji:u1f92d",
+"phrase:23": "phrase:line_23",
+"throw:20": "throw:u1f9e6",
+"emoji:22": "emoji:u1f624",
+"phrase:24": "phrase:line_24",
+"throw:21": "throw:u1f379",
+"emoji:23": "emoji:u1f929",
+"phrase:25": "phrase:line_25",
+"throw:22": "throw:u1f336",
+"emoji:24": "emoji:u1f910",
+"phrase:26": "phrase:line_26",
+"throw:23": "throw:u1f490",
+"emoji:25": "emoji:u1f635",
+"phrase:27": "phrase:line_27",
+"throw:24": "throw:u1f9fb",
+"emoji:26": "emoji:u1f97a",
+"phrase:28": "phrase:line_28",
+"throw:25": "throw:u1f9f8",
+"emoji:27": "emoji:u1f925",
+"phrase:29": "phrase:line_29",
+"throw:26": "throw:u1f96c",
+"emoji:28": "emoji:u1f913",
+"phrase:30": "phrase:line_30",
+"throw:27": "throw:u1f381",
+"emoji:29": "emoji:u1f608",
+"phrase:31": "phrase:line_31",
+"throw:28": "throw:u1f967",
+"emoji:30": "emoji:u1f920",
+"phrase:32": "phrase:line_32",
+"throw:29": "throw:u1f942",
+"emoji:31": "emoji:u1f633",
+"phrase:33": "phrase:line_33",
+"throw:30": "throw:u1f41f",
+"emoji:32": "emoji:u1f976",
+"phrase:34": "phrase:line_34",
+"throw:31": "throw:u1f48e",
+"emoji:33": "emoji:u1f921",
+"phrase:35": "phrase:line_35",
+"throw:32": "throw:u1f9ca",
+"emoji:34": "emoji:u1f62e",
+"phrase:36": "phrase:line_36",
+"throw:33": "throw:u1f3c6",
+"emoji:35": "emoji:u1fae3",
+"phrase:37": "phrase:line_37",
+"throw:34": "throw:u1f349",
+"emoji:36": "emoji:u1f917",
+"phrase:38": "phrase:line_38",
+"throw:35": "throw:u1f396",
+"emoji:37": "emoji:u1fae1",
+"phrase:39": "phrase:line_39",
+"throw:36": "throw:u1f9a8",
+"emoji:38": "emoji:u1f63c",
+"phrase:40": "phrase:line_40",
+"emoji:39": "emoji:u1f911",
+"emoji:40": "emoji:u1f978",
+"phrase:41": "phrase:line_41",
+"throw:37": "throw:u1f4a3",
+"throw:38": "throw:u1f451",
 "emoji:8": "emoji:wink",
 "phrase:8": "phrase:your_move",
 "throw:5": "throw:cake",

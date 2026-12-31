@@ -2189,12 +2189,15 @@ func _on_reaction(data: Dictionary) -> void:
 			_throw(seat, target, id)
 
 
-## A throw across the table; the target flinches when it lands (`_on_throw_hit`).
+## A throw across the table; only a negative throw makes the target flinch when it lands (`_on_throw_hit`).
 func _throw(seat: int, target: int, id: int) -> void:
 	reaction_fx.throw_at(_reaction_body(seat), _reaction_body(target), reaction_set.throw_look(id), id, target)
 
 
-func _on_throw_hit(_id: int, target: int) -> void:
+func _on_throw_hit(id: int, target: int) -> void:
+	var look := reaction_set.throw_look(id)
+	if look == null or look.category != ThrowLook.Category.NEGATIVE:
+		return
 	var node: TableSeat = _seat_nodes.get(target)
 	var body: Control = node.portrait if node != null else (own_plate if _is_own_place(target) else null)
 	if body != null:

@@ -7,9 +7,11 @@
 [resource]
 script = ExtResource("1_look")
 icon = ExtResource("2_icon")
+category = 1
 title = "Роза"
-spin_turns = 0.5
+gift = true
+spin_turns = 0.0
 particle = ExtResource("4_bit")
-particle_count = 9
-particle_spread = 90.0
-particle_gravity = 260.0
+particle_count = 4
+particle_spread = 48.0
+particle_gravity = -180.0

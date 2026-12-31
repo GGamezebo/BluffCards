@@ -161,12 +161,14 @@ func test_a_title_and_a_reaction_of_one_level() -> void:
 	window.finish()
 	await _wait()
 	var signs := window.tokens.get_children().map(func(token: Button) -> Texture2D: return token.icon)
-	expect(signs.size() == 2 and signs[0] != signs[1] and null not in signs, "the hat and the cake, not «10» twice")
+	expect(signs.size() == 3 and signs[0] != signs[1] and null not in signs, "the chips, hat and cake")
 	expect_eq([window.reward_name.text, window.primary.text, window.later.visible], ["Торт", "Дальше", false], "a reaction works by itself")
 	expect(window.preview_box.get_child_count() == 1 and not window.person.visible, "it is shown at work")
-	(window.tokens.get_child(0) as Button).pressed.emit()
+	(window.tokens.get_child(1) as Button).pressed.emit()
 	expect_eq([window.primary.text, window.person.visible, window.picture.visible, window.preview_box.get_child_count()], ["Применить", true, false, 0], "the title keeps the portrait, its hat is only a sign")
-	expect_eq(show.get_meta("told")["seen"], [["throw:cake"], ["title:sharper"]], "each confirmed when seen, the unknown chips never")
+	(window.tokens.get_child(0) as Button).pressed.emit()
+	expect_eq(window.reward_name.text, "+300 фишек", "the amount received")
+	expect_eq(show.get_meta("told")["seen"], [["throw:cake"], ["title:sharper"], ["chips:later"]], "each confirmed when seen")
 	await _drop(show)
 
 

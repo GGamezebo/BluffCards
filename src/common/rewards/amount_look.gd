@@ -2,7 +2,7 @@ class_name AmountLook
 extends RewardLook
 
 ## Counted prizes (chips, tickets): the server has paid the amount by the id of the grant, the client only tells of
-## it. Such prizes stand in `PlayerProfile.level_grants`, not in the inventory. The catalogue has none yet.
+## it. Such prizes stand in `PlayerProfile.level_grants`, not in the inventory.
 
 ## Words with the amount: «+%d фишек».
 @export var amount_words: String = "+%d"

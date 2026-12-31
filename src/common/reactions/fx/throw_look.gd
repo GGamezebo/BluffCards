@@ -5,6 +5,11 @@ extends Resource
 ## The impact is data: an optional stamp over the portrait plus bits flying out of it, so a new
 ## throw is a new `.tres` in `throws/` and one entry in `ReactionSet.throw_looks`.
 
+enum Category { NEGATIVE, POSITIVE }
+
+@export var category: Category = Category.NEGATIVE
+## Keep the same object visible after landing.
+@export var gift: bool = false
 ## Picture in flight and on the reactions chip.
 @export var icon: Texture2D
 ## Name for the chip's tooltip («Помидор»).

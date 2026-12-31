@@ -61,7 +61,7 @@ func test_quick_emoji_sends_at_once() -> void:
 	expect(sheet.catalog != null and not sheet.catalog_buttons().is_empty(), "the catalog is there")
 	expect_eq(_row(sheet.emoji_row).size(), 6, "six frequent emotions")
 	expect_eq(_row(sheet.tease_row).size(), 2, "two teasing throws")
-	expect(_row(sheet.treat_row).size() <= 4 and not _row(sheet.treat_row).is_empty(), "up to four pleasing throws")
+	expect(_row(sheet.treat_row).size() == 3, "three pleasing throws")
 	expect_eq(_row(sheet.phrase_row).size(), 4, "four frequent phrases")
 	expect_eq((sheet.phrase_row as GridContainer).columns, 2, "phrases in two columns")
 	expect_eq(sheet.tease_row.get_parent(), sheet.treat_row.get_parent(), "all throws on one line")
@@ -75,7 +75,7 @@ func test_quick_emoji_sends_at_once() -> void:
 	for b: Button in _row(sheet.phrase_row):
 		expect_eq(b.theme_type_variation, &"NoirPhraseButtonTeal", "teal phrases")
 	for b: Button in _row(sheet.tease_row):
-		expect(sheet.tease_throws.has(ReactionUsage.id_of(str(b.get_meta("reaction")))), "a teasing throw on the garnet side")
+		expect(ReactionUsage.id_of(str(b.get_meta("reaction"))) in [0, 2, 5], "a teasing throw on the garnet side")
 	expect_eq(_metas(_row(sheet.emoji_row))[0], "emoji:0", "the first frequent emotion")
 	_row(sheet.emoji_row)[0].pressed.emit()
 	expect(not sheet.visible, "the window closes")
@@ -225,8 +225,9 @@ func test_earned_reactions_at_the_table() -> void:
 	expect(not metas.has("phrase:8"), "the phrase is not earned")
 	expect(metas.has("emoji:8"), "the wink is there")
 	var cake: Button = null
-	for b: Button in _row(sheet.treat_row) + sheet.catalog_buttons():
+	for b: Button in _row(sheet.tease_row) + sheet.catalog_buttons():
 		if str(b.get_meta("reaction", "")) == "throw:5":
+			expect_eq(b.theme_type_variation, &"NoirReactionChipGarnet", "cake is a negative throw")
 			cake = b
 			break
 	expect(cake != null, "the cake too")

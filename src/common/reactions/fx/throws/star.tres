@@ -7,6 +7,7 @@
 [resource]
 script = ExtResource("1_look")
 icon = ExtResource("2_icon")
+category = 1
 title = "Золотой дождь"
 spin_turns = 0.5
 particle = ExtResource("4_bit")

@@ -103,13 +103,9 @@ func test_ranges_open_and_survive_a_new_level() -> void:
 	expect(rows.has("16-38+") and rows.has("42-100+") and rows.has("40"), "both parts stay open around the new level")
 
 
-func test_a_counted_prize_of_a_later_catalogue() -> void:
-	var looks := RewardSet.new()
-	looks.looks = _looks().looks.duplicate()
-	var chips := AmountLook.new()
-	chips.kind = "chips"
-	chips.amount_words = "+%d фишек"
-	looks.looks.append(chips)
+func test_level_chips() -> void:
+	var looks := _looks()
+	expect(looks.look_of("chips").picture("level_4") != null, "chips have a sign")
 	var gift := {"level": 4, "kind": "chips", "id": "four", "amount": 500}
 	var profile := _profile(4, 0, 100, "", {"level_rewards": [gift, {"level": 6, "kind": "chips", "id": "six", "amount": 900}], "level_grants": [gift]})
 	var path := PlayerPath.of(profile, looks)

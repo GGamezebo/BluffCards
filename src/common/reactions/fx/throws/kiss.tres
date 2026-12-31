@@ -8,6 +8,7 @@
 [resource]
 script = ExtResource("1_look")
 icon = ExtResource("2_icon")
+category = 1
 title = "Поцелуй"
 spin_turns = 0.0
 stamp = ExtResource("3_stamp")

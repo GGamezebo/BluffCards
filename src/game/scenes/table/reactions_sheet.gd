@@ -27,11 +27,9 @@ signal ev_aim(id: int)
 @export var row_scene: PackedScene
 @export_group("Rows")
 @export_range(1, 6) var emoji_slots: int = 6
-@export_range(1, 6) var tease_slots: int = 2
-@export_range(1, 6) var treat_slots: int = 4
+@export_range(1, 6) var tease_slots: int = 3
+@export_range(1, 6) var treat_slots: int = 3
 @export_range(1, 8) var phrase_slots: int = 4
-## Throws that tease (tomato, egg…); every other throw pleases.
-@export var tease_throws: PackedInt32Array = PackedInt32Array([0, 2])
 @export_group("Looks")
 @export var emoji_look: StringName = &"NoirReactionChipAmber"
 @export var tease_look: StringName = &"NoirReactionChipGarnet"
@@ -133,7 +131,8 @@ func _build(hint: Array[String]) -> void:
 	var tease: Array[int] = []
 	var treat: Array[int] = []
 	for id in reaction_set.open_ids("throw", _owns):
-		(tease if tease_throws.has(id) else treat).append(id)
+		var positive := reaction_set.throw_look(id).category == ThrowLook.Category.POSITIVE
+		(treat if positive else tease).append(id)
 	_fill(emoji_row, "emoji", _top(emoji, "emoji", hint, emoji_slots), emoji_look, true)
 	_fill(tease_row, "throw", _top(tease, "throw", hint, tease_slots), tease_look, false)
 	_fill(treat_row, "throw", _top(treat, "throw", hint, treat_slots), treat_look, false)
@@ -146,7 +145,8 @@ func _build(hint: Array[String]) -> void:
 	if emoji.size() > emoji_slots:
 		_section("Все эмоции", "emoji", emoji, 6)
 	if tease.size() > tease_slots or treat.size() > treat_slots:
-		_section("Все броски", "throw", tease + treat, 6)
+		_section("Позитивные броски", "throw", treat, 6, treat_look)
+		_section("Негативные броски", "throw", tease, 6, tease_look)
 
 
 ## Most used first (`ReactionRanking`); with no usage the keys the owner passed lead.
@@ -178,12 +178,14 @@ func _fill(row: Container, kind: String, ids: Array[int], look: StringName, spre
 	row.visible = not ids.is_empty()
 
 
-func _section(title: String, kind: String, ids: Array[int], columns: int) -> void:
+func _section(title: String, kind: String, ids: Array[int], columns: int, look: StringName = &"") -> void:
 	var row := row_scene.instantiate() as ReactionRow
 	catalog.add_child(row)
 	row.setup(title, columns)
 	for id in ids:
-		_add_button(row.grid, kind, id)
+		var button := _add_button(row.grid, kind, id)
+		if look != &"":
+			button.theme_type_variation = look
 
 
 func _add_button(row: Container, kind: String, id: int) -> Button:

@@ -75,6 +75,8 @@ func _play() -> void:
 		"emoji":
 			if _medal != null:
 				_medal.call(&"play")
+			else:
+				fx.pop_emoji(medal_box.get_global_rect(), reaction_set.icon("emoji", _id))
 
 
 func _stop() -> void:
