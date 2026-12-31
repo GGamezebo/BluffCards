@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="TableSfxCues" format=3]
 
+[ext_resource type="Resource" path="res://src/features/sfx/win.tres" id="early_win"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/award.wav" id="aw_bell"]
 [ext_resource type="Script" path="res://src/game/scenes/table/table_sfx_cues.gd" id="1_tablesfxcues"]
 [ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="2_sfxcue"]
@@ -440,6 +441,7 @@ truth = SubResource("truth")
 bluff = SubResource("bluff")
 last_cards = SubResource("last_cards")
 player_out = SubResource("player_out")
+win = ExtResource("early_win")
 plate_shown = SubResource("plate_shown")
 award = SubResource("award")
 award_landed = SubResource("award_landed")

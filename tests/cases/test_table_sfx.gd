@@ -51,6 +51,38 @@ func _expect_heard(cue: SfxCue, what: String, times: int = -1) -> void:
 	expect(count > 0 if times < 0 else count == times, "%s sounds (%d)" % [what, count])
 
 
+func test_decided_place_after_exit_sounds_once_for_a_win() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["seats"][0]["out"] = true
+	view["seats"][0]["minus"] = []
+	view["seats"][0]["cards"] = 0
+	view["hand"] = []
+	view["leave"] = "free"
+	var dialog: ModalDialog = scene.watch_dialog
+	var win: SfxCue = scene.sfx.cues.win
+	await _play(scene, view, [])
+	expect_eq(dialog.title_label.text, "Вы вышли из раздачи", "wait for server confirmation")
+	_expect_heard(win, "uncertain place", 0)
+	dialog.close()
+	view["decided_place"] = 1
+	await _play(scene, view, [])
+	expect(dialog.visible and dialog.title_label.text == "Победа!", "confirmed later")
+	expect(dialog.body_label.text.contains("1-е место без минусов") and dialog.body_label.text.contains("«Играх»"), "place and full results")
+	expect(dialog.secondary_button.visible, "free exit remains available")
+	_expect_heard(win, "first place", 1)
+	dialog.close()
+	await _play(scene, view, [])
+	expect(not dialog.visible, "same snapshot stays dismissed")
+	_expect_heard(win, "same place", 0)
+	view["deal_no"] = 2
+	view["decided_place"] = 2
+	await _play(scene, view, [])
+	expect(dialog.visible and dialog.body_label.text.contains("2-е место"), "another confirmed place")
+	_expect_heard(win, "second place", 0)
+	await _close(scene)
+
+
 func test_lesson_caption_is_silent_and_allows_input() -> void:
 	var scene := await _open()
 	var cue: LessonCue = scene.lesson_cue

@@ -147,6 +147,47 @@ class FakeTable {
   }
 }
 
+test('personal place waits for a confirmed exit and every possible tie', function () {
+  var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['first', 'second']);
+  var deal = t.state.deal as Deal;
+  var players = deal.players;
+  players.forEach(function (p) { p.minus = []; });
+  players[0].hand = [];
+  function place(seat: number) { return viewFor(t.state, seat, seat).decided_place; }
+  expectEq(place(0), undefined, 'last packet still at risk');
+  players[0].exit = 1;
+  expectEq(place(0), 1, 'first clean exit');
+  expectEq(viewFor(t.state, -1, 0).decided_place, undefined, 'watchers hear nothing');
+  players[1].exit = 2;
+  expectEq(place(1), 2, 'same score, later exit');
+  players[0].minus = [4];
+  expectEq(place(0), undefined, 'a player with fewer penalties can still tie');
+  players[2].minus = [5];
+  players[3].minus = [6];
+  expectEq(place(0), 2, 'place secured later');
+  players[0].minus = [4, 7, 8];
+  players[3].minus = [6, 10, 11];
+  expectEq(place(0), undefined, 'two remaining fours can still tie');
+  players[3].minus.push(12);
+  expectEq(place(0), 3, 'the remaining gap cannot close');
+});
+
+test('a clean exit only wins a cup in the final', function () {
+  var seats = [0, 1, 2, 3, 4, 5];
+  var cup = new Series('series', seats, true);
+  var deal = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['winner']).state.deal as Deal;
+  deal.players[0].minus = [];
+  deal.players[0].exit = 1;
+  cup.dealNo = 1;
+  expectEq(cup.decidedPlace(deal, 0), undefined, 'qualifying is not a win');
+  cup.dealNo = 2;
+  cup.alive = seats.slice(0, 4);
+  expectEq(cup.decidedPlace(deal, 0), 1, 'final');
+  deal.players[1].exit = 2;
+  expectEq(cup.decidedPlace(deal, 1), undefined, 'the leader can still surrender');
+  expectEq(new Series('series', seats).decidedPlace(deal, 0), undefined, 'ordinary knockout');
+});
+
 test('quick game: cards gone → free exit with the prize later; cards in hand → no prize', function () {
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['out', 'early']);
   var deal = t.state.deal as Deal;

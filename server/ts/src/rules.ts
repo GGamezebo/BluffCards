@@ -370,6 +370,26 @@ class Series {
     return new Deal(this.alive, first, rng, deck, this.cup && this.dealNo === 2 ? 4 : this.seats.length);
   }
 
+  /** A safe personal result while the rest of the table keeps playing. */
+  decidedPlace(deal: Deal, seat: number): number | undefined {
+    if (deal.phase === 'done' || this.alive.indexOf(seat) < 0) return;
+    if (this.mode !== 'quick' && !(this.cup && this.dealNo === 2)) return;
+    var me = deal.players[deal.indexOfSeat(seat)];
+    if (!me || !me.exit) return;
+    var left = RANK_COUNT - deal.minRank - deal.dead().length;
+    var place = 1;
+    for (var i = 0; i < deal.players.length; i++) {
+      var p = deal.players[i];
+      if (this.alive.indexOf(p.seat) < 0) continue;
+      var gap = me.minus.length - p.minus.length;
+      if (gap < 0 || (gap === 0 && (!p.exit || p.exit >= me.exit))) continue;
+      // A later tie favours me. In the cup even an exited leader may surrender.
+      if (this.cup || (!p.exit && gap <= left)) return;
+      place++;
+    }
+    return place;
+  }
+
   /** Only at a resolved round boundary. Each unburned rank can add one minus.
    * An exited player cannot gain any and wins a tie against any active player.
    * In qualifying only the order inside the top four may still change. */

@@ -417,6 +417,8 @@ function viewFor(state: TableState, me: number, own: number): any {
     game: state.gameId, kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
     phase: state.phase, code: state.code, company: state.company, me: me, own: own,
     leave: leaveCost(state, me),
+    decided_place: state.phase === 'playing' && me >= 0 && state.series && deal
+      ? state.series.decidedPlace(deal, me) : undefined,
     completed_games: completedGamesFor(state, own),
     search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
       ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,

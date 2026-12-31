@@ -248,6 +248,7 @@ var _asking: Dictionary[String, bool] = {}
 var _relation_ask: Dictionary[String, int] = {}
 var _relation_asks: int = 0
 var _watch_seen_deal: int = -1
+var _place_seen_deal: int = -1
 var _round_ready_sent: int = -1
 var _next_left: float = 0.0
 ## Words of whoever takes the pile, said when the opened card shows its face (lesson only).
@@ -1409,10 +1410,8 @@ func _render_overlays() -> void:
 		away_dialog.open_dialog("Вы отошли", "Два хода подряд пропущены. За вас играет бот, пока вы не вернётесь.", "Я тут")
 	elif not away and away_dialog.visible:
 		away_dialog.hide()
-	if v.phase() == "playing" and bool(me.get("out", false)) and v.deal_phase() != "done" and _watch_seen_deal != deal_no:
-		_watch_seen_deal = deal_no
-		watch_dialog.open_dialog("Вы вышли из раздачи", out_dialog_text((me.get("minus", []) as Array).size()), "Наблюдать за столом",
-			LEAVE_FREE if v.leave_cost() == "free" else "")
+	if v.phase() == "playing" and bool(me.get("out", false)) and v.deal_phase() != "done" and _queue.is_empty() and not _finish_requested:
+		_show_exit(deal_no, (me.get("minus", []) as Array).size())
 	if v.me() >= 0 and v.mode() == "series" and not bool(me.get("alive", true)) and not _eliminated_shown and v.phase() == "playing":
 		_eliminated_shown = true
 		var rest: PackedStringArray = []
@@ -1927,6 +1926,25 @@ func _animate_out(seat: int) -> void:
 	var node: TableSeat = _seat_nodes.get(seat)
 	if node != null:
 		node.show_out()
+
+
+func _show_exit(deal_no: int, minus: int) -> void:
+	var place := int(_view.data.get("decided_place", 0))
+	if _watch_seen_deal == deal_no and (place <= 0 or _place_seen_deal == deal_no):
+		return
+	_watch_seen_deal = deal_no
+	var free := _view.leave_cost() == "free"
+	var title := "Вы вышли из раздачи"
+	var body := out_dialog_text(minus)
+	if place > 0:
+		_place_seen_deal = deal_no
+		title = "Победа!" if place == 1 else "Поздравляем!"
+		body = "Вы заняли %d-е место%s" % [place, " без минусов!" if minus == 0 else "!"]
+		body += "\nПолные итоги появятся в «Играх» после окончания партии." if free else "\nОставайтесь за столом до конца финала, чтобы увидеть полные итоги и сохранить место."
+		_log.info("place_decided", {"place": place, "deal": deal_no})
+	watch_dialog.open_dialog(title, body, "Наблюдать за столом", LEAVE_FREE if free else "")
+	if place == 1:
+		sfx.play(sfx.cues.win)
 
 
 ## The watch dialog's text after the own exit: no «−0».

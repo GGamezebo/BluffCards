@@ -29,7 +29,7 @@
 [ext_resource type="Script" uid="uid://bsl77232yonri" path="res://src/ui/components/ui_motion.gd" id="95_motion"]
 [ext_resource type="Script" path="res://src/features/sfx/sfx_player.gd" id="sfx_1_sfxplayer"]
 [ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="sfx_2_sfxcue"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/win.wav" id="sfx_3_win"]
+[ext_resource type="Resource" path="res://src/features/sfx/win.tres" id="sfx_3_win"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/lose.wav" id="sfx_4_lose"]
 [ext_resource type="Resource" path="res://src/features/sfx/reward_chips.tres" id="sfx_5_pour"]
 
@@ -64,11 +64,6 @@ height = 256
 fill = 1
 fill_from = Vector2(0.5, 0.42)
 fill_to = Vector2(0.99, 0.42)
-
-[sub_resource type="Resource" id="win_cue"]
-script = ExtResource("sfx_2_sfxcue")
-takes = Array[AudioStream]([ExtResource("sfx_3_win")])
-volume_db = -2.0
 
 [sub_resource type="Resource" id="lose_cue"]
 script = ExtResource("sfx_2_sfxcue")
@@ -126,7 +121,7 @@ award_set = ExtResource("award_set")
 avatar_scene = ExtResource("11_av")
 line_scene = ExtResource("12_line")
 sfx = NodePath("Sfx")
-win_cue = SubResource("win_cue")
+win_cue = ExtResource("sfx_3_win")
 lose_cue = SubResource("lose_cue")
 payout_cue = ExtResource("sfx_5_pour")
 contract_cue = SubResource("contract_cue")

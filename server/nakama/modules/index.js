@@ -777,6 +777,31 @@ var Series = /** @class */ (function () {
         this.dealNo++;
         return new Deal(this.alive, first, rng, deck, this.cup && this.dealNo === 2 ? 4 : this.seats.length);
     };
+    /** A safe personal result while the rest of the table keeps playing. */
+    Series.prototype.decidedPlace = function (deal, seat) {
+        if (deal.phase === 'done' || this.alive.indexOf(seat) < 0)
+            return;
+        if (this.mode !== 'quick' && !(this.cup && this.dealNo === 2))
+            return;
+        var me = deal.players[deal.indexOfSeat(seat)];
+        if (!me || !me.exit)
+            return;
+        var left = RANK_COUNT - deal.minRank - deal.dead().length;
+        var place = 1;
+        for (var i = 0; i < deal.players.length; i++) {
+            var p = deal.players[i];
+            if (this.alive.indexOf(p.seat) < 0)
+                continue;
+            var gap = me.minus.length - p.minus.length;
+            if (gap < 0 || (gap === 0 && (!p.exit || p.exit >= me.exit)))
+                continue;
+            // A later tie favours me. In the cup even an exited leader may surrender.
+            if (this.cup || (!p.exit && gap <= left))
+                return;
+            place++;
+        }
+        return place;
+    };
     /** Only at a resolved round boundary. Each unburned rank can add one minus.
      * An exited player cannot gain any and wins a tie against any active player.
      * In qualifying only the order inside the top four may still change. */
@@ -3531,6 +3556,8 @@ function viewFor(state, me, own) {
         game: state.gameId, kind: state.kind, mode: state.mode, fee: state.fee, size: state.size, timer: state.timer,
         phase: state.phase, code: state.code, company: state.company, me: me, own: own,
         leave: leaveCost(state, me),
+        decided_place: state.phase === 'playing' && me >= 0 && state.series && deal
+            ? state.series.decidedPlace(deal, me) : undefined,
         completed_games: completedGamesFor(state, own),
         search_left: state.phase === 'waiting' && state.kind === 'public' && state.searchDeadline > 0
             ? Math.max(0, (state.searchDeadline - state.tick) / CONFIG.tickRate) : 0,

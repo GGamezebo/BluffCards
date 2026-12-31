@@ -46,6 +46,8 @@ extends Resource
 @export var last_cards: SfxCue
 ## A player without cards leaves the deal.
 @export var player_out: SfxCue
+## First place confirmed while the table is still playing.
+@export var win: SfxCue
 ## Masha's comic plate slams in (the first real game).
 @export var plate_shown: SfxCue
 

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SfxCue" format=3]
+
+[ext_resource type="Script" path="res://src/features/sfx/sfx_cue.gd" id="1_cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/accents/win.wav" id="2_win"]
+
+[resource]
+script = ExtResource("1_cue")
+takes = Array[AudioStream]([ExtResource("2_win")])
+volume_db = -2.0
