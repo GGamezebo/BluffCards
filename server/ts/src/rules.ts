@@ -121,6 +121,7 @@ class Deal {
   packet: number[] = [];
   /** Sizes of the packets in the pile (oldest first), for the table fan. */
   packets: number[] = [];
+  playedBy: {[index: number]: number[]} = {}; // Own cards remembered until collection.
   handSize: number;
   first: number;
   actor: number;
@@ -197,6 +198,7 @@ class Deal {
       this.opener = index;
       this.rank = rank;
     }
+    this.playedBy[index] = (this.playedBy[index] || []).concat(cards);
     this.packet = cards.slice();
     this.packets.push(cards.length);
     this.pile = this.pile.concat(cards);
@@ -238,6 +240,7 @@ class Deal {
     this.packet = [];
     this.pile = [];
     this.packets = [];
+    this.playedBy = {};
     this.draw(this.opener);
     var n = this.players.length;
     for (var i = 0; i < n; i++) {

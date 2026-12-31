@@ -336,3 +336,13 @@ var SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
 /** Storage object (owner SYSTEM_USER) with the live settings that differ from their defaults. */
 var TUNING_COLLECTION = 'server_config';
 var TUNING_KEY = 'tuning';
+
+// Probability of using the tactical policy. Each paid tier adds one step.
+var BOT_TACTICAL_CHANCE = [0, 0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.92, 1];
+var BOT_RATING_CUTS = [1250, 1400, 1600, 1750];
+
+// Fractions of this table's configured search duration. Never exclude a human by rating.
+var SKILL = {
+  initial: 1500, deviation: 350, volatility: 0.06, tau: 0.5,
+  bands: [{from: 0, gap: 100}, {from: 0.4, gap: 200}, {from: 0.7, gap: 400}, {from: 0.9, gap: Infinity}]
+};

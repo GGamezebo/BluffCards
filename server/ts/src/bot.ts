@@ -1,6 +1,9 @@
 // Server bots (concept/tech.md «Боты»): they see only what a human in their seat would see —
 // their own hand, packet / pile sizes, the claim, open minuses and the cards revealed so far.
-// Same strength on free and paid tables; styles only change the taste for risk.
+function botLevelFor(ratings: number[], fee: number): number {
+  var mean = ratings.length ? ratings.reduce(function (a, b) { return a + b; }, 0) / ratings.length : SKILL.initial;
+  return BOT_RATING_CUTS.filter(function (cut) { return mean >= cut; }).length + PAID_FEES.indexOf(fee) + 1;
+}
 
 interface BotStyle {
   id: string;
@@ -21,6 +24,8 @@ var BOT_STYLES: BotStyle[] = [
 ];
 
 interface BotView {
+  heldInPile: number[];
+  deckEmpty: boolean;
   minRank?: number;
   hand: number[];
   phase: string; // open | reply
@@ -54,7 +59,40 @@ function botJunk(hand: number[], exclude: number, howMany: number, rng: Rng): nu
   return pool.slice(0, Math.max(0, Math.min(howMany, pool.length)));
 }
 
-function botDecide(view: BotView, style: BotStyle, rng: Rng): BotDecision {
+// A check risks the entire pile. Prefer shedding dangerous sets and keeping an honest exit.
+function tacticalMove(v: BotView, style: BotStyle, rng: Rng): BotDecision {
+  var counts = botCounts(v.hand);
+  var rank = v.claim;
+  if (v.phase === 'open') {
+    rank = rankOf(botJunk(v.hand, -1, 1, rng)[0]);
+  } else {
+    var known = counts[rank] + botCounts(v.heldInPile)[rank];
+    var minFalse = Math.max(0, v.packetSize - (4 - known)) / v.packetSize;
+    var transfer = v.pileSize > v.packetSize;
+    var risk = style.suspicion + (transfer ? 0.25 : -0.22) + 0.09 * (v.packetSize - 1)
+      - style.pileFear * v.pileSize - (known === 3 ? 0.35 : 0);
+    if (v.mandatory || !v.hand.length || known === 4 ||
+        (counts[rank] === 0 && rng.next() < Math.max(minFalse, risk))) {
+      return {kind: 'check', cards: [], rank: -1, pick: randInt(rng, v.packetSize)};
+    }
+  }
+  var cards = v.hand.filter(function (c) { return rankOf(c) === rank; });
+  var left = v.hand.length - cards.length;
+  // Emptying the hand forces a check. Never finish on a pure bluff.
+  var limit = Math.min(left - 1, 4 - cards.length);
+  if (!cards.length && v.hand.length === 1) {
+    return {kind: 'check', cards: [], rank: -1, pick: randInt(rng, v.packetSize)};
+  }
+  if (v.deckEmpty && left === 1 && cards.length >= 2 && v.pileSize < 4) limit = 1;
+  if (limit > 0 && (!cards.length || rng.next() < 0.5 + style.padding)) {
+    var extra = Math.min(limit, rng.next() < 0.65 ? 2 : 1);
+    cards = cards.concat(botJunk(v.hand, rank, extra, rng));
+  }
+  return {kind: 'play', cards: shuffled(cards, rng), rank: rank, pick: -1};
+}
+
+function botDecide(view: BotView, style: BotStyle, rng: Rng, level = 0): BotDecision {
+  if (level && rng.next() < BOT_TACTICAL_CHANCE[level]) return tacticalMove(view, style, rng);
   var counts = botCounts(view.hand);
   if (view.phase === 'reply') {
     if (view.mandatory || view.hand.length === 0) {
@@ -103,6 +141,8 @@ function botDecide(view: BotView, style: BotStyle, rng: Rng): BotDecision {
 /** Bot view of the current turn of a deal (no peeking at other hands or the deck). */
 function botViewOf(deal: Deal, index: number): BotView {
   return {
+    heldInPile: (deal.playedBy[index] || []).slice(),
+    deckEmpty: deal.deck.length === 0,
     hand: deal.players[index].hand.slice(),
     phase: deal.phase,
     claim: deal.rank,
@@ -114,9 +154,9 @@ function botViewOf(deal: Deal, index: number): BotView {
 }
 
 /** Apply a bot decision for the current actor; falls back to the safest legal move. */
-function botAct(deal: Deal, style: BotStyle, rng: Rng): void {
+function botAct(deal: Deal, style: BotStyle, rng: Rng, level = 0): void {
   var index = deal.actor;
-  var d = botDecide(botViewOf(deal, index), style, rng);
+  var d = botDecide(botViewOf(deal, index), style, rng, level);
   var err = d.kind === 'check' ? deal.check(index, d.pick) : deal.play(index, d.cards, d.rank);
   if (err === '') return;
   if (deal.phase === 'reply') {

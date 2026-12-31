@@ -224,6 +224,14 @@ var SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
 /** Storage object (owner SYSTEM_USER) with the live settings that differ from their defaults. */
 var TUNING_COLLECTION = 'server_config';
 var TUNING_KEY = 'tuning';
+// Probability of using the tactical policy. Each paid tier adds one step.
+var BOT_TACTICAL_CHANCE = [0, 0.10, 0.22, 0.34, 0.46, 0.58, 0.70, 0.82, 0.92, 1];
+var BOT_RATING_CUTS = [1250, 1400, 1600, 1750];
+// Fractions of this table's configured search duration. Never exclude a human by rating.
+var SKILL = {
+    initial: 1500, deviation: 350, volatility: 0.06, tau: 0.5,
+    bands: [{ from: 0, gap: 100 }, { from: 0.4, gap: 200 }, { from: 0.7, gap: 400 }, { from: 0.9, gap: Infinity }]
+};
 // Live settings (TUNING in config.ts): bounds and captions of every field and the pure checks
 // behind RPC bc_admin_tuning and the per-table load (store.ts loadTuning). No Nakama calls here:
 // npm test runs this file in node.
@@ -527,6 +535,7 @@ var Deal = /** @class */ (function () {
         this.packet = [];
         /** Sizes of the packets in the pile (oldest first), for the table fan. */
         this.packets = [];
+        this.playedBy = {}; // Own cards remembered until collection.
         this.last = -1;
         this.rank = -1;
         this.phase = 'open';
@@ -603,6 +612,7 @@ var Deal = /** @class */ (function () {
             this.opener = index;
             this.rank = rank;
         }
+        this.playedBy[index] = (this.playedBy[index] || []).concat(cards);
         this.packet = cards.slice();
         this.packets.push(cards.length);
         this.pile = this.pile.concat(cards);
@@ -647,6 +657,7 @@ var Deal = /** @class */ (function () {
         this.packet = [];
         this.pile = [];
         this.packets = [];
+        this.playedBy = {};
         this.draw(this.opener);
         var n = this.players.length;
         for (var i = 0; i < n; i++) {
@@ -1260,7 +1271,10 @@ function unseenGames(list) {
 }
 // Server bots (concept/tech.md «Боты»): they see only what a human in their seat would see —
 // their own hand, packet / pile sizes, the claim, open minuses and the cards revealed so far.
-// Same strength on free and paid tables; styles only change the taste for risk.
+function botLevelFor(ratings, fee) {
+    var mean = ratings.length ? ratings.reduce(function (a, b) { return a + b; }, 0) / ratings.length : SKILL.initial;
+    return BOT_RATING_CUTS.filter(function (cut) { return mean >= cut; }).length + PAID_FEES.indexOf(fee) + 1;
+}
 var BOT_STYLES = [
     { id: 'careful', suspicion: 0.3, padding: 0.12, pureBluff: 0.05, pileFear: 0.02 },
     { id: 'bold', suspicion: 0.22, padding: 0.45, pureBluff: 0.2, pileFear: 0.008 },
@@ -1282,7 +1296,43 @@ function botJunk(hand, exclude, howMany, rng) {
     pool.sort(function (a, b) { return counts[rankOf(b)] - counts[rankOf(a)]; });
     return pool.slice(0, Math.max(0, Math.min(howMany, pool.length)));
 }
-function botDecide(view, style, rng) {
+// A check risks the entire pile. Prefer shedding dangerous sets and keeping an honest exit.
+function tacticalMove(v, style, rng) {
+    var counts = botCounts(v.hand);
+    var rank = v.claim;
+    if (v.phase === 'open') {
+        rank = rankOf(botJunk(v.hand, -1, 1, rng)[0]);
+    }
+    else {
+        var known = counts[rank] + botCounts(v.heldInPile)[rank];
+        var minFalse = Math.max(0, v.packetSize - (4 - known)) / v.packetSize;
+        var transfer = v.pileSize > v.packetSize;
+        var risk = style.suspicion + (transfer ? 0.25 : -0.22) + 0.09 * (v.packetSize - 1)
+            - style.pileFear * v.pileSize - (known === 3 ? 0.35 : 0);
+        if (v.mandatory || !v.hand.length || known === 4 ||
+            (counts[rank] === 0 && rng.next() < Math.max(minFalse, risk))) {
+            return { kind: 'check', cards: [], rank: -1, pick: randInt(rng, v.packetSize) };
+        }
+    }
+    var cards = v.hand.filter(function (c) { return rankOf(c) === rank; });
+    var left = v.hand.length - cards.length;
+    // Emptying the hand forces a check. Never finish on a pure bluff.
+    var limit = Math.min(left - 1, 4 - cards.length);
+    if (!cards.length && v.hand.length === 1) {
+        return { kind: 'check', cards: [], rank: -1, pick: randInt(rng, v.packetSize) };
+    }
+    if (v.deckEmpty && left === 1 && cards.length >= 2 && v.pileSize < 4)
+        limit = 1;
+    if (limit > 0 && (!cards.length || rng.next() < 0.5 + style.padding)) {
+        var extra = Math.min(limit, rng.next() < 0.65 ? 2 : 1);
+        cards = cards.concat(botJunk(v.hand, rank, extra, rng));
+    }
+    return { kind: 'play', cards: shuffled(cards, rng), rank: rank, pick: -1 };
+}
+function botDecide(view, style, rng, level) {
+    if (level === void 0) { level = 0; }
+    if (level && rng.next() < BOT_TACTICAL_CHANCE[level])
+        return tacticalMove(view, style, rng);
     var counts = botCounts(view.hand);
     if (view.phase === 'reply') {
         if (view.mandatory || view.hand.length === 0) {
@@ -1336,6 +1386,8 @@ function botDecide(view, style, rng) {
 /** Bot view of the current turn of a deal (no peeking at other hands or the deck). */
 function botViewOf(deal, index) {
     return {
+        heldInPile: (deal.playedBy[index] || []).slice(),
+        deckEmpty: deal.deck.length === 0,
         hand: deal.players[index].hand.slice(),
         phase: deal.phase,
         claim: deal.rank,
@@ -1346,9 +1398,10 @@ function botViewOf(deal, index) {
     };
 }
 /** Apply a bot decision for the current actor; falls back to the safest legal move. */
-function botAct(deal, style, rng) {
+function botAct(deal, style, rng, level) {
+    if (level === void 0) { level = 0; }
     var index = deal.actor;
-    var d = botDecide(botViewOf(deal, index), style, rng);
+    var d = botDecide(botViewOf(deal, index), style, rng, level);
     var err = d.kind === 'check' ? deal.check(index, d.pick) : deal.play(index, d.cards, d.rank);
     if (err === '')
         return;
@@ -2519,6 +2572,9 @@ function publishForm(nk, seat, game, ended, won, tournamentPoints) {
                         version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0 }];
                 if (tournamentPoints !== undefined)
                     countTournament(writes, form, seat.id, ended, tournamentPoints);
+                // Same versioned transaction as the game marker, including for forfeits and retries.
+                if (seat.comparisons && seat.comparisons.length)
+                    writes.push(skillWrite(nk, seat.id, seat.comparisons));
                 nk.storageWrite(writes);
             }
             catch (e) {
@@ -2658,7 +2714,7 @@ function applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, cupFee,
 function parkProgress(nk, logger, seat, gameId, parts, prestige, ended, won, tournament, cupFee) {
     try {
         nk.storageWrite([{ collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar }, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee } }]);
+                value: { seat: { id: seat.id, name: seat.name, avatar: seat.avatar, comparisons: seat.comparisons }, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee } }]);
         return true;
     }
     catch (e) {
@@ -2690,7 +2746,7 @@ function settlePendingProgress(nk, logger, userId) {
             continue;
         var who = value.seat || {};
         try {
-            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0) }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament, value.cupFee);
+            var done = applyProgress(nk, logger, { id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0), comparisons: who.comparisons }, value.parts, Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament, value.cupFee);
             if (!done.saved || !done.boards)
                 continue;
             logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);
@@ -3027,6 +3083,115 @@ var rpcEquip = function (ctx, logger, nk, payload) {
     }
     return fail('busy');
 };
+var SKILL_KEY = 'match_skill';
+function initialSkill() {
+    return { rating: SKILL.initial, rd: SKILL.deviation, sigma: SKILL.volatility };
+}
+function readSkills(nk, ids) {
+    var result = {};
+    var rows = nk.storageRead(ids.map(function (userId) { return { collection: COLLECTION, key: SKILL_KEY, userId: userId }; }));
+    rows.forEach(function (row) { result[row.userId] = row.value; });
+    return result;
+}
+function nextSkill(self, games) {
+    if (!games.length)
+        return self;
+    var scale = 173.7178;
+    var phi = self.rd / scale;
+    var precision = 0, residual = 0;
+    games.forEach(function (game) {
+        var g = 1 / Math.sqrt(1 + 3 * Math.pow(game.rd / (scale * Math.PI), 2));
+        var expected = 1 / (1 + Math.exp(g * (game.rating - self.rating) / scale));
+        precision += g * g * expected * (1 - expected);
+        residual += g * (game.score - expected);
+    });
+    var variance = 1 / Math.max(precision, 1e-12);
+    var delta = variance * residual;
+    var a = Math.log(self.sigma * self.sigma);
+    // Solve the Glicko-2 volatility equation in log space by bounded bisection.
+    function f(x) {
+        var e = Math.exp(x), sum = phi * phi + variance + e;
+        return e * (delta * delta - sum) / (2 * sum * sum) - (x - a) / (SKILL.tau * SKILL.tau);
+    }
+    var lo = a - SKILL.tau, hi = a + SKILL.tau;
+    while (hi < 60 && f(hi) > 0)
+        hi += SKILL.tau;
+    for (var i = 0; i < 40; i++) {
+        var mid = (lo + hi) / 2;
+        if (f(mid) > 0)
+            lo = mid;
+        else
+            hi = mid;
+    }
+    var sigma = Math.exp((lo + hi) / 4);
+    var weight = 1 / (1 / (phi * phi + sigma * sigma) + precision);
+    return { rating: self.rating + scale * weight * residual, rd: scale * Math.sqrt(weight), sigma: sigma };
+}
+function skillWrite(nk, user, games) {
+    var obj = readObject(nk, user, SKILL_KEY);
+    return contractWrite(user, COLLECTION, SKILL_KEY, nextSkill(obj ? obj.value : initialSkill(), games), obj ? obj.version : '*');
+}
+function compareSeats(state, placements) {
+    if (!state.skills)
+        return;
+    var ranks = [];
+    placements.forEach(function (group, rank) { group.forEach(function (seat) { ranks[seat] = rank; }); });
+    state.seats.forEach(function (seat, i) {
+        if (!seat.human)
+            return;
+        var comparisons = [];
+        state.seats.forEach(function (other, j) {
+            if (i === j || !other.human)
+                return;
+            var opponent = state.skills[other.id] || initialSkill();
+            var mine = seat.forfeit ? state.size : ranks[i];
+            var theirs = other.forfeit ? state.size : ranks[j];
+            comparisons.push({ rating: opponent.rating, rd: opponent.rd, score: mine === theirs ? 0.5 : mine < theirs ? 1 : 0 });
+        });
+        seat.comparisons = comparisons;
+    });
+}
+function searchBand(state) {
+    if (!state.searchDeadline)
+        return 0;
+    var elapsed = 1 - (state.searchDeadline - state.tick) / secTicks(state.cfg.searchSec);
+    var band = 0;
+    for (var i = 1; i < SKILL.bands.length; i++)
+        if (elapsed + 1e-9 >= SKILL.bands[i].from)
+            band = i;
+    return band;
+}
+// Soft preference only. Never open another table to avoid a skill difference.
+function chooseTable(nk, logger, user, tables) {
+    if (!tables.length)
+        return '';
+    if (tables.length === 1)
+        return tables[0].id;
+    var ids = [user];
+    tables.forEach(function (t) { ids = ids.concat(t.users); });
+    var skills = {};
+    try {
+        skills = readSkills(nk, ids);
+    }
+    catch (e) {
+        logger.warn('skill lookup failed: %s', e);
+    }
+    var mine = (skills[user] || initialSkill()).rating;
+    function gap(t) {
+        var total = 0;
+        t.users.forEach(function (id) { total += Math.abs((skills[id] || initialSkill()).rating - mine); });
+        return total / Math.max(1, t.users.length);
+    }
+    tables.sort(function (a, b) {
+        if (!a.users.length || !b.users.length)
+            return b.users.length - a.users.length;
+        var x = gap(a), y = gap(b);
+        var ax = Math.max(0, x - SKILL.bands[a.band].gap);
+        var by = Math.max(0, y - SKILL.bands[b.band].gap);
+        return ax - by || b.band - a.band || b.users.length - a.users.length || x - y || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+    });
+    return tables[0].id;
+}
 // Server-only, best effort. Storage belongs to the account; no names, cards or opponent IDs.
 var METRIC_DAY = 'analytics_day';
 var METRIC_GAME = 'analytics_game';
@@ -3184,6 +3349,7 @@ function updateLabel(state, dispatcher) {
         a: state.kind === 'friends' ? humansSeated(state).map(function (s) { return s.presence ? s.avatar : -1; }) : undefined,
         k: state.kind, m: state.mode, s: state.size, f: state.fee,
         o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
+        band: state.kind === 'public' && !state.reserved && state.phase === 'waiting' ? searchBand(state) : undefined,
         u: humansSeated(state).map(function (s) { return s.id; }),
     });
     if (label !== state.label) {
@@ -3423,6 +3589,19 @@ function recordHistory(state, events) {
 }
 // ---------------------------------------------------------------- flow
 function startTable(state, nk, logger, dispatcher, ctx) {
+    if (state.kind === 'public' && !state.reserved) {
+        var ids = humansSeated(state).map(function (s) { return s.id; });
+        var skills = {};
+        try {
+            skills = readSkills(nk, ids);
+            if (ids.length > 1)
+                state.skills = skills;
+        }
+        catch (e) {
+            logger.warn('unrated table: %s', e);
+        }
+        state.botLevel = botLevelFor(ids.map(function (id) { return (skills[id] || initialSkill()).rating; }), state.mode === 'series' ? state.fee : 0);
+    }
     while (state.seats.length < state.size)
         state.seats.push(newBot(state, nk));
     var order = [];
@@ -3713,7 +3892,7 @@ function holdProgress(state, seat, parts, prestige, won, nk, logger, ctx) {
     if (!state.progressPending)
         state.progressPending = [];
     var tournament = prizeTournament(state, s);
-    state.progressPending.push({ tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar },
+    state.progressPending.push({ tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: { id: s.id, name: s.name, avatar: s.avatar, comparisons: s.comparisons },
         parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
         parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament, state.mode === 'series' ? state.fee : undefined) });
     logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
@@ -3847,6 +4026,7 @@ function finishTable(state, nk, logger, ctx) {
     state.endedAt = Date.now();
     var series = state.series;
     var placements = series.placements();
+    compareSeats(state, placements);
     var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
     // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
     var shown = {};
@@ -4374,6 +4554,8 @@ var matchLoop = function (ctx, logger, nk, dispatcher, tick, state, messages) {
     var holding = holdsPrizes(state);
     switch (state.phase) {
         case 'waiting':
+            if (state.kind === 'public' && !state.reserved && tick < state.searchDeadline)
+                updateLabel(state, dispatcher);
             // A new table waits for its first player; an abandoned lobby closes.
             if (!state.reserved && !holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec))
                 return null;
@@ -4431,7 +4613,7 @@ function loopPlaying(state, nk, logger, dispatcher, ctx) {
     var seatIndex = deal.players[deal.actor].seat;
     var seat = state.seats[seatIndex];
     if (state.actDue > 0 && tick >= state.actDue) {
-        botAct(deal, BOT_STYLES[seat.style % BOT_STYLES.length], state.rng);
+        botAct(deal, BOT_STYLES[seat.style % BOT_STYLES.length], state.rng, isTableBot(seat) ? state.botLevel : 0);
         logger.info('match auto match=%s seat=%d reason=%s', ctx.matchId, seatIndex, seat.bot ? 'bot' : seat.away ? 'away' : 'offline');
         afterAction(state, nk, logger, dispatcher, ctx);
         return;
@@ -5037,6 +5219,8 @@ var rpcFindTable = function (ctx, logger, nk, payload) {
     var blocked = readBlocked(nk, userId);
     var query = '+label.k:public +label.m:' + mode + ' +label.s:' + size + ' +label.f:' + fee + ' +label.o:1';
     var matches = nk.matchList(20, true, null, 0, size, query) || [];
+    var tables = [];
+    var others = [];
     for (var i = 0; i < matches.length; i++) {
         var label = {};
         try {
@@ -5048,10 +5232,20 @@ var rpcFindTable = function (ctx, logger, nk, payload) {
         var users = label.u || [];
         if (users.indexOf(userId) >= 0)
             return ok({ match_id: matches[i].matchId });
-        var clash = users.some(function (u) { return blocked.indexOf(u) >= 0 || readBlocked(nk, u).indexOf(userId) >= 0; });
-        if (!clash)
-            return ok({ match_id: matches[i].matchId });
+        if (users.some(function (u) { return blocked.indexOf(u) >= 0; }))
+            continue;
+        others = others.concat(users);
+        tables.push({ id: matches[i].matchId, users: users, band: label.band || 0 });
     }
+    if (others.length) {
+        var blocks = nk.storageRead(others.map(function (id) { return { collection: COLLECTION, userId: id, key: 'blocked' }; }));
+        blocks.forEach(function (row) { if ((row.value.ids || []).indexOf(userId) >= 0)
+            blocked.push(row.userId); });
+        tables = tables.filter(function (t) { return !t.users.some(function (id) { return blocked.indexOf(id) >= 0; }); });
+    }
+    var selected = chooseTable(nk, logger, userId, tables);
+    if (selected)
+        return ok({ match_id: selected });
     var matchId = nk.matchCreate(MATCH_MODULE, { kind: 'public', mode: mode, size: size, fee: fee });
     logger.info('rpc find_table created match=%s mode=%s size=%d fee=%d user=%s', matchId, mode, size, fee, userId);
     return ok({ match_id: matchId });

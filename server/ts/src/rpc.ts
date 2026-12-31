@@ -341,6 +341,8 @@ var rpcFindTable: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var blocked = readBlocked(nk, userId);
   var query = '+label.k:public +label.m:' + mode + ' +label.s:' + size + ' +label.f:' + fee + ' +label.o:1';
   var matches = nk.matchList(20, true, null, 0, size, query) || [];
+  var tables: OpenTable[] = [];
+  var others: string[] = [];
   for (var i = 0; i < matches.length; i++) {
     var label: any = {};
     try {
@@ -350,9 +352,17 @@ var rpcFindTable: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
     }
     var users: string[] = label.u || [];
     if (users.indexOf(userId) >= 0) return ok({match_id: matches[i].matchId});
-    var clash = users.some(function (u) { return blocked.indexOf(u) >= 0 || readBlocked(nk, u).indexOf(userId) >= 0; });
-    if (!clash) return ok({match_id: matches[i].matchId});
+    if (users.some(function (u) { return blocked.indexOf(u) >= 0; })) continue;
+    others = others.concat(users);
+    tables.push({id: matches[i].matchId, users: users, band: label.band || 0});
   }
+  if (others.length) {
+    var blocks = nk.storageRead(others.map(function (id) { return {collection: COLLECTION, userId: id, key: 'blocked'}; }));
+    blocks.forEach(function (row) { if ((row.value.ids || []).indexOf(userId) >= 0) blocked.push(row.userId); });
+    tables = tables.filter(function (t) { return !t.users.some(function (id) { return blocked.indexOf(id) >= 0; }); });
+  }
+  var selected = chooseTable(nk, logger, userId, tables);
+  if (selected) return ok({match_id: selected});
   var matchId = nk.matchCreate(MATCH_MODULE, {kind: 'public', mode: mode, size: size, fee: fee});
   logger.info('rpc find_table created match=%s mode=%s size=%d fee=%d user=%s', matchId, mode, size, fee, userId);
   return ok({match_id: matchId});

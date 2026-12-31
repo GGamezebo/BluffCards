@@ -27,6 +27,7 @@ interface Seat {
   queuedAt?: number;
   exitKind?: string;
   lostLink?: boolean;
+  comparisons?: SkillGame[];
   /** Nakama user id, or a generated id for a bot (bots look like players at public tables). */
   id: string;
   name: string;
@@ -108,7 +109,7 @@ interface PendingProgress {
   user: string;
   game: string;
   seat: number;
-  who: {id: string; name: string; avatar: number};
+  who: ProgressPlayer;
   won?: boolean;
   tournament?: boolean;
   parts: XpPart[];
@@ -131,6 +132,8 @@ interface TableState {
   code: string;
   company: string;
   searchDeadline: number;
+  botLevel?: number;
+  skills?: {[id: string]: Skill};
   series: Series | null;
   deal: Deal | null;
   rng: SeedRng;
@@ -239,6 +242,7 @@ function updateLabel(state: TableState, dispatcher: nkruntime.MatchDispatcher): 
     a: state.kind === 'friends' ? humansSeated(state).map(function (s) { return s.presence ? s.avatar : -1; }) : undefined,
     k: state.kind, m: state.mode, s: state.size, f: state.fee,
     o: state.kind === 'public' && !state.reserved && state.phase === 'waiting' && state.seats.length < state.size ? 1 : 0,
+    band: state.kind === 'public' && !state.reserved && state.phase === 'waiting' ? searchBand(state) : undefined,
     u: humansSeated(state).map(function (s) { return s.id; }),
   });
   if (label !== state.label) {
@@ -468,6 +472,17 @@ function recordHistory(state: TableState, events: DealEvent[]): void {
 // ---------------------------------------------------------------- flow
 
 function startTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.Logger, dispatcher: nkruntime.MatchDispatcher, ctx: nkruntime.Context): DealEvent[] {
+  if (state.kind === 'public' && !state.reserved) {
+    var ids = humansSeated(state).map(function (s) { return s.id; });
+    var skills: {[id: string]: Skill} = {};
+    try {
+      skills = readSkills(nk, ids);
+      if (ids.length > 1) state.skills = skills;
+    }
+    catch (e) { logger.warn('unrated table: %s', e); }
+    state.botLevel = botLevelFor(ids.map(function (id) { return (skills[id] || initialSkill()).rating; }),
+      state.mode === 'series' ? state.fee : 0);
+  }
   while (state.seats.length < state.size) state.seats.push(newBot(state, nk));
   var order: number[] = [];
   for (var i = 0; i < state.seats.length; i++) order.push(i);
@@ -734,7 +749,7 @@ function holdProgress(state: TableState, seat: number, parts: XpPart[], prestige
   var s = state.seats[seat];
   if (!state.progressPending) state.progressPending = [];
   var tournament = prizeTournament(state, s);
-  state.progressPending.push({tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar},
+  state.progressPending.push({tournament: tournament, user: s.id, game: state.gameId, seat: seat, who: {id: s.id, name: s.name, avatar: s.avatar, comparisons: s.comparisons},
     parts: parts, prestige: prestige, won: won, ended: state.endedAt, due: state.tick + secTicks(CONFIG.prizeRetrySec),
     parked: parkProgress(nk, logger, s, state.gameId, parts, prestige, state.endedAt, won, tournament, state.mode === 'series' ? state.fee : undefined)});
   logger.warn('match progress_pending match=%s user=%s game=%s', ctx.matchId, s.id, state.gameId);
@@ -856,6 +871,7 @@ function finishTable(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   state.endedAt = Date.now();
   var series = state.series as Series;
   var placements = series.placements();
+  compareSeats(state, placements);
   var prizes = prizesFor(placements, state.kind, state.mode, state.fee, state.size);
   // What the result shows: the prize of every place, a bot's too (bots look like players), 0 after a forfeit.
   var shown: {[seat: number]: number} = {};
@@ -1343,6 +1359,7 @@ var matchLoop: nkruntime.MatchLoopFunction<TableState> = function (ctx, logger, 
 
   switch (state.phase) {
     case 'waiting':
+      if (state.kind === 'public' && !state.reserved && tick < state.searchDeadline) updateLabel(state, dispatcher);
       // A new table waits for its first player; an abandoned lobby closes.
       if (!state.reserved && !holding && !anyone && state.emptySince > 0 && tick - state.emptySince > secTicks(state.cfg.emptyRoomSec)) return null;
       if (state.kind === 'public' && (state.reserved || state.seats.length > 0) && state.searchDeadline > 0
@@ -1396,7 +1413,7 @@ function loopPlaying(state: TableState, nk: nkruntime.Nakama, logger: nkruntime.
   var seatIndex = deal.players[deal.actor].seat;
   var seat = state.seats[seatIndex];
   if (state.actDue > 0 && tick >= state.actDue) {
-    botAct(deal, BOT_STYLES[seat.style % BOT_STYLES.length], state.rng);
+    botAct(deal, BOT_STYLES[seat.style % BOT_STYLES.length], state.rng, isTableBot(seat) ? state.botLevel : 0);
     logger.info('match auto match=%s seat=%d reason=%s', ctx.matchId, seatIndex, seat.bot ? 'bot' : seat.away ? 'away' : 'offline');
     afterAction(state, nk, logger, dispatcher, ctx);
     return;

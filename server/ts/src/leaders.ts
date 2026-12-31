@@ -139,7 +139,7 @@ function awardProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id
 
 // Signed end timestamps by game id. Late losses can split a previously reported streak.
 // Always publish the current season snapshot, including on retries of old receipts.
-function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avatar: number}, game: string, ended: number, won: boolean, tournamentPoints?: number): void {
+function publishForm(nk: nkruntime.Nakama, seat: ProgressPlayer, game: string, ended: number, won: boolean, tournamentPoints?: number): void {
   var season = seasonAt(ended).number;
   var key = 'form_s' + season;
   for (var attempt = 0; attempt < PROGRESS.writeAttempts; attempt++) {
@@ -153,6 +153,8 @@ function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avat
         var writes: nkruntime.StorageWriteRequest[] = [{collection: COLLECTION, key: key, userId: seat.id, value: form,
           version: obj ? obj.version : '*', permissionRead: 0, permissionWrite: 0}];
         if (tournamentPoints !== undefined) countTournament(writes, form, seat.id, ended, tournamentPoints);
+        // Same versioned transaction as the game marker, including for forfeits and retries.
+        if (seat.comparisons && seat.comparisons.length) writes.push(skillWrite(nk, seat.id, seat.comparisons));
         nk.storageWrite(writes);
       } catch (e) {
         if (attempt + 1 === PROGRESS.writeAttempts) throw e;
@@ -182,7 +184,7 @@ function publishForm(nk: nkruntime.Nakama, seat: {id: string; name: string; avat
   throw new Error('form_write_conflict');
 }
 
-function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean, tournament?: boolean, cupFee?: number): ProgressOutcome {
+function applyProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: ProgressPlayer, parts: XpPart[], prestige: number, gameId: string, endedAt: number, won?: boolean, tournament?: boolean, cupFee?: number): ProgressOutcome {
   var result: ProgressOutcome = parts.length || prestige || won === undefined
     ? applyTotals(nk, logger, seat, parts, prestige, gameId, endedAt, won ? cupFee : undefined, won !== undefined)
     : {saved: true, boards: true, shot: null};
@@ -276,10 +278,10 @@ function applyTotals(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: 
 }
 
 /** A game the table could not finish (totals or boards): kept for settlePendingProgress. False = storage refused it. */
-function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: {id: string; name: string; avatar: number}, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean, tournament?: boolean, cupFee?: number): boolean {
+function parkProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, seat: ProgressPlayer, gameId: string, parts: XpPart[], prestige: number, ended: number, won?: boolean, tournament?: boolean, cupFee?: number): boolean {
   try {
     nk.storageWrite([{collection: PROGRESS_PENDING, key: gameId, userId: seat.id, permissionRead: 0, permissionWrite: 0,
-      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar}, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee}}]);
+      value: {seat: {id: seat.id, name: seat.name, avatar: seat.avatar, comparisons: seat.comparisons}, parts: parts, prestige: prestige, ended: ended, won: won, tournament: tournament, cupFee: cupFee}}]);
     return true;
   } catch (e) {
     logger.error('progress park_failed game=%s user=%s error=%s', gameId, seat.id, String(e));
@@ -309,7 +311,7 @@ function settlePendingProgress(nk: nkruntime.Nakama, logger: nkruntime.Logger, u
     if (!value.ended || !value.parts) continue;
     var who = value.seat || {};
     try {
-      var done = applyProgress(nk, logger, {id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0)},
+      var done = applyProgress(nk, logger, {id: userId, name: String(who.name || ''), avatar: Number(who.avatar || 0), comparisons: who.comparisons},
         value.parts as XpPart[], Number(value.prestige || 0), objects[i].key, Number(value.ended), value.won, value.tournament, value.cupFee);
       if (!done.saved || !done.boards) continue;
       logger.info('progress pending_done game=%s user=%s', objects[i].key, userId);

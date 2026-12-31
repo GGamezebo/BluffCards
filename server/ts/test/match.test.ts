@@ -769,6 +769,7 @@ test('reactions: the free set for everybody, a prize only for its owner', functi
   for (var key in REWARD_REACTIONS) expect(PASS_STEPS.some(function (r) { return r.key === REWARD_REACTIONS[key]; }) || LEVEL_REWARDS.some(function (r) { return rewardKey(r) === REWARD_REACTIONS[key]; }), key + ' is in the catalogue');
 
   var t = new FakeTable({kind: 'public', mode: 'quick', size: 4}, ['me', 'pal']);
+  t.state.cfg.botReactChance = 0; // Count only the reactions sent by the test.
   var sent: any[] = [];
   var errors: string[] = [];
   var cast = t.server.dispatcher.broadcastMessage;
