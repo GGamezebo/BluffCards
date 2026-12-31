@@ -75,3 +75,5 @@
 - [5.1–5.2 · Баланс турниров и залы](../plans/tournament-balance/README.md)
 
 [Иконка и запуск](../plans/launch-art/README.md)
+
+В работе — [оформление турнирных залов](../plans/hall-style/README.md).

@@ -90,3 +90,5 @@ godot_console --headless --path . --script res://tools/pack_busts.gd -- --column
 godot_console --headless --path . --script res://tools/pack_portraits.gd
 godot_console --headless --path . --import
 ```
+
+- halls/laurel.svg — белые лавровые ветви для призовых мест турнира. Цвет металла задаёт сцена лобби.

@@ -13,6 +13,8 @@ const NAMES := ["Клубная гостиная", "Зелёное сукно", 
 @export var summary: Label
 @export var results: GridContainer
 @export var play: Button
+@export var info: Button
+@export var hint: ResultHint
 @export var tilt: Tilt
 @export var pictures: Array[Texture2D]
 
@@ -28,20 +30,52 @@ func _ready() -> void:
 	for i in choices.get_child_count():
 		choices.get_child(i).pressed.connect(_pick.bind(i))
 	play.pressed.connect(_enter)
+	info.pressed.connect(hint.present.bind(info))
+	art.resized.connect(_fit_panorama)
 	visibility_changed.connect(_watch)
 	scroll.resized.connect(_fit)
+	choices.get_parent().resized.connect(_fit_art)
 	_fit()
 	_watch()
 
 
 func _fit() -> void:
-	var inset := maxi(24, int((scroll.size.x - 850.0) * 0.5))
+	var wide := scroll.size.x >= 1240.0
+	var inset := maxi(24, int((scroll.size.x - (1680.0 if wide else 850.0)) * 0.5))
 	var margin := scroll.get_child(0) as MarginContainer
+	var box := margin.get_child(0) as BoxContainer
+	box.vertical = not wide
 	margin.add_theme_constant_override("margin_left", inset)
 	margin.add_theme_constant_override("margin_right", inset)
-	var width := minf(scroll.size.x - 2 * inset - 20, clampf((scroll.size.y - 515.0) / 0.5625, 440, 790))
-	width = maxf(0.0, width)
-	art.get_parent().custom_minimum_size = Vector2(width, width * 0.5625)
+	var compact := not wide and scroll.size.y < 850.0
+	var room := clampf((scroll.size.y - 980.0) / 320.0, 0.0, 1.0) if not wide else 0.0
+	var gap := 4 if compact else 12 + roundi(26 * room)
+	box.add_theme_constant_override("separation", gap)
+	choices.get_parent().add_theme_constant_override("separation", gap)
+	choices.add_theme_constant_override("v_separation", 6 + roundi(8 * room))
+	results.add_theme_constant_override("v_separation", roundi(22 * room))
+	for button: Button in choices.get_children():
+		button.custom_minimum_size.y = 88 + roundi(16 * room)
+	play.custom_minimum_size.y = 88 + roundi(26 * room)
+	_fit_art()
+
+
+func _fit_art() -> void:
+	var details := choices.get_parent() as VBoxContainer
+	var box := details.get_parent() as BoxContainer
+	var margin := box.get_parent() as MarginContainer
+	var hero := art.get_parent() as Control
+	var available := scroll.size.x - 2 * margin.get_theme_constant("margin_left") - 20
+	var height := scroll.size.y - details.size.y - box.get_theme_constant("separation")
+	height -= margin.get_theme_constant("margin_top") + margin.get_theme_constant("margin_bottom") + 2
+	if box.vertical:
+		hero.custom_minimum_size = Vector2(0, clampf(height, 168.0, maxf(168.0, available * 0.5625)))
+	else:
+		hero.custom_minimum_size = Vector2(available * 0.48, available * 0.27)
+
+
+func _fit_panorama() -> void:
+	_material.set_shader_parameter("aspect", art.size.x / maxf(art.size.y, 1.0))
 
 
 func _watch() -> void:
@@ -95,6 +129,7 @@ func cup_title(fee: int) -> String:
 func _pick(index: int) -> void:
 	if index >= _fees.size():
 		return
+	hint.hide()
 	_fee = _fees[index]
 	title.text = NAMES[index]
 	var previous := art.texture
@@ -107,7 +142,7 @@ func _pick(index: int) -> void:
 		button.visible = i < _fees.size()
 		if button.visible:
 			button.text = Cards.chips(_fees[i]) if i else "Бесплатно"
-			button.theme_type_variation = &"NoirGoldButton" if i == index else &"NoirTab"
+			button.theme_type_variation = &"NoirHallSelected" if i == index else &"NoirHallFee"
 	play.disabled = _profile.balance < _fee
 	play.text = "Играть за " + Cards.chips(_fee) if _fee else "Играть бесплатно"
 	if play.disabled:
@@ -122,17 +157,22 @@ func _show_rewards() -> void:
 			places = entry.get("places", [])
 			break
 	results.visible = places.size() == 6
+	summary.visible = not results.visible
+	var bank := "Банк — %s фишек." % Cards.chips(_fee * 6)
 	if not results.visible:
 		summary.text = "Призы · " + Cards.shares_text(_profile.paid_shares(6)) if _fee else "За победу +" + Cards.chips(_profile.free_prize("series", 6))
+		hint.text = bank if _fee else "Вход бесплатный."
 		return
-	summary.text = "Банк %s · взнос уже вычтен" % Cards.chips(_fee * 6) if _fee else "Фишки за каждое место"
+	hint.text = bank + "\nВ таблице взнос уже вычтен." if _fee else "Вход бесплатный.\nВ таблице показаны награды за каждое место."
 	for i in 4:
 		var row: Dictionary = places[i]
 		var net := int(row.net)
 		var points := int(row.prestige)
 		var start := 3 + i * 3
 		(results.get_child(start) as Label).text = str(i + 1) if i < 3 else "4–6"
-		(results.get_child(start + 1) as Label).text = ("+" if net > 0 else "−" if net < 0 else "") + Cards.chips(absi(net))
+		var chips := results.get_child(start + 1) as Label
+		chips.text = ("+" if net > 0 else "−" if net < 0 else "") + Cards.chips(absi(net))
+		chips.theme_type_variation = &"NoirHallLoss" if net < 0 else (&"NoirHallWinner" if i == 0 else &"NoirHallScore")
 		(results.get_child(start + 2) as Label).text = "+%d" % points if points else "—"
 
 

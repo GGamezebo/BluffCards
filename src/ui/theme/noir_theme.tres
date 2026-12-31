@@ -2315,6 +2315,50 @@ corner_radius_bottom_right = 16
 shadow_color = Color(0, 0, 0, 0.5)
 shadow_size = 8
 
+[sub_resource type="StyleBoxFlat" id="hall_fee"]
+bg_color = Color(0.11, 0.294, 0.294, 0.4)
+content_margin_left = 18.0
+content_margin_right = 18.0
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="hall_fee_hover"]
+bg_color = Color(0.11, 0.294, 0.294, 0.85)
+content_margin_left = 18.0
+content_margin_right = 18.0
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
+[sub_resource type="StyleBoxFlat" id="hall_active"]
+bg_color = Color(0.973, 0.84, 0.56, 1)
+content_margin_left = 18.0
+content_margin_right = 18.0
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0.851, 0.702, 0.4, 0.15)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="hall_score"]
+bg_color = Color(0.11, 0.294, 0.294, 0.03)
+border_width_bottom = 1
+border_color = Color(0.851, 0.702, 0.4, 0.18)
+content_margin_top = 3.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="hall_winner"]
+bg_color = Color(0.851, 0.702, 0.4, 0.14)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.851, 0.702, 0.4, 0.55)
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
 [resource]
 NoirBoardPaper/base_type = &"Panel"
 NoirBoardPaper/styles/panel = SubResource("board_paper")
@@ -3540,3 +3584,35 @@ NoirBoardInk/base_type = &"Label"
 NoirBoardInk/colors/font_color = Color(0.118, 0.086, 0.059, 1)
 NoirBoardInk/font_sizes/font_size = 45
 NoirBoardInk/fonts/font = SubResource("serif")
+NoirHallTitle/base_type = &"NoirWindowTitle"
+NoirHallTitle/font_sizes/font_size = 36
+NoirHallFee/base_type = &"NoirCardSwitch"
+NoirHallFee/colors/icon_normal_color = Color(1, 1, 1, 1)
+NoirHallFee/constants/h_separation = 8
+NoirHallFee/font_sizes/font_size = 24
+NoirHallSelected/base_type = &"NoirCardGold"
+NoirHallSelected/constants/icon_max_width = 30
+NoirHallSelected/constants/h_separation = 8
+NoirHallSelected/font_sizes/font_size = 24
+NoirHallPlay/base_type = &"NoirLevelUpButton"
+NoirHallPlay/font_sizes/font_size = 34
+NoirHallBank/base_type = &"NoirPrestige"
+NoirHallBank/font_sizes/font_size = 26
+NoirHallCaption/base_type = &"NoirCaption"
+NoirHallCaption/font_sizes/font_size = 27
+NoirHallScore/base_type = &"NoirValue"
+NoirHallScore/styles/normal = SubResource("hall_score")
+NoirHallWinner/base_type = &"NoirResultGold"
+NoirHallWinner/styles/normal = SubResource("hall_winner")
+NoirHallLoss/base_type = &"NoirHallScore"
+NoirHallLoss/colors/font_color = Color(0.96, 0.55, 0.47, 1)
+NoirHallScore/font_sizes/font_size = 35
+NoirHallWinner/font_sizes/font_size = 40
+NoirHallFee/styles/normal = SubResource("hall_fee")
+NoirHallFee/styles/hover = SubResource("hall_fee_hover")
+NoirHallFee/styles/pressed = SubResource("hall_fee_hover")
+NoirHallFee/styles/hover_pressed = SubResource("hall_fee_hover")
+NoirHallSelected/styles/normal = SubResource("hall_active")
+NoirHallSelected/styles/hover = SubResource("hall_active")
+NoirHallSelected/styles/pressed = SubResource("hall_active")
+NoirHallSelected/styles/hover_pressed = SubResource("hall_active")

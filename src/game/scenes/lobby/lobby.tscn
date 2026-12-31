@@ -1,5 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://assets/art/icons/chip.svg" id="hall_chip"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/laurel.svg" id="laurel"]
+[ext_resource type="PackedScene" path="res://src/ui/components/result_hint/result_hint.tscn" id="hall_hint"]
+
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/season_dialog.tscn" id="season_dialog"]
 
 [ext_resource type="Script" path="res://src/game/scenes/lobby/company_controls.gd" id="company_controls"]
@@ -704,7 +708,7 @@ text = "Подключение…"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("scroll", "art", "title", "choices", "summary", "results", "play")]
+[node name="Tournaments" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("scroll", "art", "title", "choices", "summary", "results", "play", "info", "hint")]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -716,10 +720,12 @@ script = ExtResource("13_tour")
 scroll = NodePath("Scroll")
 art = NodePath("Scroll/Margin/Box/Hero/Art")
 title = NodePath("Header/Heading/Title")
-choices = NodePath("Scroll/Margin/Box/Choices")
-summary = NodePath("Scroll/Margin/Box/Summary")
-results = NodePath("Scroll/Margin/Box/Results")
-play = NodePath("Scroll/Margin/Box/Play")
+choices = NodePath("Scroll/Margin/Box/Details/Choices")
+summary = NodePath("Scroll/Margin/Box/Details/Summary")
+results = NodePath("Scroll/Margin/Box/Details/Results")
+play = NodePath("Scroll/Margin/Box/Details/Play")
+info = NodePath("Header/Info")
+hint = NodePath("Overlay/Hint")
 tilt = ExtResource("44_tilt")
 pictures = [ExtResource("hall0"), ExtResource("hall1"), ExtResource("hall2"), ExtResource("hall3"), ExtResource("hall4"), ExtResource("hall5")]
 
@@ -736,7 +742,7 @@ theme_override_constants/separation = 18
 
 [node name="Back" type="Button" parent="Column/Frame/Windows/Tournaments/Header"]
 size_flags_vertical = 4
-custom_minimum_size = Vector2(80, 80)
+custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"NoirRoundButton"
@@ -749,21 +755,34 @@ theme_override_constants/separation = 0
 
 [node name="Title" type="Label" parent="Column/Frame/Windows/Tournaments/Header/Heading"]
 layout_mode = 2
-theme_type_variation = &"NoirWindowTitle"
+horizontal_alignment = 1
+theme_type_variation = &"NoirHallTitle"
 text = "Клубная гостиная"
 text_overrun_behavior = 3
 
 [node name="Format" type="Label" parent="Column/Frame/Windows/Tournaments/Header/Heading"]
 layout_mode = 2
-theme_type_variation = &"NoirHintLabel"
-text = "Отбор  6   →   Финал  4"
+theme_type_variation = &"NoirCaption"
+horizontal_alignment = 1
+text = "ОТБОР  6    →    ФИНАЛ  4"
+
+[node name="Info" type="Button" parent="Column/Frame/Windows/Tournaments/Header"]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_type_variation = &"NoirRoundButton"
+text = "i"
+accessibility_name = "Как считаются призы"
+
+[node name="Overlay" parent="Column/Frame/Windows/Tournaments" instance=ExtResource("hall_hint")]
 
 [node name="Scroll" type="ScrollContainer" parent="Column/Frame/Windows/Tournaments"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 104.0
+offset_top = 108.0
 grow_horizontal = 2
 grow_vertical = 2
 horizontal_scroll_mode = 0
@@ -776,201 +795,273 @@ theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 24
 theme_override_constants/margin_bottom = 8
 
-[node name="Box" type="VBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin"]
+[node name="Box" type="BoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin"]
+vertical = true
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
-[node name="Hero" type="AspectRatioContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Hero" type="Control" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
 layout_mode = 2
-ratio = 1.77778
-size_flags_horizontal = 4
-custom_minimum_size = Vector2(560,315)
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 315)
+mouse_filter = 2
 
 [node name="Art" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Hero"]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 material = SubResource("hall_mat")
 texture = ExtResource("hall0")
 expand_mode = 1
 mouse_filter = 2
 
-[node name="Choices" type="GridContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Details" type="VBoxContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 12
+
+[node name="Choices" type="GridContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details"]
 layout_mode = 2
 columns = 3
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 6
 
-[node name="Fee0" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+[node name="Fee0" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0,60)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirTab"
+theme_type_variation = &"NoirHallFee"
 
-[node name="Fee1" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+[node name="Fee1" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0,60)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirTab"
+theme_type_variation = &"NoirHallFee"
+icon = ExtResource("hall_chip")
 
-[node name="Fee2" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+[node name="Fee2" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0,60)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirTab"
+theme_type_variation = &"NoirHallFee"
+icon = ExtResource("hall_chip")
 
-[node name="Fee3" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+[node name="Fee3" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0,60)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirTab"
+theme_type_variation = &"NoirHallFee"
+icon = ExtResource("hall_chip")
 
-[node name="Fee4" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+[node name="Fee4" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0,60)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirTab"
+theme_type_variation = &"NoirHallFee"
+icon = ExtResource("hall_chip")
 
-[node name="Fee5" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Choices"]
+[node name="Fee5" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Choices"]
 layout_mode = 2
 size_flags_horizontal = 3
-custom_minimum_size = Vector2(0,60)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirTab"
+theme_type_variation = &"NoirHallFee"
+icon = ExtResource("hall_chip")
 
-[node name="Summary" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Summary" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details"]
 autowrap_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirHintLabel"
+theme_type_variation = &"NoirHallBank"
 text = ""
 horizontal_alignment = 1
 
-[node name="Results" type="GridContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Results" type="GridContainer" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details"]
 layout_mode = 2
 columns = 3
-theme_override_constants/v_separation = 2
+theme_override_constants/v_separation = 0
+theme_override_constants/h_separation = 0
 
-[node name="Cell0" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell0" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirHintLabel"
+theme_type_variation = &"NoirHallCaption"
 text = "Место"
 horizontal_alignment = 1
 
-[node name="Cell1" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell1" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirHintLabel"
-text = "Итог, фишки"
+theme_type_variation = &"NoirHallCaption"
+text = "Фишки"
 horizontal_alignment = 1
 
-[node name="Cell2" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell2" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirHintLabel"
+theme_type_variation = &"NoirHallCaption"
 text = "Престиж"
 horizontal_alignment = 1
 
-[node name="Cell3" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell3" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallWinner"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell4" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Laurel" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results/Cell3"]
+self_modulate = Color(1, 0.82, 0.48, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -26.0
+offset_right = 48.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("laurel")
+expand_mode = 1
+
+[node name="Cell4" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirResultGold"
+theme_type_variation = &"NoirHallWinner"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell5" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell5" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallWinner"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell6" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell6" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell7" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Laurel" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results/Cell6"]
+self_modulate = Color(0.79, 0.85, 0.89, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -26.0
+offset_right = 48.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("laurel")
+expand_mode = 1
+
+[node name="Cell7" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirResultGold"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell8" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell8" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell9" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell9" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell10" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Laurel" type="TextureRect" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results/Cell9"]
+self_modulate = Color(0.86, 0.55, 0.34, 1)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -26.0
+offset_right = 48.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("laurel")
+expand_mode = 1
+
+[node name="Cell10" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirResultGold"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell11" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell11" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell12" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell12" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell13" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell13" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirResultGold"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Cell14" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Results"]
+[node name="Cell14" type="Label" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details/Results"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"NoirValue"
+theme_type_variation = &"NoirHallScore"
 text = ""
 horizontal_alignment = 1
 
-[node name="Play" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box"]
+[node name="Play" type="Button" parent="Column/Frame/Windows/Tournaments/Scroll/Margin/Box/Details"]
 layout_mode = 2
-custom_minimum_size = Vector2(0,82)
+custom_minimum_size = Vector2(0, 88)
 mouse_filter = 1
 focus_mode = 0
-theme_type_variation = &"NoirGoldButton"
+theme_type_variation = &"NoirHallPlay"
 text = "Играть бесплатно"
 
 [node name="Friends" type="Control" parent="Column/Frame/Windows" node_paths=PackedStringArray("tabs", "list", "empty_label", "main_button", "new_company_button")]

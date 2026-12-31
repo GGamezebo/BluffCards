@@ -1,5 +1,6 @@
 shader_type canvas_item;
 uniform vec2 lean;
+uniform float aspect = 1.77778;
 uniform int hall;
 uniform float sweep = -1.0;
 uniform sampler2D previous : source_color, filter_linear;
@@ -10,7 +11,14 @@ float band(float x, float a, float b) {
 }
 
 void fragment() {
-	vec2 p = (UV-0.5)*0.974+0.5;
+	// Keep the trophy at its native proportions. Let the room fill the sides.
+	vec2 p = UV - 0.5;
+	float scale = max(1., aspect * .5625);
+	float distance_x = abs(p.x) * scale;
+	float side = max(0., distance_x - .21);
+	float falloff = 1. / .29 - 1. / (.5 * scale - .21);
+	p.x = sign(p.x) * (min(distance_x, .21) + side / (1. + side * falloff));
+	p = p * .974 + .5;
 	float x = p.x;
 	float y = p.y;
 	float glass = 0.0;
@@ -39,5 +47,8 @@ void fragment() {
 	if (blend < 1.) {
 		c = mix(texture(previous,p),c,blend);
 	}
-	COLOR = vec4(c.rgb,c.a*(1.-smoothstep(.9,1.,UV.y)));
+	// Dissolve into the lobby, with a shorter fade over the cup than over the scenery.
+	vec2 edge = min(UV, 1. - UV);
+	float mask = smoothstep(.0, .19, edge.x) * smoothstep(0., mix(.09, .32, sides), edge.y);
+	COLOR = vec4(c.rgb, c.a * mask);
 }
