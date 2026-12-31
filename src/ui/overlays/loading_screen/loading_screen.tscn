@@ -6,6 +6,19 @@
 [ext_resource type="Texture2D" path="res://assets/art/noir/logo_fan.svg" id="4_fan"]
 [ext_resource type="Script" path="res://src/ui/components/safe_insets.gd" id="91_safe"]
 
+[ext_resource type="Shader" path="res://src/ui/overlays/loading_screen/spotlight.gdshader" id="6_light"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="7_tilt"]
+
+[ext_resource type="Shader" path="res://src/ui/overlays/loading_screen/reflection.gdshader" id="8_reflection"]
+
+[sub_resource type="ShaderMaterial" id="reflection"]
+resource_local_to_scene = true
+shader = ExtResource("8_reflection")
+
+[sub_resource type="ShaderMaterial" id="lamp"]
+resource_local_to_scene = true
+shader = ExtResource("6_light")
+
 [sub_resource type="Gradient" id="fade"]
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1)
 
@@ -32,10 +45,13 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[node name="LoadingScreen" type="CanvasLayer" node_paths=PackedStringArray("root", "progress_bar")]
+[node name="LoadingScreen" type="CanvasLayer" node_paths=PackedStringArray("root", "progress_bar", "spotlight")]
 layer = 100
 script = ExtResource("1_ls")
 root = NodePath("Root")
+tilt = ExtResource("7_tilt")
+reflection = SubResource("reflection")
+spotlight = NodePath("Root/Spotlight")
 progress_bar = NodePath("Root/Safe/Box/Load/Progress")
 
 [node name="Root" type="Control" parent="."]
@@ -57,6 +73,7 @@ grow_vertical = 2
 color = Color(0.0196, 0.0314, 0.0392, 1)
 
 [node name="Hero" type="TextureRect" parent="Root"]
+material = SubResource("reflection")
 texture_filter = 4
 layout_mode = 1
 anchors_preset = -1
@@ -91,6 +108,16 @@ anchor_bottom = 1.0
 mouse_filter = 2
 texture = SubResource("glow_tex")
 expand_mode = 1
+
+[node name="Spotlight" type="ColorRect" parent="Root"]
+material = SubResource("lamp")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="Frame" type="Panel" parent="Root"]
 layout_mode = 1
@@ -129,6 +156,7 @@ size_flags_stretch_ratio = 3.0
 mouse_filter = 2
 
 [node name="Fan" type="TextureRect" parent="Root/Safe/Box"]
+material = SubResource("reflection")
 custom_minimum_size = Vector2(200, 160)
 layout_mode = 2
 size_flags_horizontal = 4
