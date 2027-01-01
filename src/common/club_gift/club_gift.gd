@@ -14,9 +14,13 @@ var bonus := 0
 var amounts: Array[int] = []
 var claimed := false
 var due_msec := 0
+## The server has no gift (an older one, or switched off): nothing to keep a place for.
+var off := false
 
 
-func clear() -> void:
+## `switched_off`: the server said so; otherwise its answer is still to come.
+func clear(switched_off := false) -> void:
+	off = switched_off
 	day = ""
 	schedule_id = ""
 	total = 0
@@ -67,6 +71,7 @@ func apply_snapshot(data: Dictionary) -> bool:
 		prices.append(int(item.amount))
 	if not data.claimed and data.amount != prices[index]:
 		return false
+	off = false
 	day = data.day
 	schedule_id = data.scheduleId
 	total = count

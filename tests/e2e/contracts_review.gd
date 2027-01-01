@@ -73,6 +73,11 @@ func _menu(dimensions: Vector2i) -> void:
 		await create_timer(0.85).timeout
 		await _shot(state[0], dimensions)
 		if state[0] == "menu":
+			_contracts.reset() # the same menu before the server answers
+			scene.home_window.set_status("Подключение…")
+			await _shot("menu-waiting", dimensions)
+			scene.home_window.set_status("")
+			_day(state[1], state[2])
 			(load("res://src/common/notices/notices.tres") as Notices).push("Партия идёт без вас. Результат появится в «Играх»", "games")
 			await create_timer(0.12).timeout
 			await _shot("news-0", dimensions)

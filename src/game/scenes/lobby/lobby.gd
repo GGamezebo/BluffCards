@@ -488,7 +488,11 @@ func _on_profile_changed() -> void:
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
 	# After the lesson the invitation to it gives its place to «Контракты дня».
 	home_window.set_first_visit(learning and not profile.lesson_done)
-	home_window.set_lesson_done(profile.lesson_done)
+	# Until the profile comes the menu keeps the shape it had last time: nothing moves when the answer arrives.
+	var marks := ContractMarks.new(marks_path)
+	if profile.signed_in:
+		marks.remember_menu(profile.lesson_done)
+	home_window.set_lesson_done(profile.lesson_done if profile.signed_in else marks.menu_open())
 	_greet_contracts()
 	_tell_news()
 	_welcome.visible = first

@@ -77,11 +77,52 @@ func test_gift_is_independent_from_contracts() -> void:
 	home.contracts_row.contracts.state = DailyContracts.State.OFF
 	home.contracts_row.contracts.emit_changed()
 	expect(home.plaque.visible and not home.contracts_row.visible, "gift alone")
-	home.gift.clear()
+	home.gift.clear(true)
 	expect(not home.plaque.visible, "both disabled")
 	home.contracts_row.contracts.reset()
 	expect(home.plaque.visible and home.contracts_row.chevron.visible, "full width restored")
 	scene.free()
+
+
+## The answers of the server fill the menu and move nothing in it.
+func test_late_answers_move_nothing() -> void:
+	var marks := "user://test_menu_shape.cfg"
+	ContractMarks.new(marks).remember_menu(true)
+	ContractMarks.new(marks).first_time(ContractMarks.MET, "u", "row") # the row swells in only once
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(720, 1558)
+	tree.root.add_child(viewport)
+	var scene: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	var home: HomeWindow = scene.home_window
+	scene.marks_path = marks
+	scene.profile = PlayerProfile.new()
+	home.gift = ClubGift.new()
+	scene.gift_dialog.gift = home.gift
+	home.contracts_row.contracts = DailyContracts.new()
+	viewport.add_child(scene)
+	var shape := func() -> Array:
+		for i in 4:
+			await tree.process_frame
+		return [home.hero, home.plaque, home.contracts_row, home.gift_button, home.contracts_row.gems, home.quick_cards[0]].map(
+			func(item: Control) -> Array: return [item.is_visible_in_tree(), item.get_global_rect()])
+	scene.initialize({})
+	home.set_status("Подключение…")
+	var before: Array = await shape.call()
+	expect(before.all(func(item: Array) -> bool: return item[0]), "everything has its place before the server answers")
+	home.set_status("")
+	scene.profile.apply({"user_id": "u", "named": true, "visited": true, "lesson_done": true, "completed_games": 2})
+	expect_eq(await shape.call(), before, "the profile moves nothing")
+	home.contracts_row.contracts.apply({"day": "2026-12-27", "rev": 1, "now": 0, "ends": 1000, "chest": {"coins": 10, "state": "closed"},
+		"goals": ["a", "b", "c"].map(func(id: String) -> Dictionary: return {"id": id, "kind": "win", "need": 1, "coins": 5, "have": 0})})
+	home.gift.set_state(ClubGift.State.LOADING)
+	home.gift.apply_snapshot(Fixture.snapshot())
+	expect_eq(await shape.call(), before, "nor do the contracts and the gift")
+	scene.profile.apply({"user_id": "n", "lesson_done": false})
+	expect(not ContractMarks.new(marks).menu_open() and not home.plaque.visible, "a newcomer takes the menu over")
+	scene.deinit()
+	viewport.queue_free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(marks))
+	await tree.process_frame
 
 
 func test_club_bonus_uses_the_server_offer() -> void:

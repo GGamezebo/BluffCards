@@ -730,7 +730,7 @@ func _retry_gift() -> void:
 
 func _take_gift(request: int, data: Dictionary) -> bool:
 	if data.get("error") == "off" or (data.has("error") and _client.last_error.to_lower().contains("not found")):
-		gift.clear()
+		gift.clear(true)
 		if _gift_timer != null:
 			_gift_timer.stop()
 		return false

@@ -7,6 +7,8 @@ extends RefCounted
 const OPENED := "opened"
 ## The row of the menu has made its entrance.
 const MET := "met"
+## The menu of the last player here had the plaque.
+const MENU := "menu"
 const PLAYED := "played"
 ## The experience of the last finished games (`XpStrip`), asked by `first_of_recent()`.
 const EXPERIENCE := "experience"
@@ -32,6 +34,21 @@ func first_time(section: String, account: String, value: String) -> bool:
 	config.set_value(section, key, value)
 	config.save(_path)
 	return true
+
+
+## Whether the last player here was past the lesson: the menu takes its shape before the server answers.
+func menu_open() -> bool:
+	var config := ConfigFile.new()
+	config.load(_path)
+	return bool(config.get_value(MENU, "open", false))
+
+
+func remember_menu(open: bool) -> void:
+	var config := ConfigFile.new()
+	config.load(_path)
+	if bool(config.get_value(MENU, "open", false)) != open:
+		config.set_value(MENU, "open", open)
+		config.save(_path)
 
 
 ## True only the first time for this value among the last `RECENT` ones, whatever came between.

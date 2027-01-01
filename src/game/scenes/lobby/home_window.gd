@@ -98,9 +98,9 @@ func set_lesson_done(done: bool) -> void:
 	_show_foot()
 
 
-## The plaque keeps its place while the server has not answered yet: the tables under it must not jump.
+## The plaque and the gift keep their places while the server has not answered yet: nothing around may jump.
 func _show_foot() -> void:
-	gift_button.visible = gift.available()
+	gift_button.visible = not gift.off
 	contracts_row.set_compact(gift_button.visible)
 	gift_button.get_node("Check").visible = gift.claimed
 	contracts_row.visible = contracts_row.contracts.state != DailyContracts.State.OFF
