@@ -82,6 +82,25 @@ async function run($: EngineInterface, name: string, args: string[], timeoutMs =
   }
 }
 
+// A long script (a deploy): streamed, as $.process.run refuses a limit over ten minutes. Each new piece of
+// output goes to onLines; the child lives until it ends or the mod is unloaded.
+async function runLong($: EngineInterface, name: string, args: string[], onLines: (lines: string[]) => Promise<void>): Promise<Ran> {
+  const command = [`tools\\${name}`, ...args].join(' ')
+  let text = ''
+  const lines = () => text.split(/\r?\n/).filter(line => line.trim() !== '')
+  try {
+    const child = $.process.spawn({ argv: script(name, ...args), cwd: root })
+    for await (const piece of child) {
+      text += piece.text
+      await onLines(lines())
+    }
+    const { code } = await child.result
+    return { code: code ?? 1, lines: lines(), command }
+  } catch (error) {
+    return { code: 1, lines: [...lines(), String(error)], command }
+  }
+}
+
 // The action's head (its name and first call) stays; a long output keeps its end.
 function trimLog(lines: string[]): string[] {
   return lines.length <= LOG_LINES ? lines : [...lines.slice(0, 2), '…', ...lines.slice(-(LOG_LINES - 3))]
@@ -134,9 +153,11 @@ async function deploy($: EngineInterface, site: Site, dryRun: boolean): Promise<
   if ((await read($, view)).deploy === 'running') return
   const { title, script: tool } = SITES[site]
   await update($, view, (v): Manager => ({ ...v, deploy: 'running', deploySite: site, deployLog: [dryRun ? 'Проверка без изменений на хосте…' : 'Сборка и выкладка…'] }))
-  const ran = await run($, tool, dryRun ? ['-DryRun'] : [], 1200000)
+  const args = dryRun ? ['-DryRun'] : []
+  const head = [`▶ ${title}: ${dryRun ? 'проверка' : 'деплой'} · ${clock()}`, `$ tools\\${[tool, ...args].join(' ')}`]
+  const ran = await runLong($, tool, args, lines => update($, view, v => ({ ...v, deployLog: trimLog([...head, ...lines]) })).then(() => {}))
   const stage: DeployStage = ran.code === 0 ? 'done' : 'failed'
-  await update($, view, v => ({ ...v, deploy: stage, deployLog: trimLog([`▶ ${title}: ${dryRun ? 'проверка' : 'деплой'} · ${clock()}`, `$ ${ran.command}`, ...ran.lines]) }))
+  await update($, view, v => ({ ...v, deploy: stage, deployLog: trimLog([...head, ...ran.lines]) }))
   void $.ui.toast(stage === 'done' ? (dryRun ? `${title}: проверка деплоя прошла` : `${title}: выложено`) : `${title}: деплой не удался`)
 }
 
@@ -351,6 +372,12 @@ export const register: Register = on => {
     await $.command.register({ name: 'manager', description: 'Открыть панель BluffCards: клиенты и деплой' })
     await $.command.register({ name: 'clients', description: 'То же, что /manager: панель клиентов и деплоя BluffCards' })
     await $.command.register({ name: 'bluff-server', description: 'Открыть панель сервера BluffCards: настройки, консоль Nakama, хост' })
+    // The values outlive a reload of the mod, its running scripts do not: free the buttons they held.
+    await update($, view, (v): Manager => ({
+      ...v, busy: false, note: '',
+      ...(v.deploy === 'running' ? { deploy: 'failed', deployLog: [...v.deployLog, 'Прервано перезагрузкой панели, запусти ещё раз.'] } : {}),
+    }))
+    await update($, server, (s): ServerPane => ({ ...s, busy: false }))
     void $.ui.open({ id: PANE, title: TITLE })
     void refresh($)
 
