@@ -10,9 +10,9 @@ https://igorion.itch.io/bluffcards. Вся страница на английс�
 |---|---|
 | Title | BluffCards |
 | Project URL | `bluffcards` |
-| Short description | An online bluffing card game: lie with style or catch the liar by flipping just one card |
+| Short description | [Alpha] An online bluffing card game: lie with style or catch the liar by flipping just one card |
 | Classification / Kind | Games / HTML |
-| Release status | Released |
+| Release status | In development (альфа, решение владельца) |
 | Pricing | $0 or donate (выбор владельца) |
 | Genre | Card Game |
 | Tags | bluffing, multiplayer, online-multiplayer, turn-based, casual, noir, art-deco, 2d, godot |
@@ -28,6 +28,8 @@ https://igorion.itch.io/bluffcards. Вся страница на английс�
 Вёрстка описания для HTML-режима редактора: `description.html`; на месте комментариев `<!-- image: … -->` вставить картинки `build/itch/info-*.jpg`.
 
 ## Описание
+**ALPHA VERSION.** The game is in active development: expect bugs, missing features and balance changes.
+
 **Three kings. Do you believe it?**
 
 Low light, green felt, and opponents who lie as well as you do. BluffCards is an online take on the classic game of Cheat (also known as Bluff or I Doubt It), set in a private club of the 1930s. The twist: a challenge flips **just one card**.
@@ -52,4 +54,4 @@ When there are not enough people online, bots fill the empty seats. Chips are fo
 
 **Language: the game itself is in Russian for now.**
 
-*This is an open beta. Tell us in the comments what you liked and what broke!*
+*This is an early alpha. Tell us in the comments what you liked and what broke!*

@@ -22,7 +22,7 @@ P['embed']=(540,960,f'''<div style="position:absolute;inset:0;background:radial-
 <div style="position:absolute;inset:0 0 auto;height:432px;background:url({U}assets/art/noir/menu/source/tournaments_door.webp) 0 0/540px;-webkit-mask-image:linear-gradient(#000 62%,transparent)"></div><div class=f></div>
 <div style="position:absolute;left:0;right:0;top:580px;text-align:center"><div class=t style="font-size:86px;line-height:1.05">BluffCards</div>
 <div class=l style="font-size:27px;margin-top:6px">One card. True or bluff?</div></div>
-<div style="position:absolute;left:0;right:0;bottom:56px;text-align:center;font-size:20px;color:#dfc79a">Free. In your browser. No sign-up</div>''')
+<div style="position:absolute;left:0;right:0;bottom:56px;text-align:center;font-size:20px;color:#dfc79a"><b style="color:#ffe6ad;border:2px solid #d9b366;padding:5px 18px;letter-spacing:3px">ALPHA VERSION</b><br><span style="display:block;margin-top:18px">Free. In your browser. No sign-up</span></div>''')
 P['background']=(1920,1080,'''<div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 75% at 50% 35%,#124044,#0a1c20 55%,#05080a)"></div>
 <div style="position:absolute;inset:0;background:repeating-linear-gradient(60deg,#d9b3660a 0 1px,transparent 1px 64px),repeating-linear-gradient(-60deg,#d9b3660a 0 1px,transparent 1px 64px)"></div>''')
 ph=lambda n,y:f'<div style="width:452px;height:960px;margin-top:{y}px;border-radius:44px;border:3px solid #d9b366;overflow:hidden;box-shadow:0 20px 70px #000"><img src="{U}build/ui-layout/{n}-390x844.png" style="width:100%;height:100%;object-fit:cover"></div>'
