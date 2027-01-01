@@ -1,20 +1,21 @@
 <#
 .SYNOPSIS
-  Opens the test host: the Nakama web console through an ssh tunnel, a shell on the host, or a
+  Opens the host, the dev site or (-Site release) the players' one: the Nakama web console through an ssh tunnel, a shell on the host, or a
   shell inside its Nakama container. Every command it runs is printed first as "> ...".
 
 .EXAMPLE
-  .\tools\host_access.ps1 -Console       # tunnel 127.0.0.1:7371 -> host console, then the browser
+  .\tools\host_access.ps1 -Console       # tunnel 127.0.0.1:7371 (release 7391) -> host console, then the browser
   .\tools\host_access.ps1 -CloseTunnel   # stop that tunnel
   .\tools\host_access.ps1 -Status        # is the tunnel up ("tunnel up <pid> <port>" / "tunnel down")
   .\tools\host_access.ps1 -Shell         # new window: ssh to the host, in /opt/bluffcards/server
+  .\tools\host_access.ps1 -Site release -Console
   .\tools\host_access.ps1 -Container     # new window: sh inside the Nakama container on the host
 
 .NOTES
   SSH: the key loaded in the Windows ssh-agent (Windows OpenSSH ssh.exe), as tools/deploy_host.ps1.
   The console listens on the host's 127.0.0.1 only; the tunnel runs hidden in the background
-  ("<pid> <port>" in %TEMP%\bluffcards-console-tunnel.txt) until -CloseTunnel or a reboot.
-  Console login: NAKAMA_CONSOLE_USERNAME / NAKAMA_CONSOLE_PASSWORD in /opt/bluffcards/server/.env on the host.
+  ("<pid> <port>" in %TEMP%\bluffcards-console-tunnel[-release].txt) until -CloseTunnel or a reboot.
+  Console login: NAKAMA_CONSOLE_USERNAME / NAKAMA_CONSOLE_PASSWORD in server/.env of the site on the host.
 #>
 param(
 	[switch]$Console,
@@ -22,15 +23,19 @@ param(
 	[switch]$Status,
 	[switch]$Shell,
 	[switch]$Container,
+	[ValidateSet("dev", "release")][string]$Site = "dev",
 	[string]$Target = "root@62.83.121.142",
-	[string]$Remote = "/opt/bluffcards",
-	[int]$LocalPort = 7371,
-	[int]$RemotePort = 7361
+	[int]$LocalPort = 0
 )
 
 $ErrorActionPreference = "Stop"
 $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
-$pidFile = Join-Path $env:TEMP "bluffcards-console-tunnel.txt"
+. "$PSScriptRoot\host_sites.ps1"
+$place = Get-HostSite $Site
+$Remote = $place.Remote
+$RemotePort = $place.ConsolePort
+if ($LocalPort -eq 0) { $LocalPort = $place.TunnelPort }
+$pidFile = Join-Path $env:TEMP "bluffcards-console-tunnel$(if ($Site -ne 'dev') { "-$Site" }).txt"
 
 function Test-Port([int]$port) {
 	$client = New-Object Net.Sockets.TcpClient
@@ -113,12 +118,12 @@ if ($Console) {
 }
 
 if ($Shell) {
-	Open-Window "BluffCards host" "cd $Remote/server && exec `${SHELL:-sh} -l"
+	Open-Window "BluffCards $Site host" "cd $Remote/server && exec `${SHELL:-sh} -l"
 	exit 0
 }
 
 if ($Container) {
-	Open-Window "BluffCards nakama container" "cd $Remote/server && docker compose exec nakama sh"
+	Open-Window "BluffCards $Site nakama container" "cd $Remote/server && docker compose exec nakama sh"
 	exit 0
 }
 

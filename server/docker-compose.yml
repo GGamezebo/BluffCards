@@ -5,13 +5,15 @@
 #   docker compose up -d
 # Only the game API port 7350 is published to the network. Postgres is internal,
 # the admin console is reachable from this computer only (127.0.0.1:7351).
+# A second server beside the first (the release one on the host): its own folder and .env with
+# COMPOSE_PROJECT_NAME (names of the containers and the database volume) and its own ports.
 # Spaces only in this file (tabs break YAML).
 
 name: bluffcards
 
 services:
   postgres:
-    container_name: bluffcards-postgres
+    container_name: ${COMPOSE_PROJECT_NAME:-bluffcards}-postgres
     image: postgres:16.8-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nakama}
@@ -26,7 +28,7 @@ services:
     restart: unless-stopped
 
   nakama:
-    container_name: bluffcards-nakama
+    container_name: ${COMPOSE_PROJECT_NAME:-bluffcards}-nakama
     image: registry.heroiclabs.com/heroiclabs/nakama:${NAKAMA_VERSION:-3.37.0}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-nakama}
@@ -65,7 +67,7 @@ services:
     volumes:
       - ./nakama:/nakama/data
     ports:
-      - "${NAKAMA_PORT:-7350}:7350"
+      - "${NAKAMA_BIND:-0.0.0.0}:${NAKAMA_PORT:-7350}:7350"
       - "127.0.0.1:${NAKAMA_CONSOLE_PORT:-7351}:7351"
     healthcheck:
       test: ["CMD", "/nakama/nakama", "healthcheck"]

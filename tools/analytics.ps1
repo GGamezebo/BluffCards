@@ -1,17 +1,18 @@
-# .\tools\analytics.ps1 [-Target host] [-Days 45] [-Json]
+# .\tools\analytics.ps1 [-Target dev|release] [-Days 45] [-Json]
 param(
-    [ValidateSet('local','host')][string]$Target = 'local',
+    [ValidateSet('local','dev','release')][string]$Target = 'local',
     [ValidateRange(1,365)][int]$Days = 45,
     [string]$SshTarget = 'root@62.83.121.142',
     [switch]$Json
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\host_sites.ps1"
 $query = Get-Content (Join-Path $PSScriptRoot 'analytics.sql') -Raw
 $command = 'psql -XqAt -U postgres -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -v days=' + $Days
 if ($Target -eq 'local') {
     $result = $query | docker exec -i bluffcards-postgres sh -c $command
 } else {
-    $result = $query | & "$env:SystemRoot\System32\OpenSSH\ssh.exe" -T -o BatchMode=yes -o ConnectTimeout=15 $SshTarget "docker exec -i bluffcards-postgres sh -c '$command'"
+    $result = $query | & "$env:SystemRoot\System32\OpenSSH\ssh.exe" -T -o BatchMode=yes -o ConnectTimeout=15 $SshTarget "docker exec -i $((Get-HostSite $Target).Stack)-postgres sh -c '$command'"
 }
 if ($LASTEXITCODE -ne 0) { throw 'Analytics query failed' }
 $data = ($result -join ' ').Trim()

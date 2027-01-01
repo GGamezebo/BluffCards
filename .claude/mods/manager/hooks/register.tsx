@@ -1,12 +1,12 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Client, DeployStage, Manager, ServerPane, Setting, Target } from '../types'
+import type { Client, DeployStage, Manager, ServerPane, Setting, Site, Target } from '../types'
 
 // Two panes over the project's PowerShell tools (tools/*.ps1):
 // «Клиенты и деплой BluffCards» (/manager, alias /clients) starts and stops game clients
-// (run_clients.ps1, each on its own guest account: --profile=p1..pN) and deploys to the test host
-// (deploy_host.ps1);
+// (run_clients.ps1, each on its own guest account: --profile=p1..pN) and deploys to the two sites of
+// the host: dev (deploy_dev.ps1, the working folder) and release (deploy_release.ps1, the last commit);
 // «Сервер BluffCards» reads and changes the live server settings (server_settings.ps1) and opens
 // the host: Nakama console through an ssh tunnel, a host shell, the Nakama container (host_access.ps1).
 // Every action shows the commands it ran and their output (the scripts print theirs as "> ...").
@@ -14,18 +14,31 @@ const PANE = 'bluff-clients'
 const TITLE = 'Клиенты и деплой BluffCards'
 const SERVER_PANE = 'bluff-server'
 const SERVER_TITLE = 'Сервер BluffCards'
-const HOST_NAME = 'bluffcards.duckdns.org'
+// The same two sites as tools/host_sites.ps1.
+const SITES: Record<Site, { title: string; host: string; script: string; folder: string; about: string; ask: string }> = {
+  dev: {
+    title: 'Dev', host: 'dev.bluffcards.duckdns.org', script: 'deploy_dev.ps1', folder: '/opt/bluffcards',
+    about: 'Для тестов: сборка с Dev-панелью из рабочей папки, даже с незакоммиченными правками.',
+    ask: 'Выложить текущую рабочую папку на Dev?',
+  },
+  release: {
+    title: 'Релиз', host: 'bluffcards.duckdns.org', script: 'deploy_release.ps1', folder: '/opt/bluffcards-release',
+    about: 'Для игроков: сборка без Dev-панели из последнего коммита, свой сервер и своя база.',
+    ask: 'Выложить последний коммит ИГРОКАМ? Если сервер изменился, он перезапустится и идущие партии прервутся.',
+  },
+}
+const SITE_NAMES: Site[] = ['dev', 'release']
 const MAX = 12
 const LOG_LINES = 18
-const initial: Manager = { count: 2, clients: [], busy: false, note: '', deploy: 'idle', deployLog: [], log: [] }
+const initial: Manager = { count: 2, clients: [], busy: false, note: '', deploy: 'idle', deploySite: 'dev', deployLog: [], log: [] }
 // Change a tag when its type's fields change: an older stored value is then dropped.
-const view = atom({ plugin: 'manager', key: 'view' } as const, initial, { shape: 'manager-3' })
+const view = atom({ plugin: 'manager', key: 'view' } as const, initial, { shape: 'manager-4' })
 const serverInitial: ServerPane = {
-  target: 'host', settings: [], loadedFrom: '', loadedAt: '', drafts: {}, confirm: 'none',
+  target: 'dev', settings: [], loadedFrom: '', loadedAt: '', drafts: {}, confirm: 'none',
   busy: false, note: '', noteBad: false, tunnel: '', log: [],
 }
-// server-2: the pane opens on the host (the local Nakama is often not running).
-const server = atom({ plugin: 'manager', key: 'server' } as const, serverInitial, { shape: 'server-2' })
+// server-3: the pane opens on the dev site (the local Nakama is often not running).
+const server = atom({ plugin: 'manager', key: 'server' } as const, serverInitial, { shape: 'server-3' })
 
 // Project root: the nearest folder up from the session's working directory that holds project.godot
 // (the session may sit in a subfolder, e.g. this mod's own).
@@ -111,17 +124,20 @@ async function act($: EngineInterface, label: string, steps: string[][]): Promis
   await update($, view, v => ({ ...v, busy: false }))
 }
 
-async function setDeploy($: EngineInterface, deploy: DeployStage): Promise<void> {
-  await update($, view, v => ({ ...v, deploy }))
+async function setDeploy($: EngineInterface, deploySite: Site, deploy: DeployStage): Promise<void> {
+  await update($, view, v => (v.deploy === 'running' ? v : { ...v, deploySite, deploy }))
 }
 
-// tools/deploy_host.ps1: web export + Nakama module to the test host, restart if needed, health check.
-async function deploy($: EngineInterface, dryRun: boolean): Promise<void> {
-  await update($, view, (v): Manager => ({ ...v, deploy: 'running', deployLog: [dryRun ? 'Проверка без изменений на хосте…' : 'Сборка и выкладка…'] }))
-  const ran = await run($, 'deploy_host.ps1', dryRun ? ['-DryRun'] : [], 600000)
+// tools/deploy_dev.ps1 / deploy_release.ps1: web export + Nakama module to the site, restart if needed, health
+// check. One deploy at a time.
+async function deploy($: EngineInterface, site: Site, dryRun: boolean): Promise<void> {
+  if ((await read($, view)).deploy === 'running') return
+  const { title, script: tool } = SITES[site]
+  await update($, view, (v): Manager => ({ ...v, deploy: 'running', deploySite: site, deployLog: [dryRun ? 'Проверка без изменений на хосте…' : 'Сборка и выкладка…'] }))
+  const ran = await run($, tool, dryRun ? ['-DryRun'] : [], 1200000)
   const stage: DeployStage = ran.code === 0 ? 'done' : 'failed'
-  await update($, view, v => ({ ...v, deploy: stage, deployLog: trimLog([`▶ ${dryRun ? 'Dry run' : 'Deploy'} · ${clock()}`, `$ ${ran.command}`, ...ran.lines]) }))
-  void $.ui.toast(stage === 'done' ? (dryRun ? 'Проверка деплоя прошла' : 'Выложено на хост') : 'Деплой не удался')
+  await update($, view, v => ({ ...v, deploy: stage, deployLog: trimLog([`▶ ${title}: ${dryRun ? 'проверка' : 'деплой'} · ${clock()}`, `$ ${ran.command}`, ...ran.lines]) }))
+  void $.ui.toast(stage === 'done' ? (dryRun ? `${title}: проверка деплоя прошла` : `${title}: выложено`) : `${title}: деплой не удался`)
 }
 
 async function setCount($: EngineInterface, count: number): Promise<void> {
@@ -151,9 +167,9 @@ function errorText(answer: any, ran: Ran, s: ServerPane): string {
   const label = settingLabel(s.settings, answer.key ?? '')
   switch (answer.error) {
     case 'unreachable':
-      return s.target === 'local' ? 'Локальный Nakama не отвечает: запущен ли Docker (cd server; docker compose up -d)?' : 'Nakama на хосте не отвечает.'
+      return s.target === 'local' ? 'Локальный Nakama не отвечает: запущен ли Docker (cd server; docker compose up -d)?' : `Nakama (${SITES[s.target].title}) не отвечает.`
     case 'rpc_missing':
-      return 'На сервере старый модуль без настроек: выложи модуль (локально — npm run build и docker compose restart nakama; хост — Deploy to host).'
+      return 'На сервере старый модуль без настроек: выложи модуль (локально — npm run build и docker compose restart nakama; хост — кнопка деплоя).'
     case 'bad_http_key':
       return 'Nakama отклонил http_key из .env.'
     case 'ssh_failed':
@@ -207,8 +223,10 @@ async function load($: EngineInterface): Promise<void> {
 }
 
 async function setTarget($: EngineInterface, value: string): Promise<void> {
-  const target: Target = value === 'host' ? 'host' : 'local'
-  await update($, server, (v): ServerPane => ({ ...v, target, settings: [], loadedFrom: '', drafts: {}, confirm: 'none', note: '', noteBad: false }))
+  const target: Target = value === 'dev' || value === 'release' ? value : 'local'
+  await update($, server, (v): ServerPane => ({ ...v, target, settings: [], loadedFrom: '', drafts: {}, confirm: 'none', note: '', noteBad: false, tunnel: '' }))
+  const tunnel = await readTunnel($, target)
+  await update($, server, (v): ServerPane => (v.target === target ? { ...v, tunnel } : v))
   await load($)
 }
 
@@ -240,7 +258,7 @@ async function apply($: EngineInterface, confirmed: boolean): Promise<void> {
     await update($, server, (v): ServerPane => ({ ...v, drafts: {}, note: 'Изменений нет.', noteBad: false }))
     return
   }
-  if (s.target === 'host' && !confirmed) {
+  if (s.target !== 'local' && !confirmed) {
     await update($, server, (v): ServerPane => ({ ...v, confirm: 'apply' }))
     return
   }
@@ -260,16 +278,18 @@ async function cancel($: EngineInterface): Promise<void> {
 }
 
 // "tunnel up <pid> <port>" / "tunnel down" from host_access.ps1 -Status.
-async function readTunnel($: EngineInterface): Promise<string> {
-  const ran = await run($, 'host_access.ps1', ['-Status'], 15000)
+async function readTunnel($: EngineInterface, target: Target): Promise<string> {
+  if (target === 'local') return ''
+  const ran = await run($, 'host_access.ps1', ['-Site', target, '-Status'], 15000)
   return ran.lines.find(line => line.startsWith('tunnel ')) ?? ''
 }
 
 async function hostAction($: EngineInterface, label: string, args: string[]): Promise<void> {
-  if ((await read($, server)).busy) return
+  const { busy, target } = await read($, server)
+  if (busy || target === 'local') return
   await update($, server, (v): ServerPane => ({ ...v, busy: true, note: `${label}…`, noteBad: false }))
-  const ran = await run($, 'host_access.ps1', args, 60000)
-  const tunnel = await readTunnel($)
+  const ran = await run($, 'host_access.ps1', ['-Site', target, ...args], 60000)
+  const tunnel = await readTunnel($, target)
   const ok = ran.code === 0
   const note = ok ? `${label}: готово.` : `${label}: ${ran.lines[ran.lines.length - 1] ?? `код ${ran.code}`}`
   const log = [`▶ ${label} · ${clock()}`, `$ ${ran.command}`, ...ran.lines]
@@ -278,7 +298,7 @@ async function hostAction($: EngineInterface, label: string, args: string[]): Pr
 
 async function openServerPane($: EngineInterface): Promise<void> {
   await $.ui.open({ id: SERVER_PANE, title: SERVER_TITLE })
-  const tunnel = await readTunnel($)
+  const tunnel = await readTunnel($, (await read($, server)).target)
   await update($, server, (v): ServerPane => ({ ...v, tunnel, busy: false }))
   const s = await read($, server)
   if (s.loadedFrom !== s.target) await load($)
@@ -379,27 +399,39 @@ export const register: Register = on => {
         {v.log.map((line, i) => (
           <Text key={`clog-${i}`} dimColor mono wrap="truncate-end">{line}</Text>
         ))}
-        <Text bold>Тестовый хост</Text>
-        <Text>
-          Браузерная версия: <Link href={`https://${HOST_NAME}`}>{HOST_NAME}</Link>
-        </Text>
-        <Text dimColor>Web-сборка и модуль Nakama на {HOST_NAME}; Nakama перезапускается, если модуль изменился.</Text>
-        {v.deploy === 'confirm' ? (
-          <Box flexDirection="row" gap={1} alignItems="center">
-            <Text>Выложить текущую версию?</Text>
-            <Button key="deploy-yes" variant="primary" onPress={() => deploy($, false)}>Да, выложить</Button>
-            <Button key="deploy-no" onPress={() => setDeploy($, 'idle')}>Отмена</Button>
-          </Box>
-        ) : v.deploy === 'running' ? (
-          <Text>Идёт деплой… (несколько минут)</Text>
-        ) : (
-          <Box flexDirection="row" gap={1}>
-            <Button key="deploy" variant="primary" onPress={() => setDeploy($, 'confirm')}>Deploy to host</Button>
-            <Button key="deploy-dry" onPress={() => deploy($, true)}>Проверить (dry run)</Button>
-          </Box>
-        )}
-        {v.deploy === 'done' && <Text color="green">Готово</Text>}
-        {v.deploy === 'failed' && <Text color="red">Ошибка деплоя</Text>}
+        {SITE_NAMES.map(site => {
+          const { title, host, about, ask } = SITES[site]
+          const stage = v.deploySite === site ? v.deploy : 'idle'
+          return (
+            <Box key={`site-${site}`} flexDirection="column" gap={1} padding={1} borderStyle="round" borderColor={site === 'release' ? 'warning' : 'subtle'}>
+              <Box flexDirection="row" gap={1}>
+                <Text bold>{title}:</Text>
+                <Link href={`https://${host}`}>{host}</Link>
+              </Box>
+              <Text dimColor>{about}</Text>
+              {stage === 'confirm' ? (
+                <Box flexDirection="column" gap={1}>
+                  <Text>{ask}</Text>
+                  <Box flexDirection="row" gap={1}>
+                    <Button key={`deploy-yes-${site}`} variant="primary" onPress={() => deploy($, site, false)}>Да, выложить</Button>
+                    <Button key={`deploy-no-${site}`} onPress={() => setDeploy($, site, 'idle')}>Отмена</Button>
+                  </Box>
+                </Box>
+              ) : stage === 'running' ? (
+                <Text>Идёт деплой… (несколько минут)</Text>
+              ) : v.deploy === 'running' ? (
+                <Text dimColor>Ждёт конца другого деплоя.</Text>
+              ) : (
+                <Box flexDirection="row" gap={1}>
+                  <Button key={`deploy-${site}`} variant="primary" onPress={() => setDeploy($, site, 'confirm')}>{`Деплой: ${title}`}</Button>
+                  <Button key={`deploy-dry-${site}`} onPress={() => deploy($, site, true)}>Проверить (dry run)</Button>
+                </Box>
+              )}
+              {stage === 'done' && <Text color="green">Готово</Text>}
+              {stage === 'failed' && <Text color="red">Ошибка деплоя</Text>}
+            </Box>
+          )
+        })}
         {v.deployLog.map((line, i) => (
           <Text key={`log-${i}`} dimColor mono wrap="truncate-end">{line}</Text>
         ))}
@@ -414,48 +446,53 @@ export const register: Register = on => {
     const p = pending(s)
     const tunnel = /^tunnel up (\d+) (\d+)$/.exec(s.tunnel)
     const consoleUrl = tunnel ? `http://127.0.0.1:${tunnel[2]}` : ''
-    const where = s.target === 'host' ? `хост ${HOST_NAME}` : 'локальный сервер'
+    const site = s.target === 'local' ? null : SITES[s.target]
+    const where = site ? `${site.title}, ${site.host}` : 'локальный сервер'
     const groups = s.settings.map(x => x.group).filter((g, i, all) => all.indexOf(g) === i)
 
     return (
       <Box flexDirection="column" gap={1}>
-        <Text bold>Хост {HOST_NAME}</Text>
-        <Box flexDirection="row" gap={1} flexWrap="wrap">
-          <Button key="console" variant="primary" onPress={() => hostAction($, 'Консоль Nakama', ['-Console'])}>Консоль Nakama</Button>
-          {tunnel && <Button key="tunnel-close" onPress={() => hostAction($, 'Закрыть туннель', ['-CloseTunnel'])}>Закрыть туннель</Button>}
-          <Button key="shell" onPress={() => hostAction($, 'Терминал хоста', ['-Shell'])}>Терминал хоста</Button>
-          <Button key="container" onPress={() => hostAction($, 'Контейнер Nakama', ['-Container'])}>Контейнер Nakama</Button>
-        </Box>
-        {tunnel ? (
-          <Box flexDirection="column">
-            <Box flexDirection="row" gap={1}>
-              <Text dimColor>Туннель к консоли открыт (ssh pid {tunnel[1]}):</Text>
-              <Link href={consoleUrl}>{consoleUrl}</Link>
-            </Box>
-            <Text dimColor>Логин и пароль — NAKAMA_CONSOLE_USERNAME / NAKAMA_CONSOLE_PASSWORD в /opt/bluffcards/server/.env на хосте.</Text>
-          </Box>
-        ) : (
-          <Text dimColor>Консоль Nakama слушает только на самом хосте: кнопка поднимает ssh-туннель и открывает браузер.</Text>
-        )}
-
-        <Text bold>Настройки сервера</Text>
         <Box flexDirection="row" gap={1} alignItems="center">
           <Select
             key="target"
             label="Сервер"
             value={s.target}
-            options={[{ value: 'local', label: 'Локальный (server/.env)' }, { value: 'host', label: `Хост ${HOST_NAME}` }]}
+            options={[{ value: 'local', label: 'Локальный (server/.env)' }, ...SITE_NAMES.map(name => ({ value: name, label: `${SITES[name].title} ${SITES[name].host}` }))]}
             onSelect={value => setTarget($, value)}
           />
           <Button key="load" onPress={() => load($)}>Загрузить</Button>
         </Box>
+        {site && (
+          <Box flexDirection="column" gap={1}>
+            <Text bold>{site.title}: {site.host}</Text>
+            <Box flexDirection="row" gap={1} flexWrap="wrap">
+              <Button key="console" variant="primary" onPress={() => hostAction($, 'Консоль Nakama', ['-Console'])}>Консоль Nakama</Button>
+              {tunnel && <Button key="tunnel-close" onPress={() => hostAction($, 'Закрыть туннель', ['-CloseTunnel'])}>Закрыть туннель</Button>}
+              <Button key="shell" onPress={() => hostAction($, 'Терминал хоста', ['-Shell'])}>Терминал хоста</Button>
+              <Button key="container" onPress={() => hostAction($, 'Контейнер Nakama', ['-Container'])}>Контейнер Nakama</Button>
+            </Box>
+            {tunnel ? (
+              <Box flexDirection="column">
+                <Box flexDirection="row" gap={1}>
+                  <Text dimColor>Туннель к консоли открыт (ssh pid {tunnel[1]}):</Text>
+                  <Link href={consoleUrl}>{consoleUrl}</Link>
+                </Box>
+                <Text dimColor>Логин и пароль — NAKAMA_CONSOLE_USERNAME / NAKAMA_CONSOLE_PASSWORD в {site.folder}/server/.env на хосте.</Text>
+              </Box>
+            ) : (
+              <Text dimColor>Консоль Nakama слушает только на самом хосте: кнопка поднимает ssh-туннель и открывает браузер.</Text>
+            )}
+          </Box>
+        )}
+
+        <Text bold>Настройки сервера</Text>
         <Text dimColor>Новые столы получают новые значения сразу, без деплоя; идущие доигрывают со старыми.</Text>
         {s.settings.length > 0 && <Text dimColor>{where}, загружено в {s.loadedAt}</Text>}
         {s.settings.length === 0 && s.busy && <Text dimColor>Загружаю настройки ({where})…</Text>}
         {s.settings.length === 0 && !s.busy && s.target === 'local' && (
           <Box flexDirection="row" gap={1} alignItems="center">
             <Text dimColor>Локальный сервер не загружен.</Text>
-            <Button key="to-host" variant="primary" onPress={() => setTarget($, 'host')}>Открыть настройки хоста</Button>
+            <Button key="to-host" variant="primary" onPress={() => setTarget($, 'dev')}>Открыть настройки Dev</Button>
           </Box>
         )}
         {groups.map(group => (
@@ -517,7 +554,7 @@ export const register: Register = on => {
         ))}
         {s.settings.length > 0 && (s.confirm === 'apply' ? (
           <Box flexDirection="row" gap={1} alignItems="center">
-            <Text>Применить {p.set.length} на хосте? Игроки получат это в новых столах.</Text>
+            <Text>Применить {p.set.length} ({where})? Игроки получат это в новых столах.</Text>
             <Button key="apply-yes" variant="primary" onPress={() => apply($, true)}>Да, применить</Button>
             <Button key="apply-no" onPress={() => cancel($)}>Отмена</Button>
           </Box>

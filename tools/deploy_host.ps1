@@ -1,30 +1,33 @@
 ﻿<#
 .SYNOPSIS
-  Builds the web client and the Nakama module and puts them on the test host
-  (https://bluffcards.duckdns.org): web build swapped in with a backup, module replaced and Nakama
+  Builds the web client and the Nakama module and puts them on one of the two sites of the host
+  (tools/host_sites.ps1; people call deploy_dev.ps1 / deploy_release.ps1): web build swapped in with a backup, module replaced and Nakama
   restarted only when it changed, Nakama started when it is down, then a health check.
 
 .EXAMPLE
-  .\tools\deploy_host.ps1              # build + deploy web and server
+  .\tools\deploy_host.ps1              # build + deploy web and server to the dev site
+  .\tools\deploy_host.ps1 -Site release [-Ref <commit>]   # a committed version to the players' site
   .\tools\deploy_host.ps1 -DryRun      # build and compare with the host, change nothing there
   .\tools\deploy_host.ps1 -SkipWeb     # server module only
   .\tools\deploy_host.ps1 -SkipServer  # web build only
 
 .NOTES
   SSH: root@<host> with the key loaded in the Windows ssh-agent (Windows OpenSSH ssh.exe / scp.exe).
-  Host layout: /opt/bluffcards/server (docker compose, Nakama module in nakama/modules/index.js),
-  /opt/bluffcards/web served by Caddy with precompressed .br/.gz; old builds kept as web.prev-<stamp>.
+  dev is built from the working folder; release from a clean checkout of -Ref (git worktree
+  build/release-src), after the server tests, with the address and client key of the release server, and
+  never with dev tools on.
+  Host layout: /opt/bluffcards (dev) and /opt/bluffcards-release, each with server (docker compose, Nakama module in nakama/modules/index.js),
+  web served by Caddy with precompressed .br/.gz; old builds kept as web.prev-<stamp>.
   Made for a slow uplink: files the host already has are copied there, index.pck goes as a patch against
   the host's one (web_patch.py; needs Python here, else it is sent whole), uploads go in parts with retries.
   Nothing live changes until everything is uploaded.
 #>
 param(
+	[ValidateSet("dev", "release")][string]$Site = "dev",
+	# release only: the commit, tag or branch to deploy.
+	[string]$Ref = "HEAD",
 	[string]$Target = "root@62.83.121.142",
-	[string]$Url = "https://bluffcards.duckdns.org",
-	[string]$Remote = "/opt/bluffcards",
 	[string]$Godot = "",
-	# "Web Dev" = the web build with the feature `dev` (dev window, if the server has BC_DEV=1); "Web" = for players.
-	[string]$Preset = "Web Dev",
 	[switch]$DryRun,
 	[switch]$SkipWeb,
 	[switch]$SkipServer
@@ -32,6 +35,15 @@ param(
 
 $ErrorActionPreference = "Stop"
 $project = Split-Path -Parent $PSScriptRoot
+. "$PSScriptRoot\host_sites.ps1"
+$place = Get-HostSite $Site
+$Url = $place.Url
+$Remote = $place.Remote
+# "Web Dev" = the web build with the feature `dev` (dev window, if the server has BC_DEV=1); "Web" = for players.
+$Preset = $place.Preset
+$container = "$($place.Stack)-nakama"
+# What is built: the working folder, for release a clean checkout of $Ref.
+$source = $project
 $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
 $scp = "$env:SystemRoot\System32\OpenSSH\scp.exe"
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -105,7 +117,7 @@ function Find-Godot {
 # The web client takes the server address from online_local.tres (git-ignored). Without it the build
 # silently falls back to 127.0.0.1 and no player can connect.
 function Assert-ClientAddress {
-	$path = "$project\online_local.tres"
+	$path = "$source\online_local.tres"
 	$hostName = ([Uri]$Url).Host
 	if (-not (Test-Path $path)) {
 		throw "online_local.tres is missing: the web build would look for the server on 127.0.0.1. Copy online_local.tres.example and set host = `"$hostName`", port = 443, use_ssl = true, server_key."
@@ -116,12 +128,51 @@ function Assert-ClientAddress {
 	if ($text -notmatch '(?m)^use_ssl\s*=\s*true') { throw "online_local.tres: use_ssl must be true, an HTTPS page cannot use ws://" }
 }
 
+# Git prints progress to stderr, which must not throw (PowerShell 5.1).
+function Git {
+	$ErrorActionPreference = "Continue"
+	$out = & git.exe -C $project @args 2>&1 | ForEach-Object { "$_" }
+	if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed: $($out -join ' | ')" }
+	return $out
+}
+
+# The release build never sees the working folder: a checkout of the commit, kept for its import cache.
+function Open-ReleaseSource {
+	$commit = @(Git rev-parse --verify "$Ref^{commit}")[-1]
+	$dir = "$project\build\release-src"
+	if (-not (Test-Path "$dir\.git")) {
+		Git worktree prune | Out-Null
+		Git worktree add --detach --force $dir $commit | Out-Null
+	}
+	Git -C $dir checkout --detach --force $commit | Out-Null
+	Git -C $dir clean -fd | Out-Null
+	Write-Output "version: $(Git log -1 --format='%h %s' $commit)"
+	if (@(Git status --porcelain).Count -gt 0) { Write-Output "note: uncommitted files of the working folder are not in this version" }
+}
+
+# Address and public client key of the release server, straight from the host.
+function Write-ReleaseAddress {
+	$key = "$(Remote "sed -n 's/^NAKAMA_SERVER_KEY=//p' $Remote/server/.env | tr -d '\r'")".Trim()
+	if ($key -notmatch '^[\w-]+$') { throw "no NAKAMA_SERVER_KEY in $Remote/server/.env" }
+	$text = (Get-Content "$source\online_local.tres.example" -Raw) -replace '(?m)^(host|port|server_key|use_ssl)\s*=.*\r?\n?', ''
+	$text = $text.TrimEnd() + "`nhost = `"$(([Uri]$Url).Host)`"`nport = 443`nserver_key = `"$key`"`nuse_ssl = true`n"
+	[IO.File]::WriteAllText("$source\online_local.tres", $text)
+}
+
+if ($Site -eq "release") {
+	Step "release source"
+	Open-ReleaseSource
+	$source = "$project\build\release-src"
+	$dev = "$(Remote "sed -n 's/^BC_DEV=//p' $Remote/server/.env; docker exec $container printenv BC_DEV 2>/dev/null || true")"
+	if ($dev -match '1') { throw "BC_DEV is on at the release server ($Remote/server/.env): players could give themselves chips" }
+	if (-not $SkipWeb) { Write-ReleaseAddress }
+}
 if (-not $SkipWeb) { Assert-ClientAddress }
 
-Step "host $Target"
+Step "$Site site: $Url on $Target"
 $state = Remote @"
 cd $Remote/server && docker compose ps --format '{{.Name}} {{.State}}' | grep nakama || true
-started=`$(docker inspect -f '{{.State.StartedAt}}' bluffcards-nakama 2>/dev/null) && [ `$(stat -c %Y nakama/modules/index.js) -gt `$(date -d "`$started" +%s) ] && echo "module not loaded"
+started=`$(docker inspect -f '{{.State.StartedAt}}' $container 2>/dev/null) && [ `$(stat -c %Y nakama/modules/index.js) -gt `$(date -d "`$started" +%s) ] && echo "module not loaded"
 md5sum nakama/modules/index.js 2>/dev/null | cut -d' ' -f1
 "@
 $lines = @($state)
@@ -135,13 +186,18 @@ $restart = ($lines -contains "module not loaded") -and -not $SkipServer
 if ($restart) { Write-Output "the module on the host is not loaded yet: Nakama needs a restart" }
 if (-not $SkipServer) {
 	Step "build server module"
-	Push-Location "$project\server\ts"
+	Push-Location "$source\server\ts"
 	try {
 		if (-not (Test-Path node_modules)) { npm install --no-audit --no-fund | Out-Null }
+		if ($Site -eq "release") {
+			$tests = npm test
+			if ($LASTEXITCODE -ne 0) { throw "server tests failed: $(($tests | Select-Object -Last 5) -join ' | ')" }
+			Write-Output "server tests passed"
+		}
 		npm run build | Out-Null
 		if ($LASTEXITCODE -ne 0) { throw "npm run build failed" }
 	} finally { Pop-Location }
-	$module = "$project\server\nakama\modules\index.js"
+	$module = "$source\server\nakama\modules\index.js"
 	$localMd5 = Md5 $module
 	$remoteMd5 = if ($lines.Count -ge 1) { $lines[-1] } else { "" }
 	if ($localMd5 -eq $remoteMd5) {
@@ -161,12 +217,16 @@ if (-not $SkipServer) {
 if (-not $SkipWeb) {
 	Step "export web"
 	$exe = Find-Godot
-	New-Item -ItemType Directory -Force "$project\build\web" | Out-Null
-	$log = "$project\build\web-export.log"
-	$proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$project`"", "--export-release", "`"$Preset`"", "`"$project\build\web\index.html`"") -PassThru -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
-	if ($proc.ExitCode -ne 0 -or -not (Test-Path "$project\build\web\index.pck")) { throw "web export failed (exit $($proc.ExitCode)), see $log" }
+	New-Item -ItemType Directory -Force "$source\build\web" | Out-Null
+	$log = "$source\build\web-export.log"
+	if (-not (Test-Path "$source\.godot\imported")) {
+		Write-Output "first build of this checkout: importing everything, some minutes"
+		Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$source`"", "--import") -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+	}
+	$proc = Start-Process -FilePath $exe -ArgumentList @("--headless", "--path", "`"$source`"", "--export-release", "`"$Preset`"", "`"$source\build\web\index.html`"") -PassThru -NoNewWindow -Wait -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+	if ($proc.ExitCode -ne 0 -or -not (Test-Path "$source\build\web\index.pck")) { throw "web export failed (exit $($proc.ExitCode)), see $log" }
 
-	$web = "$project\build\web"
+	$web = "$source\build\web"
 	$files = @(Get-ChildItem $web -File | Where-Object { $_.Extension -ne ".import" })
 	$onHost = @{}
 	foreach ($line in @(Remote "cd $Remote/web && md5sum * || true")) {

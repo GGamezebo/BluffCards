@@ -1,13 +1,14 @@
 <#
 .SYNOPSIS
   Reads and changes the live server settings (server/ts/src/tuning.ts: search time, turn timer,
-  pauses, bot delays, reactions, starting chips) of the local Nakama or the test host.
+  pauses, bot delays, reactions, starting chips) of the local Nakama or a site of the host
+  (dev | release, tools/host_sites.ps1).
   New tables get the new values at once: no deploy, no restart; running tables keep theirs.
 
 .EXAMPLE
   .\tools\server_settings.ps1                                   # local server: every setting
-  .\tools\server_settings.ps1 -Target host                      # the test host
-  .\tools\server_settings.ps1 -Target host -Set searchSec=12,turnSec=25
+  .\tools\server_settings.ps1 -Target dev                       # the dev site; release = the players' one
+  .\tools\server_settings.ps1 -Target dev -Set searchSec=12,turnSec=25
   .\tools\server_settings.ps1 -Reset searchSec                  # back to the default
   .\tools\server_settings.ps1 -Reset all                        # every setting back to its default
   .\tools\server_settings.ps1 -Json                             # last line = the answer as JSON (manager mod)
@@ -20,16 +21,17 @@
   The same object is editable in the Nakama console: Storage -> server_config / tuning.
 #>
 param(
-	[ValidateSet("local", "host")][string]$Target = "local",
+	[ValidateSet("local", "dev", "release")][string]$Target = "local",
 	[string]$Set = "",
 	[string]$Reset = "",
 	[switch]$Json,
-	[string]$SshTarget = "root@62.83.121.142",
-	[string]$Remote = "/opt/bluffcards"
+	[string]$SshTarget = "root@62.83.121.142"
 )
 
 $ErrorActionPreference = "Stop"
 $project = Split-Path -Parent $PSScriptRoot
+. "$PSScriptRoot\host_sites.ps1"
+$Remote = if ($Target -ne "local") { (Get-HostSite $Target).Remote } else { "" }
 $ssh = "$env:SystemRoot\System32\OpenSSH\ssh.exe"
 $rpc = "bc_admin_tuning"
 $inv = [Globalization.CultureInfo]::InvariantCulture

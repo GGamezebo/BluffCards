@@ -1,7 +1,10 @@
 /** A running game client: its profile name and process id. */
 export type Client = { profile: string; pid: number }
 
-/** Deploy to the test host: 'idle', 'confirm' (asked once more), 'running', 'done', 'failed'. */
+/** A site of the host (tools/host_sites.ps1): 'dev' for tests, 'release' for players. */
+export type Site = 'dev' | 'release'
+
+/** Deploy to a site: 'idle', 'confirm' (asked once more), 'running', 'done', 'failed'. */
 export type DeployStage = 'idle' | 'confirm' | 'running' | 'done' | 'failed'
 
 /** What the clients pane shows: how many to start, who runs, the last script answer, the deploy,
@@ -12,12 +15,13 @@ export type Manager = {
   busy: boolean
   note: string
   deploy: DeployStage
+  deploySite: Site
   deployLog: string[]
   log: string[]
 }
 
 /** Which Nakama the server pane talks to. */
-export type Target = 'local' | 'host'
+export type Target = 'local' | Site
 
 /** One live server setting as RPC bc_admin_tuning reports it (server/ts/src/tuning.ts). */
 export type Setting = {
