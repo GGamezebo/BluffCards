@@ -38,6 +38,15 @@ func mode() -> String:
 	return str(data.get("mode", "quick"))
 
 
+## A public tournament: six players, the best four of them play the final.
+func is_cup() -> bool:
+	return kind() == "public" and mode() == "series"
+
+
+func is_cup_final() -> bool:
+	return is_cup() and int(data.get("deal_no", 0)) >= 2
+
+
 func phase() -> String:
 	return str(data.get("phase", "waiting"))
 

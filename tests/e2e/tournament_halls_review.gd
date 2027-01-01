@@ -5,7 +5,7 @@ extends SceneTree
 ## → build/tournament-halls/<fee>-<w>x<h>.png and all six side by side `sheet-<w>x<h>.png`
 ## (rows: 0, 100, 500 / 2500, 10000, 50000; ~10 s per size, opens a window).
 ## Optional `-- --sizes=390x844 --out=<dir>`; `--cloth=blue|wine` = with an equipped personal cloth,
-## `--final` = the second deal. Copies with different sizes may run side by side.
+## `--final` = the second deal: four players, two eliminated on the bench (`--watch` = I am one of them). Copies with different sizes may run side by side.
 const COLUMNS := 3
 const GAP := 12
 
@@ -13,6 +13,7 @@ var _out := "res://build/tournament-halls"
 var _sizes: Array[Vector2i] = [Vector2i(390, 844), Vector2i(1920, 1080)]
 var _cloth := ""
 var _deal_no := 1
+var _watch := false
 
 
 func _initialize() -> void:
@@ -23,6 +24,8 @@ func _initialize() -> void:
 			_cloth = "cloth:" + arg.trim_prefix("--cloth=")
 		elif arg == "--final":
 			_deal_no = 2
+		elif arg == "--watch":
+			_watch = true
 		elif arg.begins_with("--sizes="):
 			_sizes.clear()
 			for item in arg.trim_prefix("--sizes=").split(","):
@@ -53,6 +56,12 @@ func _shot(fee: int) -> Image:
 		seat["avatar"] = view["seats"].size() + 1
 		seat["name"] = "Игрок %d" % (view["seats"].size() + 1)
 		view["seats"].append(seat)
+	if _deal_no == 2:
+		for i: int in [0 if _watch else 2, 4]:
+			view["seats"][i].merge({"alive": false, "cards": 0, "minus": [], "out": false}, true)
+		if _watch:
+			view["hand"] = []
+			view["deal"]["actor"] = 1
 	view.merge({"kind": "public", "mode": "series", "fee": fee, "deal_no": _deal_no}, true)
 	scene.demo_view = TableView.new()
 	scene.demo_view.data = view
@@ -61,6 +70,7 @@ func _shot(fee: int) -> Image:
 	root.add_child(scene)
 	scene.initialize(scene._default_data())
 	await create_timer(0.9).timeout
+	scene.watch_dialog.hide()
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)

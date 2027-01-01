@@ -35,6 +35,15 @@ extends Resource
 @export var top_3: float = 152.0
 @export var height_3: float = 243.0
 
+@export_group("Seats of 4")
+## Four opponents: only in a tournament's final watched by a player who did not reach it.
+@export var margin_4: float = 24.0
+@export var gap_4: float = 8.0
+@export var widths_4: PackedFloat32Array = PackedFloat32Array([142.0, 142.0, 142.0, 142.0])
+@export var drops_4: PackedFloat32Array = PackedFloat32Array([24.0, 0.0, 0.0, 24.0])
+@export var top_4: float = 158.0
+@export var height_4: float = 234.0
+
 @export_group("Seats of 5")
 @export var margin_5: float = 17.0
 @export var gap_5: float = 4.0
@@ -84,25 +93,26 @@ extends Resource
 @export var count_card_height: float = 150.0
 
 
-func seat_margin(three: bool) -> float:
-	return margin_3 if three else margin_5
+## Numbers of a row of 3, 4 or 5 opponents.
+func seat_margin(places: int) -> float:
+	return margin_3 if places == 3 else (margin_4 if places == 4 else margin_5)
 
 
-func seat_gap(three: bool) -> float:
-	return gap_3 if three else gap_5
+func seat_gap(places: int) -> float:
+	return gap_3 if places == 3 else (gap_4 if places == 4 else gap_5)
 
 
-func seat_widths(three: bool) -> PackedFloat32Array:
-	return widths_3 if three else widths_5
+func seat_widths(places: int) -> PackedFloat32Array:
+	return widths_3 if places == 3 else (widths_4 if places == 4 else widths_5)
 
 
-func seat_drops(three: bool) -> PackedFloat32Array:
-	return drops_3 if three else drops_5
+func seat_drops(places: int) -> PackedFloat32Array:
+	return drops_3 if places == 3 else (drops_4 if places == 4 else drops_5)
 
 
-func seat_top(three: bool) -> float:
-	return top_3 if three else top_5
+func seat_top(places: int) -> float:
+	return top_3 if places == 3 else (top_4 if places == 4 else top_5)
 
 
-func seat_height(three: bool) -> float:
-	return height_3 if three else height_5
+func seat_height(places: int) -> float:
+	return height_3 if places == 3 else (height_4 if places == 4 else height_5)

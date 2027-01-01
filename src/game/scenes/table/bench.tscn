@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/bench.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/table/bench_seat.tscn" id="2_seat"]
+
+[node name="Bench" type="BoxContainer"]
+offset_right = 88.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+vertical = true
+script = ExtResource("1_s")
+seat_scene = ExtResource("2_seat")

@@ -42,6 +42,8 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## four flies into its rank, then hides (`burn_strip`).
 @export var rank_strip: RankRow
 @export var burn_strip: Control
+## Players who did not reach the final of a tournament, small on the free cloth.
+@export var bench: Bench
 @export var seats_layer: Control
 ## The club table behind every game (dark backdrop, one brown rail, teal felt); tables have 4 or 6 seats.
 @export var club_room: ClubRoom
@@ -181,6 +183,9 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Landscape: how far the flash stands from the middle of the board to its right edge.
 @export_range(0.0, 1.0) var award_side_wide: float = 0.68
 
+## The bench of a final: its distance from the right edge of a phone.
+@export var bench_edge: float = 2.0
+
 @export_group("Club room")
 ## Phone portrait: every seat, the board, the hand and the bar where the mocks have them (mock px).
 @export var club_layout: ClubLayout
@@ -232,6 +237,9 @@ var _selection_round: String = ""
 var _turn_left: float = 0.0
 var _turn_total: float = 0.0
 var _seat_nodes: Dictionary = {}
+## Seats that do not play the final of a tournament (own one too), and the deal it was settled for.
+var _benched: Array[int] = []
+var _bench_deal: int = -1
 var _lanes_queued: bool = false
 var _muted: Array[String] = []
 var _sent: Array[float] = []
@@ -300,6 +308,7 @@ var _picker_box := Rect2()
 func initialize(data: Dictionary) -> void:
 	_log = LogChannel.new("table", log_settings)
 	_room_open = false
+	_bench_deal = -1
 	_deck_back = deck_backs.pick() if deck_backs != null else null
 	match profile.equipped("back"):
 		"back:deco": _deck_back = preload("res://assets/art/noir/backs/art_deco.png")
@@ -336,6 +345,7 @@ func initialize(data: Dictionary) -> void:
 		_render_controls()
 	)
 	_listener.add(trick.ev_pick, _on_pick)
+	_listener.add(bench.ev_seat_pressed, _open_player)
 	_listener.add(lesson_cue.ev_step, _render_controls)
 	_listener.add(first_games.ev_step, _render_controls)
 	_listener.add(first_games.ev_silent, _render_controls)
@@ -660,14 +670,14 @@ func _apply(view: Dictionary, late: float = 0.0) -> void:
 ## Colours of the room by the game on screen: an equipped cloth first, then the hall of a paid
 ## tournament; every other game gets the room's own colours back.
 func _dress_room(v: TableView) -> void:
-	var tournament := v.kind() == "public" and v.mode() == "series"
+	var tournament := v.is_cup()
 	var hall := -1
 	if tournament:
 		var fees := profile.fees.duplicate()
 		fees.sort()
 		hall = fees.find(v.fee())
 	club_room.dress(hall, CLOTHS.get(profile.equipped("cloth"), Color.TRANSPARENT))
-	club_room.modulate = Color(1.16, 1.04, 0.89) if tournament and int(v.data.get("deal_no", 0)) == 2 else Color.WHITE
+	club_room.modulate = Color(1.16, 1.04, 0.89) if v.is_cup_final() else Color.WHITE
 
 
 func _render() -> void:
@@ -677,11 +687,12 @@ func _render() -> void:
 		return
 	var d := v.deal()
 	var deal_no := int(v.data.get("deal_no", 0))
-	title_label.text = "%s - %s" % [v.title(), Cards.players_word(v.seats().size())]
+	_settle_bench(v)
+	title_label.text = "%s - %s" % [v.title(), Cards.players_word(v.seats().size() - _benched.size())]
 	if v.is_lesson():
 		title_label.text = "Избавься от карт"
 	deal_label.text = "Раздача %d" % deal_no if v.mode() == "series" else ""
-	if v.kind() == "public" and v.mode() == "series":
+	if v.is_cup():
 		deal_label.text = "Отбор 6 → 4" if deal_no == 1 else "Финал"
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
@@ -708,6 +719,47 @@ func _render() -> void:
 	_render_controls()
 	_render_side()
 	_render_overlays()
+
+
+## Who does not play the final: eliminated and without a part in its deal. Who surrenders during the final
+## keeps the seat (a bot plays the cards out), so the list only shrinks until the next deal.
+func _settle_bench(v: TableView) -> void:
+	var idle: Array[int] = []
+	if v.is_cup_final():
+		for s: Dictionary in v.seats():
+			if not bool(s.get("alive", true)) and not bool(s.get("out", false)) and int(s.get("cards", 0)) == 0 and (s.get("minus", []) as Array).is_empty():
+				idle.append(int(s["seat"]))
+	var deal_no := int(v.data.get("deal_no", 0))
+	if deal_no == _bench_deal:
+		idle = idle.filter(func(seat: int) -> bool: return _benched.has(seat))
+	_bench_deal = deal_no
+	_benched = idle
+
+
+func _render_bench() -> void:
+	var out: Array = []
+	for seat in _benched:
+		if seat != _view.own_seat():
+			out.append(_view.seat(seat))
+	bench.vertical = not _landscape()
+	bench.setup(out)
+
+
+## The bench: on a phone at the right edge of the cloth, opposite the deck, where the widest packet leaves
+## room too; on a wide screen in line with the top bar over the side panel, clear of the seats and the rail.
+func _place_bench() -> void:
+	if not bench.visible:
+		return
+	bench.vertical = not _landscape()
+	bench.reset_size()
+	var at := Vector2.ZERO
+	if _landscape() and side_right.is_visible_in_tree():
+		var panel := side_right.get_global_rect()
+		at = Vector2(panel.get_center().x, menu_button.get_global_rect().get_center().y) - bench.size * 0.5
+	else:
+		var right := room_area.get_global_rect().end.x - bench_edge
+		at = Vector2(right - bench.size.x, deck_stack.base_rect_global().get_center().y - bench.size.y * 0.5)
+	bench.global_position = at
 
 
 func _render_seats() -> void:
@@ -745,10 +797,12 @@ func _render_seats() -> void:
 		var ratio := _turn_left / _turn_total if acting and _turn_total > 0.0 else -1.0
 		node.setup(s, str(s.get("name", "")), acting, target, ratio)
 		node.set_say(say if target else "")
+	_render_bench()
 	_place_seats()
 
 
-## Opponents along the far rail as on the mocks (`club_layout`: 3 or 5 of them), the rail under them;
+## Opponents along the far rail as on the mocks (`club_layout`: 3 or 5 of them, 4 for
+## who watches a final they did not reach), the rail under them;
 ## the only opponent of the first mission takes the middle place of three.
 func _place_seats() -> void:
 	var order := _opponents()
@@ -761,15 +815,15 @@ func _place_seats() -> void:
 			seats.append(seat_node)
 	if seats.size() != order.size():
 		return
-	var three := order.size() <= 3
+	var places := clampi(order.size(), 3, 5)
 	if seats.size() == 1:
 		seats = [null, seats[0], null]
 	if _landscape():
 		_set_club_pad(0.0)
-		_place_seats_club_wide(seats, three)
+		_place_seats_club_wide(seats, places)
 	else:
 		_set_club_pad(_club_pad(_club_scale()))
-		_place_seats_club_phone(seats, three)
+		_place_seats_club_phone(seats, places)
 	_queue_room()
 	_refresh_aim.call_deferred()
 	_queue_bubble_lanes()
@@ -809,36 +863,36 @@ func _separate_bubbles() -> void:
 
 ## Portrait: each seat where the phone mock has it, y counted from the top of the safe frame; the
 ## rail's top middle at `ClubLayout.rail_top`, the cloth (deck, packet) from its lower edge on.
-func _place_seats_club_phone(seats: Array[TableSeat], three: bool) -> void:
+func _place_seats_club_phone(seats: Array[TableSeat], places: int) -> void:
 	var lay := club_layout
 	var k := _club_scale()
 	var origin := _club_origin(k)
 	var layer := seats_layer.global_position
-	var widths := lay.seat_widths(three)
-	var drops := lay.seat_drops(three)
-	var height := lay.seat_height(three) * k
-	var x := lay.seat_margin(three)
+	var widths := lay.seat_widths(places)
+	var drops := lay.seat_drops(places)
+	var height := lay.seat_height(places) * k
+	var x := lay.seat_margin(places)
 	for j in seats.size():
 		var w := widths[mini(j, widths.size() - 1)]
 		var node := seats[j]
 		if node != null:
 			node.set_body_height(height)
 			node.size = Vector2(w * k, seat_top_room + height)
-			node.position = origin + Vector2(x, lay.seat_top(three) + drops[mini(j, drops.size() - 1)]) * k - Vector2(0.0, seat_top_room) - layer
-		x += w + lay.seat_gap(three)
+			node.position = origin + Vector2(x, lay.seat_top(places) + drops[mini(j, drops.size() - 1)]) * k - Vector2(0.0, seat_top_room) - layer
+		x += w + lay.seat_gap(places)
 	var apex := origin + Vector2(lay.width * 0.5, lay.rail_top) * k
 	seats_layer.custom_minimum_size.y = maxf(0.0, apex.y + club_room.rail_reach() * k - layer.y)
 	_rail = {"apex": apex - layer, "k": k, "power": club_room.rail_power, "main": Rect2(origin, Vector2(lay.width * k, room_area.size.y))}
 
 
 ## Landscape: the compact panels leave the upper part of the screen free for a wider arc.
-func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
+func _place_seats_club_wide(seats: Array[TableSeat], places: int) -> void:
 	var lay := club_layout
 	var n := seats.size()
 	var area := seats_layer.size
-	var widths := lay.seat_widths(three)
-	var drops := lay.seat_drops(three)
-	var gap := lay.seat_gap(three)
+	var widths := lay.seat_widths(places)
+	var drops := lay.seat_drops(places)
+	var gap := lay.seat_gap(places)
 	var row := gap * (n - 1)
 	var widest := 0.0
 	var lowest := 0.0
@@ -847,10 +901,10 @@ func _place_seats_club_wide(seats: Array[TableSeat], three: bool) -> void:
 		widest = maxf(widest, widths[mini(j, widths.size() - 1)])
 		lowest = maxf(lowest, drops[mini(j, drops.size() - 1)])
 	var k := minf(club_room.fit_scale(room_area.size.x), area.x / row)
-	k = minf(k, (club_seat_width_wide_3 if three else club_seat_width_wide_5) / widest)
-	var h := lay.seat_height(three) * k
+	k = minf(k, (club_seat_width_wide_3 if places == 3 else club_seat_width_wide_5) / widest)
+	var h := lay.seat_height(places) * k
 	# Spread the seats along the rail without increasing their height on short screens.
-	var span := minf(club_room.size.x * (0.52 if three else 0.70), area.x * 1.5)
+	var span := minf(club_room.size.x * (0.52 if places == 3 else 0.70), area.x * 1.5)
 	var extra := maxf(0.0, span - row * k)
 	var spacing := gap * k + extra / maxi(1, n - 1)
 	var x := (area.x - row * k - extra) * 0.5
@@ -944,6 +998,7 @@ func _place_room() -> void:
 		_restore_deck()
 	else:
 		_place_board_club()
+	_place_bench()
 
 
 ## Portrait club: the claim fan, the rank picker and the opened card in the middle of the column as
@@ -1087,14 +1142,15 @@ func _landscape() -> bool:
 	return screen.x > screen.y
 
 
-## Opponents clockwise, starting with the player after me (a watcher keeps the seat they left).
+## Opponents clockwise, starting with the player after me (a watcher keeps the seat they left); the final of
+## a tournament has only its four players.
 func _opponents() -> Array:
 	var seats := _view.seats()
 	var me := _view.own_seat()
 	var out: Array = []
 	for k in seats.size():
 		var i := (me + 1 + k) % seats.size() if me >= 0 else k
-		if i != me:
+		if i != me and not _benched.has(i):
 			out.append(seats[i])
 	return out
 
@@ -1503,7 +1559,24 @@ func _begin_replay(events: Array, view: Dictionary) -> void:
 	var deck := int((deal as Dictionary).get("deck", 0)) if deal is Dictionary else int(_view.deal().get("deck", 0))
 	_show_deck(deck + drawn)
 	if new_deal:
+		_open_final(view)
 		_clear_for_deal()
+
+
+## The final of a tournament is dealt: the players who did not reach it leave the row before the first card.
+func _open_final(view: Dictionary) -> void:
+	var next := TableView.new()
+	next.set_view(view)
+	_settle_bench(next)
+	if _benched.is_empty():
+		return
+	for seat in _benched:
+		if _seat_nodes.has(seat):
+			(_seat_nodes[seat] as Node).queue_free()
+			_seat_nodes.erase(seat)
+	_log.info("final", {"benched": _benched})
+	_render_bench()
+	_place_seats()
 
 
 ## A new deal starts from empty hands, no minuses and no collected ranks.
@@ -2258,6 +2331,8 @@ func _show_bubble(seat: int, text: String, icon: Texture2D) -> void:
 		sfx.play(sfx.cues.reaction)
 	elif _is_own_place(seat):
 		reaction_fx.say(own_plate.get_global_rect(), text)
+	else:
+		reaction_fx.say(bench.face_rect(seat), text)
 
 
 ## The local player's place at the bottom (also of a watcher: the seat they left).
@@ -2271,7 +2346,7 @@ func _reaction_face(seat: int) -> Rect2:
 	if node != null:
 		return node.portrait_rect_global()
 	if not _is_own_place(seat):
-		return Rect2()
+		return bench.face_rect(seat)
 	var plate := own_plate.get_global_rect()
 	var side := reaction_face_px
 	var x := maxf(0.0, plate.get_center().x - side * 0.5)
@@ -2283,7 +2358,7 @@ func _reaction_body(seat: int) -> Rect2:
 	var node: TableSeat = _seat_nodes.get(seat)
 	if node != null:
 		return node.portrait_rect_global()
-	return own_plate.get_global_rect() if _is_own_place(seat) else Rect2()
+	return own_plate.get_global_rect() if _is_own_place(seat) else bench.face_rect(seat)
 
 
 # ------------------------------------------------------------------ dialogs
