@@ -70,7 +70,7 @@ func _menu() -> void:
 	var seats := str(count + 1)
 	if count <= FriendsWindow.MAX_GUESTS:
 		seats += "/%d" % (FriendsWindow.MAX_GUESTS + 1)
-	_page("", company.name, "%s · %s" % [company.code, seats], "Добавить друга" if _owner and count < FriendsWindow.MAX_GUESTS else "", button)
+	_page("", company.name, "%s · %s" % [company.code, seats], tr("Добавить друга") if _owner and count < FriendsWindow.MAX_GUESTS else "", button)
 	_row("", "Вы", "Владелец" if _owner else "", "").disabled = true
 	for id: String in company.members:
 		_row(id, _names.get(id, "Игрок"), "Владелец" if id == company.owner else "", "").disabled = true
@@ -87,7 +87,7 @@ func _choose(transfer: bool) -> void:
 	_page("pick", "Передать права" if transfer else "Добавить друга", "", "", "Назад")
 	if transfer:
 		for id: String in company.members:
-			var label := str(_names.get(id, "Игрок"))
+			var label := tr(str(_names.get(id, "Игрок")))
 			_row(id, label, "", "→").ev_tile_pressed.connect(_select.bind(label, true))
 	else:
 		for f: Dictionary in _friends:
@@ -99,7 +99,7 @@ func _choose(transfer: bool) -> void:
 
 func _select(id: String, label: String, transfer: bool) -> void:
 	if transfer:
-		_page("transfer", "Передать права?", "%s станет владельцем. Вы останетесь в компании." % label, "Передать", "Отмена")
+		_page("transfer", tr("Передать права?"), tr("%s станет владельцем. Вы останетесь в компании.") % label, tr("Передать"), tr("Отмена"))
 	else:
 		_page("add", "Добавить друга?", label, "Добавить", "Отмена")
 	_target = id

@@ -187,7 +187,7 @@ func _on_chest() -> void:
 	elif contracts.chest == "closed":
 		chest.refuse()
 		sfx.play(locked_cue)
-		_explain(chest.gems, "Три контракта · +%d" % contracts.chest_coins)
+		_explain(chest.gems, tr("Три контракта · +%d") % contracts.chest_coins)
 
 
 ## The same for the chest and the main button.

@@ -223,7 +223,8 @@ func _center_picked() -> void:
 	fan_scroll.scroll_horizontal = int(maxf(0.0, middle - fan_scroll.size.x * 0.5))
 
 
-func _set_name(label: Label, text: String) -> void:
+func _set_name(label: Label, given: String) -> void:
+	var text := tr(given)
 	label.tooltip_text = text
 	var font := label.get_theme_font("font")
 	var font_size := label.get_theme_font_size("font_size")

@@ -47,12 +47,12 @@ func setup(look: CupLook, p_fee: int, seats: int, balance: int, next: bool) -> v
 	var dim := 1.0 if open else locked_dim
 	disabled = not open
 	name_label.text = look.title
-	entry_label.text = "Взнос %s" % Cards.chips(p_fee)
+	entry_label.text = tr("Взнос %s") % Cards.chips(p_fee)
 	bank_label.text = Cards.chips(p_fee * seats)
-	bank_caption.text = "банк · %s" % Cards.seats_word(seats)
+	bank_caption.text = tr("банк · %s") % Cards.seats_word(seats)
 	go_button.visible = open
 	lack_label.visible = not open
-	lack_label.text = "" if open else "Не хватает\n%s" % Cards.chips(p_fee - balance)
+	lack_label.text = "" if open else tr("Не хватает\n%s") % Cards.chips(p_fee - balance)
 	progress.visible = next
 	progress.value = clampf(float(balance) / maxf(float(p_fee), 1.0), 0.0, 1.0)
 	shape.self_modulate = _dimmed(look.bg_bottom, dim)

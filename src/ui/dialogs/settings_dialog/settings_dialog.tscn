@@ -9,11 +9,15 @@
 [ext_resource type="Texture2D" uid="uid://by82lebdpy8v1" path="res://assets/art/noir/corner_rays.svg" id="7_rays"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/cards/land_1.wav" id="8_card"]
 [ext_resource type="Texture2D" uid="uid://bhg6iersaridt" path="res://assets/art/noir/cross.svg" id="9_cross"]
+[ext_resource type="Resource" path="res://src/common/language.tres" id="10_language"]
+[ext_resource type="PackedScene" uid="uid://fhygabefjmp1" path="res://src/ui/components/segmented/segmented.tscn" id="11_switch"]
 
-[node name="SettingsDialog" node_paths=PackedStringArray("rows", "preview") instance=ExtResource("1_modal")]
+[node name="SettingsDialog" node_paths=PackedStringArray("rows", "language_switch", "preview") instance=ExtResource("1_modal")]
 visible = false
 script = ExtResource("2_s")
 levels = ExtResource("3_levels")
+language = ExtResource("10_language")
+language_switch = NodePath("Center/Panel/Box/Content/Language/Switch")
 rows = [NodePath("Center/Panel/Box/Content/Music"), NodePath("Center/Panel/Box/Content/Sounds")]
 preview = NodePath("Preview")
 
@@ -89,6 +93,22 @@ bus = "SFX"
 title = "Звуки"
 icon_on = ExtResource("5_speaker")
 icon_off = ExtResource("6_speaker_off")
+
+[node name="Language" type="HBoxContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="Center/Panel/Box/Content/Language"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirName"
+text = "Язык"
+
+[node name="Switch" parent="Center/Panel/Box/Content/Language" instance=ExtResource("11_switch")]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(350, 0)
+layout_mode = 2
+options = PackedStringArray("Русский", "English")
 
 [node name="Primary" parent="Center/Panel/Box"]
 visible = false

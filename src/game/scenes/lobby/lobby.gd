@@ -154,6 +154,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(_welcome.visibility_changed, _play_welcome)
 	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
 	_listener.add($Welcome/Box/SkipSlot/Skip.pressed, _decline_lesson)
+	_listener.add(settings_dialog.language.changed, _on_language_changed)
 	_listener.add(settings_dialog.ev_primary, func() -> void:
 		settings_dialog.close()
 		_start_lesson())
@@ -228,7 +229,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(%TrophyDialog.ev_primary, _edit_trophies)
 	_listener.add(settings_dialog.ev_secondary, func() -> void:
 		settings_dialog.close()
-		%AccountDialog.open_dialog("Аккаунт", profile.provider_title(), "Привязать аккаунт" if profile.provider == "guest" else "", "Удалить аккаунт"))
+		%AccountDialog.open_dialog("Аккаунт", profile.provider_title(), tr("Привязать аккаунт") if profile.provider == "guest" else "", "Удалить аккаунт"))
 	_listener.add(%AccountDialog.ev_primary, _open_link)
 	for provider in %LinkDialog.content.get_children():
 		_listener.add(provider.pressed, _link_provider.bind(provider.text))
@@ -349,10 +350,10 @@ func _show_tables(tables: Array) -> void:
 				face.avatar_id = int(table.avatars[i])
 		var count := "● %d/%d" % [table.seats, table.size]
 		var action := "За стол" if table.join else "Смотреть"
-		row.get_node("Row/Company").text = table.name
+		row.get_node("Row/Company").text = TableView.company_title(table.name)
 		row.get_node("Row/Count").text = count
 		row.get_node("Row/Action").text = action
-		row.accessibility_name = "%s %s %s" % [table.name, count, action]
+		row.accessibility_name = "%s %s %s" % [TableView.company_title(table.name), count, tr(action)]
 		row.pressed.connect(online_events.ev_open_game.emit.bind(str(table.match_id)))
 
 
@@ -439,7 +440,7 @@ func _open_trophies(editing: bool) -> void:
 	if not grid.get_child_count():
 		%TrophyDialog.open_dialog("Трофеи", "Выиграйте турнир или завершите сезон, чтобы получить первую награду.")
 		return
-	%TrophyDialog.open_dialog("Витрина достижений" if editing else "Трофеи", "", "Сохранить" if editing else "Изменить витрину")
+	%TrophyDialog.open_dialog(tr("Витрина достижений") if editing else "Трофеи", "", tr("Сохранить") if editing else "Изменить витрину")
 	_mark_picks()
 
 
@@ -461,7 +462,7 @@ func _mark_picks() -> void:
 		tile.disabled = _editing_shelf and index < 0 and _picks.size() == 3
 		tile.modulate.a = 0.45 if tile.disabled else 1.0
 	%TrophyDialog.body_label.visible = _editing_shelf
-	%TrophyDialog.body_label.text = "Снимите отметку, чтобы заменить награду" if _picks.size() == 3 else "Выберите до трёх наград · %d/3" % _picks.size()
+	%TrophyDialog.body_label.text = tr("Снимите отметку, чтобы заменить награду") if _picks.size() == 3 else tr("Выберите до трёх наград · %d/3") % _picks.size()
 	%TrophyDialog.primary_button.disabled = _editing_shelf and _picks.is_empty()
 
 
@@ -477,9 +478,21 @@ func _open_settings() -> void:
 	settings_dialog.open_settings()
 	settings_dialog.primary_button.text = "Пройти обучение"
 	settings_dialog.primary_button.show()
-	settings_dialog.secondary_button.text = tr("Аккаунт")
+	settings_dialog.secondary_button.text = "Аккаунт"
 	settings_dialog.secondary_button.show()
 	_log.info("settings_open", settings_dialog.levels_summary())
+
+
+## Plain texts of nodes change by themselves; those put together in code are told again.
+func _on_language_changed() -> void:
+	_log.info("language", {"code": settings_dialog.language.current()})
+	profile.emit_changed()
+	home_window.contracts_row.contracts.emit_changed()
+	home_window.gift.emit_changed()
+	online_events.ev_load_social.emit()
+	for window: Control in [games_window, leaders_window, path_window]:
+		if window.visible:
+			window.call(&"on_window_enter")
 
 
 func _on_profile_changed() -> void:
@@ -609,7 +622,7 @@ func _on_friend_answer(user_id: String, state: String) -> void:
 
 
 func _open_name_dialog(first: bool) -> void:
-	name_edit.text = profile.display_name
+	name_edit.text = tr(profile.display_name)
 	name_error.hide()
 	if first and _autoplay_quick:
 		name_dialog.open_dialog("Как вас зовут?", "Введите имя — и сразу за стол.", "Играть вчетвером")
@@ -632,7 +645,7 @@ func _on_name_confirmed() -> void:
 
 
 func _on_name_suggested(player_name: String) -> void:
-	name_edit.text = player_name
+	name_edit.text = tr(player_name)
 	name_error.hide()
 
 
@@ -642,7 +655,7 @@ func _on_name_saved(player_name: String) -> void:
 		return
 	var play := _autoplay_quick
 	name_dialog.close() # a close cancels the autoplay, so it is read before
-	online_events.ev_toast.emit("Теперь вы — %s" % player_name)
+	online_events.ev_toast.emit(tr("Теперь вы — %s") % player_name)
 	if play:
 		_on_play("quick", 4)
 
@@ -668,11 +681,11 @@ func _on_fee_chosen(fee: int, seats: int) -> void:
 	var prize_lines := ""
 	var shares := profile.paid_shares(seats)
 	for i in shares.size():
-		prize_lines += "\n%d место — %d %%" % [i + 1, int(shares[i])]
-	fee_dialog.open_dialog("%s · %s" % [cup if not cup.is_empty() else "Турнир", Cards.seats_word(seats)],
-		"Взнос: %s фишек\nБанк: %s фишек\n\nПризы:%s\n\nОтмена поиска возвращает взнос." % [
+		prize_lines += tr("\n%d место — %d %%") % [i + 1, int(shares[i])]
+	fee_dialog.open_dialog("%s · %s" % [cup if not cup.is_empty() else tr("Турнир"), Cards.seats_word(seats)],
+		tr("Взнос: %s фишек\nБанк: %s фишек\n\nПризы:%s\n\nОтмена поиска возвращает взнос.") % [
 			Cards.chips(fee), Cards.chips(fee * seats), prize_lines],
-		"Войти за %s" % Cards.chips(fee), "Отмена")
+		tr("Войти за %s") % Cards.chips(fee), tr("Отмена"))
 
 
 func _on_fee_confirmed() -> void:
@@ -683,13 +696,13 @@ func _on_fee_confirmed() -> void:
 
 func _on_new_company(member_ids: Array) -> void:
 	if member_ids.size() > FriendsWindow.MAX_GUESTS:
-		online_events.ev_toast.emit("Выберите до %d друзей" % FriendsWindow.MAX_GUESTS)
+		online_events.ev_toast.emit(tr("Выберите до %d друзей") % FriendsWindow.MAX_GUESTS)
 		return
 	_pending_members = member_ids
 	company_name_edit.text = ""
 	var hint := "Постоянный код для вашей компании"
 	if not member_ids.is_empty():
-		hint = "Компания появится у всех · %d чел." % (member_ids.size() + 1)
+		hint = tr("Компания появится у всех · %d чел.") % (member_ids.size() + 1)
 	company_dialog.open_dialog("Новая компания", hint, "Создать комнату", "Отмена")
 	company_name_edit.grab_focus()
 

@@ -115,19 +115,19 @@ func _render() -> void:
 		if i < seats.size():
 			var s: Dictionary = seats[i]
 			var is_bot := bool(s.get("bot", false))
-			var title := "Бот · %s" % s.get("name", "") if is_bot else view.seat_name(i)
+			var title := tr("Бот · %s") % tr(str(s.get("name", ""))) if is_bot else view.seat_name(i)
 			seat.setup(i, "bot" if is_bot else "player", title, int(s.get("avatar", 0)), bool(s.get("host", false)), str(s.get("name", "")))
 		else:
 			seat.setup(i, "free", "", 0, false)
 		seat.ev_seat_pressed.connect(_on_seat_pressed)
-	company_label.text = str(view.data.get("company", "Комната"))
+	company_label.text = TableView.company_title(str(view.data.get("company", "Комната")))
 	var timer := int(view.data.get("timer", 20))
-	info_label.text = "%d / %d мест · код %s" % [seats.size(), size, view.data.get("code", "")]
+	info_label.text = tr("%d / %d мест · код %s") % [seats.size(), size, view.data.get("code", "")]
 	queue_notice.visible = view.me() < 0
 	host_box.visible = host and waiting
 	guest_label.visible = not host
-	guest_label.text = "Хозяин выбирает формат: %s · %d мест · таймер %s" % [
-		"быстрая игра" if view.mode() == "quick" else "на вылет", size, "%d с" % timer if timer > 0 else "выкл."]
+	guest_label.text = tr("Хозяин выбирает формат: %s · %d мест · таймер %s") % [
+		tr("быстрая игра") if view.mode() == "quick" else tr("на вылет"), size, tr("%d с") % timer if timer > 0 else tr("выкл.")]
 	mode_tabs.select(MODES.find(view.mode()))
 	timer_tabs.select(maxi(0, TIMERS.find(timer)))
 	size_tabs.select(maxi(0, SIZES.find(size)))
@@ -138,7 +138,7 @@ func _render() -> void:
 	start_button.text = "Нужен ещё один игрок" if seats.size() < 2 else "Начать игру"
 	var watchers: Array = view.data.get("watchers", [])
 	if not watchers.is_empty():
-		info_label.text += " · ждут: %s" % ", ".join(PackedStringArray(watchers))
+		info_label.text += tr(" · ждут: %s") % ", ".join(PackedStringArray(watchers))
 
 
 func _on_seat_pressed(seat: int, kind: String) -> void:
@@ -160,12 +160,12 @@ func _link() -> String:
 func _open_invite() -> void:
 	var code := str(table_view.data.get("code", ""))
 	_picked.clear()
-	invite_dialog.open_dialog("Позвать за стол", "Код комнаты · %s\n%s" % [code, _link()], "В комнату")
+	invite_dialog.open_dialog(tr("Позвать за стол"), tr("Код комнаты · %s\n%s") % [code, _link()], tr("В комнату"))
 	online_events.ev_load_social.emit()
 
 
 func _copy_link() -> void:
-	DisplayServer.clipboard_set("Садись за мой стол в «Верю — не верю»: %s (код %s)" % [_link(), table_view.data.get("code", "")])
+	DisplayServer.clipboard_set(tr("Садись за мой стол в «Верю — не верю»: %s (код %s)") % [_link(), table_view.data.get("code", "")])
 	online_events.ev_toast.emit("Ссылка скопирована")
 
 
@@ -188,12 +188,12 @@ func _fill_friends(data: Dictionary) -> void:
 				_picked.append(key)
 			tile.selected = _picked.has(key)
 			tile.badge = "✓" if tile.selected else "+"
-			send_button.text = "Позвать выбранных · %d" % _picked.size()
+			send_button.text = tr("Позвать выбранных · %d") % _picked.size()
 		)
 	for c in data.get("companies", []):
 		var company := tile_scene.instantiate() as Tile
 		friends_list.add_child(company)
-		company.setup("company:" + str(c["id"]), "Компания · %s" % c["name"], "Позвать всех", "→")
+		company.setup("company:" + str(c["id"]), tr("Компания · %s") % c["name"], tr("Позвать всех"), "→")
 		company.ev_tile_pressed.connect(func(key: String) -> void:
 			online_events.ev_invite.emit(str(table_view.data.get("code", "")), [], key.trim_prefix("company:"))
 		)

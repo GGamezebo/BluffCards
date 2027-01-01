@@ -80,19 +80,19 @@ func _history() -> void:
 		var line := Label.new()
 		line.add_theme_font_size_override("font_size", 26)
 		line.add_theme_color_override("font_color", Color("ffda89") if entry.chips > 0 else Color("e2dacb"))
-		var place := "Без допуска"
+		var place := tr("Без допуска")
 		if entry.pending:
-			place = "Подводим итоги"
+			place = tr("Подводим итоги")
 		elif entry.rank > 0:
 			place = "%d/%d" % [entry.rank, entry.total]
 		if entry.top > 0:
-			place += " · Топ %d%%" % entry.top
+			place += tr(" · Топ %d%%") % entry.top
 		line.text = "№%d   %s" % [entry.season, place]
 		if entry.chips > 0:
 			line.text += "   +%s" % Cards.chips(int(entry.chips))
-		line.text += "\nТурниры %d · Престиж %d" % [entry.games, entry.points]
+		line.text += tr("\nТурниры %d · Престиж %d") % [entry.games, entry.points]
 		if entry.king:
-			line.text += "\nКороль сезона"
+			line.text += tr("\nКороль сезона")
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(line)
 		list.add_child(HSeparator.new())
@@ -126,7 +126,7 @@ func forecast(data: Dictionary) -> void:
 		if row.visible:
 			var tier: Dictionary = data.tiers[i]
 			var active := int(tier.top) == top
-			row.get_node("Top").text = ("◆ " if active else "") + "Топ %d%%" % tier.top
+			row.get_node("Top").text = ("◆ " if active else "") + tr("Топ %d%%") % tier.top
 			row.get_node("Grade").text = GRADES[i]
 			row.get_node("Chips").text = Cards.chips(int(tier.chips))
 			for label: Label in row.get_children():
@@ -135,20 +135,20 @@ func forecast(data: Dictionary) -> void:
 			if active:
 				_highlight = i
 				rays.modulate = Color(COLORS[i], 0.85)
-	summary.text = "Прогноз · +%s" % Cards.chips(int(standing.chips)) if top else "Фишки за сезон"
+	summary.text = tr("Прогноз · +%s") % Cards.chips(int(standing.chips)) if top else tr("Фишки за сезон")
 	if data.season < data.starts:
-		hint.text = "Награды с сезона №%d" % data.starts
+		hint.text = tr("Награды с сезона №%d") % data.starts
 	elif data.paid < data.required:
-		hint.text = "Платные турниры · %d/%d" % [data.paid, data.required]
+		hint.text = tr("Платные турниры · %d/%d") % [data.paid, data.required]
 	elif standing.is_empty():
 		hint.text = "Заработайте престиж в турнире"
 	elif standing.king:
 		hint.text = "1 место · титул «Король сезона»"
 	elif standing.target > 0:
-		hint.text = "До топ %d%% · ещё %d престижа" % [standing.target, standing.need]
-		summary.text = "Топ %d%% · +%s" % [top, Cards.chips(int(standing.chips))] if top else "Пока вне топ 50%"
+		hint.text = tr("До топ %d%% · ещё %d престижа") % [standing.target, standing.need]
+		summary.text = tr("Топ %d%% · +%s") % [top, Cards.chips(int(standing.chips))] if top else tr("Пока вне топ 50%")
 	else:
-		hint.text = "Место среди участников · %d" % standing.rank
+		hint.text = tr("Место среди участников · %d") % standing.rank
 	_grade(_highlight)
 	open_dialog("Награды сезона", "", "Понятно", "История")
 
@@ -164,13 +164,13 @@ func present(data: Dictionary, user: String) -> void:
 	var index := [1, 5, 10, 20, 35, 50].find(int(data.top))
 	_grade(index)
 	rays.modulate = Color(COLORS[index], 0.85) if index >= 0 else Color.WHITE
-	summary.text = "%d место" % data.rank
+	summary.text = tr("%d место") % data.rank
 	if data.top > 0:
-		summary.text += " · Топ %d%%" % data.top
+		summary.text += tr(" · Топ %d%%") % data.top
 	hint.text = "Чемпионы"
 	if data.chips <= 0:
 		hint.text = "Титул «Король сезона»" if data.king else "Вне призовой зоны"
-	open_dialog("Сезон №%d" % data.season, "", "Открыть" if data.chips > 0 else "Понятно")
+	open_dialog(tr("Сезон №%d") % data.season, "", tr("Открыть") if data.chips > 0 else tr("Понятно"))
 
 
 func _act() -> void:
@@ -180,7 +180,7 @@ func _act() -> void:
 	_grade(-1)
 	hero.texture = OPEN
 	var amount := int(_result.chips)
-	summary.text = "+%s фишек" % Cards.chips(amount) if amount else "Сезон завершён"
+	summary.text = tr("+%s фишек") % Cards.chips(amount) if amount else tr("Сезон завершён")
 	hint.text = "Титул «Король сезона»" if _result.king else "Чемпионы"
 	primary_button.text = "Понятно"
 	hero.pivot_offset = hero.size * 0.5

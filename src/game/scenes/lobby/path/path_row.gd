@@ -61,8 +61,9 @@ static func fit(label: Label, looks: Array[StringName], width: float, lines: int
 		var font := label.get_theme_font("font")
 		var font_size := label.get_theme_font_size("font_size")
 		var longest := 0.0
-		for word in (label.text.split(" ") if lines > 1 else PackedStringArray([label.text])):
+		var words := label.atr(label.text)
+		for word in (words.split(" ") if lines > 1 else PackedStringArray([words])):
 			longest = maxf(longest, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
-		var tall := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
+		var tall := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
 		if longest <= width and tall <= font.get_height(font_size) * (lines + 0.2):
 			return

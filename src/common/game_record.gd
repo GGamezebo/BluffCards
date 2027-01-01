@@ -46,7 +46,7 @@ func title() -> String:
 func subtitle() -> String:
 	var parts: PackedStringArray = []
 	if str(data.get("kind", "")) == "friends":
-		parts.append("Друзья")
+		parts.append(TranslationServer.translate("Друзья"))
 	parts.append(Cards.players_word(int(data.get("size", 0))))
 	parts.append(when_text(int(data.get("started", 0))))
 	if int(data.get("coins", 0)) > 0 and not is_unseen():
@@ -59,14 +59,14 @@ func subtitle() -> String:
 func badge() -> String:
 	match state():
 		"watch":
-			return "Смотреть"
+			return TranslationServer.translate("Смотреть")
 		"seated":
-			return "Вернуться"
+			return TranslationServer.translate("Вернуться")
 		"playing":
-			return "Идёт"
+			return TranslationServer.translate("Идёт")
 		"aborted":
-			return "Прервана"
-	return "Итог" if is_unseen() else "%d место" % place()
+			return TranslationServer.translate("Прервана")
+	return TranslationServer.translate("Итог") if is_unseen() else TranslationServer.translate("%d место") % place()
 
 
 ## The game is over and its owner has not opened the result yet. Records from before the server kept
@@ -149,9 +149,9 @@ static func when_text(unix_ms: int) -> String:
 	var at := floori(unix_ms / 1000.0) + shift
 	var days_ago := floori((Time.get_unix_time_from_system() + shift) / DAY_SEC) - floori(float(at) / DAY_SEC)
 	var d := Time.get_datetime_dict_from_unix_time(at)
-	var day := "%d %s" % [int(d["day"]), MONTHS[int(d["month"]) - 1]]
+	var day := "%d %s" % [int(d["day"]), TranslationServer.translate(MONTHS[int(d["month"]) - 1])]
 	if days_ago == 0:
-		day = "сегодня"
+		day = TranslationServer.translate("сегодня")
 	elif days_ago == 1:
-		day = "вчера"
+		day = TranslationServer.translate("вчера")
 	return "%s, %02d:%02d" % [day, int(d["hour"]), int(d["minute"])]

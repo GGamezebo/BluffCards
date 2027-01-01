@@ -64,6 +64,7 @@ sensors/enable_gyroscope=true
 
 [internationalization]
 
+locale/translations=PackedStringArray("res://assets/i18n/en.po", "res://assets/i18n/names.en.po")
 locale/fallback="ru"
 
 [rendering]

@@ -127,7 +127,7 @@ func _slide(from: Control, to: Control) -> void:
 func _render() -> void:
 	gems.show_done(contracts.done(), true)
 	if _news.is_empty():
-		accessibility_name = "Контракты дня · %d/%d" % [contracts.done().count(true), contracts.goals.size()]
+		accessibility_name = tr("Контракты дня · %d/%d") % [contracts.done().count(true), contracts.goals.size()]
 	_wake()
 
 

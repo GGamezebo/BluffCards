@@ -5,6 +5,9 @@ extends Resource
 ## Written only by the App/Online/Match context; Search / Room / Table / Result read it.
 ## Never holds other players' cards: the server does not send them.
 
+## How the server names a room after its host (server/ts/src/rpc.ts).
+const HOST_TABLE := "Стол · "
+
 @export var data: Dictionary = {}
 var entrance_events: Array = []
 
@@ -97,8 +100,8 @@ func seat(index: int) -> Dictionary:
 
 func seat_name(index: int) -> String:
 	if index == me():
-		return "Вы"
-	return str(seat(index).get("name", "?"))
+		return TranslationServer.translate("Вы")
+	return TranslationServer.translate(str(seat(index).get("name", "?")))
 
 
 func deal() -> Dictionary:
@@ -157,7 +160,14 @@ func title() -> String:
 
 static func title_of(p_kind: String, p_mode: String, p_fee: int) -> String:
 	if p_kind == "lesson":
-		return "Учебная раздача"
+		return TranslationServer.translate("Учебная раздача")
 	if p_fee > 0:
-		return "Клуб профессионалов"
-	return "Быстрая игра" if p_mode == "quick" else "На вылет"
+		return TranslationServer.translate("Клуб профессионалов")
+	return TranslationServer.translate("Быстрая игра" if p_mode == "quick" else "На вылет")
+
+
+## The name of a room: the players' own, or the one the server makes of its host («Стол · Ира»).
+static func company_title(given: String) -> String:
+	if given.begins_with(HOST_TABLE):
+		return TranslationServer.translate(HOST_TABLE) + TranslationServer.translate(given.trim_prefix(HOST_TABLE))
+	return TranslationServer.translate(given)

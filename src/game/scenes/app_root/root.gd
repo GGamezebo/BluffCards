@@ -61,4 +61,4 @@ func _on_return_to_menu(data: Dictionary) -> void:
 
 func _on_invite(code: String, from_name: String) -> void:
 	_log.info("invite_received", {"code": code})
-	toast.show_action("%s зовёт за стол" % from_name, "Войти", code)
+	toast.show_action(tr("%s зовёт за стол") % tr(from_name), tr("Войти"), code)

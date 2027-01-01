@@ -81,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_left = maxf(0.0, _left - delta)
 	progress.value = (1.0 - _left / maxf(_total, 0.01)) * 100.0
-	timer_label.text = "Ожидание: %d с" % int(_total - _left)
+	timer_label.text = tr("Ожидание: %d с") % int(_total - _left)
 	_tip_time += delta
 	if _tip_time >= tip_sec and not tips.is_empty():
 		_tip_time = 0.0
@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 
 func _render() -> void:
 	var view := table_view
-	var title := "Одна партия" if view.mode() == "quick" and view.fee() == 0 else view.title()
+	var title := tr("Одна партия") if view.mode() == "quick" and view.fee() == 0 else view.title()
 	mode_label.text = "%s · %s" % [title, Cards.players_word(view.size())] if view.size() > 0 else title
 	fee_row.visible = view.fee() > 0
 	fee_label.text = Cards.chips(view.fee())

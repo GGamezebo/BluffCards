@@ -131,7 +131,7 @@ func setup(profile: PlayerProfile) -> void:
 
 
 func cup_title(fee: int) -> String:
-	return NAMES[_fees.find(fee)] if fee in _fees else ""
+	return tr(NAMES[_fees.find(fee)]) if fee in _fees else ""
 
 
 func _pick(index: int) -> void:
@@ -154,9 +154,9 @@ func _pick(index: int) -> void:
 			button.text = Cards.chips(_fees[i]) if i else "Бесплатно"
 			button.theme_type_variation = &"NoirHallSelected" if i == index else &"NoirHallFee"
 	play.disabled = _profile.balance < _fee
-	play.text = "Играть за " + Cards.chips(_fee) if _fee else "Играть бесплатно"
+	play.text = tr("Играть за ") + Cards.chips(_fee) if _fee else "Играть бесплатно"
 	if play.disabled:
-		play.text = "Не хватает " + Cards.chips(_fee - _profile.balance)
+		play.text = tr("Не хватает ") + Cards.chips(_fee - _profile.balance)
 	_show_rewards()
 
 
@@ -168,12 +168,12 @@ func _show_rewards() -> void:
 			break
 	results.visible = places.size() == 6
 	summary.visible = not results.visible
-	var bank := "Банк — %s фишек." % Cards.chips(_fee * 6)
+	var bank := tr("Банк — %s фишек.") % Cards.chips(_fee * 6)
 	if not results.visible:
-		summary.text = "Призы · " + Cards.shares_text(_profile.paid_shares(6)) if _fee else "За победу +" + Cards.chips(_profile.free_prize("series", 6))
+		summary.text = tr("Призы · ") + Cards.shares_text(_profile.paid_shares(6)) if _fee else tr("За победу +") + Cards.chips(_profile.free_prize("series", 6))
 		hint.text = bank if _fee else "Вход бесплатный."
 		return
-	hint.text = bank + "\nВ таблице взнос уже вычтен." if _fee else "Вход бесплатный.\nВ таблице показаны награды за каждое место."
+	hint.text = bank + tr("\nВ таблице взнос уже вычтен.") if _fee else "Вход бесплатный.\nВ таблице показаны награды за каждое место."
 	for i in 4:
 		var row: Dictionary = places[i]
 		var net := int(row.net)
@@ -188,7 +188,7 @@ func _show_rewards() -> void:
 
 func _show_info() -> void:
 	_show_rewards()
-	hint.text += "\nБаланс — %s" % Cards.chips(_profile.balance)
+	hint.text += tr("\nБаланс — %s") % Cards.chips(_profile.balance)
 	hint.present(info)
 
 

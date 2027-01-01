@@ -65,9 +65,9 @@ func _refresh() -> void:
 	var owned: Array = data.get("owned", [])
 	var catalog: Array = data.get("steps", [])
 	var target := int(catalog.back().need) if not catalog.is_empty() else 60
-	%Season.text = "Сезон %d  ·  %d/%d" % [int(data.get("season", 0)), score, target]
+	%Season.text = tr("Сезон %d  ·  %d/%d") % [int(data.get("season", 0)), score, target]
 	%Progress.max_value = target
-	%Inventory.text = "Коллекция  ·  %d" % owned.size()
+	%Inventory.text = tr("Коллекция  ·  %d") % owned.size()
 	%Progress.value = score
 	%Progress.visible = not _inventory
 	%Hint.text = "Игра +1    ◆    Контракт +2"
@@ -80,7 +80,7 @@ func _refresh() -> void:
 		if not _inventory or step.key in owned or (str(step.key).begins_with("badge:") and not badges.is_empty()):
 			_steps.append(step)
 	if _inventory:
-		%Hint.text = "Медали сезонов · " + ", ".join(badges) if not badges.is_empty() else "Награды сезона"
+		%Hint.text = tr("Медали сезонов · ") + ", ".join(badges) if not badges.is_empty() else "Награды сезона"
 		if _steps.is_empty():
 			%Hint.text = "Сыграйте две партии для первой награды"
 	var pick := 0
@@ -90,7 +90,7 @@ func _refresh() -> void:
 		if not button.visible:
 			continue
 		var key := str(_steps[i].key)
-		var label := str(TITLES.get(key, "Медаль"))
+		var label := tr(str(TITLES.get(key, "Медаль")))
 		var prefix := "✓ " if key in owned else "%d · " % int(_steps[i].need)
 		button.text = label if _inventory else prefix + label
 		if _selected == key or (_selected.is_empty() and not _inventory and i > 0 and int(_steps[i-1].need) <= score):
@@ -111,7 +111,7 @@ func _select(index: int) -> void:
 	for i in %Track.get_child_count():
 		%Track.get_child(i).theme_type_variation = &"NoirGoldButton" if i == index else &"NoirTab"
 	var unlocked := _profile.owns(_selected)
-	var label := str(TITLES.get(_selected, "Медаль сезона %s" % _selected.get_slice(":", 1)))
+	var label := tr(TITLES[_selected]) if TITLES.has(_selected) else tr("Медаль сезона %s") % _selected.get_slice(":", 1)
 	%Icon.texture = ICONS.get(_selected, MEDAL)
 	%Icon.modulate = Color.WHITE
 	%Icon.visible = kind not in ["phrase", "cloth"]
@@ -123,14 +123,14 @@ func _select(index: int) -> void:
 		_fx.tween_property(%Icon, "modulate", Color(2, 1.5, 0.4), 0.35)
 		_fx.tween_property(%Icon, "modulate", Color.WHITE, 0.5)
 	var names := {"badge":"Сезон","cloth":"Сукно", "back":"Рубашка", "avatar":"Персонаж", "phrase":"Реплика", "throw":"Бросок", "effect":"Вход и победа"}
-	%Caption.text = str(names.get(kind, "Кубок")) + " · " + label
+	%Caption.text = tr(str(names.get(kind, "Кубок"))) + " · " + label
 	if kind == "badge" and _inventory:
 		%Caption.text = "Медали сезонов"
 	%Use.visible = kind != "badge" and not (unlocked and kind in ["phrase", "throw"])
 	%Use.disabled = not unlocked or (kind == "avatar" and _profile.avatar == 1001)
-	%Use.text = "Нужно %d" % int(_steps[index].need)
+	%Use.text = tr("Нужно %d") % int(_steps[index].need)
 	if unlocked:
-		%Use.text = "Снять" if _profile.equipped(kind) == _selected else "Выбрано" if %Use.disabled else "Выбрать"
+		%Use.text = tr("Снять") if _profile.equipped(kind) == _selected else tr("Выбрано") if %Use.disabled else "Выбрать"
 
 
 func _use() -> void:

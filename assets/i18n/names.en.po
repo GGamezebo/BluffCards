@@ -1,0 +1,897 @@
+# Names the server makes up: bots (config.ts BOT_NAMES) and new guests (names.ts). A new one there = a line here.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Макс"
+msgstr "Max"
+
+msgid "Глеб"
+msgstr "Gleb"
+
+msgid "Лена"
+msgstr "Lena"
+
+msgid "Саша"
+msgstr "Sasha"
+
+msgid "Ника"
+msgstr "Nika"
+
+msgid "Олег"
+msgstr "Oleg"
+
+msgid "Яна"
+msgstr "Yana"
+
+msgid "Вера"
+msgstr "Vera"
+
+msgid "Тимур"
+msgstr "Timur"
+
+msgid "Аня"
+msgstr "Anya"
+
+msgid "Боря"
+msgstr "Borya"
+
+msgid "Зоя"
+msgstr "Zoya"
+
+msgid "Кирилл"
+msgstr "Kirill"
+
+msgid "Лиза"
+msgstr "Liza"
+
+msgid "Миша"
+msgstr "Misha"
+
+msgid "Нина"
+msgstr "Nina"
+
+msgid "Паша"
+msgstr "Pasha"
+
+msgid "Рита"
+msgstr "Rita"
+
+msgid "Хитрый Кот"
+msgstr "Sly Cat"
+
+msgid "Хитрый Барсук"
+msgstr "Sly Badger"
+
+msgid "Хитрый Филин"
+msgstr "Sly Owl"
+
+msgid "Хитрый Ёж"
+msgstr "Sly Hedgehog"
+
+msgid "Хитрый Енот"
+msgstr "Sly Raccoon"
+
+msgid "Хитрый Волк"
+msgstr "Sly Wolf"
+
+msgid "Хитрый Ворон"
+msgstr "Sly Raven"
+
+msgid "Хитрый Шулер"
+msgstr "Sly Sharper"
+
+msgid "Хитрый Джокер"
+msgstr "Sly Joker"
+
+msgid "Хитрый Туз"
+msgstr "Sly Ace"
+
+msgid "Хитрый Валет"
+msgstr "Sly Jack"
+
+msgid "Хитрая Лиса"
+msgstr "Sly Vixen"
+
+msgid "Хитрая Сова"
+msgstr "Sly Owlet"
+
+msgid "Хитрая Кошка"
+msgstr "Sly Kitty"
+
+msgid "Хитрая Белка"
+msgstr "Sly Squirrel"
+
+msgid "Хитрая Рысь"
+msgstr "Sly Lynx"
+
+msgid "Хитрая Сорока"
+msgstr "Sly Magpie"
+
+msgid "Хитрая Дама"
+msgstr "Sly Queen"
+
+msgid "Хитрая Выдра"
+msgstr "Sly Otter"
+
+msgid "Ловкий Лис"
+msgstr "Nimble Fox"
+
+msgid "Ловкий Кот"
+msgstr "Nimble Cat"
+
+msgid "Ловкий Барсук"
+msgstr "Nimble Badger"
+
+msgid "Ловкий Филин"
+msgstr "Nimble Owl"
+
+msgid "Ловкий Ёж"
+msgstr "Nimble Hedgehog"
+
+msgid "Ловкий Енот"
+msgstr "Nimble Raccoon"
+
+msgid "Ловкий Волк"
+msgstr "Nimble Wolf"
+
+msgid "Ловкий Ворон"
+msgstr "Nimble Raven"
+
+msgid "Ловкий Шулер"
+msgstr "Nimble Sharper"
+
+msgid "Ловкий Джокер"
+msgstr "Nimble Joker"
+
+msgid "Ловкий Туз"
+msgstr "Nimble Ace"
+
+msgid "Ловкий Валет"
+msgstr "Nimble Jack"
+
+msgid "Ловкая Лиса"
+msgstr "Nimble Vixen"
+
+msgid "Ловкая Сова"
+msgstr "Nimble Owlet"
+
+msgid "Ловкая Кошка"
+msgstr "Nimble Kitty"
+
+msgid "Ловкая Белка"
+msgstr "Nimble Squirrel"
+
+msgid "Ловкая Рысь"
+msgstr "Nimble Lynx"
+
+msgid "Ловкая Сорока"
+msgstr "Nimble Magpie"
+
+msgid "Ловкая Дама"
+msgstr "Nimble Queen"
+
+msgid "Ловкая Выдра"
+msgstr "Nimble Otter"
+
+msgid "Тихий Лис"
+msgstr "Quiet Fox"
+
+msgid "Тихий Кот"
+msgstr "Quiet Cat"
+
+msgid "Тихий Барсук"
+msgstr "Quiet Badger"
+
+msgid "Тихий Филин"
+msgstr "Quiet Owl"
+
+msgid "Тихий Ёж"
+msgstr "Quiet Hedgehog"
+
+msgid "Тихий Енот"
+msgstr "Quiet Raccoon"
+
+msgid "Тихий Волк"
+msgstr "Quiet Wolf"
+
+msgid "Тихий Ворон"
+msgstr "Quiet Raven"
+
+msgid "Тихий Шулер"
+msgstr "Quiet Sharper"
+
+msgid "Тихий Джокер"
+msgstr "Quiet Joker"
+
+msgid "Тихий Туз"
+msgstr "Quiet Ace"
+
+msgid "Тихий Валет"
+msgstr "Quiet Jack"
+
+msgid "Тихая Лиса"
+msgstr "Quiet Vixen"
+
+msgid "Тихая Сова"
+msgstr "Quiet Owlet"
+
+msgid "Тихая Кошка"
+msgstr "Quiet Kitty"
+
+msgid "Тихая Белка"
+msgstr "Quiet Squirrel"
+
+msgid "Тихая Рысь"
+msgstr "Quiet Lynx"
+
+msgid "Тихая Сорока"
+msgstr "Quiet Magpie"
+
+msgid "Тихая Дама"
+msgstr "Quiet Queen"
+
+msgid "Тихая Выдра"
+msgstr "Quiet Otter"
+
+msgid "Смелый Лис"
+msgstr "Brave Fox"
+
+msgid "Смелый Кот"
+msgstr "Brave Cat"
+
+msgid "Смелый Барсук"
+msgstr "Brave Badger"
+
+msgid "Смелый Филин"
+msgstr "Brave Owl"
+
+msgid "Смелый Ёж"
+msgstr "Brave Hedgehog"
+
+msgid "Смелый Енот"
+msgstr "Brave Raccoon"
+
+msgid "Смелый Волк"
+msgstr "Brave Wolf"
+
+msgid "Смелый Ворон"
+msgstr "Brave Raven"
+
+msgid "Смелый Шулер"
+msgstr "Brave Sharper"
+
+msgid "Смелый Джокер"
+msgstr "Brave Joker"
+
+msgid "Смелый Туз"
+msgstr "Brave Ace"
+
+msgid "Смелый Валет"
+msgstr "Brave Jack"
+
+msgid "Смелая Лиса"
+msgstr "Brave Vixen"
+
+msgid "Смелая Сова"
+msgstr "Brave Owlet"
+
+msgid "Смелая Кошка"
+msgstr "Brave Kitty"
+
+msgid "Смелая Белка"
+msgstr "Brave Squirrel"
+
+msgid "Смелая Рысь"
+msgstr "Brave Lynx"
+
+msgid "Смелая Сорока"
+msgstr "Brave Magpie"
+
+msgid "Смелая Дама"
+msgstr "Brave Queen"
+
+msgid "Смелая Выдра"
+msgstr "Brave Otter"
+
+msgid "Хмурый Лис"
+msgstr "Gloomy Fox"
+
+msgid "Хмурый Кот"
+msgstr "Gloomy Cat"
+
+msgid "Хмурый Барсук"
+msgstr "Gloomy Badger"
+
+msgid "Хмурый Филин"
+msgstr "Gloomy Owl"
+
+msgid "Хмурый Ёж"
+msgstr "Gloomy Hedgehog"
+
+msgid "Хмурый Енот"
+msgstr "Gloomy Raccoon"
+
+msgid "Хмурый Волк"
+msgstr "Gloomy Wolf"
+
+msgid "Хмурый Ворон"
+msgstr "Gloomy Raven"
+
+msgid "Хмурый Шулер"
+msgstr "Gloomy Sharper"
+
+msgid "Хмурый Джокер"
+msgstr "Gloomy Joker"
+
+msgid "Хмурый Туз"
+msgstr "Gloomy Ace"
+
+msgid "Хмурый Валет"
+msgstr "Gloomy Jack"
+
+msgid "Хмурая Лиса"
+msgstr "Gloomy Vixen"
+
+msgid "Хмурая Сова"
+msgstr "Gloomy Owlet"
+
+msgid "Хмурая Кошка"
+msgstr "Gloomy Kitty"
+
+msgid "Хмурая Белка"
+msgstr "Gloomy Squirrel"
+
+msgid "Хмурая Рысь"
+msgstr "Gloomy Lynx"
+
+msgid "Хмурая Сорока"
+msgstr "Gloomy Magpie"
+
+msgid "Хмурая Дама"
+msgstr "Gloomy Queen"
+
+msgid "Хмурая Выдра"
+msgstr "Gloomy Otter"
+
+msgid "Весёлый Лис"
+msgstr "Jolly Fox"
+
+msgid "Весёлый Кот"
+msgstr "Jolly Cat"
+
+msgid "Весёлый Барсук"
+msgstr "Jolly Badger"
+
+msgid "Весёлый Филин"
+msgstr "Jolly Owl"
+
+msgid "Весёлый Ёж"
+msgstr "Jolly Hedgehog"
+
+msgid "Весёлый Енот"
+msgstr "Jolly Raccoon"
+
+msgid "Весёлый Волк"
+msgstr "Jolly Wolf"
+
+msgid "Весёлый Ворон"
+msgstr "Jolly Raven"
+
+msgid "Весёлый Шулер"
+msgstr "Jolly Sharper"
+
+msgid "Весёлый Джокер"
+msgstr "Jolly Joker"
+
+msgid "Весёлый Туз"
+msgstr "Jolly Ace"
+
+msgid "Весёлый Валет"
+msgstr "Jolly Jack"
+
+msgid "Весёлая Лиса"
+msgstr "Jolly Vixen"
+
+msgid "Весёлая Сова"
+msgstr "Jolly Owlet"
+
+msgid "Весёлая Кошка"
+msgstr "Jolly Kitty"
+
+msgid "Весёлая Белка"
+msgstr "Jolly Squirrel"
+
+msgid "Весёлая Рысь"
+msgstr "Jolly Lynx"
+
+msgid "Весёлая Сорока"
+msgstr "Jolly Magpie"
+
+msgid "Весёлая Дама"
+msgstr "Jolly Queen"
+
+msgid "Весёлая Выдра"
+msgstr "Jolly Otter"
+
+msgid "Мудрый Лис"
+msgstr "Wise Fox"
+
+msgid "Мудрый Кот"
+msgstr "Wise Cat"
+
+msgid "Мудрый Барсук"
+msgstr "Wise Badger"
+
+msgid "Мудрый Филин"
+msgstr "Wise Owl"
+
+msgid "Мудрый Ёж"
+msgstr "Wise Hedgehog"
+
+msgid "Мудрый Енот"
+msgstr "Wise Raccoon"
+
+msgid "Мудрый Волк"
+msgstr "Wise Wolf"
+
+msgid "Мудрый Ворон"
+msgstr "Wise Raven"
+
+msgid "Мудрый Шулер"
+msgstr "Wise Sharper"
+
+msgid "Мудрый Джокер"
+msgstr "Wise Joker"
+
+msgid "Мудрый Туз"
+msgstr "Wise Ace"
+
+msgid "Мудрый Валет"
+msgstr "Wise Jack"
+
+msgid "Мудрая Лиса"
+msgstr "Wise Vixen"
+
+msgid "Мудрая Сова"
+msgstr "Wise Owlet"
+
+msgid "Мудрая Кошка"
+msgstr "Wise Kitty"
+
+msgid "Мудрая Белка"
+msgstr "Wise Squirrel"
+
+msgid "Мудрая Рысь"
+msgstr "Wise Lynx"
+
+msgid "Мудрая Сорока"
+msgstr "Wise Magpie"
+
+msgid "Мудрая Дама"
+msgstr "Wise Queen"
+
+msgid "Мудрая Выдра"
+msgstr "Wise Otter"
+
+msgid "Быстрый Лис"
+msgstr "Quick Fox"
+
+msgid "Быстрый Кот"
+msgstr "Quick Cat"
+
+msgid "Быстрый Барсук"
+msgstr "Quick Badger"
+
+msgid "Быстрый Филин"
+msgstr "Quick Owl"
+
+msgid "Быстрый Ёж"
+msgstr "Quick Hedgehog"
+
+msgid "Быстрый Енот"
+msgstr "Quick Raccoon"
+
+msgid "Быстрый Волк"
+msgstr "Quick Wolf"
+
+msgid "Быстрый Ворон"
+msgstr "Quick Raven"
+
+msgid "Быстрый Шулер"
+msgstr "Quick Sharper"
+
+msgid "Быстрый Джокер"
+msgstr "Quick Joker"
+
+msgid "Быстрый Туз"
+msgstr "Quick Ace"
+
+msgid "Быстрый Валет"
+msgstr "Quick Jack"
+
+msgid "Быстрая Лиса"
+msgstr "Quick Vixen"
+
+msgid "Быстрая Сова"
+msgstr "Quick Owlet"
+
+msgid "Быстрая Кошка"
+msgstr "Quick Kitty"
+
+msgid "Быстрая Белка"
+msgstr "Quick Squirrel"
+
+msgid "Быстрая Рысь"
+msgstr "Quick Lynx"
+
+msgid "Быстрая Сорока"
+msgstr "Quick Magpie"
+
+msgid "Быстрая Дама"
+msgstr "Quick Queen"
+
+msgid "Быстрая Выдра"
+msgstr "Quick Otter"
+
+msgid "Честный Лис"
+msgstr "Honest Fox"
+
+msgid "Честный Кот"
+msgstr "Honest Cat"
+
+msgid "Честный Барсук"
+msgstr "Honest Badger"
+
+msgid "Честный Филин"
+msgstr "Honest Owl"
+
+msgid "Честный Ёж"
+msgstr "Honest Hedgehog"
+
+msgid "Честный Енот"
+msgstr "Honest Raccoon"
+
+msgid "Честный Волк"
+msgstr "Honest Wolf"
+
+msgid "Честный Ворон"
+msgstr "Honest Raven"
+
+msgid "Честный Шулер"
+msgstr "Honest Sharper"
+
+msgid "Честный Джокер"
+msgstr "Honest Joker"
+
+msgid "Честный Туз"
+msgstr "Honest Ace"
+
+msgid "Честный Валет"
+msgstr "Honest Jack"
+
+msgid "Честная Лиса"
+msgstr "Honest Vixen"
+
+msgid "Честная Сова"
+msgstr "Honest Owlet"
+
+msgid "Честная Кошка"
+msgstr "Honest Kitty"
+
+msgid "Честная Белка"
+msgstr "Honest Squirrel"
+
+msgid "Честная Рысь"
+msgstr "Honest Lynx"
+
+msgid "Честная Сорока"
+msgstr "Honest Magpie"
+
+msgid "Честная Дама"
+msgstr "Honest Queen"
+
+msgid "Честная Выдра"
+msgstr "Honest Otter"
+
+msgid "Дерзкий Лис"
+msgstr "Daring Fox"
+
+msgid "Дерзкий Кот"
+msgstr "Daring Cat"
+
+msgid "Дерзкий Барсук"
+msgstr "Daring Badger"
+
+msgid "Дерзкий Филин"
+msgstr "Daring Owl"
+
+msgid "Дерзкий Ёж"
+msgstr "Daring Hedgehog"
+
+msgid "Дерзкий Енот"
+msgstr "Daring Raccoon"
+
+msgid "Дерзкий Волк"
+msgstr "Daring Wolf"
+
+msgid "Дерзкий Ворон"
+msgstr "Daring Raven"
+
+msgid "Дерзкий Шулер"
+msgstr "Daring Sharper"
+
+msgid "Дерзкий Джокер"
+msgstr "Daring Joker"
+
+msgid "Дерзкий Туз"
+msgstr "Daring Ace"
+
+msgid "Дерзкий Валет"
+msgstr "Daring Jack"
+
+msgid "Дерзкая Лиса"
+msgstr "Daring Vixen"
+
+msgid "Дерзкая Сова"
+msgstr "Daring Owlet"
+
+msgid "Дерзкая Кошка"
+msgstr "Daring Kitty"
+
+msgid "Дерзкая Белка"
+msgstr "Daring Squirrel"
+
+msgid "Дерзкая Рысь"
+msgstr "Daring Lynx"
+
+msgid "Дерзкая Сорока"
+msgstr "Daring Magpie"
+
+msgid "Дерзкая Дама"
+msgstr "Daring Queen"
+
+msgid "Дерзкая Выдра"
+msgstr "Daring Otter"
+
+msgid "Сонный Лис"
+msgstr "Sleepy Fox"
+
+msgid "Сонный Кот"
+msgstr "Sleepy Cat"
+
+msgid "Сонный Барсук"
+msgstr "Sleepy Badger"
+
+msgid "Сонный Филин"
+msgstr "Sleepy Owl"
+
+msgid "Сонный Ёж"
+msgstr "Sleepy Hedgehog"
+
+msgid "Сонный Енот"
+msgstr "Sleepy Raccoon"
+
+msgid "Сонный Волк"
+msgstr "Sleepy Wolf"
+
+msgid "Сонный Ворон"
+msgstr "Sleepy Raven"
+
+msgid "Сонный Шулер"
+msgstr "Sleepy Sharper"
+
+msgid "Сонный Джокер"
+msgstr "Sleepy Joker"
+
+msgid "Сонный Туз"
+msgstr "Sleepy Ace"
+
+msgid "Сонный Валет"
+msgstr "Sleepy Jack"
+
+msgid "Сонная Лиса"
+msgstr "Sleepy Vixen"
+
+msgid "Сонная Сова"
+msgstr "Sleepy Owlet"
+
+msgid "Сонная Кошка"
+msgstr "Sleepy Kitty"
+
+msgid "Сонная Белка"
+msgstr "Sleepy Squirrel"
+
+msgid "Сонная Рысь"
+msgstr "Sleepy Lynx"
+
+msgid "Сонная Сорока"
+msgstr "Sleepy Magpie"
+
+msgid "Сонная Дама"
+msgstr "Sleepy Queen"
+
+msgid "Сонная Выдра"
+msgstr "Sleepy Otter"
+
+msgid "Шустрый Лис"
+msgstr "Swift Fox"
+
+msgid "Шустрый Кот"
+msgstr "Swift Cat"
+
+msgid "Шустрый Барсук"
+msgstr "Swift Badger"
+
+msgid "Шустрый Филин"
+msgstr "Swift Owl"
+
+msgid "Шустрый Ёж"
+msgstr "Swift Hedgehog"
+
+msgid "Шустрый Енот"
+msgstr "Swift Raccoon"
+
+msgid "Шустрый Волк"
+msgstr "Swift Wolf"
+
+msgid "Шустрый Ворон"
+msgstr "Swift Raven"
+
+msgid "Шустрый Шулер"
+msgstr "Swift Sharper"
+
+msgid "Шустрый Джокер"
+msgstr "Swift Joker"
+
+msgid "Шустрый Туз"
+msgstr "Swift Ace"
+
+msgid "Шустрый Валет"
+msgstr "Swift Jack"
+
+msgid "Шустрая Лиса"
+msgstr "Swift Vixen"
+
+msgid "Шустрая Сова"
+msgstr "Swift Owlet"
+
+msgid "Шустрая Кошка"
+msgstr "Swift Kitty"
+
+msgid "Шустрая Белка"
+msgstr "Swift Squirrel"
+
+msgid "Шустрая Рысь"
+msgstr "Swift Lynx"
+
+msgid "Шустрая Сорока"
+msgstr "Swift Magpie"
+
+msgid "Шустрая Дама"
+msgstr "Swift Queen"
+
+msgid "Шустрая Выдра"
+msgstr "Swift Otter"
+
+msgid "Важный Лис"
+msgstr "Proud Fox"
+
+msgid "Важный Кот"
+msgstr "Proud Cat"
+
+msgid "Важный Барсук"
+msgstr "Proud Badger"
+
+msgid "Важный Филин"
+msgstr "Proud Owl"
+
+msgid "Важный Ёж"
+msgstr "Proud Hedgehog"
+
+msgid "Важный Енот"
+msgstr "Proud Raccoon"
+
+msgid "Важный Волк"
+msgstr "Proud Wolf"
+
+msgid "Важный Ворон"
+msgstr "Proud Raven"
+
+msgid "Важный Шулер"
+msgstr "Proud Sharper"
+
+msgid "Важный Джокер"
+msgstr "Proud Joker"
+
+msgid "Важный Туз"
+msgstr "Proud Ace"
+
+msgid "Важный Валет"
+msgstr "Proud Jack"
+
+msgid "Важная Лиса"
+msgstr "Proud Vixen"
+
+msgid "Важная Сова"
+msgstr "Proud Owlet"
+
+msgid "Важная Кошка"
+msgstr "Proud Kitty"
+
+msgid "Важная Белка"
+msgstr "Proud Squirrel"
+
+msgid "Важная Рысь"
+msgstr "Proud Lynx"
+
+msgid "Важная Сорока"
+msgstr "Proud Magpie"
+
+msgid "Важная Дама"
+msgstr "Proud Queen"
+
+msgid "Важная Выдра"
+msgstr "Proud Otter"
+
+msgid "Лукавый Лис"
+msgstr "Crafty Fox"
+
+msgid "Лукавый Кот"
+msgstr "Crafty Cat"
+
+msgid "Лукавый Барсук"
+msgstr "Crafty Badger"
+
+msgid "Лукавый Филин"
+msgstr "Crafty Owl"
+
+msgid "Лукавый Ёж"
+msgstr "Crafty Hedgehog"
+
+msgid "Лукавый Енот"
+msgstr "Crafty Raccoon"
+
+msgid "Лукавый Волк"
+msgstr "Crafty Wolf"
+
+msgid "Лукавый Ворон"
+msgstr "Crafty Raven"
+
+msgid "Лукавый Шулер"
+msgstr "Crafty Sharper"
+
+msgid "Лукавый Джокер"
+msgstr "Crafty Joker"
+
+msgid "Лукавый Туз"
+msgstr "Crafty Ace"
+
+msgid "Лукавый Валет"
+msgstr "Crafty Jack"
+
+msgid "Лукавая Лиса"
+msgstr "Crafty Vixen"
+
+msgid "Лукавая Сова"
+msgstr "Crafty Owlet"
+
+msgid "Лукавая Кошка"
+msgstr "Crafty Kitty"
+
+msgid "Лукавая Белка"
+msgstr "Crafty Squirrel"
+
+msgid "Лукавая Рысь"
+msgstr "Crafty Lynx"
+
+msgid "Лукавая Сорока"
+msgstr "Crafty Magpie"
+
+msgid "Лукавая Дама"
+msgstr "Crafty Queen"
+
+msgid "Лукавая Выдра"
+msgstr "Crafty Otter"

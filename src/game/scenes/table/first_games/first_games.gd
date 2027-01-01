@@ -195,7 +195,7 @@ func _go_on(index: int) -> void:
 		_pace.tween_interval(stay_sec)
 		_pace.tween_callback(_drop)
 		return
-	var text := str(_steps[index]["text"])
+	var text := tr(str(_steps[index]["text"]))
 	clouds[index].say(text if _wide else text.replace("\n", " "))
 	_pace.tween_interval(flare_sec)
 	_pace.tween_callback(func() -> void:
@@ -242,7 +242,7 @@ func tell_time(seconds: int) -> void:
 	var picture := time_picture.instantiate() as TurnTimePicture
 	picture.setup(seconds)
 	var content := time_plate.duplicate() as ComicPlateContent
-	content.title = content.title.replace("{time}", Cards.seconds_word(seconds))
+	content.title = tr(content.title).replace("{time}", Cards.seconds_word(seconds))
 	_say(content, {"picture": picture}, plate_delay_sec)
 
 

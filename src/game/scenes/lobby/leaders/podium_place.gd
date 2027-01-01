@@ -19,4 +19,4 @@ func setup(row: Dictionary, style: LeaderboardStyle) -> void:
 	name_label.text = "Вы" if bool(row.get("me", false)) else str(row.get("name", "?"))
 	score_label.text = style.score_text(int(row.get("score", 0)), true)
 	if style.board == "streak" and int(row.get("score", 0)) < 100:
-		score_label.text += " подряд"
+		score_label.text += tr(" подряд")

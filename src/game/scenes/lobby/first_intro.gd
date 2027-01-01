@@ -85,7 +85,7 @@ func cards_rect() -> Rect2:
 
 func _refresh() -> void:
 	var line := balloon_line if spotlight else replica
-	line.text = bluff_caption.replace("! ", "!\n") if revealed else invite_caption
+	line.text = tr(bluff_caption).replace("! ", "!\n") if revealed else invite_caption
 	action_button.text = cards_action if revealed else lesson_action
 	# Not while a card is turning over: the lesson starts either at once or after the flip.
 	action_button.disabled = _started or (picked >= 0 and not revealed)

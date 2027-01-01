@@ -112,7 +112,7 @@ func _fit_name() -> void:
 
 func _name_width(look: StringName) -> float:
 	var font := get_theme_font(&"font", look)
-	return font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size(&"font_size", look)).x
+	return font.get_string_size(tr(name_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size(&"font_size", look)).x
 
 
 ## `width` above 0 = lines wrap at it.
@@ -172,7 +172,7 @@ func _showcase(profile: PlayerProfile) -> void:
 	for key: String in owned:
 		if key.begins_with("badge:"):
 			medals += 1
-			trophies[key] = [PASS.MEDAL, "Сезон " + key.get_slice(":", 1)]
+			trophies[key] = [PASS.MEDAL, tr("Сезон ") + key.get_slice(":", 1)]
 	%TrophiesCount.text = Cards.trophy_totals(total, medals)
 	%CollectionCount.text = Cards.reward_count(owned.size())
 	%Collection.visible = not profile.season_pass.is_empty()
@@ -201,5 +201,5 @@ func trophy_tile(key: String) -> Button:
 	var tile := TILE.instantiate() as Button
 	tile.get_node("Art").texture = trophies[key][0]
 	tile.get_node("Count").text = trophies[key][1]
-	tile.accessibility_name = ("Кубок " + key.get_slice(":", 1) + " " if key.begins_with("cup:") else "") + trophies[key][1]
+	tile.accessibility_name = (tr("Кубок ") + key.get_slice(":", 1) + " " if key.begins_with("cup:") else "") + trophies[key][1]
 	return tile

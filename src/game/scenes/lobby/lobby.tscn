@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://src/ui/components/fit_label/fit_label.gd" id="fit_label"]
 [ext_resource type="Shader" path="res://src/game/scenes/lobby/cup/hall_felt.gdshader" id="hall_felt_shader"]
 
 [ext_resource type="Texture2D" path="res://assets/art/noir/halls/room.webp" id="hall_room"]
@@ -627,6 +628,7 @@ alignment = 2
 [node name="Title" type="Label" parent="Column/Frame/Windows/Home/Scroll/Box/Tournaments/Door/Text"]
 layout_mode = 2
 theme_type_variation = &"NoirHeadline"
+script = ExtResource("fit_label")
 text = "Турниры"
 horizontal_alignment = 1
 

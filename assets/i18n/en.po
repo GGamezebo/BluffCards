@@ -1,0 +1,2820 @@
+# English of BluffCards. The key is the Russian text of the scene, Resource or script (.claude/rules/i18n.md).
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Серия"
+msgstr "Hot streak"
+
+msgid "три раскрытых блефа подряд"
+msgstr "three bluffs caught in a row"
+
+msgid "Подстава века"
+msgstr "Setup of the century"
+
+msgid "соперник забрал 15+ карт"
+msgstr "a rival took 15+ cards"
+
+msgid "Аферист"
+msgstr "Con artist"
+
+msgid "открыли единственную правду"
+msgstr "they flipped your only true card"
+
+msgid "Стальные нервы"
+msgstr "Nerves of steel"
+
+msgid "4+ карты лжи без проверки"
+msgstr "4+ lying cards, never checked"
+
+msgid "Детектив"
+msgstr "Detective"
+
+msgid "поймал на лжи"
+msgstr "caught a liar"
+
+msgid "Безупречно"
+msgstr "Flawless"
+
+msgid "ни одного минуса"
+msgstr "not a single minus"
+
+msgid "Бонус"
+msgstr "Bonus"
+
+msgid "за мастерство"
+msgstr "for mastery"
+
+msgid "В"
+msgstr "J"
+
+msgid "Д"
+msgstr "Q"
+
+msgid "К"
+msgstr "K"
+
+msgid "Т"
+msgstr "A"
+
+msgid "двойка"
+msgid_plural "двоек"
+msgstr[0] "two"
+msgstr[1] "twos"
+
+msgid "двойки"
+msgstr "twos"
+
+msgid "двоек"
+msgstr "twos"
+
+msgid "тройка"
+msgid_plural "троек"
+msgstr[0] "three"
+msgstr[1] "threes"
+
+msgid "тройки"
+msgstr "threes"
+
+msgid "троек"
+msgstr "threes"
+
+msgid "четвёрка"
+msgid_plural "четвёрок"
+msgstr[0] "four"
+msgstr[1] "fours"
+
+msgid "четвёрки"
+msgstr "fours"
+
+msgid "четвёрок"
+msgstr "fours"
+
+msgid "пятёрка"
+msgid_plural "пятёрок"
+msgstr[0] "five"
+msgstr[1] "fives"
+
+msgid "пятёрки"
+msgstr "fives"
+
+msgid "пятёрок"
+msgstr "fives"
+
+msgid "шестёрка"
+msgid_plural "шестёрок"
+msgstr[0] "six"
+msgstr[1] "sixes"
+
+msgid "шестёрки"
+msgstr "sixes"
+
+msgid "шестёрок"
+msgstr "sixes"
+
+msgid "семёрка"
+msgid_plural "семёрок"
+msgstr[0] "seven"
+msgstr[1] "sevens"
+
+msgid "семёрки"
+msgstr "sevens"
+
+msgid "семёрок"
+msgstr "sevens"
+
+msgid "восьмёрка"
+msgid_plural "восьмёрок"
+msgstr[0] "eight"
+msgstr[1] "eights"
+
+msgid "восьмёрки"
+msgstr "eights"
+
+msgid "восьмёрок"
+msgstr "eights"
+
+msgid "девятка"
+msgid_plural "девяток"
+msgstr[0] "nine"
+msgstr[1] "nines"
+
+msgid "девятки"
+msgstr "nines"
+
+msgid "девяток"
+msgstr "nines"
+
+msgid "десятка"
+msgid_plural "десяток"
+msgstr[0] "ten"
+msgstr[1] "tens"
+
+msgid "десятки"
+msgstr "tens"
+
+msgid "десяток"
+msgstr "tens"
+
+msgid "валет"
+msgid_plural "валетов"
+msgstr[0] "jack"
+msgstr[1] "jacks"
+
+msgid "валета"
+msgstr "jacks"
+
+msgid "валетов"
+msgstr "jacks"
+
+msgid "дама"
+msgid_plural "дам"
+msgstr[0] "queen"
+msgstr[1] "queens"
+
+msgid "дамы"
+msgstr "queens"
+
+msgid "дам"
+msgstr "queens"
+
+msgid "король"
+msgid_plural "королей"
+msgstr[0] "king"
+msgstr[1] "kings"
+
+msgid "короля"
+msgstr "kings"
+
+msgid "королей"
+msgstr "kings"
+
+msgid "туз"
+msgid_plural "тузов"
+msgstr[0] "ace"
+msgstr[1] "aces"
+
+msgid "туза"
+msgstr "aces"
+
+msgid "тузов"
+msgstr "aces"
+
+msgid "валеты"
+msgstr "jacks"
+
+msgid "короли"
+msgstr "kings"
+
+msgid "тузы"
+msgstr "aces"
+
+msgid "Один"
+msgstr "One"
+
+msgid "Одна"
+msgstr "One"
+
+msgid "Два"
+msgstr "Two"
+
+msgid "Две"
+msgstr "Two"
+
+msgid "Три"
+msgstr "Three"
+
+msgid "Четыре"
+msgstr "Four"
+
+msgid "место"
+msgid_plural "мест"
+msgstr[0] "seat"
+msgstr[1] "seats"
+
+msgid "места"
+msgstr "seats"
+
+msgid "мест"
+msgstr "seats"
+
+msgid "игрок"
+msgid_plural "игроков"
+msgstr[0] "player"
+msgstr[1] "players"
+
+msgid "игрока"
+msgstr "players"
+
+msgid "игроков"
+msgstr "players"
+
+msgid "секунда"
+msgid_plural "секунд"
+msgstr[0] "second"
+msgstr[1] "seconds"
+
+msgid "секунды"
+msgstr "seconds"
+
+msgid "секунд"
+msgstr "seconds"
+
+msgid "взнос"
+msgid_plural "взносов"
+msgstr[0] "entry fee"
+msgstr[1] "entry fees"
+
+msgid "взноса"
+msgstr "entry fees"
+
+msgid "взносов"
+msgstr "entry fees"
+
+msgid "%d-е место %d %%"
+msgstr "#%d: %d%%"
+
+msgid "%d-е %d %%"
+msgstr "#%d: %d%%"
+
+msgid "кубок"
+msgid_plural "кубков"
+msgstr[0] "cup"
+msgstr[1] "cups"
+
+msgid "кубка"
+msgstr "cups"
+
+msgid "кубков"
+msgstr "cups"
+
+msgid "медаль"
+msgid_plural "медалей"
+msgstr[0] "medal"
+msgstr[1] "medals"
+
+msgid "медали"
+msgstr "medals"
+
+msgid "медалей"
+msgstr "medals"
+
+msgid "награда"
+msgid_plural "наград"
+msgstr[0] "reward"
+msgstr[1] "rewards"
+
+msgid "награды"
+msgstr "rewards"
+
+msgid "наград"
+msgstr "rewards"
+
+msgid "млрд"
+msgstr "B"
+
+msgid "млн"
+msgstr "M"
+
+msgid "Блеф"
+msgstr "Bluff"
+
+msgid "Блеф без проверки · {need}"
+msgstr "Unchecked bluffs · {need}"
+
+msgid "Поймать блеф"
+msgstr "Catch a bluff"
+
+msgid "Раскрыть чужой блеф · {need}"
+msgstr "Catch a rival's bluff · {need}"
+
+msgid "Стопка {min}+"
+msgstr "Pile of {min}+"
+
+msgid "Соперник забирает {min}+ карт"
+msgstr "A rival takes {min}+ cards"
+
+msgid "Верх стола"
+msgstr "Top half"
+
+msgid "Верхняя половина стола · {need}"
+msgstr "Finish in the top half · {need}"
+
+msgid "Победа"
+msgstr "Win"
+
+msgid "Первое место"
+msgstr "First place"
+
+msgid "Без минусов"
+msgstr "No minuses"
+
+msgid "Партия без минусов"
+msgstr "A game without minuses"
+
+msgid "{min} раскрытых блефа подряд"
+msgstr "{min} bluffs caught in a row"
+
+msgid "Открыли единственную правду"
+msgstr "They flipped your only true card"
+
+msgid "Контракт"
+msgstr "Contract"
+
+msgid "Контракт дня"
+msgstr "Daily contract"
+
+msgid "янв"
+msgstr "Jan"
+
+msgid "фев"
+msgstr "Feb"
+
+msgid "мар"
+msgstr "Mar"
+
+msgid "апр"
+msgstr "Apr"
+
+msgid "мая"
+msgstr "May"
+
+msgid "июн"
+msgstr "Jun"
+
+msgid "июл"
+msgstr "Jul"
+
+msgid "авг"
+msgstr "Aug"
+
+msgid "сен"
+msgstr "Sep"
+
+msgid "окт"
+msgstr "Oct"
+
+msgid "ноя"
+msgstr "Nov"
+
+msgid "дек"
+msgstr "Dec"
+
+msgid "Друзья"
+msgstr "Friends"
+
+msgid "Смотреть"
+msgstr "Watch"
+
+msgid "Вернуться"
+msgstr "Return"
+
+msgid "Идёт"
+msgstr "Playing"
+
+msgid "Прервана"
+msgstr "Cancelled"
+
+msgid "Итог"
+msgstr "Result"
+
+msgid "%d место"
+msgstr "Place %d"
+
+msgid "сегодня"
+msgstr "today"
+
+msgid "вчера"
+msgstr "yesterday"
+
+msgid "Верю-верю…"
+msgstr "Sure, sure…"
+
+msgid "Ну-ну"
+msgstr "Well, well"
+
+msgid "Проверяй, не бойся"
+msgstr "Go on, check me"
+
+msgid "Чистая правда!"
+msgstr "Honest truth!"
+
+msgid "Блефуешь!"
+msgstr "You're bluffing!"
+
+msgid "Ой, зря"
+msgstr "Oh, bad idea"
+
+msgid "Быстрее!"
+msgstr "Hurry up!"
+
+msgid "Хорошая игра"
+msgstr "Good game"
+
+msgid "Сейчас ход другого игрока"
+msgstr "It's another player's turn"
+
+msgid "Последние карты — проверка обязательна"
+msgstr "Last cards: you must check"
+
+msgid "Этот номинал уже собран"
+msgstr "This rank is already collected"
+
+msgid "Небольшая пауза между реакциями"
+msgstr "A short pause between reactions"
+
+msgid "Эта награда сейчас недоступна"
+msgstr "This reward is not available now"
+
+msgid "Не хватает фишек на взнос"
+msgstr "Not enough chips for the entry fee"
+
+msgid "Стол уже заполнен"
+msgstr "The table is already full"
+
+msgid "Все места заняты"
+msgstr "All seats are taken"
+
+msgid "Нужно хотя бы два игрока"
+msgstr "At least two players are needed"
+
+msgid "Это может только хозяин комнаты"
+msgstr "Only the host can do that"
+
+msgid "Реванш уже недоступен"
+msgstr "The rematch is no longer available"
+
+msgid "Сначала нажми «Я тут»"
+msgstr "Tap “I'm here” first"
+
+msgid "Ход не принят"
+msgstr "Move not accepted"
+
+msgid "Гость"
+msgstr "Guest"
+
+msgid "Король сезона"
+msgstr "Season King"
+
+msgid "Званый гость"
+msgstr "Honored Guest"
+
+msgid "Завсегдатай"
+msgstr "Regular"
+
+msgid "Шулер"
+msgstr "Card Sharp"
+
+msgid "Виртуоз"
+msgstr "Virtuoso"
+
+msgid "Престиж"
+msgstr "Prestige"
+
+msgid "Для уровня %d нужен престиж"
+msgstr "Level %d needs prestige"
+
+msgid "Партия сыграна"
+msgstr "Game played"
+
+msgid "Раскрытый блеф × %d"
+msgstr "Bluffs caught × %d"
+
+msgid "Пиво"
+msgstr "Beer"
+
+msgid "Торт"
+msgstr "Cake"
+
+msgid "Яйцо"
+msgstr "Egg"
+
+msgid "Поцелуй"
+msgstr "Kiss"
+
+msgid "Роза"
+msgstr "Rose"
+
+msgid "Золотой дождь"
+msgstr "Golden rain"
+
+msgid "Помидор"
+msgstr "Tomato"
+
+msgid "Кофе"
+msgstr "Coffee"
+
+msgid "Губка"
+msgstr "Sponge"
+
+msgid "Шоколад"
+msgstr "Chocolate"
+
+msgid "Банановая кожура"
+msgstr "Banana peel"
+
+msgid "Подсолнух"
+msgstr "Sunflower"
+
+msgid "Картошка"
+msgstr "Potato"
+
+msgid "На удачу"
+msgstr "Good luck"
+
+msgid "Луковица"
+msgstr "Onion"
+
+msgid "Пончик"
+msgstr "Donut"
+
+msgid "Кислый лимон"
+msgstr "Sour lemon"
+
+msgid "Шарик"
+msgstr "Balloon"
+
+msgid "Тапок"
+msgstr "Slipper"
+
+msgid "Клубника"
+msgstr "Strawberry"
+
+msgid "Носок"
+msgstr "Sock"
+
+msgid "Коктейль"
+msgstr "Cocktail"
+
+msgid "Острый перец"
+msgstr "Hot pepper"
+
+msgid "Букет"
+msgstr "Bouquet"
+
+msgid "Рулон бумаги"
+msgstr "Paper roll"
+
+msgid "Медвежонок"
+msgstr "Teddy bear"
+
+msgid "Капуста"
+msgstr "Cabbage"
+
+msgid "Сюрприз"
+msgstr "Surprise"
+
+msgid "Пирог"
+msgstr "Pie"
+
+msgid "За игру!"
+msgstr "Cheers!"
+
+msgid "Рыбина"
+msgstr "Big fish"
+
+msgid "Бриллиант"
+msgstr "Diamond"
+
+msgid "Ледышка"
+msgstr "Ice cube"
+
+msgid "Кубок"
+msgstr "Cup"
+
+msgid "Арбуз"
+msgstr "Watermelon"
+
+msgid "Медаль"
+msgstr "Medal"
+
+msgid "Скунс"
+msgstr "Skunk"
+
+msgid "Бомбочка"
+msgstr "Little bomb"
+
+msgid "Корона"
+msgstr "Crown"
+
+msgid "Твой ход!"
+msgstr "Your turn!"
+
+msgid "Браво, маэстро!"
+msgstr "Bravo, maestro!"
+
+msgid "Удачи за столом!"
+msgstr "Good luck, all!"
+
+msgid "Хитро сыграно!"
+msgstr "Cleverly played!"
+
+msgid "А вот и я!"
+msgstr "Here I am!"
+
+msgid "Карту на стол!"
+msgstr "Cards on the table!"
+
+msgid "Здесь что-то не так…"
+msgstr "Something's off here…"
+
+msgid "Красивый ход!"
+msgstr "Nice move!"
+
+msgid "Рискну!"
+msgstr "I'll risk it!"
+
+msgid "Не верю глазам!"
+msgstr "Can't believe my eyes!"
+
+msgid "Сдаётся мне…"
+msgstr "I have a hunch…"
+
+msgid "Мой секрет"
+msgstr "My little secret"
+
+msgid "Беру на себя!"
+msgstr "I'll take this one!"
+
+msgid "Дело в шляпе!"
+msgstr "It's in the bag!"
+
+msgid "Нас не проведёшь!"
+msgstr "You can't fool us!"
+
+msgid "Попался!"
+msgstr "Gotcha!"
+
+msgid "Сыграем ещё?"
+msgstr "One more game?"
+
+msgid "А ты хорош!"
+msgstr "You're good!"
+
+msgid "Кто тут блефует?"
+msgstr "Who's bluffing here?"
+
+msgid "У меня всё честно"
+msgstr "I play it straight"
+
+msgid "Ловлю на слове!"
+msgstr "I'll hold you to that!"
+
+msgid "Было близко!"
+msgstr "That was close!"
+
+msgid "Проверим интуицию"
+msgstr "Let's test my gut"
+
+msgid "Спасибо за игру!"
+msgstr "Thanks for the game!"
+
+msgid "И глазом не моргнул"
+msgstr "Didn't even blink"
+
+msgid "Ну и раздача!"
+msgstr "What a round!"
+
+msgid "Ставлю на правду"
+msgstr "My money's on truth"
+
+msgid "Вижу насквозь!"
+msgstr "I see right through you!"
+
+msgid "Как по нотам!"
+msgstr "Smooth as silk!"
+
+msgid "Остался один ход"
+msgstr "Just one move left"
+
+msgid "Снимаю шляпу!"
+msgstr "Hats off!"
+
+msgid "Идём ва-банк!"
+msgstr "All in!"
+
+msgid "Вот это финал!"
+msgstr "What a finale!"
+
+msgid "Легендарная игра!"
+msgstr "Legendary game!"
+
+msgid "Короли!"
+msgstr "Kings!"
+
+msgid "Награда за уровень"
+msgstr "Level reward"
+
+msgid "Фишки"
+msgstr "Chips"
+
+msgid "Уже на балансе"
+msgstr "Already in your balance"
+
+msgid "+%d фишек"
+msgstr "+%d chips"
+
+msgid "Бонус клуба"
+msgstr "Club bonus"
+
+msgid "Подарки, контракты и мастерство"
+msgstr "Gifts, contracts and mastery"
+
+msgid "Новый титул"
+msgstr "New title"
+
+msgid "Титул"
+msgstr "Title"
+
+msgid "Виден соперникам на клубной карточке"
+msgstr "Rivals see it on your club card"
+
+msgid "Применить"
+msgstr "Apply"
+
+msgid "Снять"
+msgstr "Take off"
+
+msgid "Новая фраза"
+msgstr "New phrase"
+
+msgid "Фраза"
+msgstr "Phrase"
+
+msgid "Уже среди реакций за столом"
+msgstr "Already among your table reactions"
+
+msgid "Новая эмоция"
+msgstr "New emoji"
+
+msgid "Эмоция"
+msgstr "Emoji"
+
+msgid "Крутой"
+msgstr "Cool"
+
+msgid "В раздумьях"
+msgstr "Thinking"
+
+msgid "Сама невинность"
+msgstr "Pure innocence"
+
+msgid "Вверх дном"
+msgstr "Upside down"
+
+msgid "Тише!"
+msgstr "Hush!"
+
+msgid "Ухмылка"
+msgstr "Smirk"
+
+msgid "Праздник"
+msgstr "Party"
+
+msgid "Неловко"
+msgstr "Awkward"
+
+msgid "Подозрение"
+msgstr "Suspicion"
+
+msgid "Взрыв мозга"
+msgstr "Mind blown"
+
+msgid "Соня"
+msgstr "Sleepyhead"
+
+msgid "Ужас"
+msgstr "Horror"
+
+msgid "Смешинка"
+msgstr "Giggles"
+
+msgid "Возмущение"
+msgstr "Outrage"
+
+msgid "Восторг"
+msgstr "Delight"
+
+msgid "Ни слова"
+msgstr "Not a word"
+
+msgid "Голова кругом"
+msgstr "Dizzy"
+
+msgid "Ну пожалуйста"
+msgstr "Pretty please"
+
+msgid "Длинный нос"
+msgstr "Long nose"
+
+msgid "Умник"
+msgstr "Smarty"
+
+msgid "Коварство"
+msgstr "Mischief"
+
+msgid "Ковбой"
+msgstr "Cowboy"
+
+msgid "Смущение"
+msgstr "Blushing"
+
+msgid "Мороз по коже"
+msgstr "Chills"
+
+msgid "Шут"
+msgstr "Jester"
+
+msgid "Изумление"
+msgstr "Amazement"
+
+msgid "Страшно смотреть"
+msgstr "Can't look"
+
+msgid "Объятия"
+msgstr "Hugs"
+
+msgid "Честь отдаю"
+msgstr "Salute"
+
+msgid "Хитрый кот"
+msgstr "Sly cat"
+
+msgid "Джекпот"
+msgstr "Jackpot"
+
+msgid "Инкогнито"
+msgstr "Incognito"
+
+msgid "Подмигивание"
+msgstr "Wink"
+
+msgid "Новый бросок"
+msgstr "New throw"
+
+msgid "Бросок"
+msgstr "Throw"
+
+msgid "Стол · "
+msgstr "Table · "
+
+msgid "Вы"
+msgstr "You"
+
+msgid "Учебная раздача"
+msgstr "Practice round"
+
+msgid "Клуб профессионалов"
+msgstr "Professionals' Club"
+
+msgid "Быстрая игра"
+msgstr "Quick game"
+
+msgid "На вылет"
+msgstr "Knockout"
+
+msgid "%s зовёт за стол"
+msgstr "%s invites you to a table"
+
+msgid "Войти"
+msgstr "Join"
+
+msgid "Сундук"
+msgstr "Chest"
+
+msgid "Контракты скоро вернутся"
+msgstr "Contracts will be back soon"
+
+msgid "Ждём сервер…"
+msgstr "Waiting for the server…"
+
+msgid "Открыть сундук"
+msgstr "Open the chest"
+
+msgid "Ещё раз"
+msgstr "Play again"
+
+msgid "Играть"
+msgstr "Play"
+
+msgid "Три контракта · +%d"
+msgstr "Three contracts · +%d"
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Контракты дня"
+msgstr "Daily contracts"
+
+msgid "Новые контракты"
+msgstr "New contracts"
+
+msgid "Два короля!"
+msgstr "Two kings!"
+
+msgid "Не веришь?\nОткрой карту!"
+msgstr "Don't believe me?\nFlip a card!"
+
+msgid "Веришь? Подкинь королей!"
+msgstr "Believe me? Add kings!"
+
+msgid "Твой ход! Выбери карты"
+msgstr "Your turn! Pick cards"
+
+msgid "и назови.\nМожно соврать!"
+msgstr "and name them.\nYou may lie!"
+
+msgid "Выбери карты и назови. Можно соврать!"
+msgstr "Pick cards and name them. You may lie!"
+
+msgid "Веришь? Подкинь {rank}. Нет? Открой!"
+msgstr "Believe me? Add {rank}. No? Flip one!"
+
+msgid "Подкинуть можно что угодно. Соври!"
+msgstr "Add any cards you like. Lie!"
+
+msgid "Веришь — подкинь. Нет — открой карту!"
+msgstr "Believe me: add cards. If not, flip one!"
+
+msgid "Это мои последние карты. Открой одну!"
+msgstr "These are my last cards. Flip one!"
+
+msgid "Последние карты. Открой одну!"
+msgstr "Last cards. Flip one!"
+
+msgid "Не верю!"
+msgstr "I doubt it!"
+
+msgid "Попалась!"
+msgstr "Gotcha!"
+
+msgid "Правда?!"
+msgstr "The truth?!"
+
+msgid "А я поверила, что это {rank}"
+msgstr "You said “{rank}” and I believed you"
+
+msgid "Поровну! Но твои карты кончились раньше. Ещё партию?"
+msgstr "A tie! But you ran out of cards first. Another game?"
+
+msgid "Поровну! Но мои карты кончились раньше. Ещё партию?"
+msgstr "A tie! But I ran out of cards first. Another game?"
+
+msgid "Маша"
+msgstr "Masha"
+
+msgid "Блеф прошёл!"
+msgstr "The bluff worked!"
+
+msgid "Какая наглость"
+msgstr "The nerve of you"
+
+msgid "Ай, попалась!"
+msgstr "Oh, you got me!"
+
+msgid "Одна карта — и я забираю всю стопку"
+msgstr "One card, and I take the whole pile"
+
+msgid "Врёшь!"
+msgstr "Liar!"
+
+msgid "Попался обман. Забирай всю стопку"
+msgstr "Caught you. Take the whole pile"
+
+msgid "Обмани меня!"
+msgstr "Fool me!"
+
+msgid "Сбрось все карты. Врать можно."
+msgstr "Get rid of all your cards. Lying is fine."
+
+msgid "Четыре? Минус!"
+msgstr "Four? Minus!"
+
+msgid "Четыре одинаковые — минус. Этот мой"
+msgstr "Four of a kind is a minus. This one's mine"
+
+msgid "Не та карта!"
+msgstr "Wrong card!"
+
+msgid "Открывают только одну"
+msgstr "Only one gets flipped"
+
+msgid "Последние карты!"
+msgstr "Last cards!"
+
+msgid "Их проверяют всегда"
+msgstr "They are always checked"
+
+msgid "Моя взяла!"
+msgstr "I win!"
+
+msgid "У меня меньше минусов. Ещё партию?"
+msgstr "I have fewer minuses. Another game?"
+
+msgid "Ещё партию!"
+msgstr "One more game!"
+
+msgid "За стол"
+msgstr "To the table"
+
+msgid "В меню"
+msgstr "To the menu"
+
+msgid "Вот везение!"
+msgstr "Lucky you!"
+
+msgid "Открывают только одну карту"
+msgstr "Only one card gets flipped"
+
+msgid "А я не врала!"
+msgstr "I wasn't lying!"
+
+msgid "Ошибка! Забирай всю стопку"
+msgstr "Wrong! Take the whole pile"
+
+msgid "Победа твоя!"
+msgstr "You win!"
+
+msgid "У тебя меньше минусов. Ещё партию?"
+msgstr "You have fewer minuses. Another game?"
+
+msgid "Ух, честно!"
+msgstr "Wow, honest!"
+
+msgid "Я зря проверила. Стопка моя"
+msgstr "My check was wrong. The pile is mine"
+
+msgid "Четыре одинаковые — минус. Этот твой"
+msgstr "Four of a kind is a minus. This one's yours"
+
+msgid "Профиль"
+msgstr "Profile"
+
+msgid "Без титула"
+msgstr "No title"
+
+msgid "Путь игрока, уровень %d"
+msgstr "Player's path, level %d"
+
+msgid "Максимум"
+msgstr "Maximum"
+
+msgid "Престиж %d / %d"
+msgstr "Prestige %d / %d"
+
+msgid "Сезон "
+msgstr "Season "
+
+msgid "Кубок "
+msgstr "Cup "
+
+msgid "Престиж клуба — очки за призовые места в платных турнирах"
+msgstr "Club prestige: points for prize places in paid tournaments"
+
+msgid "Сменить персонажа"
+msgstr "Change character"
+
+msgid "Сменить"
+msgstr "Change"
+
+msgid "Изменить имя"
+msgstr "Change name"
+
+msgid "Уважение соперников"
+msgstr "Respect from rivals"
+
+msgid "Уважение"
+msgstr "Respect"
+
+msgid "Путь игрока"
+msgstr "Player's path"
+
+msgid "Престиж 0 / 0"
+msgstr "Prestige 0 / 0"
+
+msgid "Витрина достижений"
+msgstr "Trophy shelf"
+
+msgid "Изменить витрину"
+msgstr "Edit the shelf"
+
+msgid "Трофеи"
+msgstr "Trophies"
+
+msgid "Коллекция"
+msgstr "Collection"
+
+msgid "Сохранить прогресс  ›"
+msgstr "Save progress  ›"
+
+msgid "Ваш персонаж"
+msgstr "Your character"
+
+msgid "Выбрать"
+msgstr "Choose"
+
+msgid "Сохраняем…"
+msgstr "Saving…"
+
+msgid "Готово"
+msgstr "Done"
+
+msgid "Персонаж %d"
+msgstr "Character %d"
+
+msgid "Подарок клуба"
+msgstr "Club gift"
+
+msgid "Забрать"
+msgstr "Collect"
+
+msgid "Повторить"
+msgstr "Try again"
+
+msgid "4 игрока"
+msgstr "4 players"
+
+msgid "Приз до"
+msgstr "Win up to"
+
+msgid "6 игроков"
+msgstr "6 players"
+
+msgid "Выйти из компании"
+msgstr "Leave the crew"
+
+msgid "Передать права"
+msgstr "Transfer ownership"
+
+msgid "Закрыть компанию"
+msgstr "Close the crew"
+
+msgid "Добавить друга"
+msgstr "Add a friend"
+
+msgid "Владелец"
+msgstr "Owner"
+
+msgid "Игрок"
+msgstr "Player"
+
+msgid "Новое название"
+msgstr "New name"
+
+msgid "Сохранить"
+msgstr "Save"
+
+msgid "Нет друзей для добавления"
+msgstr "No friends to add"
+
+msgid "Передать права?"
+msgstr "Transfer ownership?"
+
+msgid "%s станет владельцем. Вы останетесь в компании."
+msgstr "%s will become the owner. You will stay in the crew."
+
+msgid "Передать"
+msgstr "Transfer"
+
+msgid "Отмена"
+msgstr "Cancel"
+
+msgid "Добавить друга?"
+msgstr "Add this friend?"
+
+msgid "Добавить"
+msgstr "Add"
+
+msgid "Выйти из компании?"
+msgstr "Leave the crew?"
+
+msgid "Выйти"
+msgstr "Leave"
+
+msgid "Закрыть компанию?"
+msgstr "Close the crew?"
+
+msgid "Код перестанет действовать."
+msgstr "The code will stop working."
+
+msgid "Контракты дня · %d/%d"
+msgstr "Daily contracts · %d/%d"
+
+msgid "Партия идёт без вас. Результат появится в «Играх»"
+msgstr "The game goes on without you. The result will appear in “Games”"
+
+msgid "Золото"
+msgstr "Gold"
+
+msgid "Бронза"
+msgstr "Bronze"
+
+msgid "Серебро"
+msgstr "Silver"
+
+msgid "Платина"
+msgstr "Platinum"
+
+msgid "Взнос %s"
+msgstr "Entry %s"
+
+msgid "банк · %s"
+msgstr "pot · %s"
+
+msgid "Не хватает\n%s"
+msgstr "Short by\n%s"
+
+msgid "банк · 6 мест"
+msgstr "pot · 6 seats"
+
+msgid "Взнос 500"
+msgstr "Entry 500"
+
+msgid "Не хватает\n1 500"
+msgstr "Short by\n1,500"
+
+msgid "Я Маша.\nУчу играть!"
+msgstr "I'm Masha.\nI'll teach you!"
+
+msgid "Блеф! Стопка моя."
+msgstr "Bluff! My pile."
+
+msgid "Обучение"
+msgstr "Learn to play"
+
+msgid "Начать урок"
+msgstr "Start the lesson"
+
+msgid "Три короля.\nВеришь?"
+msgstr "Three kings.\nBelieve me?"
+
+msgid "Приз"
+msgstr "Prize"
+
+msgid "Недавний соперник · добавить в друзья"
+msgstr "Recent rival · add as a friend"
+
+msgid "Соберите свой стол\nСоздайте комнату и отправьте друзьям ссылку."
+msgstr "Gather your own table\nCreate a room and send the link to your friends."
+
+msgid "Ваша постоянная компания\nСоздайте комнату, в которую удобно возвращаться."
+msgstr "Your regular crew\nCreate a room that is easy to come back to."
+
+msgid "Знакомства начинаются за столом\nПосле игры здесь появятся ваши соперники."
+msgstr "Friendships start at the table\nYour rivals will appear here after a game."
+
+msgid "Сохранить компанию · %d"
+msgstr "Save as a crew · %d"
+
+msgid "Создать компанию"
+msgstr "Create a crew"
+
+msgid "Позвать выбранных · %d"
+msgstr "Invite selected · %d"
+
+msgid "Создать комнату"
+msgstr "Create a room"
+
+msgid "%s · %d чел."
+msgstr "%s · %d members"
+
+msgid "%s · %d в сети"
+msgstr "%s · %d online"
+
+msgid "Управление · %s"
+msgstr "Manage · %s"
+
+msgid "Собрать"
+msgstr "Gather"
+
+msgid "Собрать · %s"
+msgstr "Gather · %s"
+
+msgid "В сети"
+msgstr "Online"
+
+msgid "Не в сети"
+msgstr "Offline"
+
+msgid "Выбран для приглашения"
+msgstr "Picked for the invite"
+
+msgid "Позвать %s"
+msgstr "Invite %s"
+
+msgid "Заявка отправлена"
+msgstr "Request sent"
+
+msgid "Принять заявку"
+msgstr "Accept request"
+
+msgid "Позвать"
+msgstr "Invite"
+
+msgid "Нужно шесть букв или цифр"
+msgstr "Six letters or digits needed"
+
+msgid "Введи шесть символов из приглашения."
+msgstr "Enter the six characters from the invite."
+
+msgid "Здесь складывается престиж за все сезоны. Накопленный результат сохраняется при смене сезона."
+msgstr "Prestige from all seasons adds up here. Your total stays when the season changes."
+
+msgid "Престиж за всё время"
+msgstr "All-time prestige"
+
+msgid "Легенды"
+msgstr "Legends"
+
+msgid "Здесь останутся лучшие за всё время.\nПервое место свободно."
+msgstr "The best of all time will stay here.\nFirst place is free."
+
+msgid "Сыграйте 30 публичных партий за сезон. Учитываем все партии сезона, включая первые 30. Например, 24 победы из 30 дают 80%."
+msgstr "Play 30 public games in a season. All games of the season count, the first 30 included. For example, 24 wins out of 30 make 80%."
+
+msgid "Процент побед за сезон · от 30 партий"
+msgstr "Win rate this season · from 30 games"
+
+msgid "Мастера"
+msgstr "Masters"
+
+msgid "Пока нет участников."
+msgstr "No players here yet."
+
+msgid "Сыграйте 30 публичных партий"
+msgstr "Play 30 public games"
+
+msgid "победа"
+msgid_plural "побед"
+msgstr[0] "win"
+msgstr[1] "wins"
+
+msgid "победы"
+msgstr "wins"
+
+msgid "побед"
+msgstr "wins"
+
+msgid "Место зависит от текущего баланса. Выигрыш добавляет фишки, а траты и проигрыши уменьшают баланс."
+msgstr "Your place depends on your current balance. Winnings add chips; spending and losses take them away."
+
+msgid "Фишки на счету сейчас"
+msgstr "Chips in the account now"
+
+msgid "Богачи"
+msgstr "High rollers"
+
+msgid "Выиграйте фишки за любым столом, чтобы попасть в таблицу"
+msgstr "Win chips at any table to get on the board"
+
+msgid "фишка"
+msgid_plural "фишек"
+msgstr[0] "chip"
+msgstr[1] "chips"
+
+msgid "фишки"
+msgstr "chips"
+
+msgid "фишек"
+msgstr "chips"
+
+msgid "Занимайте призовые места в платных турнирах. В начале нового сезона отсчёт престижа начнётся заново."
+msgstr "Take prize places in paid tournaments. Prestige starts from zero in every new season."
+
+msgid "Престиж за текущий сезон"
+msgstr "Prestige this season"
+
+msgid "Чемпионы"
+msgstr "Champions"
+
+msgid "Сезон только начался.\nПервое место свободно."
+msgstr "The season has just begun.\nFirst place is free."
+
+msgid "Учитываем победы подряд за публичными столами. Поражение прервёт серию, но рекорд сезона сохранится."
+msgstr "Wins in a row at public tables count. A loss breaks the streak, but your season record stays."
+
+msgid "Лучшая серия побед за сезон"
+msgstr "Best win streak of the season"
+
+msgid "Непобедимые"
+msgstr "Unbeaten"
+
+msgid "Пока нет побед."
+msgstr "No wins yet."
+
+msgid "Побеждайте подряд за публичными столами"
+msgstr "Win in a row at public tables"
+
+msgid "СЕЗОН %d"
+msgstr "SEASON %d"
+
+msgid "престижа"
+msgid_plural "престижа"
+msgstr[0] "prestige"
+msgstr[1] "prestige"
+
+msgid "Таблица пока пуста."
+msgstr "The board is empty so far."
+
+msgid "Займите призовое место в платном турнире, чтобы попасть в таблицу"
+msgstr "Take a prize place in a paid tournament to get on the board"
+
+msgid "Не удалось загрузить таблицу. Проверьте связь и откройте её ещё раз."
+msgstr "Could not load the board. Check your connection and open it again."
+
+msgid "Загружаем таблицу…"
+msgstr "Loading the board…"
+
+msgid "Публичные партии · %d/%d"
+msgstr "Public games · %d/%d"
+
+msgid "◆ ВЫ СРЕДИ ДРУЗЕЙ ◆"
+msgstr "◆ YOU AMONG FRIENDS ◆"
+
+msgid "◆ ВЫ НА %d-М МЕСТЕ ◆"
+msgstr "◆ YOU ARE #%d ◆"
+
+msgid "◆ ВЫ И СОСЕДИ ◆"
+msgstr "◆ YOU AND NEIGHBORS ◆"
+
+msgid "◆ ДО РЕЙТИНГА ◆"
+msgstr "◆ TO GET RANKED ◆"
+
+msgid "◆ ВАС ПОКА НЕТ ◆"
+msgstr "◆ YOU ARE NOT HERE YET ◆"
+
+msgid "Партий за сезон · %d"
+msgstr "Games this season · %d"
+
+msgid "Доля побед · %s"
+msgstr "Win rate · %s"
+
+msgid "Лучшая серия · %s"
+msgstr "Best streak · %s"
+
+msgid "До %d-го места: %s"
+msgstr "To place %d: %s"
+
+msgid "Впереди вас никого нет"
+msgstr "Nobody is ahead of you"
+
+msgid "Вы впереди всех друзей"
+msgstr "You are ahead of all friends"
+
+msgid "Добавьте друзей, чтобы соревноваться"
+msgstr "Add friends to compete with them"
+
+msgid "Ещё %s"
+msgstr "%s left"
+
+msgid "день"
+msgid_plural "дней"
+msgstr[0] "day"
+msgstr[1] "days"
+
+msgid "дня"
+msgstr "days"
+
+msgid "дней"
+msgstr "days"
+
+msgid "час"
+msgid_plural "часов"
+msgstr[0] "hour"
+msgstr[1] "hours"
+
+msgid "часа"
+msgstr "hours"
+
+msgid "часов"
+msgstr "hours"
+
+msgid "Меньше часа"
+msgstr "Less than an hour"
+
+msgid "Лидеры"
+msgstr "Leaders"
+
+msgid "Награды сезона"
+msgstr "Season rewards"
+
+msgid "Все"
+msgstr "Everyone"
+
+msgid "Как считается рейтинг?"
+msgstr "How is the ranking counted?"
+
+msgid "Ещё 12 дней"
+msgstr "12 days left"
+
+msgid "До 247-го места: 4 престижа"
+msgstr "To place 247: 4 prestige"
+
+msgid "К турнирам"
+msgstr "To tournaments"
+
+msgid " подряд"
+msgstr " in a row"
+
+msgid "Легендарная"
+msgstr "Legendary"
+
+msgid "Бриллиантовая"
+msgstr "Diamond"
+
+msgid "Золотая"
+msgstr "Gold"
+
+msgid "Серебряная"
+msgstr "Silver"
+
+msgid "Бронзовая"
+msgstr "Bronze"
+
+msgid "Участник"
+msgstr "Participant"
+
+msgid "Без допуска"
+msgstr "Not qualified"
+
+msgid "Подводим итоги"
+msgstr "Counting the results"
+
+msgid " · Топ %d%%"
+msgstr " · Top %d%%"
+
+msgid "\nТурниры %d · Престиж %d"
+msgstr "\nTournaments %d · Prestige %d"
+
+msgid "\nКороль сезона"
+msgstr "\nSeason King"
+
+msgid "Последние 12 сезонов"
+msgstr "The last 12 seasons"
+
+msgid "Здесь появятся итоги ваших сезонов"
+msgstr "The results of your seasons will appear here"
+
+msgid "История сезонов"
+msgstr "Season history"
+
+msgid "Понятно"
+msgstr "Got it"
+
+msgid "Топ %d%%"
+msgstr "Top %d%%"
+
+msgid "Прогноз · +%s"
+msgstr "Forecast · +%s"
+
+msgid "Фишки за сезон"
+msgstr "Chips for the season"
+
+msgid "Награды с сезона №%d"
+msgstr "Rewards start with season %d"
+
+msgid "Платные турниры · %d/%d"
+msgstr "Paid tournaments · %d/%d"
+
+msgid "Заработайте престиж в турнире"
+msgstr "Earn prestige in a tournament"
+
+msgid "1 место · титул «Король сезона»"
+msgstr "Place 1 · the “Season King” title"
+
+msgid "До топ %d%% · ещё %d престижа"
+msgstr "To the top %d%% · %d more prestige"
+
+msgid "Топ %d%% · +%s"
+msgstr "Top %d%% · +%s"
+
+msgid "Пока вне топ 50%"
+msgstr "Outside the top 50% for now"
+
+msgid "Место среди участников · %d"
+msgstr "Place among participants · %d"
+
+msgid "История"
+msgstr "History"
+
+msgid "Титул «Король сезона»"
+msgstr "The “Season King” title"
+
+msgid "Вне призовой зоны"
+msgstr "Outside the prize zone"
+
+msgid "Сезон №%d"
+msgstr "Season %d"
+
+msgid "Открыть"
+msgstr "Open"
+
+msgid "+%s фишек"
+msgstr "+%s chips"
+
+msgid "Сезон завершён"
+msgstr "The season is over"
+
+msgid "Подарки, контракты и мастерство · +%d%%"
+msgstr "Gifts, contracts and mastery · +%d%%"
+
+msgid "Аккаунт"
+msgstr "Account"
+
+msgid "Привязать аккаунт"
+msgstr "Link an account"
+
+msgid "Удалить аккаунт"
+msgstr "Delete account"
+
+msgid "Удалить аккаунт?"
+msgstr "Delete the account?"
+
+msgid "Профиль, фишки и друзья удалятся без возможности восстановления. Начнётся новый гостевой профиль."
+msgstr "Your profile, chips and friends will be deleted and cannot be restored. A new guest profile will start."
+
+msgid "Удалить навсегда"
+msgstr "Delete forever"
+
+msgid "Оставить"
+msgstr "Keep"
+
+msgid "Выберите способ входа"
+msgstr "Choose how to sign in"
+
+msgid "Выиграйте турнир или завершите сезон, чтобы получить первую награду."
+msgstr "Win a tournament or finish a season to get your first trophy."
+
+msgid "Снимите отметку, чтобы заменить награду"
+msgstr "Clear a mark to replace a trophy"
+
+msgid "Выберите до трёх наград · %d/3"
+msgstr "Choose up to three trophies · %d/3"
+
+msgid "Пройти обучение"
+msgstr "Play the tutorial"
+
+msgid "Не удалось сохранить титул"
+msgstr "Could not save the title"
+
+msgid "Не удалось сменить персонажа"
+msgstr "Could not change the character"
+
+msgid "Теперь вы друзья"
+msgstr "You are friends now"
+
+msgid "Не получилось. Попробуйте ещё раз"
+msgstr "That didn't work. Try again"
+
+msgid "Как вас зовут?"
+msgstr "What's your name?"
+
+msgid "Введите имя — и сразу за стол."
+msgstr "Enter a name and go straight to the table."
+
+msgid "Играть вчетвером"
+msgstr "Play with four"
+
+msgid "Так вас увидят соперники и друзья за столом. Имя можно поменять в аккаунте."
+msgstr "This is how rivals and friends will see you at the table. You can change it in your account."
+
+msgid "Новое имя"
+msgstr "New name"
+
+msgid "Так вас увидят соперники и друзья за столом."
+msgstr "This is how rivals and friends will see you at the table."
+
+msgid "Введите имя"
+msgstr "Enter a name"
+
+msgid "Теперь вы — %s"
+msgstr "You are now %s"
+
+msgid "\n%d место — %d %%"
+msgstr "\nPlace %d: %d%%"
+
+msgid "Турнир"
+msgstr "Tournament"
+
+msgid "Взнос: %s фишек\nБанк: %s фишек\n\nПризы:%s\n\nОтмена поиска возвращает взнос."
+msgstr "Entry fee: %s chips\nPot: %s chips\n\nPrizes:%s\n\nCancelling the search returns the fee."
+
+msgid "Войти за %s"
+msgstr "Enter for %s"
+
+msgid "Выберите до %d друзей"
+msgstr "Choose up to %d friends"
+
+msgid "Постоянный код для вашей компании"
+msgstr "A permanent code for your crew"
+
+msgid "Компания появится у всех · %d чел."
+msgstr "Everyone will see the crew · %d members"
+
+msgid "Новая компания"
+msgstr "New crew"
+
+msgid "Введите название"
+msgstr "Enter a name"
+
+msgid "Аккаунт удалён · создан новый гостевой профиль"
+msgstr "Account deleted · a new guest profile was created"
+
+msgid "У каждого свои правила."
+msgstr "Play by your own rules."
+
+msgid "Добро пожаловать в клуб"
+msgstr "Welcome to the club"
+
+msgid "Одна карта. Проверка. Кто блефует?"
+msgstr "One card. One check. Who's bluffing?"
+
+msgid "Впервые в клубе?"
+msgstr "New to the club?"
+
+msgid "Учебная проверка"
+msgstr "Practice check"
+
+msgid "Турниры на вылет"
+msgstr "Knockout tournaments"
+
+msgid "Турниры"
+msgstr "Tournaments"
+
+msgid "Подключение…"
+msgstr "Connecting…"
+
+msgid "Клубная гостиная"
+msgstr "Club Lounge"
+
+msgid "ОТБОР  6    →    ФИНАЛ  4"
+msgstr "QUALIFIER  6    →    FINAL  4"
+
+msgid "Как считаются призы"
+msgstr "How prizes are counted"
+
+msgid "Место"
+msgstr "Place"
+
+msgid "Играть бесплатно"
+msgstr "Play for free"
+
+msgid "Друзья и компании"
+msgstr "Friends and crews"
+
+msgid "Свой стол, свои правила. Бесплатно."
+msgstr "Your table, your rules. Free."
+
+msgid "Компании"
+msgstr "Crews"
+
+msgid "Недавние"
+msgstr "Recent"
+
+msgid "Друзей пока нет."
+msgstr "No friends yet."
+
+msgid "Ввести код комнаты"
+msgstr "Enter a room code"
+
+msgid "Вход по коду"
+msgstr "Join by code"
+
+msgid "◆ КОД КОМНАТЫ ◆"
+msgstr "◆ ROOM CODE ◆"
+
+msgid "Занять место"
+msgstr "Take a seat"
+
+msgid "Последние игры"
+msgstr "Recent games"
+
+msgid "Здесь появятся ваши последние партии."
+msgstr "Your recent games will appear here."
+
+msgid "Главная"
+msgstr "Home"
+
+msgid "Игры"
+msgstr "Games"
+
+msgid "Пятничные"
+msgstr "Friday crew"
+
+msgid "Переименовать"
+msgstr "Rename"
+
+msgid "Хитрый Лис"
+msgstr "Sly Fox"
+
+msgid "Случайное имя"
+msgstr "Random name"
+
+msgid "Имя слишком короткое"
+msgstr "The name is too short"
+
+msgid "Я Маша. Сыграем?"
+msgstr "I'm Masha. Shall we play?"
+
+msgid "Ну всё,\nпопалась!"
+msgstr "Oh well,\nyou got me!"
+
+msgid "Переверни\nлюбую карту"
+msgstr "Flip\nany card"
+
+msgid "Поиграй со мной!\nПокажу, как играть\nи блефовать"
+msgstr "Play with me!\nI'll show you how to play\nand bluff"
+
+msgid "Пропустить"
+msgstr "Skip"
+
+msgid "Арт-деко"
+msgstr "Art Deco"
+
+msgid "Сапфир"
+msgstr "Sapphire"
+
+msgid "Золотой свет"
+msgstr "Golden light"
+
+msgid "Казино"
+msgstr "Casino"
+
+msgid "Бордо"
+msgstr "Burgundy"
+
+msgid "Иллюзионистка"
+msgstr "Illusionist"
+
+msgid "Сезон %d  ·  %d/%d"
+msgstr "Season %d  ·  %d/%d"
+
+msgid "Коллекция  ·  %d"
+msgstr "Collection  ·  %d"
+
+msgid "Игра +1    ◆    Контракт +2"
+msgstr "Game +1    ◆    Contract +2"
+
+msgid "Медали сезонов · "
+msgstr "Season medals · "
+
+msgid "Сыграйте две партии для первой награды"
+msgstr "Play two games for your first reward"
+
+msgid "Медаль сезона %s"
+msgstr "Medal of season %s"
+
+msgid "Сезон"
+msgstr "Season"
+
+msgid "Сукно"
+msgstr "Cloth"
+
+msgid "Рубашка"
+msgstr "Card back"
+
+msgid "Персонаж"
+msgstr "Character"
+
+msgid "Реплика"
+msgstr "Phrase"
+
+msgid "Вход и победа"
+msgstr "Entrance and win"
+
+msgid "Медали сезонов"
+msgstr "Season medals"
+
+msgid "Нужно %d"
+msgstr "Needs %d"
+
+msgid "Выбрано"
+msgstr "Chosen"
+
+msgid "Ещё %s XP"
+msgstr "%s XP to go"
+
+msgid "Вы здесь"
+msgstr "You are here"
+
+msgid "Уровень %d"
+msgstr "Level %d"
+
+msgid "Ещё 90 XP"
+msgstr "90 XP to go"
+
+msgid "Откроется на уровне %d"
+msgstr "Opens at level %d"
+
+msgid "Награда уже в пути"
+msgstr "The reward is on its way"
+
+msgid "Выбран"
+msgstr "Chosen"
+
+msgid "Не сохранилось. Попробуйте ещё раз"
+msgstr "Not saved. Try again"
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Уровни %d–%d"
+msgstr "Levels %d–%d"
+
+msgid "Уровень"
+msgstr "Level"
+
+msgid "Путь не загрузился"
+msgstr "The path did not load"
+
+msgid "Зелёное сукно"
+msgstr "Green Cloth"
+
+msgid "Синий бархат"
+msgstr "Blue Velvet"
+
+msgid "Янтарный зал"
+msgstr "Amber Hall"
+
+msgid "Красная роза"
+msgstr "Red Rose"
+
+msgid "Чёрный бриллиант"
+msgstr "Black Diamond"
+
+msgid "Бесплатно"
+msgstr "Free"
+
+msgid "Играть за "
+msgstr "Play for "
+
+msgid "Не хватает "
+msgstr "Short by "
+
+msgid "Банк — %s фишек."
+msgstr "Pot: %s chips."
+
+msgid "Призы · "
+msgstr "Prizes · "
+
+msgid "За победу +"
+msgstr "For a win +"
+
+msgid "Вход бесплатный."
+msgstr "Free entry."
+
+msgid "\nВ таблице взнос уже вычтен."
+msgstr "\nThe table already excludes the entry fee."
+
+msgid "Вход бесплатный.\nВ таблице показаны награды за каждое место."
+msgstr "Free entry.\nThe table shows the reward for each place."
+
+msgid "\nБаланс — %s"
+msgstr "\nBalance: %s"
+
+msgid "Стол больше недоступен"
+msgstr "The table is no longer available"
+
+msgid "Реванш не собрался"
+msgstr "The rematch did not come together"
+
+msgid "Вы сдались. Итог турнира появится в «Играх»"
+msgstr "You gave up. The tournament result will appear in “Games”"
+
+msgid "Нет связи с сервером · повторяем…"
+msgstr "No connection to the server · retrying…"
+
+msgid "Связь потеряна · переподключаемся…"
+msgstr "Connection lost · reconnecting…"
+
+msgid "Нет связи с сервером"
+msgstr "No connection to the server"
+
+msgid "Друг"
+msgstr "A friend"
+
+msgid "Не удалось найти стол"
+msgstr "Could not find a table"
+
+msgid "Не удалось создать комнату"
+msgstr "Could not create a room"
+
+msgid "Комната %s не найдена"
+msgstr "Room %s not found"
+
+msgid "За столом максимум 6 человек"
+msgstr "A table seats 6 people at most"
+
+msgid "Компания не найдена"
+msgstr "Crew not found"
+
+msgid "Награда за прошлые дни · +%d"
+msgstr "Reward for past days · +%d"
+
+msgid "Не удалось открыть сундук"
+msgstr "Could not open the chest"
+
+msgid "Не удалось сохранить витрину"
+msgstr "Could not save the shelf"
+
+msgid "В компании максимум 6 человек"
+msgstr "A crew has 6 members at most"
+
+msgid "Проверьте название"
+msgstr "Check the name"
+
+msgid "Сначала передайте права"
+msgstr "Transfer ownership first"
+
+msgid "Состав изменился. Попробуйте ещё раз"
+msgstr "The members have changed. Try again"
+
+msgid "Только для владельца"
+msgstr "Only for the owner"
+
+msgid "Игрок недоступен"
+msgstr "The player is not available"
+
+msgid "Не удалось изменить компанию"
+msgstr "Could not change the crew"
+
+msgid "Вы вышли из компании"
+msgstr "You left the crew"
+
+msgid "Компания закрыта"
+msgstr "The crew is closed"
+
+msgid "Права переданы"
+msgstr "Ownership transferred"
+
+msgid "Друг добавлен"
+msgstr "Friend added"
+
+msgid "Название изменено"
+msgstr "Name changed"
+
+msgid "Не удалось создать компанию"
+msgstr "Could not create the crew"
+
+msgid "Комната закрыта"
+msgstr "The room is closed"
+
+msgid "Приглашения отправлены · %d"
+msgstr "Invites sent · %d"
+
+msgid "Не удалось отправить жалобу"
+msgstr "Could not send the report"
+
+msgid "Жалоба отправлена"
+msgstr "Report sent"
+
+msgid "Не удалось заблокировать игрока"
+msgstr "Could not block the player"
+
+msgid "Игрок заблокирован"
+msgstr "Player blocked"
+
+msgid "Имя слишком длинное"
+msgstr "The name is too long"
+
+msgid "Только буквы, цифры, пробел, точка и дефис"
+msgstr "Only letters, digits, space, dot and hyphen"
+
+msgid "Такое имя нельзя"
+msgstr "This name is not allowed"
+
+msgid "Не удалось сохранить имя"
+msgstr "Could not save the name"
+
+msgid "Вход через %s появится в версии для магазина"
+msgstr "Sign-in with %s will come in the store version"
+
+msgid "Не удалось удалить аккаунт"
+msgstr "Could not delete the account"
+
+msgid "За место"
+msgstr "For the place"
+
+msgid "Бонусы"
+msgstr "Bonuses"
+
+msgid "Момент партии"
+msgstr "Moment of the game"
+
+msgid "К × 3"
+msgstr "K × 3"
+
+msgid "Блеф без проверки"
+msgstr "Unchecked bluffs"
+
+msgid "Раскрытый блеф · по выбору"
+msgstr "Bluffs caught · by choice"
+
+msgid "Макс. стопка сопернику"
+msgstr "Biggest pile given to a rival"
+
+msgid "%d с"
+msgstr "%d s"
+
+msgid "Садимся…"
+msgstr "Taking seats…"
+
+msgid "Реванш"
+msgstr "Rematch"
+
+msgid "12 с"
+msgstr "12 s"
+
+msgid "Общая победа"
+msgstr "Shared victory"
+
+msgid "Победа!"
+msgstr "Victory!"
+
+msgid "Ваше место · %d"
+msgstr "Your place · %d"
+
+msgid "Стол завершён"
+msgstr "The table is over"
+
+msgid "Победители стола"
+msgstr "Winners of the table"
+
+msgid "Победитель стола"
+msgstr "Winner of the table"
+
+msgid "+%d престижа"
+msgstr "+%d prestige"
+
+msgid "\nСезон #"
+msgstr "\nSeason #"
+
+msgid "Уважение · "
+msgstr "Respect · "
+
+msgid "Ещё вместе"
+msgstr "Together again"
+
+msgid "Уважение отправлено"
+msgstr "Respect sent"
+
+msgid "Новый стол"
+msgstr "New table"
+
+msgid "Итог стола"
+msgstr "Table results"
+
+msgid "сегодня, 14:20"
+msgstr "today, 14:20"
+
+msgid "Минусы"
+msgstr "Minuses"
+
+msgid "На главную"
+msgstr "Home"
+
+msgid "Бонусы · %s"
+msgstr "Bonuses · %s"
+
+msgid "Новый уровень"
+msgstr "New level"
+
+msgid "Новая награда"
+msgstr "New reward"
+
+msgid "Новые награды"
+msgstr "New rewards"
+
+msgid "Бот · %s"
+msgstr "Bot · %s"
+
+msgid "Комната"
+msgstr "Room"
+
+msgid "%d / %d мест · код %s"
+msgstr "%d / %d seats · code %s"
+
+msgid "Хозяин выбирает формат: %s · %d мест · таймер %s"
+msgstr "The host picks the format: %s · %d seats · timer %s"
+
+msgid "быстрая игра"
+msgstr "quick game"
+
+msgid "на вылет"
+msgstr "knockout"
+
+msgid "выкл."
+msgstr "off"
+
+msgid "Нужен ещё один игрок"
+msgstr "One more player needed"
+
+msgid "Начать игру"
+msgstr "Start the game"
+
+msgid " · ждут: %s"
+msgstr " · waiting: %s"
+
+msgid "Позвать за стол"
+msgstr "Invite to the table"
+
+msgid "Код комнаты · %s\n%s"
+msgstr "Room code · %s\n%s"
+
+msgid "В комнату"
+msgstr "To the room"
+
+msgid "Садись за мой стол в «Верю — не верю»: %s (код %s)"
+msgstr "Join my table in BluffCards: %s (code %s)"
+
+msgid "Ссылка скопирована"
+msgstr "Link copied"
+
+msgid "Компания · %s"
+msgstr "Crew · %s"
+
+msgid "Позвать всех"
+msgstr "Invite all"
+
+msgid "Позвать выбранных"
+msgstr "Invite selected"
+
+msgid "Отметь друзей в списке"
+msgstr "Mark friends in the list"
+
+msgid "Комната друзей"
+msgstr "Friends' room"
+
+msgid "3 / 4 мест · код BLF042"
+msgstr "3 / 4 seats · code BLF042"
+
+msgid "Партия идёт. Вы в очереди и сядете за стол в следующей партии."
+msgstr "A game is on. You are in line and will take a seat in the next one."
+
+msgid "Формат"
+msgstr "Format"
+
+msgid "Быстрая"
+msgstr "Quick"
+
+msgid "Мест за столом"
+msgstr "Seats at the table"
+
+msgid "4 места"
+msgstr "4 seats"
+
+msgid "6 мест"
+msgstr "6 seats"
+
+msgid "Таймер хода"
+msgstr "Turn timer"
+
+msgid "20 с"
+msgstr "20 s"
+
+msgid "60 с"
+msgstr "60 s"
+
+msgid "Выкл."
+msgstr "Off"
+
+msgid "Хозяин выбирает формат"
+msgstr "The host picks the format"
+
+msgid "Комната сохраняется между партиями. Хост может убрать бота, нажав на него."
+msgstr "The room stays between games. The host can remove a bot by tapping it."
+
+msgid "Пригласить"
+msgstr "Invite"
+
+msgid "Добавить бота"
+msgstr "Add a bot"
+
+msgid "Начать"
+msgstr "Start"
+
+msgid "Скопировать ссылку"
+msgstr "Copy the link"
+
+msgid "Свободно"
+msgstr "Free"
+
+msgid "Ира"
+msgstr "Ira"
+
+msgid "Проверить можно ровно одну карту из последней пачки."
+msgstr "You can check exactly one card of the last packet."
+
+msgid "Коснись карты соперника, чтобы проверить её."
+msgstr "Tap a rival's card to check it."
+
+msgid "Четыре одинаковые карты в руке сразу уходят в минус."
+msgstr "Four of a kind in hand turns into a minus at once."
+
+msgid "Положил последние карты — следующий обязан проверить."
+msgstr "Played the last cards? The next player must check."
+
+msgid "Ошибся с проверкой — забираешь всю стопку."
+msgstr "A wrong check means you take the whole pile."
+
+msgid "Ожидание: %d с"
+msgstr "Waiting: %d s"
+
+msgid "Одна партия"
+msgstr "Single game"
+
+msgid "Подбираем соперников…"
+msgstr "Looking for rivals…"
+
+msgid "Одна партия · 6 игроков"
+msgstr "Single game · 6 players"
+
+msgid "Взнос"
+msgstr "Entry fee"
+
+msgid "Ожидание: 0 с"
+msgstr "Waiting: 0 s"
+
+msgid "Совет"
+msgstr "Tip"
+
+msgid "Проверь карту"
+msgstr "Check a card"
+
+msgid "или переведи"
+msgstr "or add yours"
+
+msgid "Проверь карту!"
+msgstr "Check a card!"
+
+msgid "Выбери карты"
+msgstr "Pick cards"
+
+msgid "Собрал четыре — минус тебе"
+msgstr "Four of a kind: a minus for you"
+
+msgid "Минус не тебе!"
+msgstr "Not your minus!"
+
+msgid "Четвёрка сгорела у соперника"
+msgstr "A rival burned four of a kind"
+
+msgid "{time} на ход!"
+msgstr "{time} per turn!"
+
+msgid "Не успеешь — сходит бот"
+msgstr "Too slow, and a bot plays for you"
+
+msgid "· %d с"
+msgstr "· %d s"
+
+msgid "Ваш ход"
+msgstr "Your turn"
+
+msgid "· 20 с"
+msgstr "· 20 s"
+
+msgid "Веришь, что там короли?"
+msgstr "Believe those are kings?"
+
+msgid "Маша объявляет: Три короля"
+msgstr "Masha claims: Three kings"
+
+msgid "Не веришь? Открой карту!"
+msgstr "Don't believe me? Flip a card!"
+
+msgid "и назови. Можно соврать!"
+msgstr "and name them. You may lie!"
+
+msgid "Все фразы"
+msgstr "All phrases"
+
+msgid "Все эмоции"
+msgstr "All emoji"
+
+msgid "Позитивные броски"
+msgstr "Friendly throws"
+
+msgid "Негативные броски"
+msgstr "Teasing throws"
+
+msgid "Выйти, результат позже"
+msgstr "Leave, see the result later"
+
+msgid "Вскрытие"
+msgstr "Reveal"
+
+msgid "Ждём ответа…"
+msgstr "Waiting for a reply…"
+
+msgid "Избавься от карт"
+msgstr "Get rid of your cards"
+
+msgid "Раздача %d"
+msgstr "Round %d"
+
+msgid "Отбор 6 → 4"
+msgstr "Qualifier 6 → 4"
+
+msgid "Финал"
+msgstr "Final"
+
+msgid "Наблюдение"
+msgstr "Watching"
+
+msgid "Отправляем…"
+msgstr "Sending…"
+
+msgid "Раздача окончена"
+msgstr "The round is over"
+
+msgid "Ходит %s"
+msgstr "%s's turn"
+
+msgid "%s · проверка"
+msgstr "%s · must check"
+
+msgid "Положи карты"
+msgstr "Play cards"
+
+msgid "Открой карту"
+msgstr "Flip a card"
+
+msgid "Открой или клади"
+msgstr "Flip or add"
+
+msgid "  · %d с"
+msgstr "  · %d s"
+
+msgid "Перевести"
+msgstr "Add cards"
+
+msgid "Объявить"
+msgstr "Claim"
+
+msgid "Вы отошли"
+msgstr "You stepped away"
+
+msgid "Два хода подряд пропущены. За вас играет бот, пока вы не вернётесь."
+msgstr "You missed two turns in a row. A bot plays for you until you return."
+
+msgid "Я тут"
+msgstr "I'm here"
+
+msgid "Вы выбыли"
+msgstr "You are out"
+
+msgid "У вас больше всего минусов. Продолжают: %s."
+msgstr "You have the most minuses. Still playing: %s."
+
+msgid "Наблюдать за столом"
+msgstr "Watch the table"
+
+msgid "Вы вышли из раздачи"
+msgstr "You left the round"
+
+msgid "Поздравляем!"
+msgstr "Congratulations!"
+
+msgid "Вы заняли %d-е место%s"
+msgstr "You took place %d%s"
+
+msgid " без минусов!"
+msgstr " without a minus!"
+
+msgid "\nПолные итоги появятся в «Играх» после окончания партии."
+msgstr "\nThe full results will appear in “Games” when the game is over."
+
+msgid "\nОставайтесь за столом до конца финала, чтобы увидеть полные итоги и сохранить место."
+msgstr "\nStay at the table until the end of the final to see the full results and keep your place."
+
+msgid "Карты закончились. Минусы: −%d. Дождитесь конца раздачи."
+msgstr "You are out of cards. Minuses: −%d. Wait for the round to end."
+
+msgid "Карты закончились. Дождитесь конца раздачи."
+msgstr "You are out of cards. Wait for the round to end."
+
+msgid "История ходов"
+msgstr "Move history"
+
+msgid "— Раздача %d —"
+msgstr "— Round %d —"
+
+msgid "объявляет"
+msgstr "claims"
+
+msgid "объявляете"
+msgstr "claim"
+
+msgid "переводит"
+msgstr "adds"
+
+msgid "переводите"
+msgstr "add"
+
+msgid "открывает"
+msgstr "flips"
+
+msgid "открываете"
+msgstr "flip"
+
+msgid "правда"
+msgstr "truth"
+
+msgid "блеф"
+msgstr "bluff"
+
+msgid "стопку забираете вы"
+msgstr "you take the pile"
+
+msgid "стопку забирает %s"
+msgstr "%s takes the pile"
+
+msgid "%s · четвёрка %s → −1"
+msgstr "%s · four %s → −1"
+
+msgid "%s · карт не осталось"
+msgstr "%s · out of cards"
+
+msgid "выбывает из серии"
+msgstr "is out of the series"
+
+msgid "выбываете из серии"
+msgstr "are out of the series"
+
+msgid "сдаётся"
+msgstr "gives up"
+
+msgid "сдаётесь"
+msgstr "give up"
+
+msgid "Сдаться"
+msgstr "Give up"
+
+msgid "Покинуть стол"
+msgstr "Leave the table"
+
+msgid "Меню стола"
+msgstr "Table menu"
+
+msgid "Покинуть стол?"
+msgstr "Leave the table?"
+
+msgid "Учебную раздачу можно пройти позже из аккаунта."
+msgstr "You can play the tutorial later from your account."
+
+msgid "Остаться"
+msgstr "Stay"
+
+msgid "Сдаться?"
+msgstr "Give up?"
+
+msgid "Вы сразу вылетите из турнира: последнее место среди оставшихся%s.%s"
+msgstr "You will drop out of the tournament at once: last place among those remaining%s.%s"
+
+msgid " и без приза"
+msgstr " and no prize"
+
+msgid " Взнос сгорит."
+msgstr " The entry fee is lost."
+
+msgid "Бот доиграет за вас. Место появится в «Играх»%s."
+msgstr "A bot will finish for you. Your place will appear in “Games”%s."
+
+msgid ", но фишек за него не будет"
+msgstr ", but without any chips for it"
+
+msgid "Вы уже выбыли. Место%s сохранится, итог турнира появится в «Играх»."
+msgstr "You are already out. Your place%s will be kept, and the tournament result will appear in “Games”."
+
+msgid " и приз"
+msgstr " and prize"
+
+msgid "Наблюдение · раздача %d"
+msgstr "Watching · round %d"
+
+msgid "Вы в финале"
+msgstr "You are in the final"
+
+msgid "%s · дальше через %d с"
+msgstr "%s · next in %d s"
+
+msgid " · выбыл"
+msgstr " · out"
+
+msgid " · сдался"
+msgstr " · gave up"
+
+msgid "Следующая раздача"
+msgstr "Next round"
+
+msgid "Наблюдать за следующей раздачей"
+msgstr "Watch the next round"
+
+msgid "Ждём остальных…"
+msgstr "Waiting for the others…"
+
+msgid "Все номиналы собраны. Выбывают игроки с наибольшим числом минусов."
+msgstr "All ranks are collected. Players with the most minuses drop out."
+
+msgid "Минусов поровну. Все остаются за столом."
+msgstr "Minuses are tied. Everyone stays at the table."
+
+msgid "При равных минусах выше тот, кто раньше сбросил карты."
+msgstr "With equal minuses, whoever ran out of cards first ranks higher."
+
+msgid "Смотреть финал"
+msgstr "Watch the final"
+
+msgid "В финал"
+msgstr "To the final"
+
+msgid "Связь потеряна"
+msgstr "Connection lost"
+
+msgid "Возвращаемся к столу."
+msgstr "Returning to the table."
+
+msgid " Пока вас нет, за вас ходит бот."
+msgstr " A bot plays for you while you are away."
+
+msgid "Быстрая игра - 4 игрока"
+msgstr "Quick game - 4 players"
+
+msgid "Раздача 1"
+msgstr "Round 1"
+
+msgid "· 16 с"
+msgstr "· 16 s"
+
+msgid "Не верю"
+msgstr "I doubt it"
+
+msgid "Реакции"
+msgstr "Reactions"
+
+msgid "Все реакции"
+msgstr "All reactions"
+
+msgid "вышел"
+msgstr "left"
+
+msgid "сдался"
+msgstr "gave up"
+
+msgid "выбыл"
+msgstr "out"
+
+msgid "ушёл · бот"
+msgstr "left · bot"
+
+msgid "отошёл"
+msgstr "away"
+
+msgid "нет связи"
+msgstr "offline"
+
+msgid "Подпись"
+msgstr "Caption"
+
+msgid "Вариант"
+msgstr "Option"
+
+msgid "Первый"
+msgstr "First"
+
+msgid "Второй"
+msgstr "Second"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Название"
+msgstr "Name"
+
+msgid "Пожаловаться"
+msgstr "Report"
+
+msgid "Почему?"
+msgstr "Why?"
+
+msgid "Заблокировать?"
+msgstr "Block?"
+
+msgid "Вы больше не встретитесь в случайных играх. Эта партия продолжится."
+msgstr "You won't meet again in random games. This game will go on."
+
+msgid "Заблокировать"
+msgstr "Block"
+
+msgid "Заявка\nотправлена"
+msgstr "Request\nsent"
+
+msgid "Принять"
+msgstr "Accept"
+
+msgid "В друзьях"
+msgstr "Friends"
+
+msgid "В друзья"
+msgstr "Add friend"
+
+msgid "Включить"
+msgstr "Turn on"
+
+msgid "Приглушить"
+msgstr "Mute"
+
+msgid "Включить реакции игрока"
+msgstr "Turn on this player's reactions"
+
+msgid "Выключить реакции игрока"
+msgstr "Turn off this player's reactions"
+
+msgid "Ещё"
+msgstr "More"
+
+msgid "Карты в руке"
+msgstr "Cards in hand"
+
+msgid "Оскорбительный ник"
+msgstr "Offensive name"
+
+msgid "Спам реакциями"
+msgstr "Reaction spam"
+
+msgid "Другое"
+msgstr "Other"
+
+msgid "Дальше"
+msgstr "Next"
+
+msgid "Позже"
+msgstr "Later"
+
+msgid "Заголовок"
+msgstr "Title"
+
+msgid "Текст"
+msgstr "Text"
+
+msgid "Звуки"
+msgstr "Sounds"
+
+msgid "Язык"
+msgstr "Language"
+
+msgid "Музыка"
+msgstr "Music"
+
+msgid "Включить или выключить"
+msgstr "Turn on or off"
+
+msgid "ЗАКРЫТЫЙ КЛУБ"
+msgstr "PRIVATE CLUB"
+
+msgid "Сообщение"
+msgstr "Message"

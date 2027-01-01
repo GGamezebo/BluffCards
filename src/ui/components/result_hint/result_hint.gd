@@ -26,7 +26,7 @@ func present(button: Control) -> void:
 	var center := _at / scale + button.size * 0.5
 	var font := get_theme_font("font")
 	var natural := 0.0
-	for line in text.split("\n"):
+	for line in atr(text).split("\n"):
 		natural = maxf(natural, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x)
 	var width := minf(ceilf(natural) + get_theme_stylebox("normal").get_minimum_size().x + 4, minf(580.0, bounds.x - 40.0))
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

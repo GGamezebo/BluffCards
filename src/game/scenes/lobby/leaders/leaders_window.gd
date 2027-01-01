@@ -222,14 +222,14 @@ func _render_dock(data: Dictionary, style: LeaderboardStyle) -> void:
 		meter.max_value = q.required
 		meter.value = q.games
 		meter.visible = q.games < q.required
-		join_label.text = "Публичные партии · %d/%d" % [q.games, q.required]
+		join_label.text = tr("Публичные партии · %d/%d") % [q.games, q.required]
 	goal_label.visible = mine is Dictionary
 	if mine is Dictionary:
 		goal_label.text = _goal_text(data, style, friends)
 		if friends:
 			dock_title.text = "◆ ВЫ СРЕДИ ДРУЗЕЙ ◆"
 		elif near.is_empty():
-			dock_title.text = "◆ ВЫ НА %d-М МЕСТЕ ◆" % int(mine.get("rank", 0))
+			dock_title.text = tr("◆ ВЫ НА %d-М МЕСТЕ ◆") % int(mine.get("rank", 0))
 		else:
 			dock_title.text = "◆ ВЫ И СОСЕДИ ◆"
 	else:
@@ -241,12 +241,12 @@ func _goal_text(data: Dictionary, style: LeaderboardStyle, friends: bool) -> Str
 	var goal: Variant = data.get("goal")
 	if style.board == "mastery":
 		if data.has("qualification"):
-			return "Партий за сезон · %d" % int(data.qualification.games)
-		return "Доля побед · %s" % style.score_text(int(data.me.score))
+			return tr("Партий за сезон · %d") % int(data.qualification.games)
+		return tr("Доля побед · %s") % style.score_text(int(data.me.score))
 	if style.board == "streak":
-		return "Лучшая серия · %s" % Cards.counted(int(data.me.score), style.unit_forms)
+		return tr("Лучшая серия · %s") % Cards.counted(int(data.me.score), style.unit_forms)
 	if goal is Dictionary:
-		return "До %d-го места: %s" % [int(goal.get("place", 0)), Cards.counted(int(goal.get("need", 0)), style.unit_forms)]
+		return tr("До %d-го места: %s") % [int(goal.get("place", 0)), Cards.counted(int(goal.get("need", 0)), style.unit_forms)]
 	if not friends:
 		return "Впереди вас никого нет"
 	return "Вы впереди всех друзей" if (data.get("rows", []) as Array).size() > 1 else "Добавьте друзей, чтобы соревноваться"
@@ -282,5 +282,5 @@ static func time_left_text(seconds: int) -> String:
 	@warning_ignore("integer_division")
 	var days := hours / 24
 	if days > 0:
-		return "Ещё %s" % Cards.counted(days, ["день", "дня", "дней"])
-	return "Ещё %s" % Cards.counted(hours, ["час", "часа", "часов"]) if hours > 0 else "Меньше часа"
+		return TranslationServer.translate("Ещё %s") % Cards.counted(days, ["день", "дня", "дней"])
+	return TranslationServer.translate("Ещё %s") % Cards.counted(hours, ["час", "часа", "часов"]) if hours > 0 else TranslationServer.translate("Меньше часа")

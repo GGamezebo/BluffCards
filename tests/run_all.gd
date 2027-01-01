@@ -16,6 +16,8 @@ func _initialize() -> void:
 func _run() -> void:
 	# Let the SceneTree finish starting so scenes added to root are inside the tree.
 	await process_frame
+	# The cases read the texts of the source, whatever this computer speaks.
+	TranslationServer.set_locale("ru")
 	var filters := _only_filters()
 	var total_checks := 0
 	var total_tests := 0

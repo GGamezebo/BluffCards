@@ -170,7 +170,7 @@ func bottom() -> float:
 
 func _say() -> void:
 	var at := str(current().get("at", ""))
-	var text := str(current()["text"])
+	var text := tr(str(current()["text"]))
 	_said[at] = true
 	show()
 	(_clouds[at] as HintCloud).say(text if _wide else text.replace("\n", " "))

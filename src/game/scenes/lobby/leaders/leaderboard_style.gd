@@ -28,5 +28,5 @@ extends Resource
 
 func score_text(score: int, compact: bool = false) -> String:
 	if board == "mastery":
-		return ("%0.2f" % (score / 100.0)).trim_suffix("0").trim_suffix("0").trim_suffix(".").replace(".", ",") + "%"
+		return ("%0.2f" % (score / 100.0)).trim_suffix("0").trim_suffix("0").trim_suffix(".").replace(".", Cards.decimal_mark()) + "%"
 	return Cards.chips_short(score) if compact else Cards.chips(score)

@@ -394,7 +394,7 @@ func _on_create_room(invite_ids: Array) -> void:
 	if _creating_room or not _online_or_toast():
 		return
 	if invite_ids.size() > FriendsWindow.MAX_GUESTS:
-		online_events.ev_toast.emit("Выберите до %d друзей" % FriendsWindow.MAX_GUESTS)
+		online_events.ev_toast.emit(tr("Выберите до %d друзей") % FriendsWindow.MAX_GUESTS)
 		return
 	_creating_room = true
 	var epoch := _epoch
@@ -416,7 +416,7 @@ func _on_join_room(code: String) -> void:
 		return
 	var data := await _client.rpc_async("bc_join_room", {"code": code.strip_edges().to_upper()})
 	if data.has("error"):
-		online_events.ev_toast.emit("Комната %s не найдена" % code.to_upper() if data["error"] == "room_not_found" else "Нужно шесть букв или цифр")
+		online_events.ev_toast.emit(tr("Комната %s не найдена") % code.to_upper() if data["error"] == "room_not_found" else tr("Нужно шесть букв или цифр"))
 		return
 	_open_match({"match_id": str(data["match_id"])})
 
@@ -808,7 +808,7 @@ func _take_contracts(request: int, data: Dictionary) -> bool:
 	var notice := "%s/%d/%d" % [data.get("day", ""), int(data.get("now", 0)), late]
 	if late > 0 and not _late_notices.has(notice):
 		_late_notices[notice] = true
-		notices.push("Награда за прошлые дни · +%d" % late, "contracts")
+		notices.push(tr("Награда за прошлые дни · +%d") % late, "contracts")
 	return true
 
 
@@ -1009,7 +1009,7 @@ func _on_invite(code: String, user_ids: Array, company_id: String) -> void:
 	if data.has("error"):
 		online_events.ev_toast.emit("Комната закрыта")
 		return
-	online_events.ev_toast.emit("Приглашения отправлены · %d" % int(data.get("sent", 0)))
+	online_events.ev_toast.emit(tr("Приглашения отправлены · %d") % int(data.get("sent", 0)))
 
 
 func _on_report(user_id: String, reason: String) -> void:
@@ -1063,7 +1063,7 @@ func _on_suggest_name() -> void:
 func _on_link_account(provider: String) -> void:
 	var data := await _client.rpc_async("bc_link", {"provider": provider})
 	if data.has("error"):
-		online_events.ev_toast.emit("Вход через %s появится в версии для магазина" % provider)
+		online_events.ev_toast.emit(tr("Вход через %s появится в версии для магазина") % provider)
 
 
 func _on_delete_account() -> void:

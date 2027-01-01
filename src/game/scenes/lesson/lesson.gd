@@ -262,8 +262,8 @@ func _speak(content: ComicPlateContent, extras: Dictionary = {}) -> int:
 
 ## The lie that Masha has just believed: what it really was and what the player called it.
 func _bluff() -> Dictionary:
-	var words: String = Cards.NOUNS[_duel.claim][0] if _duel.packet.size() == 1 else Cards.PLURALS[_duel.claim]
-	return {"cards": _faces(_duel.packet), "text": bluff_text.replace("{rank}", words)}
+	var words: String = Cards.nominative(_duel.claim, _duel.packet.size())
+	return {"cards": _faces(_duel.packet), "text": tr(bluff_text).replace("{rank}", words)}
 
 
 ## Cards of a plate, face up.
@@ -295,7 +295,7 @@ func _phrases() -> Array:
 func _next_cue(key: String, cues: Array[String]) -> Array:
 	if not _first_times(key, cues.size()):
 		return []
-	return [{"text": cues[int(_shown[key]) - 1].replace("{rank}", Cards.plural(_duel.claim)), "light": ""}]
+	return [{"text": tr(cues[int(_shown[key]) - 1]).replace("{rank}", Cards.plural(_duel.claim)), "light": ""}]
 
 
 func _first_times(what: Variant, times: int) -> bool:

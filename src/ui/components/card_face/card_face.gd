@@ -33,7 +33,7 @@ func _ready() -> void:
 func _refresh() -> void:
 	if rank_label == null:
 		return
-	rank_label.text = Cards.label(Cards.rank_of(card))
+	rank_label.text = Cards.LABELS[Cards.rank_of(card)]
 	var color := red if Cards.is_red(card) else black
 	rank_label.add_theme_color_override("font_color", color)
 	if suit_textures.size() == 4:

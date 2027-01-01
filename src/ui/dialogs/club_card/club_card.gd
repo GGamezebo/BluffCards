@@ -129,7 +129,7 @@ func _watch() -> void:
 ## A missing or empty value takes its row away.
 func show_player(player: Dictionary) -> void:
 	portrait.portrait_id = int(player.get("avatar", 0))
-	name_label.text = str(player.get("name", ""))
+	name_label.text = tr(str(player.get("name", "")))
 	name_label.theme_type_variation = &"NoirCardName"
 	var font := name_label.get_theme_font("font")
 	if font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_label.get_theme_font_size("font_size")).x > name_width:
@@ -175,7 +175,7 @@ func set_relation(state: String, asking: bool = false) -> void:
 		friend_label.theme_type_variation = &"NoirCardDoneTextLong"
 	friend_icon.texture = {SENT: icon_sent, FRIEND: icon_done}.get(state, icon_add)
 	friend_icon.self_modulate = friend_label.get_theme_color("font_color")
-	friend_button.accessibility_name = friend_label.text.replace("\n", " ")
+	friend_button.accessibility_name = tr(friend_label.text).replace("\n", " ")
 
 
 func is_asking() -> bool:

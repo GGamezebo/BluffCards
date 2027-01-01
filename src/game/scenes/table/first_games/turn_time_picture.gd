@@ -29,5 +29,5 @@ func setup(seconds: int) -> void:
 
 func _show_left(share: float) -> void:
 	hand.rotation = TAU * (1.0 - share)
-	seconds_label.text = "· %d с" % ceili(_seconds * share)
+	seconds_label.text = tr("· %d с") % ceili(_seconds * share)
 	glow.ratio = share

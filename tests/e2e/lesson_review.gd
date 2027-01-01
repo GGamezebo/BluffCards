@@ -54,9 +54,10 @@ func _run() -> void:
 	await create_timer(1.0).timeout
 	var events := load("res://src/game/scenes/online/online_events.tres") as OnlineEvents
 	events.ev_start_lesson.emit()
-	await _until(func() -> bool: return _scene("Lesson") != null and _scene("Table") != null)
+	# The closing lobby has a node «Table» of its own: only the one of the lesson counts.
+	await _until(func() -> bool: return _scene("Lesson") != null and _scene("Lesson").find_child("Table", true, false) != null)
 	var lesson := _scene("Lesson")
-	var table := _scene("Table")
+	var table := lesson.find_child("Table", true, false)
 	print("[lesson] table inside the branch: ", lesson.is_ancestor_of(table), ", lobby closed: ", _scene("Lobby") == null)
 	lesson._rng.seed = _seed
 	_rng.seed = _seed

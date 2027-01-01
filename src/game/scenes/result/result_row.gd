@@ -43,7 +43,7 @@ func setup(open: bool, player_name: String) -> void:
 	toggle.disabled = not any
 	toggle.mouse_filter = Control.MOUSE_FILTER_PASS if any else Control.MOUSE_FILTER_IGNORE
 	toggle.focus_mode = Control.FOCUS_ALL if any else Control.FOCUS_NONE
-	toggle.accessibility_name = "Бонусы · %s" % player_name
+	toggle.accessibility_name = tr("Бонусы · %s") % tr(player_name)
 	is_open = open and any
 	_share = 1.0 if is_open else 0.0
 	_lay_out()

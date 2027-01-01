@@ -338,6 +338,9 @@ func initialize(data: Dictionary) -> void:
 		settings_dialog.open_settings()
 		_log.info("settings_open", settings_dialog.levels_summary()))
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
+	_listener.add(settings_dialog.language.changed, func() -> void:
+		_log.info("language", {"code": settings_dialog.language.current()})
+		_render())
 	_listener.add(menu_history.pressed, _open_history)
 	_listener.add(menu_reactions.pressed, _open_reactions)
 	_listener.add(menu_leave.pressed, _open_leave)
@@ -699,7 +702,7 @@ func _render() -> void:
 	title_label.text = "%s - %s" % [v.title(), Cards.players_word(v.seats().size() - _benched.size())]
 	if v.is_lesson():
 		title_label.text = "Избавься от карт"
-	deal_label.text = "Раздача %d" % deal_no if v.mode() == "series" else ""
+	deal_label.text = tr("Раздача %d") % deal_no if v.mode() == "series" else ""
 	if v.is_cup():
 		deal_label.text = "Отбор 6 → 4" if deal_no == 1 else "Финал"
 	if v.is_watching():
@@ -1150,9 +1153,6 @@ func _fit_picker() -> void:
 	trick.check_light.position = picker.position + (grid - trick.check_light.size) * 0.5
 
 
-func _landscape() -> bool:
-	var screen := get_viewport().get_visible_rect().size
-	return screen.x > screen.y
 ## The bottom bar of a PC is lower and closer to the hand; a phone keeps the sizes of the scene.
 func _fit_bar(pc: bool) -> void:
 	if pc == not _bar_home.is_empty():
@@ -1174,6 +1174,9 @@ func _pc_table() -> bool:
 	return _landscape() and not (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"))
 
 
+func _landscape() -> bool:
+	var screen := get_viewport().get_visible_rect().size
+	return screen.x > screen.y
 
 
 ## Opponents clockwise, starting with the player after me (a watcher keeps the seat they left); the final of
@@ -1392,9 +1395,9 @@ func _label_for(v: TableView) -> String:
 			return _lesson_label(dphase, bool(d.get("mandatory", false)))
 		return "Ваш ход"
 	var actor_name := v.seat_name(v.actor())
-	var text := "Ходит %s" % actor_name
+	var text := tr("Ходит %s") % actor_name
 	if dphase == "reply" and bool(d.get("mandatory", false)):
-		text = "%s · проверка" % (actor_name if actor_name.length() <= 6 else actor_name.left(5) + "…")
+		text = tr("%s · проверка") % (actor_name if actor_name.length() <= 6 else actor_name.left(5) + "…")
 	# The seat the watcher left has no portrait to shout its claim from.
 	if v.is_watching() and dphase == "reply" and int(d.get("last", -1)) == v.own_seat():
 		text = "%s %s" % [Cards.shout(int(d.get("claim", -1)), int(d.get("packet", 0))), text]
@@ -1462,11 +1465,11 @@ func _update_timer() -> void:
 		turn_seconds.self_modulate.a = 1.0
 		turn_seconds.visible = timed
 	var seconds := int(ceilf(minf(_turn_left, _turn_total)))
-	var suffix := "  · %d с" % seconds if timed else ""
+	var suffix := tr("  · %d с") % seconds if timed else ""
 	if transfer_button.visible:
-		transfer_button.text = "Перевести" + suffix
+		transfer_button.text = tr("Перевести") + suffix
 	if declare_button.visible:
-		declare_button.text = "Объявить" + suffix
+		declare_button.text = tr("Объявить") + suffix
 	if not timed or not turn_glow.visible:
 		turn_glow.ratio = 1.0
 		turn_glow.stop_pulse()
@@ -1474,7 +1477,7 @@ func _update_timer() -> void:
 		return
 	if turn_glow.visible:
 		turn_glow.start_pulse()
-	turn_seconds.text = ("· %d с" if _view.is_my_turn() else "%d с") % seconds
+	turn_seconds.text = (tr("· %d с") if _view.is_my_turn() else tr("%d с")) % seconds
 	turn_glow.ratio = _turn_left / _turn_total
 	if turn_glow.visible:
 		sfx.time_left(seconds)
@@ -1519,8 +1522,8 @@ func _render_overlays() -> void:
 		var rest: PackedStringArray = []
 		for s in v.seats():
 			if bool(s.get("alive", true)):
-				rest.append(str(s.get("name", "")))
-		watch_dialog.open_dialog("Вы выбыли", "У вас больше всего минусов. Продолжают: %s." % ", ".join(rest), "Наблюдать за столом", LEAVE_FREE)
+				rest.append(tr(str(s.get("name", ""))))
+		watch_dialog.open_dialog(tr("Вы выбыли"), tr("У вас больше всего минусов. Продолжают: %s.") % ", ".join(rest), tr("Наблюдать за столом"), LEAVE_FREE)
 	if v.phase() == "interlude":
 		_open_round()
 	elif round_dialog.visible:
@@ -2086,8 +2089,8 @@ func _show_exit(deal_no: int, minus: int) -> void:
 	if place > 0:
 		_place_seen_deal = deal_no
 		title = "Победа!" if place == 1 else "Поздравляем!"
-		body = "Вы заняли %d-е место%s" % [place, " без минусов!" if minus == 0 else "!"]
-		body += "\nПолные итоги появятся в «Играх» после окончания партии." if free else "\nОставайтесь за столом до конца финала, чтобы увидеть полные итоги и сохранить место."
+		body = tr("Вы заняли %d-е место%s") % [place, tr(" без минусов!") if minus == 0 else "!"]
+		body += tr("\nПолные итоги появятся в «Играх» после окончания партии.") if free else tr("\nОставайтесь за столом до конца финала, чтобы увидеть полные итоги и сохранить место.")
 		_log.info("place_decided", {"place": place, "deal": deal_no})
 	watch_dialog.open_dialog(title, body, "Наблюдать за столом", LEAVE_FREE if free else "")
 	if place == 1:
@@ -2097,7 +2100,7 @@ func _show_exit(deal_no: int, minus: int) -> void:
 ## The watch dialog's text after the own exit: no «−0».
 static func out_dialog_text(minus: int) -> String:
 	if minus > 0:
-		return "Карты закончились. Минусы: −%d. Дождитесь конца раздачи." % minus
+		return TranslationServer.translate("Карты закончились. Минусы: −%d. Дождитесь конца раздачи.") % minus
 	return "Карты закончились. Дождитесь конца раздачи."
 
 
@@ -2416,24 +2419,24 @@ func _history_lines() -> PackedStringArray:
 		var who := _view.seat_name(seat)
 		match str(e.get("t", "")):
 			"deal":
-				out.append("— Раздача %d —" % int(e.get("count", 0)))
+				out.append(tr("— Раздача %d —") % int(e.get("count", 0)))
 			"play":
 				var claim := Cards.claim_text(int(e.get("rank", 0)), int(e.get("count", 0)))
-				var deed := _deed(seat, "объявляет", "объявляете") if bool(e.get("open", false)) else _deed(seat, "переводит", "переводите")
+				var deed := _deed(seat, tr("объявляет"), tr("объявляете")) if bool(e.get("open", false)) else _deed(seat, tr("переводит"), tr("переводите"))
 				out.append("%s: %s" % [deed, claim])
 			"reveal":
 				var loser := int(e.get("loser", -1))
-				out.append("%s %s · %s · %s" % [_deed(seat, "открывает", "открываете"), Cards.label(Cards.rank_of(int(e.get("card", 0)))),
-					"правда" if bool(e.get("truth", false)) else "блеф",
-					"стопку забираете вы" if loser == _view.me() else "стопку забирает %s" % _view.seat_name(loser)])
+				out.append("%s %s · %s · %s" % [_deed(seat, tr("открывает"), tr("открываете")), Cards.label(Cards.rank_of(int(e.get("card", 0)))),
+					tr("правда") if bool(e.get("truth", false)) else tr("блеф"),
+					tr("стопку забираете вы") if loser == _view.me() else tr("стопку забирает %s") % _view.seat_name(loser)])
 			"four":
-				out.append("%s · четвёрка %s → −1" % [who, Cards.plural(int(e.get("rank", 0)))])
+				out.append(tr("%s · четвёрка %s → −1") % [who, Cards.plural(int(e.get("rank", 0)))])
 			"out":
-				out.append("%s · карт не осталось" % who)
+				out.append(tr("%s · карт не осталось") % who)
 			"eliminated":
-				out.append(_deed(seat, "выбывает из серии", "выбываете из серии"))
+				out.append(_deed(seat, tr("выбывает из серии"), tr("выбываете из серии")))
 			"surrender":
-				out.append(_deed(seat, "сдаётся", "сдаётесь"))
+				out.append(_deed(seat, tr("сдаётся"), tr("сдаётесь")))
 	return out
 
 
@@ -2543,14 +2546,14 @@ func _open_leave() -> void:
 	if v.is_lesson():
 		leave_dialog.open_dialog("Покинуть стол?", "Учебную раздачу можно пройти позже из аккаунта.", "Остаться", "Покинуть стол")
 	elif v.leave_cost() == "surrender":
-		leave_dialog.open_dialog("Сдаться?", "Вы сразу вылетите из турнира: последнее место среди оставшихся%s.%s"
-			% [" и без приза" if chips else "", " Взнос сгорит." if v.fee() > 0 else ""], "Остаться", "Сдаться")
+		leave_dialog.open_dialog("Сдаться?", tr("Вы сразу вылетите из турнира: последнее место среди оставшихся%s.%s")
+			% [tr(" и без приза") if chips else "", tr(" Взнос сгорит.") if v.fee() > 0 else ""], tr("Остаться"), tr("Сдаться"))
 	elif v.leave_cost() == "forfeit":
-		leave_dialog.open_dialog("Покинуть стол?", "Бот доиграет за вас. Место появится в «Играх»%s."
-			% (", но фишек за него не будет" if chips else ""), "Остаться", "Покинуть стол")
+		leave_dialog.open_dialog("Покинуть стол?", tr("Бот доиграет за вас. Место появится в «Играх»%s.")
+			% (tr(", но фишек за него не будет") if chips else ""), tr("Остаться"), tr("Покинуть стол"))
 	elif v.mode() == "series" and v.me() >= 0:
-		leave_dialog.open_dialog("Покинуть стол?", "Вы уже выбыли. Место%s сохранится, итог турнира появится в «Играх»."
-			% (" и приз" if chips else ""), "Остаться", "Покинуть стол")
+		leave_dialog.open_dialog("Покинуть стол?", tr("Вы уже выбыли. Место%s сохранится, итог турнира появится в «Играх».")
+			% (tr(" и приз") if chips else ""), tr("Остаться"), tr("Покинуть стол"))
 	else:
 		_leave_table()
 
@@ -2564,12 +2567,12 @@ func _leave_table() -> void:
 
 func _round_title() -> String:
 	var out: Array = _view.result().get("out", [])
-	var title := "Вы выбыли" if out.has(float(_view.me())) or out.has(_view.me()) else "Раздача %d" % int(_view.data.get("deal_no", 0))
+	var title := tr("Вы выбыли") if out.has(float(_view.me())) or out.has(_view.me()) else tr("Раздача %d") % int(_view.data.get("deal_no", 0))
 	if not _view.is_in_game() and not out.has(float(_view.me())):
-		title = "Наблюдение · раздача %d" % int(_view.data.get("deal_no", 0))
+		title = tr("Наблюдение · раздача %d") % int(_view.data.get("deal_no", 0))
 	if _view.kind() == "public" and _view.is_in_game():
-		title = "Вы в финале"
-	return "%s · дальше через %d с" % [title, int(ceilf(_next_left))]
+		title = tr("Вы в финале")
+	return tr("%s · дальше через %d с") % [title, int(ceilf(_next_left))]
 
 
 func _open_round() -> void:
@@ -2604,9 +2607,9 @@ func _open_round() -> void:
 		round_list.add_child(line)
 		var fate := ""
 		if out.has(float(seat)) or out.has(seat):
-			fate = " · выбыл"
+			fate = tr(" · выбыл")
 		elif not bool(v.seat(seat).get("alive", true)):
-			fate = " · сдался"
+			fate = tr(" · сдался")
 		line.setup("%d. %s" % [i + 1, v.seat_name(seat)], "−%d%s" % [int(s.get("minus", 0)), fate])
 	var alive := v.is_in_game()
 	var is_ready := bool(v.seat(v.me()).get("ready", false))
@@ -2659,7 +2662,7 @@ func _on_connection(online: bool) -> void:
 		offline_dialog.hide()
 	else:
 		club_card.close()
-		offline_dialog.open_dialog("Связь потеряна", "Возвращаемся к столу." + ("" if _view.is_watching() else " Пока вас нет, за вас ходит бот."))
+		offline_dialog.open_dialog("Связь потеряна", tr("Возвращаемся к столу.") + ("" if _view.is_watching() else tr(" Пока вас нет, за вас ходит бот.")))
 
 
 func _update_wide() -> void:

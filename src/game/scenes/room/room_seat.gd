@@ -25,4 +25,4 @@ func setup(seat: int, kind: String, player_name: String, avatar_id: int, host: b
 	button.visible = kind == "free"
 	if kind != "free":
 		avatar.setup(avatar_id, avatar_name if not avatar_name.is_empty() else player_name)
-	name_label.text = ("★ " if host else "") + (player_name if kind != "free" else "Свободно")
+	name_label.text = ("★ " if host else "") + (tr(player_name) if kind != "free" else tr("Свободно"))

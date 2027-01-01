@@ -136,8 +136,8 @@ func _render() -> void:
 		"Ваша постоянная компания\nСоздайте комнату, в которую удобно возвращаться.",
 		"Знакомства начинаются за столом\nПосле игры здесь появятся ваши соперники."][_tab]
 	new_company_button.visible = _tab == 1 or (_tab == 0 and not _invited.is_empty())
-	new_company_button.text = "Сохранить компанию · %d" % _invited.size() if not _invited.is_empty() else "Создать компанию"
-	main_button.text = "Позвать выбранных · %d" % _invited.size() if not _invited.is_empty() else "Создать комнату"
+	new_company_button.text = tr("Сохранить компанию · %d") % _invited.size() if not _invited.is_empty() else tr("Создать компанию")
+	main_button.text = tr("Позвать выбранных · %d") % _invited.size() if not _invited.is_empty() else tr("Создать комнату")
 
 
 func _add_company_tile(company: Dictionary) -> void:
@@ -147,22 +147,22 @@ func _add_company_tile(company: Dictionary) -> void:
 	for id: String in members:
 		if _online_ids.has(id) and not targets.has(id):
 			targets.append(id)
-	var subtitle := "%s · %d чел." % [company["code"], members.size() + 1]
+	var subtitle := tr("%s · %d чел.") % [company["code"], members.size() + 1]
 	if not targets.is_empty():
-		subtitle = "%s · %d в сети" % [company["code"], targets.size()]
+		subtitle = tr("%s · %d в сети") % [company["code"], targets.size()]
 	tile.setup(str(company["id"]), str(company["name"]), subtitle, "→" if targets.is_empty() else "")
 	tile.ev_tile_pressed.connect(func(key: String) -> void: ev_open_company.emit(key))
 	if company.has("owner"):
 		tile.badge_label.hide()
 		var manage := MANAGE.instantiate() as Button
 		tile.get_node("Margin/Row").add_child(manage)
-		manage.accessibility_name = "Управление · %s" % company["name"]
+		manage.accessibility_name = tr("Управление · %s") % company["name"]
 		manage.pressed.connect(func() -> void: ev_manage_company.emit(company, _data))
 	if not targets.is_empty():
 		var gather := INVITE.instantiate() as Button
 		tile.get_node("Margin/Row").add_child(gather)
 		gather.text = "Собрать"
-		gather.accessibility_name = "Собрать · %s" % company["name"]
+		gather.accessibility_name = tr("Собрать · %s") % company["name"]
 		gather.pressed.connect(func() -> void: ev_gather_company.emit(tile.key, targets.duplicate()))
 
 
@@ -182,7 +182,7 @@ func _add_friend_tile(f: Dictionary) -> void:
 			if f.get("online", false) and _invited.is_empty():
 				var invite := INVITE.instantiate() as Button
 				tile.get_node("Margin/Row").add_child(invite)
-				invite.accessibility_name = "Позвать %s" % f["name"]
+				invite.accessibility_name = tr("Позвать %s") % tr(str(f["name"]))
 				invite.pressed.connect(func() -> void: ev_create_room.emit([id]))
 				tile.subtitle_label.add_theme_color_override("font_color", Color("71d9ab"))
 		1:

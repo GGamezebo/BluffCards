@@ -443,10 +443,10 @@ func _render() -> void:
 		winner_sub.text = "Первое место"
 	elif mine >= 0:
 		winner_names.text = "Вы"
-		winner_sub.text = "Ваше место · %d" % place if place > 0 else "Стол завершён"
+		winner_sub.text = tr("Ваше место · %d") % place if place > 0 else tr("Стол завершён")
 	else:
 		winner_names.text = "Общая победа" if shared else (names[0] if not names.is_empty() else "Стол завершён")
-		winner_sub.text = "Ваше место · %d" % place if place > 0 else ("Победители стола" if shared else "Победитель стола")
+		winner_sub.text = tr("Ваше место · %d") % place if place > 0 else (tr("Победители стола") if shared else tr("Победитель стола"))
 	for child in places_box.get_children():
 		places_box.remove_child(child)
 		child.queue_free()
@@ -467,11 +467,11 @@ func _render() -> void:
 			var shot: Variant = res.get("progress")
 			if shot is Dictionary and int(shot.get("prestige", 0)) > 0:
 				%CupProgress.show()
-				%CupProgress.text = "+%d престижа" % int(shot.prestige)
+				%CupProgress.text = tr("+%d престижа") % int(shot.prestige)
 			if shot is Dictionary and int(shot.get("rankAfter", 0)) > 0:
 				var prior := int(shot.get("rankBefore", 0))
 				var rank := int(shot.rankAfter)
-				%CupProgress.text += "\nСезон #" + (("%d → #" % prior) if prior and prior != rank else "") + str(rank)
+				%CupProgress.text += tr("\nСезон #") + (("%d → #" % prior) if prior and prior != rank else "") + str(rank)
 	var penalties := {}
 	# Tournament standings describe the last deal only. They are not tournament totals.
 	if view.mode() == "quick":
@@ -540,7 +540,7 @@ func _render() -> void:
 			cells.get_node("Respect").visible = can_respect
 			var button := cells.get_node("Respect/Button") as Button
 			button.visible = can_respect and not own
-			button.tooltip_text = "Уважение · " + view.seat_name(seat)
+			button.tooltip_text = tr("Уважение · ") + view.seat_name(seat)
 			if _respected.has(seat):
 				_mark_respected(button)
 			button.pressed.connect(_on_respect.bind(seat, button))
@@ -628,7 +628,7 @@ func _fit_wide() -> void:
 
 ## The result is about my seat even when a bot has finished the game for me.
 func _name_of(seat: int) -> String:
-	return "Вы" if seat == table_view.own_seat() else table_view.seat_name(seat)
+	return tr("Вы") if seat == table_view.own_seat() else table_view.seat_name(seat)
 
 
 func _open_card(seat: int, target: String, minus: int) -> void:

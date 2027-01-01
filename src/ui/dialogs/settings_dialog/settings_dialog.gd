@@ -2,7 +2,7 @@
 class_name SettingsDialog
 extends ModalDialog
 
-## «Настройки» (sound): a compact teal club panel over the dimmed screen with one `VolumeRow` per
+## «Настройки» (sound, language): a compact teal club panel over the dimmed screen with one `VolumeRow` per
 ## bus — mute button, percent, slider. Changes apply at once and are kept on the device by
 ## `levels` (saved on a toggle, at the end of a drag and on close); no save button. Not on the
 ## window stack: Escape / back closes it first. Keyboard / gamepad: up/down picks a row, left/right
@@ -10,6 +10,9 @@ extends ModalDialog
 
 @export var levels: AudioLevels
 @export var rows: Array[VolumeRow] = []
+@export var language: LanguageChoice
+## One option per language, in the order of `language.codes`.
+@export var language_switch: Segmented
 ## Short sound played through the sounds bus when its slider is let go above zero.
 @export var preview: AudioStreamPlayer
 
@@ -27,6 +30,7 @@ func _ready() -> void:
 		row.ev_toggle.connect(_on_toggle.bind(row))
 		row.ev_level.connect(_on_level.bind(row))
 		row.ev_released.connect(_on_released.bind(row))
+	language_switch.ev_selected.connect(func(index: int) -> void: language.select(language.codes[index]))
 	_link_focus()
 	_refresh()
 
@@ -87,6 +91,7 @@ func _save() -> void:
 func _refresh() -> void:
 	for row in rows:
 		row.show_state(levels.level(row.bus), levels.is_silent(row.bus))
+	language_switch.select(language.codes.find(language.current()))
 
 
 ## Up / down move between the sliders and wrap, so focus never leaves the dialog for the screen below.
