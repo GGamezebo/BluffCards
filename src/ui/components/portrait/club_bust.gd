@@ -92,7 +92,7 @@ func _refresh() -> void:
 		elif _cache.has(portrait_id):
 			face.texture = _cache[portrait_id]
 			_reveal(false)
-		elif download.request(web_root + "bust-%d.webp" % portrait_id) == OK:
+		elif download.request(url(portrait_id)) == OK:
 			_pending = portrait_id
 			if not _gave_up:
 				_wait()
@@ -131,18 +131,33 @@ static func has_bust(id: int) -> bool:
 	return str(id) in _available
 
 
+static func url(id: int) -> String:
+	return web_root + "bust-%d.webp" % id
+
+
+static func needs_download(id: int) -> bool:
+	return not web_root.is_empty() and id not in [0, 1] and has_bust(id) and not _cache.has(id)
+
+
+## The downloaded file → the cache. False = not a picture.
+static func keep(id: int, data: PackedByteArray) -> bool:
+	var image := Image.new()
+	if image.load_webp_from_buffer(data) != OK:
+		return false
+	if not _cache.has(id) and _cache.size() >= CACHE_SIZE:
+		_cache.erase(_cache.keys()[0])
+	_cache[id] = ImageTexture.create_from_image(image)
+	return true
+
+
 func _received(result: int, status: int, _headers: PackedStringArray, data: PackedByteArray) -> void:
 	var id := _pending
 	_pending = -1
 	if id != portrait_id:
 		return
-	var image := Image.new()
-	if result != HTTPRequest.RESULT_SUCCESS or status != 200 or image.load_webp_from_buffer(data) != OK:
+	if result != HTTPRequest.RESULT_SUCCESS or status != 200 or not keep(id, data):
 		_give_up()
 		return
-	if _cache.size() >= CACHE_SIZE:
-		_cache.erase(_cache.keys()[0])
-	_cache[id] = ImageTexture.create_from_image(image)
 	if _gave_up:
 		return
 	face.texture = _cache[id]

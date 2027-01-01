@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://src/game/scenes/lobby/leaders/board_mastery.tres" id="mastery"]
 
 [ext_resource type="Script" path="res://src/game/scenes/lobby/leaders/leaders_window.gd" id="1_s"]
+[ext_resource type="Script" path="res://src/ui/components/portrait/bust_preload.gd" id="busts"]
 [ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="2_noir"]
 [ext_resource type="PackedScene" path="res://src/ui/components/segmented/segmented.tscn" id="3_seg"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/leader_row.tscn" id="4_row"]
@@ -44,7 +45,7 @@ width = 8
 height = 64
 fill_to = Vector2(0, 1)
 
-[node name="Leaders" type="Control" node_paths=PackedStringArray("podiums", "scope_switch", "tabs", "heading_label", "season_left_label", "scroll", "body", "list", "note_label", "dock", "dock_title_row", "dock_title", "near_panel", "near_list", "goal_label", "join_box", "join_label", "tournaments_button")]
+[node name="Leaders" type="Control" node_paths=PackedStringArray("podiums", "scope_switch", "tabs", "heading_label", "season_left_label", "scroll", "body", "list", "note_label", "dock", "dock_title_row", "dock_title", "near_panel", "near_list", "goal_label", "join_box", "join_label", "tournaments_button", "busts")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -74,6 +75,12 @@ goal_label = NodePath("Margin/Box/Dock/Goal")
 join_box = NodePath("Margin/Box/Dock/Join")
 join_label = NodePath("Margin/Box/Dock/Join/Text")
 tournaments_button = NodePath("Margin/Box/Dock/Join/Tournaments")
+busts = NodePath("Busts")
+
+[node name="Busts" type="HTTPRequest" parent="."]
+timeout = 10.0
+body_size_limit = 262144
+script = ExtResource("busts")
 
 [node name="Night" type="ColorRect" parent="."]
 layout_mode = 1

@@ -77,6 +77,8 @@ const LIVE_TABLE := preload("res://src/game/scenes/lobby/live_table.tscn")
 @onready var live_tables: VBoxContainer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables
 @onready var _table_refresh: Timer = $Column/Frame/Windows/Home/Scroll/Box/LiveTables/Refresh
 var _tables: Array = []
+## Rest of the menu before «Лидеры» load ahead: the start of the game goes first.
+@onready var _leaders_ahead: Timer = $LeadersAhead
 
 @onready var online_badge: Label = $Column/Frame/Dock/Friends/Online
 const CompanyControls := preload("res://src/game/scenes/lobby/company_controls.gd")
@@ -235,6 +237,9 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(delete_dialog.ev_secondary, delete_dialog.close)
 	_listener.add(online_events.ev_status, home_window.set_status)
 	_listener.add(online_events.ev_leaders, leaders_window.setup)
+	_listener.add(_leaders_ahead.timeout, func() -> void:
+		if _is_quiet():
+			leaders_window.load_ahead())
 	_listener.add(online_events.ev_social, _show_social)
 	_listener.add(_table_refresh.timeout, func() -> void:
 		if profile.signed_in and home_window.is_visible_in_tree() and not _finding:
@@ -262,6 +267,7 @@ func initialize(data: Dictionary) -> void:
 
 func deinit() -> void:
 	_table_refresh.stop()
+	_leaders_ahead.stop()
 	_listener.deinit()
 	if _rewards_wait != null:
 		_rewards_wait.kill()
@@ -502,6 +508,8 @@ func _on_profile_changed() -> void:
 	account_window.setup(profile)
 	%PassPanel.setup(profile)
 	if _profile_owner != profile.user_id:
+		if not _profile_owner.is_empty():
+			leaders_window.forget()
 		_profile_owner = profile.user_id
 		for dialog in [%AccountDialog, %LinkDialog, %TrophyDialog, %CollectionDialog, delete_dialog]:
 			dialog.close()
@@ -531,6 +539,8 @@ func _is_quiet() -> bool:
 
 ## Asked again after the pause: by then another player or window may be here.
 func _offer_rewards() -> void:
+	if _is_quiet() and _leaders_ahead.is_stopped():
+		_leaders_ahead.start()
 	if _is_quiet() and not profile.season_envelope.is_empty():
 		var envelope_key := "%s/%d" % [profile.user_id, profile.season_envelope.season]
 		if _season_shown != envelope_key:

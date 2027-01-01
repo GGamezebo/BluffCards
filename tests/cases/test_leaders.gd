@@ -229,3 +229,64 @@ func test_season_envelope() -> void:
 	player.apply({"season_king":false,"title":""})
 	expect(not player.owned_titles().has("season_king"),"expires")
 	await _close(scene)
+
+
+## The first table comes while the menu rests, the others once the player is in the window, one by one.
+func test_tables_load_ahead() -> void:
+	var scene := await _open()
+	var window: LeadersWindow = scene.leaders_window
+	scene.window_stack.open_stacked_window(scene.home_window)
+	window.forget()
+	_requests.clear()
+	scene.profile.apply({"user_id": "ahead", "named": true, "visited": true, "lesson_done": true, "completed_games": 9})
+	scene._on_profile_changed()
+	expect(scene._is_quiet() and not scene._leaders_ahead.is_stopped() and _requests.is_empty(), "the menu comes up first")
+	scene._leaders_ahead.timeout.emit()
+	expect_eq(_requests, [["season", "all"]], "then the table the window opens with")
+	scene.online_events.ev_leaders.emit(Demo.answer("season", "all", "far"))
+	scene._leaders_ahead.timeout.emit()
+	expect_eq(_requests.size(), 1, "once, and nothing else from the menu")
+	scene.window_stack.open_stacked_window(window)
+	expect(not window.note_label.visible and window.list.get_child_count() == 7, "no waiting when it opens")
+	for board: String in ["season", "streak", "mastery", "hall"]:
+		scene.online_events.ev_leaders.emit(Demo.answer(board, "all", "far"))
+	expect_eq(_requests.slice(1), [["season", "all"], ["streak", "all"], ["mastery", "all"], ["hall", "all"], ["rich", "all"]], "a fresh one, then the other tabs")
+	_press(window.tabs, 3)
+	expect_eq(window.list.get_child_count(), 7, "the next tab is ready too")
+	window.forget()
+	window.on_window_enter()
+	_requests.clear()
+	scene.online_events.ev_leaders.emit({"error": "offline", "board": "hall", "scope": "all"})
+	expect(_requests.is_empty() and window._ahead.is_empty(), "no chain of requests without a connection")
+	await _close(scene)
+
+
+func test_portraits_load_ahead() -> void:
+	var old_root := ClubBust.web_root
+	var previous := ClubBust._available
+	var scene := await _open()
+	var window: LeadersWindow = scene.leaders_window
+	var busts := window.busts
+	busts.want([35, 36])
+	expect(busts._loading < 0 and busts._queue.is_empty(), "nothing to download outside the web")
+	scene.window_stack.open_stacked_window(scene.home_window)
+	ClubBust.web_root = "http://127.0.0.1:1/"
+	ClubBust._available = PackedStringArray(["35", "36", "37"])
+	busts.request_completed.disconnect(busts._received) # only the replies given here count
+	var rows: Array = [35, 1, 36, 37].map(func(id: int) -> Dictionary: return {"avatar": id, "score": 1})
+	window.setup({"board": "season", "scope": "all", "rows": rows})
+	expect_eq([busts._loading, busts._queue], [35, [1, 36]], "the three of the podium")
+	busts.cancel_request()
+	busts._received(HTTPRequest.RESULT_SUCCESS, 200, [], FileAccess.get_file_as_bytes(ClubBust.DIRECTORY + "35.webp"))
+	expect(not ClubBust.needs_download(35) and busts._loading == 36, "one is kept, the next goes, a built-in one is skipped")
+	busts.cancel_request()
+	busts._received(HTTPRequest.RESULT_CANT_CONNECT, 0, [], PackedByteArray())
+	expect(ClubBust.needs_download(36) and busts._loading < 0, "a failed one is left to its bust")
+	scene.window_stack.open_stacked_window(window)
+	await _layout()
+	var first: ClubBust = window.podiums[0].places[0].portrait
+	expect(first.face.texture.get_height() == 480 and first.face.self_modulate.a == 1.0, "there at once when the window opens")
+	ClubBust._cache.erase(35)
+	ClubBust.web_root = old_root
+	ClubBust._available = previous
+	await _close(scene)

@@ -484,6 +484,10 @@ theme_override_constants/separation = 8
 [node name="Refresh" type="Timer" parent="Column/Frame/Windows/Home/Scroll/Box/LiveTables"]
 wait_time = 20.0
 
+[node name="LeadersAhead" type="Timer" parent="."]
+wait_time = 1.5
+one_shot = true
+
 [node name="Plaque" type="MarginContainer" parent="Column/Frame/Windows/Home/Scroll/Box"]
 layout_mode = 2
 theme_override_constants/margin_left = 24

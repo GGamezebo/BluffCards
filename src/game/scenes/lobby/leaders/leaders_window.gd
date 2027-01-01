@@ -4,7 +4,8 @@ extends Control
 ## «Лидеры»: five club tables, everybody or friends only.
 ## The top with a podium, then the player: neighbours and what is left to the next place.
 ## Data = the answer of RPC bc_leaders; the last answer of every table is kept and shown at once
-## while a fresh one loads.
+## while a fresh one loads. The first table comes ahead, in the quiet menu (`load_ahead`), the others once the
+## player is here; with each come the portraits of its podium.
 
 signal ev_request(board: String, scope: String)
 signal ev_tournaments
@@ -46,10 +47,13 @@ const SCOPES: Array[String] = ["all", "friends"]
 @export var join_box: Control
 @export var join_label: Label
 @export var tournaments_button: Button
+@export var busts: BustPreload
 
 ## "board/scope" → last answer.
 var _shown := ""
 var _answers: Dictionary = {}
+## Boards still to load ahead, one after another.
+var _ahead: Array[String] = []
 
 
 func _ready() -> void:
@@ -79,11 +83,30 @@ func _ready() -> void:
 
 func on_window_enter() -> void:
 	_open_table()
+	_ahead.clear()
+	for style in boards:
+		if style != _style():
+			_ahead.append(style.board)
+
+
+## The table the window opens with, asked before the player comes.
+func load_ahead() -> void:
+	if not _answers.has(_key()):
+		ev_request.emit(_style().board, SCOPES[scope_switch.selected])
+
+
+func _load_next() -> void:
+	while not _ahead.is_empty():
+		var board: String = _ahead.pop_front()
+		if not _answers.has("%s/%s" % [board, SCOPES[0]]):
+			ev_request.emit(board, SCOPES[0])
+			return
 
 
 func setup(data: Dictionary) -> void:
 	var key := "%s/%s" % [data.get("board", ""), data.get("scope", "")]
 	if data.has("error"):
+		_ahead.clear() # no connection: every tab asks for itself
 		if key == _key() and not _answers.has(key):
 			_clear()
 			note_label.text = "Не удалось загрузить таблицу. Проверьте связь и откройте её ещё раз."
@@ -91,6 +114,13 @@ func setup(data: Dictionary) -> void:
 		return
 	var previous: Dictionary = _answers.get(key, {})
 	_answers[key] = data
+	_load_next()
+	# On screen the podium loads its own portraits.
+	if key != _key() or not is_visible_in_tree():
+		var faces: Array[int] = []
+		for row: Dictionary in data.get("rows", []).slice(0, podiums[0].places.size()):
+			faces.append(int(row.get("avatar", 0)))
+		busts.want(faces)
 	if key != _key():
 		return
 	if (key == _shown and not previous.is_empty()
@@ -105,6 +135,7 @@ func setup(data: Dictionary) -> void:
 ## Another account must not see the tables of the previous one.
 func forget() -> void:
 	_answers.clear()
+	_ahead.clear()
 	_shown = ""
 
 
