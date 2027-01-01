@@ -71,7 +71,7 @@ function Upload([string]$local, [string]$remotePath) {
 	$partSize = 2MB
 	$size = (Get-Item $local).Length
 	$count = [Math]::Max(1, [Math]::Ceiling($size / $partSize))
-	$part = Join-Path $env:TEMP "bluffcards-part-$stamp"
+	$part = Join-Path $env:TEMP "bluffcards-part-$Site-$stamp"
 	$buffer = New-Object byte[] $partSize
 	$in = [IO.File]::OpenRead($local)
 	try {
@@ -236,9 +236,9 @@ if (-not $SkipWeb) {
 	$send = @($files | Where-Object { $_.Name -notin $same } | ForEach-Object Name)
 	Write-Output "already on the host: $($same.Count) files, changed: $($send -join ', ')"
 
-	$up = "/tmp/bluffcards-up-$stamp"
+	$up = "/tmp/bluffcards-up-$Site-$stamp"
 	$new = "$Remote/web.new-$stamp"
-	$tmp = Join-Path $env:TEMP "bluffcards-up-$stamp"
+	$tmp = Join-Path $env:TEMP "bluffcards-up-$Site-$stamp"
 	New-Item -ItemType Directory -Force $tmp | Out-Null
 	try {
 		$patched = $false
