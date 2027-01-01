@@ -150,6 +150,23 @@ test('draw starts with the opener of the finished round', function () {
   expectEq(d.players[2].hand.length, 3, 'over hand size: no draw');
 });
 
+test('a short deck is shared one card at a time', function () {
+  var d = scripted([[c(4, 0)], [c(5, 0), c(5, 1)], [c(6, 0)], [c(7, 0), c(7, 1), c(7, 2), c(8, 0)]],
+    [c(12, 1), c(11, 1), c(10, 1), c(9, 1), c(8, 1)]);
+  d.handSize = 4;
+  d.actor = 1;
+  d.opener = 1;
+  d.play(1, [c(5, 0)], 5);
+  d.check(2, 0); // truth: player 2 takes the card → 1, 1, 2, 4 cards
+  d.takeEvents();
+  d.settle();
+  var draws = d.takeEvents().filter(function (e) { return e.t === 'draw'; });
+  expectEq(draws.map(function (e) { return e.seat; }), [1, 2, 0, 1, 2], 'in turn from the opener, past the full hand');
+  expect(draws.every(function (e) { return e.count === 1 && (e.cards || []).length === 1; }), 'one card at a time');
+  expectEq(d.players.map(function (p) { return p.hand.length; }), [2, 3, 4, 4], 'nobody takes the whole deck');
+  expectEq(d.deck.length, 0, 'the deck is out');
+});
+
 test('fours burn from the pile and during the draw', function () {
   var d = scripted([[c(8, 0), c(8, 1), c(8, 2), c(1, 0)], [c(8, 3), c(2, 0)], [c(3, 0), c(4, 0)]], []);
   d.play(0, [c(1, 0)], 8); // lie
@@ -162,15 +179,15 @@ test('fours burn from the pile and during the draw', function () {
   d.check(2, 0); // truth → player 2 takes the eight
   d.settle();
   expectEq(d.players[2].minus.length, 0, 'one eight is not a four');
-  // Deck top is the last element: player 0 draws four sixes, they burn, then 7♣ fills the hand.
-  var e = scripted([[c(1, 0)], [c(2, 0)]], [c(7, 0), c(6, 0), c(6, 1), c(6, 2), c(6, 3)]);
+  // Deck top is the last element, player 1 ends with a full hand: player 0 draws four sixes, they burn, then 7♣ fills the hand.
+  var e = scripted([[c(1, 0)], [c(2, 0), c(3, 0), c(4, 0)]], [c(7, 0), c(6, 0), c(6, 1), c(6, 2), c(6, 3)]);
   e.handSize = 4;
   e.play(0, [c(1, 0)], 1);
   e.check(1, 0);
   e.settle(); // truth: checker takes the card; opener 0 draws first
   expectEq(e.players[0].minus, [6], 'drawn four burns at once');
   expectEq(e.players[0].hand, [c(7, 0)], 'keeps drawing after the burn');
-  expectEq(cardsInPlay(e), 7, 'cards conserved');
+  expectEq(cardsInPlay(e), 9, 'cards conserved');
 });
 
 test('leaving the deal with the last cards when the deck is empty', function () {

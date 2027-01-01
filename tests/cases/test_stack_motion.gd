@@ -109,6 +109,28 @@ func test_draw_flies_from_deck_into_hand_and_stack() -> void:
 	await _close(scene)
 
 
+func test_cards_dealt_in_turn_keep_their_places() -> void:
+	var scene := await _open()
+	var view: Dictionary = scene.demo_view.data.duplicate(true)
+	view["hand"] = [8, 17, 27, 34, 38, 43, 48, 2, 3]
+	view["seats"][0]["cards"] = 9
+	view["seats"][3]["cards"] = 4
+	view["deal"]["deck"] = 18
+	scene.match_events.ev_view.emit(view, [
+		{"t": "draw", "seat": 3, "count": 1}, {"t": "draw", "seat": 0, "count": 1, "cards": [2]},
+		{"t": "draw", "seat": 3, "count": 1}, {"t": "draw", "seat": 0, "count": 1, "cards": [3]},
+	])
+	var fan: Control = scene.hand.fan
+	var incoming := fan.get_children().filter(func(card: Node) -> bool: return (card as CardFace).card in [2, 3])
+	expect_eq(incoming.size(), 2, "both own cards have their places from the start")
+	expect(incoming.all(func(card: Node) -> bool: return (card as Control).modulate.a == 0.0), "hidden until they land")
+	await _wait_idle(scene)
+	expect_eq(scene.deck_label.text, "18", "the deck matches the server")
+	expect_eq(_seat(scene, 3).hand_stack.count, 4, "the opponent's cards landed")
+	expect_eq(fan.get_child_count(), 9, "every own card once")
+	await _close(scene)
+
+
 func test_collected_pile_lands_in_my_hand_then_four_burns() -> void:
 	var scene := await _open()
 	var view := await _reveal(scene, 45, true, 0)

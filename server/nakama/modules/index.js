@@ -813,31 +813,24 @@ var Deal = /** @class */ (function () {
         }
         return burned;
     };
-    /** Everyone still in the deal draws up to the hand size, in order from `first`. A four burns
-     *  as soon as it forms and the player keeps drawing to a full hand (prototype game.js). */
+    /** The deck is dealt one card at a time around the table from `first`, past those who have left or
+     *  hold a full hand, until every hand is full or the deck is empty: a short deck is shared evenly.
+     *  A four burns as soon as it forms and its player is short of cards again. */
     Deal.prototype.draw = function (first) {
         var n = this.players.length;
-        for (var offset = 0; offset < n; offset++) {
-            var p = this.players[(first + offset) % n];
-            if (p.exit !== 0)
-                continue;
-            var drawn = [];
-            while (p.hand.length < this.handSize && this.deck.length > 0) {
+        var dealt = true;
+        while (dealt) {
+            dealt = false;
+            for (var offset = 0; offset < n && this.deck.length > 0; offset++) {
+                var p = this.players[(first + offset) % n];
+                if (p.exit !== 0 || p.hand.length >= this.handSize)
+                    continue;
                 var card = this.deck.pop();
                 p.hand.push(card);
-                drawn.push(card);
-                var same = 0;
-                for (var i = 0; i < p.hand.length; i++)
-                    if (rankOf(p.hand[i]) === rankOf(card))
-                        same++;
-                if (same === 4) {
-                    this.events.push({ t: 'draw', seat: p.seat, count: drawn.length, cards: drawn });
-                    drawn = [];
-                    this.takeFours(p);
-                }
+                this.events.push({ t: 'draw', seat: p.seat, count: 1, cards: [card] });
+                this.takeFours(p);
+                dealt = true;
             }
-            if (drawn.length > 0)
-                this.events.push({ t: 'draw', seat: p.seat, count: drawn.length, cards: drawn });
         }
     };
     return Deal;

@@ -1556,7 +1556,9 @@ func _animate(events: Array, entrance: bool = false) -> void:
 					_set_busy_label("")
 				await _animate_collect(e, seat, count)
 			"draw":
-				await _animate_draw(e, seat, count, dealing)
+				# The whole run flies at once; its other events are already in the air.
+				if index == 0 or str(events[index - 1].get("t", "")) != "draw":
+					await _animate_draws(_draw_run(events, index), dealing)
 			"four":
 				await _animate_four(e, seat, index + 1 < events.size() and str(events[index + 1].get("t", "")) == "four")
 			"out":
@@ -1732,32 +1734,58 @@ func _take_from_table(flight: Dictionary, loose: Array, i: int, share: int) -> v
 
 ## Deck → player, one card after another. The next player's cards leave as soon as these are off
 ## the deck, so a deal flows round the table.
-func _animate_draw(e: Dictionary, seat: int, count: int, dealing: bool) -> void:
-	var mine := seat == _view.me() and seat >= 0 and e.has("cards")
+## The draws in a row from `from`: the deck deals them without a stop, one card after another.
+func _draw_run(events: Array, from: int) -> Array:
+	var run: Array = []
+	for i in range(from, events.size()):
+		if str(events[i].get("t", "")) != "draw":
+			break
+		run.append(events[i])
+	return run
+
+
+## Cards leave the deck in the order of `draws`. The own ones get all their places in the hand first,
+## so the fan is laid out once and no card in flight loses its place.
+func _animate_draws(draws: Array, dealing: bool) -> void:
 	var gap := motion.deal_stagger_sec
-	var flights: Array = []
-	if mine:
-		var cards := _ints(e["cards"])
-		_shown_hand.append_array(cards)
-		var targets := hand.show_incoming(_shown_hand, cards)
-		for i in cards.size():
-			flights.append({"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "target": targets[i], "card": cards[i],
-				"face_to": true, "match": true, "delay": i * gap, "depart": _deal_one.bind(dealing), "land": _own_card_landed})
-	else:
+	var own: Array = []
+	for e: Dictionary in draws:
+		if _is_own_draw(e):
+			own.append_array(_ints(e["cards"]))
+	var targets: Array = []
+	if not own.is_empty():
+		_shown_hand.append_array(own)
+		targets = hand.show_incoming(_shown_hand, own)
+	var by_seat := {}
+	var order := 0
+	var own_index := 0
+	for e: Dictionary in draws:
+		var seat := int(e.get("seat", -1))
+		var mine := _is_own_draw(e)
 		var node: TableSeat = _seat_nodes.get(seat)
-		for i in count:
-			var flight := {"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "delay": i * gap, "depart": _deal_one.bind(dealing)}
-			if node != null:
+		for i in ((e["cards"] as Array).size() if mine else int(e.get("count", 0))):
+			var flight := {"from": deck_stack.top_rect_global, "turn": deck_stack.card_turn(), "delay": order * gap, "depart": _deal_one.bind(dealing)}
+			if mine:
+				flight.merge({"target": targets[own_index], "card": own[own_index], "face_to": true, "match": true, "land": _own_card_landed})
+				own_index += 1
+			elif node != null:
 				flight["to"] = node.landing_rect
 				flight["land"] = node.add_cards.bind(1)
 			else:
 				flight["to"] = Rect2(_place_of(seat) - Vector2(20, 28), Vector2(40, 56))
-			flights.append(flight)
-	var tween := motion.fly_cards(flights, motion.deal_sec, motion.deal_lift_px, motion.DRAW_OWN if mine else motion.DRAW)
-	if tween == null:
-		return
-	_in_air.append(tween)
-	await get_tree().create_timer(flights.size() * gap).timeout
+			if not by_seat.has(seat):
+				by_seat[seat] = {"kind": motion.DRAW_OWN if mine else motion.DRAW, "flights": []}
+			by_seat[seat]["flights"].append(flight)
+			order += 1
+	for batch: Dictionary in by_seat.values():
+		_in_air.append(motion.fly_cards(batch["flights"], motion.deal_sec, motion.deal_lift_px, batch["kind"]))
+	if order > 0:
+		await get_tree().create_timer(order * gap).timeout
+
+
+func _is_own_draw(e: Dictionary) -> bool:
+	var seat := int(e.get("seat", -1))
+	return seat >= 0 and seat == _view.me() and e.has("cards")
 
 
 ## «Четвёрка»: everybody sees it full screen under a spotlight on the player who collected it; the

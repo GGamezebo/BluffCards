@@ -70,7 +70,10 @@ func shuffled_deck(rng: RandomNumberGenerator, opens: int, player_first: Array =
 		while hers.size() < cfg.hand_size:
 			hers.append(rest.pop_back())
 		if fours_of(own).is_empty() and fours_of(hers).is_empty():
-			return rest + (hers + own if opens == PLAYER else own + hers)
+			# Dealt in turn from the end of the deck: the opener's card lies over the other one's.
+			for i in cfg.hand_size:
+				rest.append_array([hers[i], own[i]] if opens == PLAYER else [own[i], hers[i]])
+			return rest
 	return []
 
 
@@ -284,20 +287,20 @@ func _burn(seat: int, events: Array) -> void:
 		_note({"t": "four", "seat": seat, "rank": rank, "count": FOUR}, events)
 
 
-## Both draw up to a full hand, `first` before the other; a four burns as soon as it forms.
+## The deck is dealt one card at a time in turn from `first` until both hands are full or it is empty;
+## a four burns as soon as it forms.
 func _draw(first: int, events: Array) -> void:
-	for seat: int in [first, other(first)]:
-		var drawn: Array = []
-		while hands[seat].size() < cfg.hand_size and not deck.is_empty():
+	var dealt := true
+	while dealt:
+		dealt = false
+		for seat: int in [first, other(first)]:
+			if deck.is_empty() or hands[seat].size() >= cfg.hand_size:
+				continue
 			var card: int = deck.pop_back()
 			hands[seat].append(card)
-			drawn.append(card)
-			if not fours_of(hands[seat]).is_empty():
-				events.append(_private({"t": "draw", "seat": seat, "count": drawn.size()}, drawn))
-				drawn = []
-				_burn(seat, events)
-		if not drawn.is_empty():
-			events.append(_private({"t": "draw", "seat": seat, "count": drawn.size()}, drawn))
+			events.append(_private({"t": "draw", "seat": seat, "count": 1}, [card]))
+			_burn(seat, events)
+			dealt = true
 
 
 func _note(event: Dictionary, events: Array) -> void:

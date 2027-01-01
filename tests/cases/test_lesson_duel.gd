@@ -53,7 +53,11 @@ func test_deal_is_fair_and_full() -> void:
 		expect_eq(_whole(duel), range(36, 52), "jacks to aces, every card once")
 		expect_eq([duel.hands[PLAYER].size(), duel.hands[MASHA].size(), duel.deck.size()], [7, 7, 2], "seven each, two in the deck")
 		expect(sure.all(duel.hands[PLAYER].has), "the player holds the promised cards")
-		expect_eq(_kinds(events), ["deal", "draw", "draw", "turn"], "no four in the opening hands")
+		expect(not _kinds(events).has("four"), "no four in the opening hands")
+		var draws := events.filter(func(event: Dictionary) -> bool: return event["t"] == "draw")
+		expect_eq(draws.size(), 14, "one card at a time")
+		for i in draws.size():
+			expect_eq(draws[i]["seat"], opens if i % 2 == 0 else LessonDuel.other(opens), "in turn from the opener")
 		expect_eq(events[1]["seat"], opens, "who opens draws first")
 		for event in events:
 			expect(not event.has("cards") or event["seat"] == PLAYER, "Masha's cards stay hidden")
@@ -163,7 +167,7 @@ func test_masha_sees_only_her_own_cards() -> void:
 
 ## The missions of a few players from the first plate to the last, rematches included.
 func test_mission_plays_without_a_server() -> void:
-	for game_seed in [3, 8, 21]:
+	for game_seed in [3, 8, 34]:
 		await _play_mission(game_seed)
 
 
