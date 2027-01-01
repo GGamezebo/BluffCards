@@ -1,0 +1,15 @@
+<!-- Telegram Mini App: https://core.telegram.org/bots/webapps -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+(()=>{
+ const app=window.Telegram?.WebApp;
+ const store=window.bcStore={onPause:null,ready(){},sdk:app};
+ document.addEventListener('visibilitychange',()=>store.onPause?.(document.hidden));
+ if(!app){console.warn('no Telegram SDK');return}
+ // At once: the game draws its own loading screen, and a card dragged down must not close the app.
+ app.ready();
+ app.expand();
+ if(app.isVersionAtLeast?.('6.1')){app.setHeaderColor('#05080a');app.setBackgroundColor('#05080a')}
+ if(app.isVersionAtLeast?.('7.7'))app.disableVerticalSwipes();
+})();
+</script>

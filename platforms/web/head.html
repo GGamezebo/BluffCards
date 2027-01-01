@@ -1,0 +1,71 @@
+<style>
+body,#status{background:#05080a}
+#status{overflow:hidden}
+#status::before{content:'';position:absolute;inset:2vmin;pointer-events:none;z-index:1;border:1px solid #d9b36670;outline:1px solid #d9b36630;outline-offset:4px}
+#status-splash.fullsize--true{height:78%;top:-8%}
+#status-progress{appearance:none;bottom:10%;width:min(60%,360px);height:6px;border:1px solid #916f40;border-radius:6px;overflow:hidden;background:#112427;accent-color:#d9b366}
+#status-progress::-webkit-progress-bar{background:#112427}
+#status-progress::-webkit-progress-value{background:linear-gradient(90deg,#b48240,#ffe4a2)}
+#status-progress::-moz-progress-bar{background:linear-gradient(90deg,#b48240,#ffe4a2)}
+#status{isolation:isolate;--size:min(100vw,78vh)}
+#status::after{content:'';position:absolute;pointer-events:none;top:46%;left:50%;width:var(--size);height:var(--size);background:radial-gradient(ellipse 30% 34% at 50% 44%,#258e855e,transparent);mix-blend-mode:color-dodge;translate:calc(-50% + var(--lx,0%)) calc(-50% + var(--ly,0%));transition:translate .45s ease-out;animation:drift 6s ease-in-out infinite alternate}
+#status-splash.fullsize--true{width:var(--size);height:var(--size);isolation:isolate}
+#status .foil{position:absolute;pointer-events:none;top:46%;left:50%;width:var(--size);height:var(--size);translate:-50% -50%;background:linear-gradient(112deg,transparent 41%,#ffe2a51c 47%,#fff4c546 50%,transparent 56%) 50% 50%/200% 100%;background-position-x:calc(50% - var(--lx,0%) - var(--lx,0%));mask-image:radial-gradient(ellipse 32% 35% at 50% 43%,black 55%,transparent);mix-blend-mode:color-dodge;transition:background-position .45s ease-out;animation:glint 6s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-7%,2%)}to{transform:translate(7%,-2%)}}
+@keyframes glint{from{transform:translateX(-12%)}to{transform:translateX(12%)}}
+@media(prefers-reduced-motion:reduce){#status::after,#status .foil{display:none}}
+</style>
+<script>
+// Downloads of `LatePack`: done(ArrayBuffer), or done(null) when there is no answer.
+window.bcFetch=(url,done)=>{fetch(url).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(done)};
+// Godot keeps its audio context private. Observe its creation once.
+(()=>{
+ const key=window.AudioContext?'AudioContext':'webkitAudioContext';
+ const Native=window[key];
+ if(!Native)return;
+ window[key]=new Proxy(Native,{construct(target,args){
+  window[key]=Native;
+  const ctx=Reflect.construct(target,args);
+  const listeners=new AbortController();
+  const options={capture:true,signal:listeners.signal};
+  function resume(){
+   if(!document.hidden && (ctx.state==='suspended'||ctx.state==='interrupted'))
+    ctx.resume().catch(()=>{});
+  }
+  ctx.addEventListener('statechange',()=>{
+   if(ctx.state==='closed')listeners.abort();
+  },options);
+  document.addEventListener('visibilitychange',resume,options);
+  for(const event of ['pageshow','pointerdown','touchend','keydown'])
+   window.addEventListener(event,resume,options);
+  queueMicrotask(resume);
+  return ctx;
+ }});
+})();
+document.addEventListener('DOMContentLoaded',()=>{
+ const panel=document.getElementById('status');
+ if(!panel)return;
+ const foil=document.createElement('div');
+ foil.className='foil';
+ panel.appendChild(foil);
+ const events=new AbortController();
+ const limit=n=>Math.max(-1,Math.min(1,n));
+ function move(x,y){
+  panel.style.setProperty('--lx',limit(x)*10+'%');
+  panel.style.setProperty('--ly',limit(y)*7+'%');
+ }
+ let baseline;
+ window.addEventListener('deviceorientation',e=>{
+  if(e.gamma==null||e.beta==null)return;
+  baseline??=[e.gamma,e.beta];
+  const a=(screen.orientation?.angle||0)*Math.PI/180;
+  const x=(e.gamma-baseline[0])/18,y=(e.beta-baseline[1])/18;
+  move(x*Math.cos(a)+y*Math.sin(a),y*Math.cos(a)-x*Math.sin(a));
+ },{signal:events.signal});
+ window.addEventListener('pointermove',e=>move(2*e.clientX/innerWidth-1,2*e.clientY/innerHeight-1),{signal:events.signal});
+ const observer=new MutationObserver(()=>{
+  if(!panel.isConnected){events.abort();observer.disconnect()}
+ });
+ observer.observe(panel.parentNode,{childList:true});
+});
+</script>

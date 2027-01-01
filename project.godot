@@ -18,7 +18,9 @@ config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.019608, 0.031373, 0.039216, 1)
 boot_splash/image="res://assets/art/noir/launch/splash.png"
+boot_splash/image.web="res://assets/art/noir/launch/splash_web.webp"
 config/icon="res://assets/art/noir/launch/icon.png"
+config/icon.web="res://assets/art/noir/launch/icon_web.png"
 
 [audio]
 
@@ -48,7 +50,7 @@ export/convert_text_resources_to_binary=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/hfsm_editor/plugin.cfg", "res://addons/ui_preview/plugin.cfg", "res://addons/bust_export/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/hfsm_editor/plugin.cfg", "res://addons/ui_preview/plugin.cfg", "res://addons/platform_export/plugin.cfg")
 
 [gui]
 

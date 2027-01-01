@@ -1,0 +1,11 @@
+<!-- VK Игры: https://dev.vk.com/ru/bridge/getting-started. Without VKWebAppInit within 30 s the store closes the game,
+ so it goes out at once, not when the game is loaded. -->
+<script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+<script>
+(()=>{
+ const store=window.bcStore={onPause:null,ready(){},sdk:window.vkBridge};
+ document.addEventListener('visibilitychange',()=>store.onPause?.(document.hidden));
+ if(!window.vkBridge){console.warn('no VK Bridge');return}
+ vkBridge.send('VKWebAppInit').catch(()=>console.warn('not inside VK'));
+})();
+</script>

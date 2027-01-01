@@ -1,0 +1,19 @@
+<!-- Яндекс Игры: https://yandex.ru/dev/games/doc/ru/sdk/sdk-about. /sdk.js exists only on the store's own hosting. -->
+<script src="/sdk.js"></script>
+<script>
+(()=>{
+ const sdk=window.YaGames?YaGames.init():Promise.reject(new Error('no Yandex Games SDK on this host'));
+ const store=window.bcStore={
+  onPause:null,
+  ready(){sdk.then(y=>y.features.LoadingAPI?.ready()).catch(()=>{})}
+ };
+ let paused=false;
+ const tell=()=>store.onPause?.(paused||document.hidden);
+ document.addEventListener('visibilitychange',tell);
+ sdk.then(y=>{
+  store.sdk=y;
+  y.on?.('game_api_pause',()=>{paused=true;tell()});
+  y.on?.('game_api_resume',()=>{paused=false;tell()});
+ }).catch(e=>console.warn(e.message));
+})();
+</script>
