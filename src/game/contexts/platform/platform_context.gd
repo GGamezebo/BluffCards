@@ -3,6 +3,7 @@ extends HfsmBoundEntity
 
 ## Base for platform HFSM contexts (App/Platform/...). Platform code lives only here;
 ## the game reads the result through shared Resources (`PlatformCaps`, `Tilt`) and RootEvents.
+## A shared state (Web, Mobile, Desktop) does what its platforms have in common and opens one branch inside.
 
 var data: Dictionary = {}
 var platform_caps: PlatformCaps = null
@@ -40,5 +41,32 @@ func feed_tilt(source: TiltSource) -> void:
 	_tilt_source.start(Engine.get_main_loop() as SceneTree, tilt)
 
 
+## Opens the branch of the first feature this build has: {feature: event}. No match → `fallback` ("" = no branch).
+func open_branch(branches: Dictionary, fallback: String = "") -> void:
+	for feature: String in branches:
+		if has_feature(feature):
+			open_child(branches[feature])
+			return
+	if not fallback.is_empty():
+		open_child(fallback)
+
+
+## `data.features` stands in for the features of the build in tests.
+func has_feature(feature: String) -> bool:
+	return feature in data.features if data.has("features") else OS.has_feature(feature)
+
+
 func open_child(event_name: String, extra: Dictionary = {}) -> void:
 	add_event(event_name, data.merged(extra))
+
+
+func set_platform(platform: String, store: String = "") -> void:
+	if platform_caps != null:
+		platform_caps.platform = platform
+		platform_caps.store = store
+		platform_caps.share_sheet = false
+
+
+func set_store(store: String) -> void:
+	if platform_caps != null:
+		platform_caps.store = store

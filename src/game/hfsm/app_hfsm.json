@@ -6,9 +6,39 @@
 				"context": "PlatformRouterContext",
 				"enter": ["ev.open_platform"],
 				"states": {
-					"WEB": { "context": "WEBContext", "enter": ["ev.open_web"] },
-					"Android": { "context": "AndroidContext", "enter": ["ev.open_android"] },
-					"Desktop": { "context": "DesktopContext", "enter": ["ev.open_desktop"] }
+					"Web": {
+						"context": "WebContext",
+						"enter": ["ev.open_web"],
+						"states": {
+							"Site": { "context": "SiteContext", "enter": ["ev.open_site"] },
+							"Itch": { "context": "ItchContext", "enter": ["ev.open_itch"] },
+							"YandexGames": { "context": "YandexGamesContext", "enter": ["ev.open_yandex"] },
+							"Vk": { "context": "VkContext", "enter": ["ev.open_vk"] },
+							"Telegram": { "context": "TelegramContext", "enter": ["ev.open_telegram"] }
+						}
+					},
+					"Mobile": {
+						"context": "MobileContext",
+						"enter": ["ev.open_mobile"],
+						"states": {
+							"Android": {
+								"context": "AndroidContext",
+								"enter": ["ev.open_android"],
+								"states": {
+									"GooglePlay": { "context": "GooglePlayContext", "enter": ["ev.open_google_play"] },
+									"RuStore": { "context": "RuStoreContext", "enter": ["ev.open_rustore"] }
+								}
+							},
+							"Ios": { "context": "IosContext", "enter": ["ev.open_ios"] }
+						}
+					},
+					"Desktop": {
+						"context": "DesktopContext",
+						"enter": ["ev.open_desktop"],
+						"states": {
+							"Steam": { "context": "SteamContext", "enter": ["ev.open_steam"] }
+						}
+					}
 				}
 			},
 			"Online": {

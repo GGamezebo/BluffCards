@@ -5,7 +5,7 @@ Layers (code split by layer; deps point down only):
 HFSM:
 - HFSM creates states, mounts their scenes, drives all transitions between app phases/scenes.
 - Each large context = own HFSM state + scene: phases, platforms, onboarding/tutorial, server-driven features. Host scenes expose only passive hooks (Resource `ev_*`).
-- Platform code lives only in platform HFSM contexts (`App/Platform` → `WEB`/`Android`/`Desktop`/…); parent checks `OS.has_feature` once and opens only the running platform's branch. Game/features stay platform-agnostic, talk to platform via Resource events.
+- Platform code lives only in platform HFSM contexts (`App/Platform` → shared `Web`/`Mobile`/`Desktop` → the store inside, `platforms.md`); each level checks the features once and opens only the running platform's branch. Game/features stay platform-agnostic, talk to platform via Resource events.
 Context scene:
 - Every scene runs standalone (F6), without HFSM/parent/siblings: defaults = `@export` `.tres` (data + events); empty payload never crashes.
 - In app: HFSM activates state → `initialize(data)` → `ResourceUtils.update_resource(live, data)` overrides defaults.

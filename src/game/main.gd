@@ -14,13 +14,7 @@ func _ready() -> void:
 	_hfsm = HFSM.new(
 		HfsmLoader.load_tree(_hfsm_config_path),
 		{
-			"context": {
-				"PlatformRouterContext": PlatformRouterContext,
-				"WEBContext": WEBContext,
-				"AndroidContext": AndroidContext,
-				"DesktopContext": DesktopContext,
-				"DevContext": DevContext,
-			},
+			"context": PlatformContexts.all().merged({"DevContext": DevContext}),
 		},
 		{
 			"host": self,

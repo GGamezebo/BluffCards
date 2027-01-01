@@ -1,18 +1,21 @@
 class_name AndroidContext
 extends PlatformContext
 
-## Android: Google Play / RuStore services (sign-in, share sheet, pushes) come with the store build.
+## Android: the system «Назад» and leaving the app. The store is picked inside; without one it is a plain APK.
+
+const BRANCHES := {
+	"google_play": "ev.open_google_play",
+	"rustore": "ev.open_rustore",
+}
 
 
 func _enter() -> void:
-	if platform_caps != null:
-		platform_caps.platform = "android"
-		platform_caps.share_sheet = false
-	feed_tilt(GyroTilt.new())
+	set_platform("android")
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.go_back_requested.connect(_on_back)
 	if root_events != null:
 		root_events.ev_exit.connect(tree.quit)
+	open_branch(BRANCHES)
 
 
 func deinit() -> void:
