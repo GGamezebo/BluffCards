@@ -161,6 +161,12 @@ const LEAVE_FREE := "Выйти, результат позже"
 ## Landscape screens (PC, web) are short: the hand takes this share of the board, clamped.
 @export_range(0.2, 0.6) var hand_share_wide: float = 0.34
 @export var hand_min_wide: float = 230.0
+## PC (a wide screen that is not a phone on its side): the hand lies whole over a lower bottom bar. Its
+## share of the cloth, the height of the bar and of its plates, the gap between the hand and the bar.
+@export_range(0.2, 0.6) var hand_share_pc: float = 0.4
+@export var bar_height_pc: float = 100.0
+@export var bar_plate_pc: float = 90.0
+@export var bar_gap_pc: float = 4.0
 ## Room the opening rank picker keeps from the board edges.
 @export var picker_margin: float = 12.0
 ## Where the picker sits down the board: 0 top … 0.5 middle (the deck lies low left).
@@ -234,6 +240,8 @@ var _claim: int = -1
 var _checking: bool = false
 var _turn_key: String = ""
 var _selection_round: String = ""
+## Sizes of the phone's bottom bar from the scene, kept while the PC ones are on.
+var _bar_home: Dictionary = {}
 var _turn_left: float = 0.0
 var _turn_total: float = 0.0
 var _seat_nodes: Dictionary = {}
@@ -1112,7 +1120,12 @@ static func _set_offsets(node: Control, offsets: Array[float]) -> void:
 ## The hand takes the lower part of the board: on a phone the mock's frame height, never below
 ## `hand_min` (the rows of a deep hand share it, `HandFan`, and must stay readable).
 func _fit_cloth() -> void:
-	if _landscape():
+	var pc := _pc_table()
+	_fit_bar(pc)
+	hand.set_pc(pc)
+	if pc:
+		hand_area.custom_minimum_size.y = clampf(cloth.size.y * hand_share_pc, hand_min_wide, hand_max)
+	elif _landscape():
 		hand_area.custom_minimum_size.y = clampf(cloth.size.y * hand_share_wide, hand_min_wide, hand_max)
 	else:
 		hand_area.custom_minimum_size.y = clampf((club_layout.hand_bottom - club_layout.hand_top) * _club_scale(), hand_min, hand_max)
@@ -1140,6 +1153,27 @@ func _fit_picker() -> void:
 func _landscape() -> bool:
 	var screen := get_viewport().get_visible_rect().size
 	return screen.x > screen.y
+## The bottom bar of a PC is lower and closer to the hand; a phone keeps the sizes of the scene.
+func _fit_bar(pc: bool) -> void:
+	if pc == not _bar_home.is_empty():
+		return
+	var split := hand_area.get_parent() as Control
+	var plates: Array[Control] = [own_plate, turn_plate.get_parent() as Control, reactions_button]
+	if pc:
+		_bar_home = {"bar": bottom_bar.custom_minimum_size.y, "gap": split.offset_bottom, "plate": plates.map(func(plate: Control) -> float: return plate.custom_minimum_size.y)}
+	bottom_bar.custom_minimum_size.y = bar_height_pc if pc else float(_bar_home["bar"])
+	split.offset_bottom = -bar_gap_pc if pc else float(_bar_home["gap"])
+	for i in plates.size():
+		plates[i].custom_minimum_size.y = bar_plate_pc if pc else float(_bar_home["plate"][i])
+	if not pc:
+		_bar_home = {}
+
+
+## A wide screen of a PC; a phone turned on its side keeps the phone's hand and bar.
+func _pc_table() -> bool:
+	return _landscape() and not (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"))
+
+
 
 
 ## Opponents clockwise, starting with the player after me (a watcher keeps the seat they left); the final of

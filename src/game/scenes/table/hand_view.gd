@@ -20,6 +20,8 @@ signal ev_fan_fitted(bounds: Rect2, height: float)
 @export var fan_config: HandFanConfig
 ## The same without a frame, over the bottom bar: the club room (hand_fan_open.tres).
 @export var open_fan_config: HandFanConfig
+## The open hand on a PC: a flat arc, every card whole over the bottom bar (hand_fan_pc.tres).
+@export var pc_fan_config: HandFanConfig
 ## Gap between «×» and the edge of the card under it (open hand).
 @export var clear_gap: float = 4.0
 ## Cards already in hand slide to their new places when cards arrive or leave.
@@ -47,6 +49,8 @@ var _erase := false
 var _visited: Array[int] = []
 var _glide_tween: Tween
 var _open_config: HandFanConfig
+var _pc := false
+var _open_cards := Vector2.ZERO
 ## The hand's card height and the area and config it was measured for.
 var _card_height: float = 0.0
 var _measured_for: Array = []
@@ -71,15 +75,26 @@ func set_action_available(available: bool) -> void:
 
 ## The open hand of the club room: cards of the cloth's `dimensions`; zero = the framed hand.
 func set_open_cards(dimensions: Vector2) -> void:
+	_open_cards = dimensions
 	if dimensions.y <= 0:
 		_open_config = null
 	elif _open_config != null and is_equal_approx(_open_config.max_height, dimensions.y):
 		return
 	else:
-		_open_config = open_fan_config.duplicate()
+		_open_config = (pc_fan_config if _pc else open_fan_config).duplicate()
 		_open_config.max_height = dimensions.y
 		_open_config.aspect = dimensions.x / dimensions.y
 	_layout_cards()
+
+
+## The open hand lies as on a PC (`pc_fan_config`) or as on a phone.
+func set_pc(on: bool) -> void:
+	if on == _pc:
+		return
+	_pc = on
+	if _open_config != null:
+		_open_config = null
+		set_open_cards(_open_cards)
 
 
 func _ready() -> void:
