@@ -17,7 +17,6 @@ const TILT := preload("res://src/common/tilt.tres")
 @onready var tiers: VBoxContainer = $Center/Panel/Box/Content/Tiers
 var recipient := ""
 var _result := {}
-var _demo := false
 var _opening: Tween
 var _highlight := -1
 var _forecast := {}
@@ -113,7 +112,6 @@ func forecast(data: Dictionary) -> void:
 	history.hide()
 	summary.show()
 	_result = {}
-	_demo = false
 	recipient = ""
 	var standing: Dictionary = data.standing if data.get("standing") is Dictionary else {}
 	var top := int(standing.get("top", 0))
@@ -155,12 +153,11 @@ func forecast(data: Dictionary) -> void:
 	open_dialog("Награды сезона", "", "Понятно", "История")
 
 
-func present(data: Dictionary, user: String, demo := false) -> void:
+func present(data: Dictionary, user: String) -> void:
 	history.hide()
 	summary.show()
 	_result = data.duplicate(true)
 	recipient = user
-	_demo = demo
 	tiers.hide()
 	hero.get_parent().visible = data.chips > 0
 	hero.texture = GOLD if data.king else SEALED
@@ -170,12 +167,10 @@ func present(data: Dictionary, user: String, demo := false) -> void:
 	summary.text = "%d место" % data.rank
 	if data.top > 0:
 		summary.text += " · Топ %d%%" % data.top
-	hint.text = "Предпросмотр Dev" if demo else "Чемпионы"
+	hint.text = "Чемпионы"
 	if data.chips <= 0:
 		hint.text = "Титул «Король сезона»" if data.king else "Вне призовой зоны"
-	if demo and data.season == 0:
-		hint.text = "Тестовая выплата"
-	open_dialog("Сезон №%d" % data.season if data.season else "Проверка Dev", "", "Открыть" if data.chips > 0 else "Понятно")
+	open_dialog("Сезон №%d" % data.season, "", "Открыть" if data.chips > 0 else "Понятно")
 
 
 func _act() -> void:
@@ -186,9 +181,7 @@ func _act() -> void:
 	hero.texture = OPEN
 	var amount := int(_result.chips)
 	summary.text = "+%s фишек" % Cards.chips(amount) if amount else "Сезон завершён"
-	hint.text = "Титул «Король сезона»" if _result.king else ("Предпросмотр Dev" if _demo else "Чемпионы")
-	if _demo and _result.season == 0:
-		hint.text = "Начислено на баланс"
+	hint.text = "Титул «Король сезона»" if _result.king else "Чемпионы"
 	primary_button.text = "Понятно"
 	hero.pivot_offset = hero.size * 0.5
 	hero.scale = Vector2.ONE * 0.78
@@ -202,7 +195,7 @@ func _closed() -> void:
 	if _opening:
 		_opening.kill()
 	hero.scale = Vector2.ONE
-	if not _demo and not _result.is_empty() and not recipient.is_empty():
+	if not _result.is_empty() and not recipient.is_empty():
 		ev_seen.emit(recipient, int(_result.season))
 	_result = {}
 	recipient = ""

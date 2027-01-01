@@ -19,13 +19,11 @@ func _run() -> void:
 		_lobby.online_events.ev_mark_visited.emit()
 		_lobby.online_events.ev_lesson_done.emit()
 		await create_timer(1.0).timeout
-		_lobby.online_events.ev_dev.emit("level", 10)
+		_dev().send("level", 10)
 		await _wait(func() -> bool: return _profile.owns("throw:cake"), "level 10")
 		await create_timer(2.5).timeout
 		_shot("rewards")
-		_lobby.reward_show.window.later.pressed.emit()
-		if _lobby.reward_show.is_open():
-			_lobby.reward_show.close()
+		_dev().reward_show.close()
 		await create_timer(1.0).timeout
 	if _lobby.name_dialog.visible:
 		_lobby.name_dialog.close_button.pressed.emit()

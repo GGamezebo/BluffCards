@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/leaders/season_dialog.tscn" id="dialog"]
+[ext_resource type="Script" path="res://src/game/scenes/dev/season_preview.gd" id="preview"]
+
+[node name="SeasonPreview" instance=ExtResource("dialog")]
+visible = false
+script = ExtResource("preview")

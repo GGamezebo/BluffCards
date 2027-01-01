@@ -19,6 +19,7 @@ func _ready() -> void:
 				"WEBContext": WEBContext,
 				"AndroidContext": AndroidContext,
 				"DesktopContext": DesktopContext,
+				"DevContext": DevContext,
 			},
 		},
 		{

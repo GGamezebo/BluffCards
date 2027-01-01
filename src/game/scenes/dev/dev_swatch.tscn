@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/dev/dev_swatch.gd" id="script"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="paint"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="DevSwatch" type="Button" node_paths=PackedStringArray("paint")]
+custom_minimum_size = Vector2(0, 64)
+offset_right = 124.0
+offset_bottom = 64.0
+size_flags_horizontal = 3
+focus_mode = 0
+theme = ExtResource("theme")
+theme_type_variation = &"NoirPhraseButton"
+theme_override_font_sizes/font_size = 17
+text = "Рубин"
+flat = true
+script = ExtResource("script")
+paint = NodePath("Paint")
+
+[node name="Paint" type="Panel" parent="."]
+modulate = Color(0.49, 0.19, 0.23, 1)
+show_behind_parent = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("paint")

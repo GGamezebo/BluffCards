@@ -82,7 +82,7 @@ func _owner(online: OnlineEvents) -> void:
 		await create_timer(PAUSE).timeout
 	_check(_errors.count("reaction_locked") == 3 and _got.filter(func(g: String) -> bool: return g.ends_with(":%d" % _view.me())).is_empty(), "three locked ones refused: %s" % [_errors])
 	_check(not _table._may_react(ReactionUsage.key("throw", 5)), "the client does not offer them")
-	online.ev_dev.emit("level", 10)
+	_dev().send("level", 10)
 	await _wait(func() -> bool: return _profile.owns("throw:cake"), "level 10 at the table")
 	var items := _profile.level_items.size()
 	_check(items == 6, "all six prizes at once: %d" % items)
@@ -113,7 +113,7 @@ func _owner(online: OnlineEvents) -> void:
 	_check(_mine("throw", 5) == 0, "a cancelled aim throws nothing")
 	await _throw_cake()
 	_check(_mine("phrase", 8) == 1 and _mine("emoji", 8) == 1 and _mine("throw", 5) == 1, "each came back once: %s" % [_got])
-	online.ev_dev.emit("level", 10)
+	_dev().send("level", 10)
 	await create_timer(3.0).timeout
 	_check(_profile.level_items.size() == items, "a repeated grant doubles nothing")
 	# The witness has muted by now.

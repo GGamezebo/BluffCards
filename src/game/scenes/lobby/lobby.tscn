@@ -62,9 +62,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/icons/arrow.svg" id="48_arrow"]
 [ext_resource type="Script" path="res://core/lib/button_feedback/button_feedback.gd" id="90_feedback"]
 [ext_resource type="PackedScene" path="res://src/ui/components/settings_button/settings_button.tscn" id="60_gear"]
-[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/dev/dev_dialog.tscn" id="dev_dialog"]
-[ext_resource type="Texture2D" path="res://assets/art/noir/wrench.svg" id="dev_icon"]
-[ext_resource type="Resource" uid="uid://v5c6glj8rfwt" path="res://src/common/platform_caps.tres" id="caps"]
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/settings_dialog/settings_dialog.tscn" id="61_settings"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/first_intro.tscn" id="56_intro"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/welcome_backdrop/welcome_backdrop.tscn" id="99_backdrop"]
@@ -145,7 +142,7 @@ texture = ExtResource("online_count_art")
 [sub_resource type="StyleBoxTexture" id="request_count"]
 texture = ExtResource("request_count_art")
 
-[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "path_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "title_dialog", "avatar_dialog", "gift_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog", "reward_show", "dev_button", "dev_dialog")]
+[node name="Lobby" type="Control" node_paths=PackedStringArray("app_bar", "window_stack", "home_window", "tournaments_window", "friends_window", "games_window", "join_window", "leaders_window", "account_window", "path_window", "content", "unseen_badge", "fee_dialog", "company_dialog", "company_name_edit", "delete_dialog", "name_dialog", "title_dialog", "avatar_dialog", "gift_dialog", "name_edit", "name_random_button", "name_error", "settings_button", "settings_dialog", "reward_show")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -185,9 +182,6 @@ name_error = NodePath("NameDialog/Center/Panel/Box/Content/Error")
 settings_button = NodePath("Column/Frame/AppBar/Row/Settings")
 settings_dialog = NodePath("SettingsDialog")
 reward_show = NodePath("RewardShow")
-platform_caps = ExtResource("caps")
-dev_button = NodePath("Column/Frame/AppBar/Row/Dev")
-dev_dialog = NodePath("DevDialog")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -221,12 +215,6 @@ show_emblem = false
 
 [node name="Settings" parent="Column/Frame/AppBar/Row" index="0" instance=ExtResource("60_gear")]
 layout_mode = 2
-
-[node name="Dev" parent="Column/Frame/AppBar/Row" index="1" instance=ExtResource("60_gear")]
-visible = false
-layout_mode = 2
-tooltip_text = "Dev"
-icon = ExtResource("dev_icon")
 
 [node name="Windows" type="Control" parent="Column/Frame"]
 clip_contents = true
@@ -1814,10 +1802,6 @@ visible = false
 layout_mode = 1
 
 [node name="SettingsDialog" parent="." instance=ExtResource("61_settings")]
-layout_mode = 1
-
-[node name="DevDialog" parent="." instance=ExtResource("dev_dialog")]
-visible = false
 layout_mode = 1
 
 [node name="RewardShow" parent="." instance=ExtResource("reward_show")]

@@ -9,7 +9,6 @@ const SeasonDialog = preload("res://src/game/scenes/lobby/leaders/season_dialog.
 @onready var season_dialog: SeasonDialog = $SeasonDialog
 var _season_shown := ""
 
-const GiftPreview = preload("res://src/game/scenes/lobby/dev/gift_preview.gd")
 
 @export var online_events: OnlineEvents
 @export var profile: PlayerProfile
@@ -53,11 +52,6 @@ const GiftPreview = preload("res://src/game/scenes/lobby/dev/gift_preview.gd")
 ## Sound settings: the gear first in the top bar opens the shared dialog (not on the window stack).
 @export var settings_button: SettingsButton
 @export var settings_dialog: SettingsDialog
-@export_group("Dev")
-@export var platform_caps: PlatformCaps
-## The wrench beside the gear: only in a dev build and only while the server runs with its dev flag.
-@export var dev_button: Button
-@export var dev_dialog: DevDialog
 @export_group("")
 ## What this device has already shown of «Контракты дня» (`ContractMarks`).
 @export var marks_path: String = "user://contracts.cfg"
@@ -92,10 +86,6 @@ var _rewards_wait: Tween
 var _offered_to: String = ""
 ## A table is being looked for: the menu is about to go away.
 var _finding: bool = false
-## Level before the dev command on its way.
-var _gift_preview: GiftPreview
-var _preview_owner := ""
-var _dev_level: int = 0
 
 
 var _declined := false
@@ -135,21 +125,12 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(home_window.contracts_row.contracts.changed, _greet_contracts)
 	_listener.add(settings_button.pressed, _open_settings)
 	_listener.add(settings_dialog.ev_closed, func() -> void: _log.info("settings_close", settings_dialog.levels_summary()))
-	_listener.add(dev_button.pressed, func() -> void: dev_dialog.open_tools(profile))
 	_listener.add(leaders_window.ev_prize, season_dialog.forecast)
 	_listener.add(season_dialog.ev_seen, func(owner: String, season: int) -> void:
 		if owner == profile.user_id:
 			if int(profile.season_envelope.get("season", 0)) == season:
 				profile.season_envelope = {}
 			online_events.ev_season_seen.emit(owner, season))
-	_listener.add(dev_dialog.ev_preview_season, func(index: int) -> void:
-		if profile.dev_tools and dev_dialog.visible:
-			dev_dialog.close()
-			var top: int = [1, 5, 10, 20, 35, 50][index]
-			season_dialog.present({"season":2, "rank":top, "top":top, "chips":[5000,2500,1500,800,400,200][index], "king":index == 0}, profile.user_id, true))
-	_listener.add(dev_dialog.ev_preview_gift, _preview_gift)
-	_listener.add(dev_dialog.ev_command, _on_dev_command)
-	_listener.add(online_events.ev_dev_answer, _on_dev_answer)
 	_listener.add(app_bar.ev_home, func() -> void: window_stack.open_stacked_window(home_window))
 	_listener.add(home_window.ev_lesson, _start_lesson)
 	_listener.add(gift_dialog.ev_closed, _offer_rewards)
@@ -503,14 +484,6 @@ func _on_profile_changed() -> void:
 	app_bar.set_portrait(profile.avatar)
 	_show_unseen(profile.unseen_games)
 	app_bar.set_level(profile.level)
-	dev_button.visible = platform_caps.dev_build and profile.dev_tools
-	if is_instance_valid(_gift_preview) and (not dev_button.visible or _preview_owner != profile.user_id or not profile.active_match.is_empty()):
-		_gift_preview.close()
-	if dev_dialog.visible:
-		if dev_button.visible:
-			dev_dialog.refresh(profile)
-		else:
-			dev_dialog.close()
 	var learning := profile.signed_in and profile.completed_games < 2
 	var first := learning and not profile.visited and not profile.lesson_done and not _declined and not _autoplay_quick
 	# After the lesson the invitation to it gives its place to «Контракты дня».
@@ -598,47 +571,6 @@ func _greet_contracts() -> void:
 	if content.visible and home_window.contracts_row.is_visible_in_tree() and home_window.contracts_row.contracts.is_ready() \
 			and ContractMarks.new(marks_path).first_time(ContractMarks.MET, profile.user_id, "row"):
 		home_window.contracts_row.arrive()
-
-
-func _preview_gift(mode: String, day: int) -> void:
-	if not dev_dialog.visible or not platform_caps.dev_build or not profile.dev_tools or day < 1 or day > 7:
-		return
-	_preview_owner = profile.user_id
-	_gift_preview = preload("res://src/game/scenes/lobby/dev/gift_preview.tscn").instantiate() as GiftPreview
-	dev_dialog.close()
-	add_child(_gift_preview)
-	_gift_preview.ev_closed.connect(_end_gift_preview, CONNECT_ONE_SHOT)
-	_gift_preview.preview(mode, day, gift_dialog.gift, app_bar.balance_label)
-
-
-func _end_gift_preview() -> void:
-	_gift_preview.queue_free()
-	_gift_preview = null
-	if profile.user_id == _preview_owner and dev_button.visible and profile.active_match.is_empty():
-		dev_dialog.open_tools(profile)
-
-
-func _on_dev_command(op: String, value: int) -> void:
-	_dev_level = profile.level
-	_log.info("dev", {"op": op, "value": value})
-	online_events.ev_dev.emit(op, value)
-
-
-## The profile is fresh already. A higher level is celebrated as after a game.
-func _on_dev_answer(op: String, error: String) -> void:
-	dev_dialog.release()
-	if op == "season_test" and error == "already_paid":
-		online_events.ev_toast.emit("Тестовая награда уже получена")
-	elif op == "season_test" and error.is_empty():
-		dev_dialog.close()
-		season_dialog.present({"season":0, "rank":50, "top":50, "chips":200, "king":false}, profile.user_id, true)
-	elif not error.is_empty():
-		online_events.ev_toast.emit("Dev: сервер отказал · %s" % error)
-	elif op == "newcomer":
-		online_events.ev_toast.emit("Вы новичок · перезапустите игру")
-	elif dev_dialog.visible and profile.level > _dev_level:
-		dev_dialog.close()
-		reward_show.show_level(profile.level)
 
 
 func _on_title_failed() -> void:

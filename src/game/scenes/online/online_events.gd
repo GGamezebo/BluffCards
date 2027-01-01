@@ -95,14 +95,7 @@ signal ev_load_contracts
 @warning_ignore("unused_signal")
 signal ev_claim_contracts(day: String)
 
-## A command of the dev window (server/ts/src/dev.ts). Answered by `ev_dev_answer`.
-@warning_ignore("unused_signal")
-signal ev_dev(op: String, value: int)
-
 # --- answers (online → screens) ---
-## The dev command is done and the profile is read again; `error` = the server's refusal, "" = none.
-@warning_ignore("unused_signal")
-signal ev_dev_answer(op: String, error: String)
 ## The chest is open and paid; 0 = it had been opened before.
 @warning_ignore("unused_signal")
 signal ev_contracts_claimed(coins: int)

@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/dev/dev_halls.gd" id="script"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/dev/dev_swatch.tscn" id="swatch"]
+[ext_resource type="Resource" path="res://src/game/scenes/table/hall_palette.tres" id="palette"]
+
+[node name="DevHalls" type="VBoxContainer" node_paths=PackedStringArray("hall_buttons", "reds", "hue", "saturation", "brightness", "hue_label", "saturation_label", "brightness_label", "reset_button")]
+offset_right = 620.0
+offset_bottom = 520.0
+theme = ExtResource("theme")
+theme_override_constants/separation = 8
+script = ExtResource("script")
+palette = ExtResource("palette")
+hall_buttons = NodePath("Halls")
+reds = NodePath("Reds")
+hue = NodePath("Hue/Slider")
+saturation = NodePath("Saturation/Slider")
+brightness = NodePath("Brightness/Slider")
+hue_label = NodePath("Hue/Value")
+saturation_label = NodePath("Saturation/Value")
+brightness_label = NodePath("Brightness/Value")
+reset_button = NodePath("Buttons/Reset")
+
+[node name="HallsTitle" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "Стол турнира"
+
+[node name="Halls" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="H100" parent="Halls" instance=ExtResource("swatch")]
+layout_mode = 2
+toggle_mode = true
+text = "100"
+
+[node name="H500" parent="Halls" instance=ExtResource("swatch")]
+layout_mode = 2
+toggle_mode = true
+text = "500"
+
+[node name="H2500" parent="Halls" instance=ExtResource("swatch")]
+layout_mode = 2
+toggle_mode = true
+text = "2 500"
+
+[node name="H10000" parent="Halls" instance=ExtResource("swatch")]
+layout_mode = 2
+toggle_mode = true
+text = "10 000"
+
+[node name="H50000" parent="Halls" instance=ExtResource("swatch")]
+layout_mode = 2
+toggle_mode = true
+text = "50 000"
+
+[node name="RedsTitle" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "Готовые красные"
+
+[node name="Reds" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="Ruby" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Рубин"
+hue = 0.0
+saturation = 100.0
+brightness = 100.0
+
+[node name="Cherry" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Вишня"
+hue = -8.0
+saturation = 115.0
+brightness = 95.0
+
+[node name="Bordeaux" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Бордо"
+hue = -4.0
+saturation = 125.0
+brightness = 75.0
+
+[node name="Garnet" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Гранат"
+hue = 4.0
+saturation = 135.0
+brightness = 90.0
+
+[node name="Carmine" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Кармин"
+hue = -3.0
+saturation = 140.0
+brightness = 125.0
+
+[node name="Scarlet" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Алый"
+hue = 9.0
+saturation = 145.0
+brightness = 130.0
+
+[node name="Raspberry" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Малина"
+hue = -14.0
+saturation = 130.0
+brightness = 125.0
+
+[node name="Marsala" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Марсала"
+hue = 6.0
+saturation = 80.0
+brightness = 105.0
+
+[node name="Brick" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Кирпич"
+hue = 14.0
+saturation = 140.0
+brightness = 115.0
+
+[node name="Terracotta" parent="Reds" instance=ExtResource("swatch")]
+layout_mode = 2
+text = "Терракота"
+hue = 16.0
+saturation = 118.0
+brightness = 145.0
+
+[node name="Hue" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Name" type="Label" parent="Hue"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "Оттенок"
+
+[node name="Slider" type="HSlider" parent="Hue"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirSlider"
+min_value = -180.0
+max_value = 180.0
+value = 0.0
+rounded = true
+
+[node name="Value" type="Label" parent="Hue"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "0°"
+horizontal_alignment = 2
+
+[node name="Saturation" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Name" type="Label" parent="Saturation"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "Насыщенность"
+
+[node name="Slider" type="HSlider" parent="Saturation"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirSlider"
+min_value = 30.0
+max_value = 165.0
+value = 100.0
+rounded = true
+
+[node name="Value" type="Label" parent="Saturation"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Brightness" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Name" type="Label" parent="Brightness"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "Яркость"
+
+[node name="Slider" type="HSlider" parent="Brightness"]
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirSlider"
+min_value = 40.0
+max_value = 250.0
+value = 100.0
+rounded = true
+
+[node name="Value" type="Label" parent="Brightness"]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+theme_type_variation = &"NoirName"
+text = "100%"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Reset" type="Button" parent="Buttons"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirPhraseButton"
+text = "Цвет игры"

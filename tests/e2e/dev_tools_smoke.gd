@@ -24,7 +24,7 @@ func _run() -> void:
 	await _frames(40)
 	if _lobby.name_dialog.visible:
 		_lobby.name_dialog.close_button.pressed.emit()
-	_check(_lobby.dev_button.visible, "the wrench beside the gear")
+	await _wait(func() -> bool: return _dev().open_button.visible, "the wrench")
 	await _frames(20)
 	_shot("menu")
 	await _press("LevelTo/B1")
@@ -33,10 +33,10 @@ func _run() -> void:
 	await _press("Chips/B1")
 	_check(_profile.balance == chips + 1000, "chips +1000")
 	await _press("Level/B2")
-	_check(_profile.level == 2 and _lobby.reward_show.is_open(), "level 2 with its window")
+	_check(_profile.level == 2 and _dev().reward_show.is_open(), "level 2 with its window")
 	await create_timer(2.0).timeout
 	_shot("level")
-	_lobby.reward_show.window.later.pressed.emit()
+	_dev().reward_show.window.later.pressed.emit()
 	await create_timer(1.0).timeout
 	await _press("Xp/B3")
 	_check(_profile.level == 2 and _profile.level_xp == _profile.level_xp_need - 1, "one point short of level 3")
@@ -53,7 +53,7 @@ func _run() -> void:
 	await _press("Games/B2")
 	_check(_profile.completed_games == 2 and _profile.lesson_done, "both first games skipped, the onboarding is over")
 	_check(_lobby.home_window.plaque.visible, "the daily contracts are in the menu")
-	_lobby.dev_dialog.scroll.scroll_vertical = 9999
+	_dev().dialog.scroll.scroll_vertical = 9999
 	await _frames(5)
 	_shot("dialog")
 	await _press("Chips/B3")
@@ -64,20 +64,22 @@ func _run() -> void:
 	quit(0 if _bad == 0 else 1)
 
 
+## The state App/Dev/DevTools.
+func _dev() -> Node:
+	return _main.get_hfsm().get_mounted_scene("DevTools")
+
+
 func _press(path: String) -> void:
-	var dialog: DevDialog = _lobby.dev_dialog
+	var dialog: DevDialog = _dev().dialog
 	if not dialog.visible:
-		_lobby.dev_button.pressed.emit()
+		_dev().open_button.pressed.emit()
 		await _frames(20)
-	var answered := [false]
-	_lobby.online_events.ev_dev_answer.connect(func(_op: String, error: String) -> void:
-		answered[0] = true
-		_check(error.is_empty(), "%s %s" % [path, error]), CONNECT_ONE_SHOT)
-	(dialog.actions.get_node(path if "/" in path else "Player/B1") as Button).pressed.emit()
-	await _wait(func() -> bool: return answered[0], path)
+	var button: Button = dialog.actions.get_node(path if "/" in path else "Player/B1")
+	button.pressed.emit()
+	await _wait(func() -> bool: return not button.disabled, path)
 	await _frames(5)
-	if path != "Level/B2" and _lobby.reward_show.is_open():
-		_lobby.reward_show.close()
+	if path != "Level/B2" and _dev().reward_show.is_open():
+		_dev().reward_show.close()
 		await create_timer(0.5).timeout
 
 

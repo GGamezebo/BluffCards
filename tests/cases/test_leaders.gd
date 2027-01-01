@@ -211,10 +211,6 @@ func test_season_envelope() -> void:
 	dialog.close()
 	var seen := []
 	dialog.ev_seen.connect(func(id: String, number: int) -> void: seen.append([id,number]))
-	dialog.present(result,"tester",true)
-	dialog.primary_button.pressed.emit()
-	dialog.primary_button.pressed.emit()
-	expect(seen.is_empty(), "demo cannot acknowledge")
 	dialog.present(result,"tester")
 	dialog.primary_button.pressed.emit()
 	expect(dialog.summary.text.contains("800"), "opened envelope")

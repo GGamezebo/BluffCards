@@ -1,15 +1,44 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://8d746u40cxru" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="modal"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/dev/dev_dialog.gd" id="script"]
-[ext_resource type="Script" path="res://src/game/scenes/lobby/dev/dev_action.gd" id="action"]
+[ext_resource type="Script" path="res://src/game/scenes/dev/dev_dialog.gd" id="script"]
+[ext_resource type="Script" path="res://src/game/scenes/dev/dev_action.gd" id="action"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/dev/dev_halls.tscn" id="halls"]
 
-[node name="DevDialog" node_paths=PackedStringArray("state_label", "actions", "scroll") instance=ExtResource("modal")]
+[node name="DevDialog" node_paths=PackedStringArray("state_label", "actions", "scroll", "halls", "account_tab", "halls_tab", "dim", "center") instance=ExtResource("modal")]
 visible = false
 script = ExtResource("script")
 state_label = NodePath("Center/Panel/Box/Content/State")
 actions = NodePath("Center/Panel/Box/Content/Scroll/Actions")
 scroll = NodePath("Center/Panel/Box/Content/Scroll")
+halls = NodePath("Center/Panel/Box/Content/Halls")
+account_tab = NodePath("Center/Panel/Box/Content/Tabs/Account")
+halls_tab = NodePath("Center/Panel/Box/Content/Tabs/Halls")
+dim = NodePath("Dim")
+center = NodePath("Center")
+
+[node name="Tabs" type="HBoxContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Account" type="Button" parent="Center/Panel/Box/Content/Tabs"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirSegment"
+toggle_mode = true
+button_pressed = true
+text = "Аккаунт"
+
+[node name="Halls" type="Button" parent="Center/Panel/Box/Content/Tabs"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_type_variation = &"NoirSegment"
+toggle_mode = true
+text = "Цвета"
 
 [node name="State" type="Label" parent="Center/Panel/Box/Content"]
 layout_mode = 2
@@ -567,3 +596,7 @@ theme_type_variation = &"NoirPhraseButton"
 text = "Как новичок"
 script = ExtResource("action")
 op = "newcomer"
+
+[node name="Halls" parent="Center/Panel/Box/Content" instance=ExtResource("halls")]
+visible = false
+layout_mode = 2

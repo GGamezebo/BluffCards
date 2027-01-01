@@ -21,7 +21,8 @@ func _run() -> void:
 	current_scene = _main
 	_lobby = await _wait_scene("Lobby")
 	await _wait(func() -> bool: return _profile.signed_in, "sign in")
-	if not _profile.dev_tools:
+	await create_timer(2.0).timeout
+	if not _dev().open_button.visible:
 		quit(1)
 		return
 	var online: OnlineEvents = _lobby.online_events
@@ -57,16 +58,15 @@ func _earn(online: OnlineEvents) -> void:
 	if _profile.level != 1 or not _profile.level_items.is_empty():
 		_bad += 1
 		return
-	online.ev_dev.emit("level", 9)
+	_dev().send("level", 9)
 	await _wait(func() -> bool: return _profile.level == 9, "level 9")
 	await create_timer(2.0).timeout
-	if _lobby.reward_show.is_open():
-		_lobby.reward_show.close()
+	_dev().reward_show.close()
 	online.ev_rewards_seen.emit(_profile.new_rewards.duplicate())
 	await create_timer(1.0).timeout
 	online.ev_set_title.emit("regular")
 	await _wait(func() -> bool: return _profile.shown_title() == "regular", "regular")
-	online.ev_dev.emit("level_edge", 0)
+	_dev().send("level_edge", 0)
 	await _wait(func() -> bool: return _profile.level_xp == 299, "edge")
 	_snapshot("before")
 	_check(_profile.new_rewards.is_empty() and not _profile.owns("throw:cake") and not _profile.owns("title:sharper"), "clean edge")

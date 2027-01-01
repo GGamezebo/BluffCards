@@ -81,6 +81,15 @@
 						"leave": ["ev.close_contracts"]
 					}
 				}
+			},
+			"Dev": {
+				"context": "DevContext",
+				"states": {
+					"DevTools": {
+						"scene": { "id": "dev", "async_loading": false },
+						"enter": ["ev.open_dev"]
+					}
+				}
 			}
 		}
 	}

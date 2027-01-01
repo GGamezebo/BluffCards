@@ -49,8 +49,6 @@ const TITLES := {"season_king": "Король сезона", "guest": "Зван�
 @export var provider: String = "guest"
 ## Table the player still sits at (rejoin after a restart), "" = none.
 @export var active_match: String = ""
-## The server runs with its dev flag and obeys the dev window.
-@export var dev_tools: bool = false
 ## Entry fees of the club of professionals.
 var season_pass: Dictionary = {}
 
@@ -108,7 +106,6 @@ func apply(data: Dictionary) -> void:
 	level_xp_need = int(data.get("level_xp_need", level_xp_need))
 	level_prestige_need = int(data.get("level_prestige_need", level_prestige_need))
 	provider = str(data.get("provider", provider))
-	dev_tools = data.get("dev", false) == true
 	active_match = str(data.get("active_match", ""))
 	var fee_list: Variant = data.get("fees", null)
 	if fee_list is Array:
