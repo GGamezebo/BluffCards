@@ -12,18 +12,18 @@ https://igorion.itch.io/bluffcards. Вся страница на английс�
 | Project URL | `bluffcards` |
 | Short description | An online bluffing card game: lie with style or catch the liar by flipping just one card |
 | Classification / Kind | Games / HTML |
-| Release status | In development (открытая бета) |
-| Pricing | No payments |
+| Release status | Released |
+| Pricing | $0 or donate (выбор владельца) |
 | Genre | Card Game |
-| Tags | bluffing, card-game, multiplayer, online, casual, noir, art-deco, russian, godot, mobile |
-| Embed | Click to launch in fullscreen; 540 × 960; Mobile friendly (Default orientation); Fullscreen button; SharedArrayBuffer выключен |
+| Tags | bluffing, multiplayer, online-multiplayer, turn-based, casual, noir, art-deco, 2d, godot |
+| Embed | Embed in page; 540 × 960; Mobile friendly (Default orientation); Fullscreen button; SharedArrayBuffer выключен |
 | Multiplayer | Server-based networked multiplayer, 4–6 игроков |
 | Languages | Russian |
 | Input | Mouse, Touchscreen |
 | Community | Comments |
 | AI disclosure | отвечает владелец: честно отметить, как сделаны графика, звук и код |
 
-Тема: фон `#05080a`, панель `#05080a` (края картинок описания в тот же цвет), текст `#f8eed6`, ссылки и кнопки `#d9b366`, шрифт заголовков Georgia-подобный (Playfair Display), баннер `banner.png`, фон `background.png` (по центру, без повтора).
+Тема: фон `#05080a`, панель `#05080a` (края картинок описания в тот же цвет), текст `#f8eed6`, ссылки и кнопки `#d9b366`, шрифт заголовков Georgia-подобный (Playfair Display), баннер `banner.png`, фон `background.png` (по центру, без повтора, Fixed), Embed BG `embed.png` (афиша под кнопкой Run game, показывается в своём размере 540 × 960), Screenshots: Sidebar (в режиме Auto на компьютере их не видно).
 
 Вёрстка описания для HTML-режима редактора: `description.html`; на месте комментариев `<!-- image: … -->` вставить картинки `build/itch/info-*.jpg`.
 

@@ -17,6 +17,12 @@ P['banner']=(960,340,f'''<div style="position:absolute;inset:0;background:url({h
 <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,#05080ad0 72%,#05080a)"></div>
 <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center"><div class=t style="font-size:84px;line-height:1.05">BluffCards</div>
 <div class=l style="font-size:24px">The private club. One card decides it all</div></div>''')
+# Behind "Run game" of the 540x960 frame: the button sits in the middle, so it is kept calm there.
+P['embed']=(540,960,f'''<div style="position:absolute;inset:0;background:radial-gradient(ellipse 75% 45% at 50% 62%,#124044,#05080a)"></div>
+<div style="position:absolute;inset:0 0 auto;height:432px;background:url({U}assets/art/noir/menu/source/tournaments_door.webp) 0 0/540px;-webkit-mask-image:linear-gradient(#000 62%,transparent)"></div><div class=f></div>
+<div style="position:absolute;left:0;right:0;top:580px;text-align:center"><div class=t style="font-size:86px;line-height:1.05">BluffCards</div>
+<div class=l style="font-size:27px;margin-top:6px">One card. True or bluff?</div></div>
+<div style="position:absolute;left:0;right:0;bottom:56px;text-align:center;font-size:20px;color:#dfc79a">Free. In your browser. No sign-up</div>''')
 P['background']=(1920,1080,'''<div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 75% at 50% 35%,#124044,#0a1c20 55%,#05080a)"></div>
 <div style="position:absolute;inset:0;background:repeating-linear-gradient(60deg,#d9b3660a 0 1px,transparent 1px 64px),repeating-linear-gradient(-60deg,#d9b3660a 0 1px,transparent 1px 64px)"></div>''')
 ph=lambda n,y:f'<div style="width:452px;height:960px;margin-top:{y}px;border-radius:44px;border:3px solid #d9b366;overflow:hidden;box-shadow:0 20px 70px #000"><img src="{U}build/ui-layout/{n}-390x844.png" style="width:100%;height:100%;object-fit:cover"></div>'
@@ -53,7 +59,7 @@ P['info-4-rewards']=(960,470,glow(480,290,285,'#1a5a4a')+head('Come back for mor
  +img('chip_stacks.webp',320,330,320,'z-index:4;filter:drop-shadow(0 10px 14px #000)'))
 for n,(w,h,b) in P.items():
     f=O/'src'/(n+'.html'); f.write_text(f'<meta charset=utf-8><style>{css}</style>{b}',encoding='utf-8')
-    s=1 if w==1920 else 2
+    s=1 if w==1920 or n=='embed' else 2  # itch shows "Embed BG" at its own size
     subprocess.run([r'C:\Program Files\Google\Chrome\Application\chrome.exe','--headless=new','--allow-file-access-from-files','--hide-scrollbars',f'--force-device-scale-factor={s}',f'--window-size={w},{h}','--virtual-time-budget=3000',f'--user-data-dir={os.environ["TEMP"]}\\itchshot',f'--screenshot={O/(n+".png")}',f.as_uri()],capture_output=True,timeout=60)
 from PIL import Image
 for a,b in [('ui-layout/lobby','shot-1-lobby'),('ui-layout/table','shot-2-table'),('tournament-halls/10000','shot-3-tournament'),('ui-layout/result','shot-4-result'),('ui-layout/lobby-leaders','shot-6-leaders')]:
