@@ -71,7 +71,7 @@ atlas = ExtResource("atlas")
 region = Rect2(192, 0, 192, 240)
 filter_clip = true
 
-[node name="LevelUp" type="Control" node_paths=PackedStringArray("scrim", "stage", "center", "card", "title", "glow", "rays", "sparks", "burst", "wing_left", "wing_right", "emblem", "rim", "flash", "number", "emblem_fan", "divider", "reward", "gap", "scene_art", "city", "person", "portrait", "picture", "preview_box", "words", "caption", "reward_name", "choice", "tokens", "actions", "primary", "later", "error", "catcher")]
+[node name="LevelUp" type="Control" node_paths=PackedStringArray("scrim", "stage", "center", "card", "title", "glow", "rays", "sparks", "burst", "wing_left", "wing_right", "emblem", "rim", "flash", "number", "emblem_fan", "divider", "reward", "gap", "scene_art", "city", "person", "portrait", "picture", "preview_box", "words", "caption", "reward_name", "choice", "strip", "tokens", "actions", "primary", "later", "error", "catcher")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -111,7 +111,8 @@ words = NodePath("Stage/Center/Card/Box/Reward/Words")
 caption = NodePath("Stage/Center/Card/Box/Reward/Words/Caption")
 reward_name = NodePath("Stage/Center/Card/Box/Reward/Words/Name")
 choice = NodePath("Stage/Center/Card/Box/Choice")
-tokens = NodePath("Stage/Center/Card/Box/Choice/Tokens")
+strip = NodePath("Stage/Center/Card/Box/Choice/Strip")
+tokens = NodePath("Stage/Center/Card/Box/Choice/Strip/Tokens")
 actions = NodePath("Stage/Center/Card/Box/Actions")
 primary = NodePath("Stage/Center/Card/Box/Actions/Apply")
 later = NodePath("Stage/Center/Card/Box/Actions/Later")
@@ -612,14 +613,20 @@ mouse_filter = 2
 texture = ExtResource("divider_small")
 expand_mode = 1
 
-[node name="Choice" type="ScrollContainer" parent="Stage/Center/Card/Box"]
+[node name="Choice" type="MarginContainer" parent="Stage/Center/Card/Box"]
 visible = false
+mouse_filter = 2
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_right = 28
+
+[node name="Strip" type="ScrollContainer" parent="Stage/Center/Card/Box/Choice"]
 custom_minimum_size = Vector2(0, 98)
 layout_mode = 2
 vertical_scroll_mode = 0
 horizontal_scroll_mode = 3
 
-[node name="Tokens" type="HBoxContainer" parent="Stage/Center/Card/Box/Choice"]
+[node name="Tokens" type="HBoxContainer" parent="Stage/Center/Card/Box/Choice/Strip"]
 mouse_filter = 2
 layout_mode = 2
 size_flags_horizontal = 3

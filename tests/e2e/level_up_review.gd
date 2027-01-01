@@ -94,6 +94,15 @@ func _run() -> void:
 			await create_timer(0.8).timeout # The bubble pops a moment after the window.
 			await _shot("said", size)
 		await _still(window, "all", size, ["Новые награды", 0, 1, all])
+		if _wanted("heap"):
+			var chips := (load("res://src/common/rewards/reward_set.tres") as RewardSet).look_of("chips")
+			var heap: Array[Dictionary] = []
+			for level in range(1, 101):
+				heap.append({"key": "chips:l%d" % level, "level": level, "caption": chips.caption, "words": "+25 фишек", "action": "",
+					"sign": chips.picture(""), "picture": chips.picture(""), "preview": null})
+			await _still(window, "heap", size, ["Новые награды", 0, 1, heap])
+			window.strip.scroll_horizontal = 5000
+			await _shot("heap-middle", size)
 		if _wanted("ten"):
 			window.open("Новый уровень", 10, 1, two)
 			window.finish()

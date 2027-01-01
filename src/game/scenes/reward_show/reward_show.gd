@@ -3,7 +3,7 @@ extends Control
 
 ## The window «Новый уровень» with the profile and the server behind it: which rewards wait (`profile.new_rewards`),
 ## putting one on, the confirmation of what was really on screen. The result and the lobby hold one each and decide
-## when; a reward confirmed in one of them is gone from the profile, so the other never tells of it again.
+## when; the player closing the window confirms all it held; a reward confirmed in one of them is gone from the profile, so the other never tells of it again.
 
 signal ev_closed
 
@@ -25,6 +25,8 @@ var _log: LogChannel
 var _user: String = ""
 ## What the open window shows: items of `profile.level_items`.
 var _items: Array[Dictionary] = []
+## Keys of `_items` not confirmed yet.
+var _untold: Array[String] = []
 ## Key of the reward on its way to the server, "" = none.
 var _request: RefCounted
 var _applying: String = ""
@@ -45,6 +47,7 @@ func setup(data: PlayerProfile, events: OnlineEvents) -> void:
 	_listener.add(window.ev_accent, func() -> void: sfx.play(level_cue))
 	_listener.add(window.ev_shown, _on_shown)
 	_listener.add(window.ev_apply, _on_apply)
+	_listener.add(window.ev_later, _tell_rest)
 	_listener.add(window.ev_closed, func() -> void: ev_closed.emit())
 	_listener.add(online_events.ev_reward_title_result, _on_result)
 	_listener.add(profile.changed, _on_profile_changed)
@@ -90,6 +93,7 @@ func close() -> void:
 func _open(heading: String, level: int) -> void:
 	_user = profile.user_id
 	_items = waiting()
+	_untold.assign(_items.map(RewardSet.key_of))
 	_applying = ""
 	_unsure = ""
 	var rows: Array[Dictionary] = []
@@ -105,7 +109,15 @@ func _open(heading: String, level: int) -> void:
 
 func _on_shown(keys: Array[String]) -> void:
 	if profile.user_id == _user:
+		_untold.assign(_untold.filter(func(key: String) -> bool: return not key in keys))
 		online_events.ev_rewards_seen.emit(keys)
+
+
+## The player leaves the window by themselves: the tokens not opened are not offered again («Путь игрока» keeps
+## them all). A window closed by something else leaves them waiting.
+func _tell_rest() -> void:
+	if not _untold.is_empty():
+		_on_shown(_untold.duplicate())
 
 
 func _on_apply(key: String) -> void:
@@ -132,6 +144,7 @@ func _on_saved() -> void:
 		return
 	_applying = ""
 	window.close()
+	_tell_rest()
 
 
 func _on_failed() -> void:
@@ -154,6 +167,7 @@ func _on_profile_changed() -> void:
 		if looks.look_of(str(item["kind"])).is_applied(profile, str(item["id"])):
 			_unsure = ""
 			window.close()
+			_tell_rest()
 
 
 func _item(key: String) -> Dictionary:

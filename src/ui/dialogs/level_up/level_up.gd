@@ -55,7 +55,9 @@ signal ev_closed
 @export var words: Control
 @export var caption: Label
 @export var reward_name: Label
+## The row of tokens, kept off the frame by its margins.
 @export var choice: Control
+@export var strip: ScrollContainer
 @export var tokens: Container
 @export var actions: Control
 @export var primary: Button
@@ -150,6 +152,7 @@ func open(heading: String, level: int, portrait_id: int, rewards: Array[Dictiona
 	modulate.a = 1.0
 	show()
 	_fit()
+	_show_picked.call_deferred()
 	_play()
 
 
@@ -236,6 +239,7 @@ func _pick(index: int) -> void:
 		var item := _rewards[index]
 		caption.text = str(item.get("caption", ""))
 		reward_name.text = str(item.get("words", ""))
+		_fit_caption()
 		_fit_name()
 		picture.texture = item.get("picture") as Texture2D
 	_show_preview()
@@ -270,6 +274,23 @@ func _show_actions() -> void:
 	later.visible = not action.is_empty()
 	for token: Button in tokens.get_children():
 		token.disabled = _saving
+
+
+## A long row of tokens opens at the chosen one, once it is laid out.
+func _show_picked() -> void:
+	await get_tree().process_frame
+	if visible and choice.visible and _picked >= 0 and _picked < tokens.get_child_count():
+		strip.ensure_control_visible(tokens.get_child(_picked) as Control)
+
+
+## One line that never runs over the frame: a long caption gets smaller letters.
+func _fit_caption() -> void:
+	caption.remove_theme_font_size_override("font_size")
+	var font_size := caption.get_theme_font_size("font_size")
+	var wide := caption.get_theme_font("font").get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var room := caption.custom_minimum_size.x
+	if wide > room:
+		caption.add_theme_font_size_override("font_size", floori(font_size * room / wide))
 
 
 func _fit_name() -> void:

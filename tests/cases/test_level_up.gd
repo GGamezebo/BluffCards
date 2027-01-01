@@ -151,6 +151,39 @@ func test_several_rewards_and_none() -> void:
 	await _drop(show)
 
 
+## Dozens of rewards at once (an old account, a jump of the level) may not come back one by one.
+func test_leaving_the_window_confirms_all_it_held() -> void:
+	var items: Array = []
+	var fresh: Array = []
+	for level in range(1, 101):
+		items.append({"level": level, "kind": "chips", "id": "l%d" % level, "amount": 25})
+		fresh.append("chips:l%d" % level)
+	var show := _show(_profile([], fresh, {"level_grants": items}))
+	var told: Dictionary = show.get_meta("told")
+	show.show_waiting()
+	var window := show.window
+	window.finish()
+	await _wait(6)
+	expect_eq(told["seen"], [["chips:l100"]], "only the preview so far")
+	var card := window.card.get_global_rect()
+	var inside := card.grow_individual(-20.0, 0.0, -20.0, 0.0)
+	var strip := window.strip.get_global_rect()
+	expect(strip.position.x >= inside.position.x and strip.end.x <= inside.end.x, "the tokens stay off the frame: %s in %s" % [strip, card])
+	expect(strip.grow(1.0).encloses((window.tokens.get_child(99) as Control).get_global_rect()), "the chosen token is in sight")
+	var font_size := window.caption.get_theme_font_size("font_size")
+	var wide := window.caption.get_theme_font("font").get_string_size(window.caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	expect(wide <= window.caption.custom_minimum_size.x + 1.0, "the caption keeps to its place: %s" % wide)
+	window.primary.pressed.emit()
+	expect_eq([told["seen"].size(), told["seen"][1].size()], [2, 99], "the rest is confirmed once the player leaves")
+	await _drop(show)
+	show = _show(_profile([GUEST, SHARPER], ["title:guest", "title:sharper"]))
+	show.show_waiting()
+	show.window.finish()
+	show.close()
+	expect_eq(show.get_meta("told")["seen"], [["title:sharper"]], "closed by something else: the other one waits")
+	await _drop(show)
+
+
 ## Two prizes of level 10: told apart by their signs, each with its own action and its own confirmation.
 func test_a_title_and_a_reaction_of_one_level() -> void:
 	var cake := {"level": 10, "kind": "throw", "id": "cake"}
