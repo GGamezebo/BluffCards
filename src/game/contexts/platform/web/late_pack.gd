@@ -5,11 +5,13 @@ extends RefCounted
 ## mounts them one after another, so the first load stays small. Until then the game has stand-ins: the same
 ## pictures at half resolution, silent sounds, no music. Nothing waits for the packs: on a broken line the game
 ## stays as it started.
+## The page keeps the packs on the device (`platforms/web/head.html`): from the second visit on they are mounted
+## before the first screen and there are no stand-ins. The md5 in the list keeps out packs of another version.
 
-## [{file, refresh: [resources to swap in place]}] in the order of download. No list (the editor, a native
+## [{file, md5, refresh: [resources to swap in place]}] in the order of download. No list (the editor, a native
 ## build) = everything is already here.
 const LIST := "res://late.json"
-## In memory: the browser keeps the downloads in its own cache.
+## In memory, for this run.
 const FOLDER := "/tmp/"
 const RETRY_SEC := 20.0
 const TRIES := 3
@@ -20,20 +22,42 @@ var _window: JavaScriptObject = null
 var _on_loaded := JavaScriptBridge.create_callback(_loaded)
 var _tree: SceneTree = null
 var _page_url := ""
+var _fetching := false
 var _events: RootEvents = null
 var _queue: Array = []
 var _tries := 0
 
 
-## Once per run; later calls do nothing.
-func fetch(tree: SceneTree, page_url: String, events: RootEvents) -> void:
-	if not _page_url.is_empty() or not FileAccess.file_exists(LIST):
+## Before the first screen: mounts what the device has kept.
+func open(tree: SceneTree, page_url: String, events: RootEvents) -> void:
+	if not FileAccess.file_exists(LIST):
 		return
 	_page_url = page_url
 	_events = events
 	_queue = JSON.parse_string(FileAccess.get_file_as_string(LIST))
 	_tree = tree
 	_window = JavaScriptBridge.get_interface("window")
+	var missing: Array = []
+	var refresh: Array = []
+	for pack: Dictionary in _queue:
+		var body: Variant = _window.bcTake(_name_of(pack))
+		if body != null and mount(FOLDER + str(pack.file), JavaScriptBridge.js_buffer_to_packed_byte_array(body), pack.md5):
+			refresh.append_array(pack.refresh)
+		else:
+			missing.append(pack)
+	_window.bcForget()
+	if missing.size() == _queue.size():
+		return
+	_queue = missing
+	_events.ev_late_content.emit()
+	_refresh(refresh)
+
+
+## The rest, once per run; later calls do nothing.
+func fetch() -> void:
+	if _fetching or _window == null:
+		return
+	_fetching = true
 	_next()
 
 
@@ -55,7 +79,7 @@ func _request() -> void:
 	if _window == null:
 		return
 	_tries += 1
-	_window.bcFetch(_page_url + str(_queue[0].file), _on_loaded)
+	_window.bcFetch(_page_url, _name_of(_queue[0]), _tries > 1, _on_loaded)
 
 
 ## `args[0]` = ArrayBuffer, null = no answer.
@@ -66,17 +90,28 @@ func _loaded(args: Array) -> void:
 		_retry()
 		return
 	var body := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
-	var pack: Dictionary = _queue.pop_front()
-	if _mount(FOLDER + str(pack.file), body):
-		await _refresh(pack.refresh)
-		_events.ev_late_content.emit()
-	else:
+	var pack: Dictionary = _queue[0]
+	if not mount(FOLDER + str(pack.file), body, pack.md5):
 		push_warning("late pack: cannot mount %s" % pack.file)
+		_retry()
+		return
+	_queue.pop_front()
+	await _refresh(pack.refresh)
+	_events.ev_late_content.emit()
 	if _window != null:
 		_next()
 
 
-func _mount(path: String, body: PackedByteArray) -> bool:
+static func _name_of(pack: Dictionary) -> String:
+	return "%s?v=%s" % [pack.file, pack.md5]
+
+
+## Only a whole pack of this very version.
+static func mount(path: String, body: PackedByteArray, md5: String) -> bool:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_MD5)
+	if body.is_empty() or hashing.update(body) != OK or hashing.finish().hex_encode() != md5:
+		return false
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return false

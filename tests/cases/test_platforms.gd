@@ -97,6 +97,21 @@ func test_late_sound_reaches_those_who_hold_the_stand_in() -> void:
 	expect_eq(held.data.size(), full.data.size(), "the same sound")
 
 
+func test_only_a_whole_pack_of_this_version_is_mounted() -> void:
+	var path := "user://test_late.pck"
+	var packer := PCKPacker.new()
+	packer.pck_start(path)
+	packer.add_file("res://test_late_pack.txt", "res://platforms/web/head.html")
+	packer.flush()
+	var body := FileAccess.get_file_as_bytes(path)
+	var md5 := FileAccess.get_md5(path)
+	expect(not LatePack.mount(path, body, "0".repeat(32)), "a pack of another version stays out")
+	expect(not LatePack.mount(path, body.slice(0, body.size() / 2), md5), "half a pack stays out")
+	expect(not FileAccess.file_exists("res://test_late_pack.txt"), "nothing was mounted")
+	expect(LatePack.mount(path, body, md5), "the right one is mounted")
+	expect(FileAccess.file_exists("res://test_late_pack.txt"), "its files are in the game")
+
+
 func test_page_has_only_the_sdk_of_its_store() -> void:
 	var sdk := {"yandex": "/sdk.js", "vk": "vk-bridge", "telegram": "telegram-web-app"}
 	for store: String in sdk:

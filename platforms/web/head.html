@@ -16,8 +16,36 @@ body,#status{background:#05080a}
 @media(prefers-reduced-motion:reduce){#status::after,#status .foil{display:none}}
 </style>
 <script>
-// Downloads of `LatePack`: done(ArrayBuffer), or done(null) when there is no answer.
-window.bcFetch=(url,done)=>{fetch(url).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(done)};
+// Packs of `LatePack` stay on the device, name = `<file>?v=<md5>`. `bcKept` reads them while the page loads (the
+// engine waits for it), so on the next visit the game has them before its first screen.
+(()=>{
+ const SHELF='bluffcards-packs',WAIT=3000,at=name=>new URL('/'+SHELF+'/'+name,location.origin).href;
+ const kept=new Map();
+ const read=async()=>{
+  if(!await caches.has(SHELF))return;
+  const shelf=await caches.open(SHELF);
+  await Promise.all((await shelf.keys()).map(async key=>{
+   const url=new URL(key.url);
+   kept.set(url.pathname.split('/').pop()+url.search,await(await shelf.match(key)).arrayBuffer());
+  }));
+ };
+ const keep=async(name,body)=>{
+  const shelf=await caches.open(SHELF),old=at(name.split('?')[0])+'?';
+  for(const key of await shelf.keys())if(key.url.startsWith(old))await shelf.delete(key);
+  await shelf.put(at(name),new Response(body));
+ };
+ // No storage (private window, a strict frame) = the packs are downloaded as usual.
+ window.bcKept=Promise.race([read().catch(()=>{}),new Promise(r=>setTimeout(r,WAIT))]);
+ window.bcTake=name=>{const body=kept.get(name)||null;kept.delete(name);return body};
+ window.bcForget=()=>kept.clear();
+ // done(ArrayBuffer), or done(null) when there is no answer; `again` = past the browser's own cache.
+ window.bcFetch=(base,name,again,done)=>{
+  fetch(base+name,{cache:again?'reload':'default'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(body=>{
+   if(body)keep(name,body).catch(()=>{});
+   done(body);
+  });
+ };
+})();
 // Godot keeps its audio context private. Observe its creation once.
 (()=>{
  const key=window.AudioContext?'AudioContext':'webkitAudioContext';

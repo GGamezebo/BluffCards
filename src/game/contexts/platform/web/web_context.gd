@@ -13,7 +13,8 @@ const BRANCHES := {
 
 ## Native browser inputs over the game's text fields (phone keyboards type nothing into the canvas).
 var _text_fields := WebTextFields.new()
-## Content the game starts without (`addons/platform_export`): fetched once the player has something to do.
+## Content the game starts without (`addons/platform_export`): kept from the last visit, or fetched once the player
+## has something to do.
 var _late := LatePack.new()
 var _page_url := ""
 
@@ -24,6 +25,7 @@ func _enter() -> void:
 	if browser:
 		_page_url = str(JavaScriptBridge.create_object("URL", "./", browser.location.href).href)
 		ClubBust.web_root = _page_url
+		_late.open(Engine.get_main_loop() as SceneTree, _page_url, root_events)
 	if DisplayServer.is_touchscreen_available():
 		_text_fields.start(Engine.get_main_loop() as SceneTree)
 		feed_tilt(WebTilt.new())
@@ -33,8 +35,8 @@ func _enter() -> void:
 
 
 func on_event(event_name: String, _data: Dictionary) -> void:
-	if not _page_url.is_empty() and event_name in WebStoreContext.PLAYABLE:
-		_late.fetch(Engine.get_main_loop() as SceneTree, _page_url, root_events)
+	if event_name in WebStoreContext.PLAYABLE:
+		_late.fetch()
 
 
 func deinit() -> void:

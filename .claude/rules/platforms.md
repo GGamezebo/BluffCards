@@ -18,5 +18,6 @@ paths:
 ## Web weight: first load ≤ 15 MB gzip (`build.ps1` fails above it)
 - `lean_textures.gd`: lossy only where brightness ≥ 40 dB and colour ≥ 38 dB stay, on black and on white; cached in `.godot/lean_textures`. Raise `VERSION` after changing its rules. Sources and other platforms stay lossless.
 - Pictures from 12 KB start at half resolution (the real size is kept in the header), game sounds start silent; `LatePack` brings `first.pck` (menu, sounds) → `art.pck` → `music.pck` after the first playable screen and swaps them in place. Seen in the first seconds → `FIRST_SEEN`, heard at once → `FIRST_HEARD`.
+- The page keeps the packs in Cache Storage (`bcKept`, `bcTake`, `bcFetch` of `head.html`) under `<file>?v=<md5>`; the engine starts after they are read (≤ 3 s), `LatePack.open` mounts them before the first screen. Only a pack whose md5 matches `late.json` is mounted; a changed one is fetched whole and replaces the old. No storage → a usual download.
 - Never `get_image()` a texture in the game: on the web it may still be a stand-in.
 - Over the budget → `python tools/package_check.py build/packages/<target> --top 30`.

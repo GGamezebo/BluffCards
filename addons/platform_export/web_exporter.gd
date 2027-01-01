@@ -14,7 +14,7 @@ const Lean := preload("lean_textures.gd")
 const PAGES := "res://platforms/web/"
 ## Main first: the page of a store only adds to it.
 const HEAD := PAGES + "head.html"
-## [{file, refresh: [resources that were in the game as stand-ins]}] in the order of download, read by `LatePack`.
+## [{file, md5, refresh: [resources that were in the game as stand-ins]}] in the order of download, read by `LatePack`.
 const LATE_LIST := "res://late.json"
 const FIRST_PACK := "first.pck"
 const ART_PACK := "art.pck"
@@ -33,6 +33,9 @@ const LAUNCH := ["res://assets/art/noir/launch/"]
 ## The loading picture of the page. Godot writes its own as a PNG five times heavier.
 const SPLASH := "splash.webp"
 const SHELL_IMAGE := "src=\"$GODOT_SPLASH\""
+## The engine starts after the page has read the packs kept on the device (`bcKept` of head.html).
+const SHELL_ENGINE := "const engine = new Engine(GODOT_CONFIG);"
+const SHELL_WAIT := "\nconst startGame = engine.startGame.bind(engine);\nengine.startGame = (options) => window.bcKept.then(() => startGame(options));"
 ## Lighter pictures are not worth a second download, bytes.
 const HEAVY := 12000
 const STAND_IN_QUALITY := 0.8
@@ -83,9 +86,11 @@ func _shell() -> String:
 	if not page.contains(SHELL_IMAGE):
 		push_warning("The page of this Godot has no place for %s: the loading picture stays a PNG" % SPLASH)
 		return ""
+	if not page.contains(SHELL_ENGINE):
+		push_warning("The page of this Godot starts the engine in another way: kept packs may come after the menu")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEMP))
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(page.replace(SHELL_IMAGE, "src=\"%s\"" % SPLASH))
+	file.store_string(page.replace(SHELL_IMAGE, "src=\"%s\"" % SPLASH).replace(SHELL_ENGINE, SHELL_ENGINE + SHELL_WAIT))
 	file.close()
 	_shell_ready = true
 	return path
@@ -129,6 +134,8 @@ func _export_begin(features: PackedStringArray, _debug: bool, path: String, _fla
 	_export_music(packs[MUSIC_PACK])
 	for pack: PCKPacker in packs.values():
 		pack.flush()
+	for entry: Dictionary in late:
+		entry.md5 = FileAccess.get_md5(folder.path_join(entry.file))
 	add_file(LATE_LIST, JSON.stringify(late).to_utf8_buffer(), false)
 
 

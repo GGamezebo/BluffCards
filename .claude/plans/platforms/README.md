@@ -16,7 +16,7 @@ Platform ─ Web ─────── Site · Itch · YandexGames · Vk · Tele
 - Игра читает `PlatformCaps` (`platform`, `store`), не спрашивает `OS.has_feature` о магазине.
 - SDK веб-магазина = кусок страницы `platforms/web/<store>.html`, он заводит `window.bcStore`; с ним говорит только `WebStoreContext`. Чужой SDK в сборку не попадает.
 
-**Экспорт** (`addons/platform_export`): плагин сам добавляет страницу магазина, облегчает текстуры для веба, выносит тяжёлое в `first.pck` → `art.pck` → `music.pck` (список — `res://late.json`, качает `LatePack` после первого игрового экрана), портреты кладёт рядом, ставит версию из `project.godot` и выбрасывает инструменты редактора.
+**Экспорт** (`addons/platform_export`): плагин сам добавляет страницу магазина, облегчает текстуры для веба, выносит тяжёлое в `first.pck` → `art.pck` → `music.pck` (список — `res://late.json`, качает `LatePack` после первого игрового экрана; со второго захода берёт с устройства до меню), портреты кладёт рядом, ставит версию из `project.godot` и выбрасывает инструменты редактора.
 
 **Сборка**: `tools/build.ps1 -Target <цель>` → `build/packages/<цель>/`, потом `tools/package_check.py` (вес, лишние файлы, бюджет).
 
