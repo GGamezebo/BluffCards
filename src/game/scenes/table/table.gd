@@ -8,6 +8,8 @@ extends IScene
 
 const FeltLight = preload("res://src/game/scenes/table/felt_light.gd")
 const PenaltyLight = preload("res://src/game/scenes/table/penalty_light.gd")
+## Cloths of the season pass: reward id → colour of the felt.
+const CLOTHS := {"cloth:blue": Color("183b69"), "cloth:wine": Color("672638")}
 ## Button of a player who has nothing left to lose here: the result waits in «Игры».
 const LEAVE_FREE := "Выйти, результат позже"
 
@@ -309,14 +311,6 @@ func initialize(data: Dictionary) -> void:
 	_apply_deck_back()
 	if data.get("demo", false):
 		table_view.set_view(demo_view.data.duplicate(true))
-	match profile.equipped("cloth"):
-		"cloth:blue": club_room.felt.color = Color("183b69")
-		"cloth:wine": club_room.felt.color = Color("672638")
-		_:
-			if table_view.mode() == "series" and table_view.kind() == "public":
-				var fees := profile.fees.duplicate()
-				fees.sort()
-				club_room.tint_felt(fees.find(table_view.fee()))
 	_listener.add(match_events.ev_view, _on_view)
 	_listener.add(match_events.ev_finish_table, _finish_when_idle)
 	_listener.add(match_events.ev_reaction, _on_reaction)
@@ -663,6 +657,19 @@ func _apply(view: Dictionary, late: float = 0.0) -> void:
 
 # ------------------------------------------------------------------ render
 
+## Colours of the room by the game on screen: an equipped cloth first, then the hall of a paid
+## tournament; every other game gets the room's own colours back.
+func _dress_room(v: TableView) -> void:
+	var tournament := v.kind() == "public" and v.mode() == "series"
+	var hall := -1
+	if tournament:
+		var fees := profile.fees.duplicate()
+		fees.sort()
+		hall = fees.find(v.fee())
+	club_room.dress(hall, CLOTHS.get(profile.equipped("cloth"), Color.TRANSPARENT))
+	club_room.modulate = Color(1.16, 1.04, 0.89) if tournament and int(v.data.get("deal_no", 0)) == 2 else Color.WHITE
+
+
 func _render() -> void:
 	var v := _view
 	# While cards fly the replay owns the visuals; the view lands when they do.
@@ -676,10 +683,10 @@ func _render() -> void:
 	deal_label.text = "Раздача %d" % deal_no if v.mode() == "series" else ""
 	if v.kind() == "public" and v.mode() == "series":
 		deal_label.text = "Отбор 6 → 4" if deal_no == 1 else "Финал"
-		club_room.modulate = Color(1.16, 1.04, 0.89) if deal_no == 2 else Color.WHITE
 	if v.is_watching():
 		deal_label.text = "Наблюдение"
 	deal_label.visible = not deal_label.text.is_empty()
+	_dress_room(v)
 	var ranks: Array = v.lesson_task().get("ranks", [])
 	if d.get("min_rank", 0) > 0:
 		ranks = range(int(d.min_rank), Cards.RANK_COUNT)

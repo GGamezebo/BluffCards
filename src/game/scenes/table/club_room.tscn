@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://src/game/scenes/table/hall_palette.tres" id="halls"]
 [ext_resource type="Script" path="res://src/game/scenes/table/club_room.gd" id="1_s"]
 
 [sub_resource type="Gradient" id="g_backdrop"]
@@ -89,7 +90,7 @@ colors = PackedColorArray(0, 0, 0, 1, 0.05, 0.05, 0.05, 1, 0.22, 0.22, 0.22, 1, 
 [sub_resource type="CanvasItemMaterial" id="m_add"]
 blend_mode = 1
 
-[node name="ClubRoom" type="Control" node_paths=PackedStringArray("backdrop_glow", "felt", "felt_shade", "felt_light", "felt_pool", "rail", "rail_shadow", "rail_glint")]
+[node name="ClubRoom" type="Control" node_paths=PackedStringArray("night", "backdrop_glow", "felt", "felt_shade", "felt_light", "felt_pool", "rail", "rail_shadow", "rail_glint")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -98,6 +99,8 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_s")
+halls = ExtResource("halls")
+night = NodePath("Night")
 backdrop_glow = NodePath("BackdropGlow")
 felt = NodePath("Felt")
 felt_shade = NodePath("Felt/Shade")

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="HallPalette" format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/table/hall_palette.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+cloths = Array[Color]([Color(1.04, 1.04, 0.74, 1), Color(1.08, 0.94, 1.31, 1), Color(2.25, 0.91, 0.66, 1), Color(2.48, 0.75, 0.94, 1), Color(2.05, 0.68, 1.22, 1)])
+airs = Array[Color]([Color(0.92, 1.05, 0.66, 1), Color(0.9, 0.86, 1.3, 1), Color(2.1, 0.7, 0.48, 1), Color(2.4, 0.52, 0.8, 1), Color(1.8, 0.58, 1.15, 1)])

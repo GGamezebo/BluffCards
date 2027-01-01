@@ -10,11 +10,14 @@ extends Control
 ##   the bottom, light behind the fan, light pool under the rail centre) are clipped to it;
 ## - `rail`: one smooth dark brown arc with a thin bronze top edge (the profile across it is the
 ##   texture), `rail_shadow` under it on the felt, `rail_glint` a short warm glint in the middle.
+## A paid tournament is a hall of its own: `dress` tints the cloth and, calmer, the air behind the
+## players (`night`, `backdrop_glow`); the rail with its shadow and glint keeps its bronze.
 ## The rail top follows y = apex + depth · |t| ^ power, t = -1 .. 1 across the main column (it goes
 ## on outside it, behind the side panels). Lengths are in mock px (the phone mock is `design_width`
 ## wide, `ClubLayout` uses the same unit) × the seats' scale `k`. Pure decor: no input, UI, text or cards.
 
 @export_group("Nodes")
+@export var night: Control
 @export var backdrop_glow: Control
 @export var felt: Polygon2D
 @export var felt_shade: Control
@@ -58,20 +61,35 @@ extends Control
 @export var felt_pool_width: float = 0.75
 @export var felt_pool_height: float = 270.0
 
+@export_group("")
+## Colours of the paid tournaments.
+@export var halls: HallPalette
+
 const _POWER_STEP := 0.05
 
-# Paid halls in ascending fee order. Tint the cloth and its lights together.
-const _FELT_TINTS := [
-	Color(1.04, 1.04, 0.74), # Green
-	Color(1.08, 0.94, 1.31), # Blue
-	Color(2.25, 0.91, 0.66), # Amber
-	Color(2.48, 0.75, 0.94), # Rose
-	Color(1.85, 0.81, 1.23), # Black diamond
-]
+var _own_felt: Color
+var _hall := -1
+var _cloth := Color.TRANSPARENT
 
 
-func tint_felt(index: int) -> void:
-	felt.modulate = _FELT_TINTS[index] if index >= 0 and index < _FELT_TINTS.size() else Color.WHITE
+func _ready() -> void:
+	_own_felt = felt.color
+	halls.changed.connect(func() -> void: dress(_hall, _cloth))
+
+
+## Dresses the room from scratch, so nothing of the previous hall stays: `hall` = the paid tournament
+## in ascending fee order (-1 = the room's own teal), `cloth` = the player's own cloth (transparent =
+## none). An own cloth wins over the hall: the whole room keeps its own light with it.
+func dress(hall: int, cloth := Color.TRANSPARENT) -> void:
+	_hall = hall
+	_cloth = cloth
+	var own := cloth.a > 0.0
+	var paid := not own and hall >= 0 and hall < mini(halls.cloths.size(), halls.airs.size())
+	felt.color = cloth if own else _own_felt
+	felt.modulate = halls.cloths[hall] if paid else Color.WHITE
+	var air := halls.airs[hall] if paid else Color.WHITE
+	night.modulate = air
+	backdrop_glow.modulate = air
 
 
 ## Seat scale when the seats span the main column: the mock look on a phone.

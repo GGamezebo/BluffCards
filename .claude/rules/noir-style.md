@@ -12,6 +12,7 @@ Theme:
 Palette (`Color(...)` in theme/scenes, no other hues):
 - night `#05080a` screen bg, bar `#091013`; felt teal `0.11,0.294,0.294` (glows, 4-seat tone); navy `0.141,0.235,0.376` (6-seat tone).
 - Club room (`table/club_room`): the minimal table of `concept/style-studies/noir-club/minimal-table.webp` (left half): near-black teal backdrop, one brown rail with a bronze edge, muted teal felt; built from `GradientTexture2D` / `Line2D` / `Polygon2D` in the scene, colours measured from the sketch (`assets/art/noir/measure_minimal_table.py`).
+- Halls of the paid tournaments (`ClubRoom.dress`, by fee ascending): emerald, velvet blue, amber brown (not red: the red penalty light must stay visible), wine rose, graphite violet = `table/hall_palette.tres`: `cloths` over the cloth, `airs` over the air behind the players (the same hue, darker and calmer than the cloth, never a grey mix with the teal); rail, portraits, cards and UI are never tinted, the free tournament and every other game keep the teal, an equipped cloth keeps the whole room's own light. Check: `tests/e2e/tournament_halls_review.gd`.
 - gold `0.851,0.702,0.4` lines/frames/icons, gold hi `0.973,0.91,0.69` values/hover; cream `0.973,0.933,0.839` text, dim `0.733,0.663,0.541` captions; ink `0.118,0.086,0.059` on paper; paper `0.906,0.839,0.694`.
 Screen recipe:
 - Background `ColorRect` night + one soft teal radial glow (`GradientTexture2D` fill radial); no flat cream panels.
