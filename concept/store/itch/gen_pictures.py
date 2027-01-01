@@ -12,11 +12,11 @@ P={}
 P['cover']=(630,500,f'''<div style="position:absolute;inset:0 0 120px;background:url({hero}) 50% 0/auto 400px"></div>
 <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,#05080ae0 66%,#05080a 75%)"></div><div class=f></div>
 <div style="position:absolute;left:0;right:0;bottom:34px;text-align:center"><div class=t style="font-size:92px;line-height:1.05">BluffCards</div>
-<div class=l style="font-size:31px;color:#f8eed6">Верю — не верю</div></div>''')
+<div class=l style="font-size:31px;color:#f8eed6">One card. True or bluff?</div></div>''')
 P['banner']=(960,340,f'''<div style="position:absolute;inset:0;background:url({hero}) 50% 50%/cover"></div>
 <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,#05080ad0 72%,#05080a)"></div>
 <div style="position:absolute;left:0;right:0;bottom:14px;text-align:center"><div class=t style="font-size:84px;line-height:1.05">BluffCards</div>
-<div class=l style="font-size:24px">Закрытый клуб. Одна карта решает всё</div></div>''')
+<div class=l style="font-size:24px">The private club. One card decides it all</div></div>''')
 P['background']=(1920,1080,'''<div style="position:absolute;inset:0;background:radial-gradient(ellipse 70% 75% at 50% 35%,#124044,#0a1c20 55%,#05080a)"></div>
 <div style="position:absolute;inset:0;background:repeating-linear-gradient(60deg,#d9b3660a 0 1px,transparent 1px 64px),repeating-linear-gradient(-60deg,#d9b3660a 0 1px,transparent 1px 64px)"></div>''')
 ph=lambda n,y:f'<div style="width:452px;height:960px;margin-top:{y}px;border-radius:44px;border:3px solid #d9b366;overflow:hidden;box-shadow:0 20px 70px #000"><img src="{U}build/ui-layout/{n}-390x844.png" style="width:100%;height:100%;object-fit:cover"></div>'

@@ -1,5 +1,8 @@
 # Страница на itch.io
 
+https://igorion.itch.io/bluffcards. Вся страница на английском (решение владельца), сама игра пока на русском, и страница об этом говорит.
+Загрузка: `butler push <папка сборки без .import> igorion/bluffcards:html5 --userversion <коммит>`.
+
 Картинки: `python concept/store/itch/gen_pictures.py` → `build/itch/`. Сборка: релизный веб-билд (`build/release-src/build/web`), zip с `index.html` в корне.
 
 ## Поля
@@ -7,7 +10,7 @@
 |---|---|
 | Title | BluffCards |
 | Project URL | `bluffcards` |
-| Short description | Карточная игра на блеф «Верю — не верю»: соври красиво или поймай на лжи. Онлайн, без установки |
+| Short description | An online bluffing card game: lie with style or catch the liar by flipping just one card |
 | Classification / Kind | Games / HTML |
 | Release status | In development (открытая бета) |
 | Pricing | No payments |
@@ -23,30 +26,28 @@
 Тема: фон `#05080a`, панель `#0b1518`, текст `#f8eed6`, ссылки и кнопки `#d9b366`, шрифт заголовков Georgia-подобный (Playfair Display), баннер `banner.png`, фон `background.png` (по центру, без повтора).
 
 ## Описание
-**Три короля. Веришь?**
+**Three kings. Do you believe it?**
 
-Полумрак, зелёное сукно и соперники, которые врут не хуже тебя. BluffCards — онлайн-версия любимой «Верю — не верю» в атмосфере закрытого клуба тридцатых.
+Low light, green felt, and opponents who lie as well as you do. BluffCards is an online take on the classic game of Cheat (also known as Bluff or I Doubt It), set in a private club of the 1930s. The twist: a challenge flips **just one card**.
 
-### Как играть
-- **Положи карты рубашкой вверх и назови номинал.** Можно честно. Можно нет.
-- **Следующий решает:** подложить ещё «таких же» или сказать «не верю».
-- **Проверка — ровно одна карта.** Соврал — забираешь всю стопку. Сказал правду — стопку берёт тот, кто не поверил.
-- **Собрал четыре одинаковых — минус очко.** Меньше минусов — выше место.
+### How to play
+- **Place cards face down and name a rank.** You can tell the truth. Or not.
+- **The next player decides:** add more "of the same" or call the bluff.
+- **A challenge flips exactly one card.** Caught lying? You take the whole pile. Told the truth? The doubter takes it.
+- **Collect four of a kind and you lose a point.** The fewest penalties wins.
 
-Правила за пару минут покажет Маша: первая партия — с ней, один на один.
+New to the game? Masha teaches you the rules in a one-on-one first match.
 
-### Что внутри
-- Быстрые столы на 4 и 6 игроков
-- Турниры в два этапа: шестеро в отборе, четверо в финале
-- Комнаты для друзей по коду
-- Реакции, фразы и летящие помидоры вместо чата
-- Уровни, награды, контракты дня и таблица лидеров
-- Игра с телефона и компьютера прямо в браузере, без регистрации
+### Features
+- Quick tables for 4 or 6 players
+- Two-stage tournaments: six in the qualifier, four in the final
+- Private rooms for friends with a join code
+- Reactions, phrases and flying tomatoes instead of chat
+- Levels, rewards, daily contracts and leaderboards
+- Plays in the browser on phone and desktop, no sign-up needed
 
-Если живых игроков не хватает, свободные места занимают боты. Фишки — только игровые: их нельзя купить или вывести.
+When there are not enough people online, bots fill the empty seats. Chips are for play only: they cannot be bought or cashed out.
 
-*Игра в открытой бете: расскажите в комментариях, что понравилось, а что сломалось.*
+**Language: the game itself is in Russian for now.**
 
----
-
-**In English:** BluffCards is an online take on Cheat / Bluff / I Doubt It with one twist: a challenge flips just one card. 4–6 players, tournaments, friends rooms, bots fill empty seats. Free, runs in the browser. The game is in Russian for now.
+*This is an open beta. Tell us in the comments what you liked and what broke!*
