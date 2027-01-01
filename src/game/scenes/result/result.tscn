@@ -36,6 +36,7 @@
 [ext_resource type="PackedScene" path="res://src/game/scenes/result/rematch_bar.tscn" id="rematch"]
 [ext_resource type="Script" path="res://src/ui/components/touch_button/touch_button.gd" id="touch"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/chips/tick_1.wav" id="sfx_call"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/result/result_wide.tscn" id="wide"]
 
 [sub_resource type="Resource" id="call_cue"]
 script = ExtResource("sfx_2_sfxcue")
@@ -80,7 +81,7 @@ script = ExtResource("sfx_2_sfxcue")
 takes = Array[AudioStream]([ExtResource("sfx_xp")])
 volume_db = -5.0
 
-[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_faces", "winner_names", "winner_sub", "level_badge", "experience_room", "experience", "places_box", "coins_line", "flying", "headers", "award", "again_button", "rematch", "home_button", "date_label", "moment_block", "reward_show")]
+[node name="Result" type="Control" unique_id=612939521 node_paths=PackedStringArray("content", "frame", "crown", "halo", "sfx", "app_bar", "hero", "winner_faces", "winner_names", "winner_sub", "level_badge", "experience_room", "experience", "places_box", "coins_line", "flying", "headers", "award", "again_button", "rematch", "home_button", "date_label", "moment_block", "reward_show", "wide", "paper", "action_dock", "column")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -129,6 +130,10 @@ xp_cue = SubResource("xp_cue")
 reward_show = NodePath("RewardShow")
 contracts = ExtResource("contracts_data")
 content = NodePath("Column")
+wide = NodePath("Column/Frame/Wide")
+paper = NodePath("Column/Frame/Paper")
+action_dock = NodePath("Column/Frame/ActionDock")
+column = NodePath("Column")
 
 [node name="Background" type="ColorRect" parent="." unique_id=186833918]
 layout_mode = 1
@@ -159,6 +164,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("9_col")
+wide_max_width = 1800.0
+wide_min_width = 1600.0
 
 [node name="Frame" type="VBoxContainer" parent="Column" unique_id=862395346]
 layout_mode = 2
@@ -366,6 +373,10 @@ theme_override_constants/separation = 0
 visible = false
 layout_mode = 2
 watch_window = NodePath("../..")
+
+[node name="Wide" parent="Column/Frame" instance=ExtResource("wide")]
+visible = false
+layout_mode = 2
 
 [node name="ActionDock" type="PanelContainer" parent="Column/Frame" unique_id=56757817]
 layout_mode = 2

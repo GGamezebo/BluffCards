@@ -21,6 +21,12 @@ func _ready() -> void:
 		button.focus_exited.connect(hint.hide)
 
 
+## A mouse needs no click: the words come over the icon.
+func explain_on_hover(on: bool) -> void:
+	for i in counters.size():
+		counters[i].tooltip_text = tr(HINTS[i]) if on else ""
+
+
 func setup(stats: Dictionary) -> void:
 	visible = false
 	hint.hide()

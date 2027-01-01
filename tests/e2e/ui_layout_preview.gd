@@ -4,6 +4,7 @@ extends SceneTree
 ## Every screen (lobby and its windows, search, room, table, result + its «Момент партии» variants) on its demo view at small phone, phone,
 ## tablet and PC sizes, plus the sound settings over the lobby and the table (music off at 40%,
 ## sounds on at 80%; the player's saved settings are not touched) → build/ui-layout/<screen>-<w>x<h>.png; no server or account is needed.
+## `-- --sizes=1280x800,1920x1080` shoots only these sizes (several copies may run side by side).
 ## Tables: 4 players (`table`, `table-open`, dialogs) and 6 players (`table-6`, `table-6-open`).
 const SIZES: Array[Vector2i] = [Vector2i(320, 568), Vector2i(390, 844), Vector2i(768, 1024), Vector2i(1024, 768), Vector2i(1280, 800), Vector2i(1920, 1080)]
 const SCREENS: Array[String] = ["lobby", "search", "room", "table", "result"]
@@ -16,7 +17,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("res://build/ui-layout")
-	for dimensions in SIZES:
+	for dimensions in _sizes():
 		root.size = dimensions
 		for kind in SCREENS:
 			var scene: Node = load("res://src/game/scenes/%s/%s.tscn" % [kind, kind]).instantiate()
@@ -53,6 +54,18 @@ func _run() -> void:
 				await _shot_watcher(demo, dimensions)
 				await _shot_big_tables(demo, dimensions)
 	quit()
+
+## Sizes of `--sizes=`, or all of them.
+func _sizes() -> Array[Vector2i]:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sizes="):
+			var chosen: Array[Vector2i] = []
+			for item in arg.trim_prefix("--sizes=").split(","):
+				var parts := item.split("x")
+				chosen.append(Vector2i(int(parts[0]), int(parts[1])))
+			return chosen
+	return SIZES
+
 
 ## The demo view with `count` seats: the extra players copy the second seat.
 static func table_with_seats(demo: Dictionary, count: int) -> Dictionary:

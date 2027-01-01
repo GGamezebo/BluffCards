@@ -78,6 +78,12 @@ const ChipFlight = preload("res://src/ui/components/chip_flight/chip_flight.gd")
 @export var contracts_delay_sec: float = 0.85
 ## Results whose progress has been played on this device (`ContractMarks`).
 @export var marks_path: String = "user://contracts.cfg"
+@export_group("Wide screen")
+## PC: the same blocks in two columns. A narrow window never sees it.
+@export var wide: ResultWide
+@export var column: CenterColumn
+@export var paper: Control
+@export var action_dock: PanelContainer
 
 var _listener := EventListener.new()
 var _log: LogChannel
@@ -88,6 +94,12 @@ var _arrival: Tween
 var _payout: Tween
 var _glint: Tween
 @onready var scroll: ScrollContainer = $Column/Frame/Paper/Scroll
+@onready var _phone_box: Container = $Column/Frame/Paper/Scroll/Box
+@onready var _title: Label = $Column/Frame/Paper/Scroll/Box/Title
+## Blocks of the phone column from top to bottom, as the scene has them.
+@onready var _blocks: Array[Node] = _phone_box.get_children()
+@onready var _phone_fan_width: float = moment_block.max_fan_width
+var _is_wide: bool = false
 @onready var personal_stats := $Column/Frame/Paper/Scroll/Box/Winners/Details/PersonalStats
 @onready var personal_awards: AwardStrip = $Column/Frame/Paper/Scroll/Box/Winners/Details/Awards
 @onready var contract_strip: ContractStrip = $Column/Frame/Paper/Scroll/Box/Winners/Details/Contracts
@@ -170,6 +182,8 @@ func initialize(data: Dictionary) -> void:
 	# No inactive account affordance after a match: return to the lobby first.
 	app_bar.account_button.hide()
 	_listener.add(frame.resized, _fit_standings)
+	_listener.add(column.resized, _follow_width.call_deferred)
+	_fit_width()
 	_render()
 	var res := table_view.result()
 	var place := int(res.get("place", 0))
@@ -208,6 +222,35 @@ func _arrive(place: int) -> void:
 		_arrival.tween_property(halo, "modulate:a", 0.82, 0.32)
 		_arrival.tween_property(halo, "modulate:a", 0.19, 0.46).set_delay(0.32)
 		_arrival.tween_property(crown, "position:y", 0.0, 0.48).from(-22.0).set_trans(Tween.TRANS_CUBIC)
+
+
+func _follow_width() -> void:
+	if is_inside_tree() and not _leaving and _fit_width():
+		_render()
+
+
+## Moves the blocks between the phone column and the two columns of a PC window. True = they have moved.
+func _fit_width() -> bool:
+	var on := column.size.x >= column.wide_min_width
+	if on == _is_wide:
+		return false
+	_is_wide = on
+	for block in _blocks:
+		var home: Container = _phone_box
+		if on:
+			home = wide.hero_slot if block.name == "Winners" else (wide.title_slot if block in [_title, date_label] else wide.table_slot)
+		block.reparent(home, false)
+	action_dock.reparent(wide.dock_slot if on else frame, false)
+	action_dock.theme_type_variation = &"NoirClear" if on else &"NoirDock"
+	paper.visible = not on
+	wide.visible = on
+	# The fan is laid out once per moment: made anew for the other width.
+	moment_block.clear()
+	moment_block.max_fan_width = wide.fan_width if on else _phone_fan_width
+	moment_block.watch_window = wide.scroll if on else scroll
+	winner_faces.visible = not on
+	personal_stats.explain_on_hover(on)
+	return true
 
 
 func _send_chips(duration: float) -> void:
@@ -390,6 +433,9 @@ func _render() -> void:
 			avatar.setup(int(s.get("avatar", 0)), str(s.get("name", "")))
 			avatar.dimmed = bool(s.get("forfeit", false))
 			names.append(_name_of(int(seat)))
+		wide.show_people(featured.map(func(seat: Variant) -> Dictionary:
+			var s := view.seat(int(seat))
+			return {"avatar": s.get("avatar", 0), "left": bool(s.get("forfeit", false))}))
 	var place := int(res.get("place", 0))
 	var shared: bool = not placements.is_empty() and placements[0].size() > 1
 	if place == 1:
@@ -490,7 +536,7 @@ func _render() -> void:
 			badges.setup(earned, amount if own else -1)
 			row.setup(_open_rows.has(seat), _name_of(seat))
 			row.ev_toggled.connect(_on_row_toggled.bind(seat))
-			row.ev_grown.connect(func() -> void: scroll.ensure_control_visible(row))
+			row.ev_grown.connect(func() -> void: (wide.scroll if _is_wide else scroll).ensure_control_visible(row))
 			cells.get_node("Respect").visible = can_respect
 			var button := cells.get_node("Respect/Button") as Button
 			button.visible = can_respect and not own
@@ -525,8 +571,12 @@ func _render_moment(res: Dictionary) -> void:
 
 ## Keep full-size respect buttons. On short phones spend less height on the winner instead.
 func _fit_standings() -> void:
+	if _is_wide:
+		_fit_wide()
+		return
 	var content := headers.get_parent() as VBoxContainer
 	var count := winner_faces.get_child_count()
+	(winner_faces.get_parent() as Control).show()
 	var short := frame.size.y < 1320.0
 	var dense := places_box.get_child_count() > 4 and frame.size.y < 1500.0
 	# The moment scrolls with the places: spend less height on the winner so more of it fits.
@@ -556,6 +606,24 @@ func _fit_standings() -> void:
 	# Faces made anew do not always tell their size this far up: the level keeps to this corner.
 	var gap := winner_faces.get_theme_constant("separation")
 	(winner_faces.get_parent() as Control).custom_minimum_size = Vector2(count * (diameter + gap) - gap, diameter)
+
+
+## Two columns have room for everything: nothing is hidden or squeezed.
+func _fit_wide() -> void:
+	_title.show()
+	hero.vertical = false
+	hero.add_theme_constant_override("separation", 24)
+	crown.get_parent().visible = (table_view.mode() == "series" and table_view.kind() == "public") or table_view.own_seat() < 0 or int(table_view.result().get("place", 0)) == 1
+	var awaited := _record == null and table_view.own_seat() >= 0
+	experience_room.visible = awaited or experience.visible
+	experience_room.custom_minimum_size.y = experience.line_height if awaited else 0.0
+	(experience_room.get_parent() as BoxContainer).add_theme_constant_override("separation", 8)
+	# The face stands on the stage above: only the token of the level is left here.
+	var portrait := winner_faces.get_parent() as Control
+	portrait.visible = experience_room.visible
+	portrait.custom_minimum_size = Vector2.ONE * 72.0
+	for row: Control in places_box.get_children():
+		row.custom_minimum_size.y = wide.row_height(places_box.get_child_count())
 
 
 ## The result is about my seat even when a bot has finished the game for me.

@@ -630,6 +630,22 @@ texture_margin_right = 80.0
 texture_margin_bottom = 80.0
 draw_center = false
 
+[sub_resource type="StyleBoxFlat" id="result_sheet"]
+content_margin_left = 36.0
+content_margin_top = 24.0
+content_margin_right = 36.0
+content_margin_bottom = 24.0
+bg_color = Color(0.027, 0.055, 0.063, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.851, 0.702, 0.4, 0.45)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+
 [sub_resource type="StyleBoxFlat" id="w_panel"]
 content_margin_left = 34.0
 content_margin_top = 30.0
@@ -2769,6 +2785,8 @@ NoirRespectSent/font_sizes/font_size = 34
 NoirRespectSent/fonts/font = ExtResource("1_sans")
 NoirResultHero/base_type = &"PanelContainer"
 NoirResultHero/styles/panel = SubResource("result_hero")
+NoirResultSheet/base_type = &"PanelContainer"
+NoirResultSheet/styles/panel = SubResource("result_sheet")
 NoirResultRow/base_type = &"PanelContainer"
 NoirResultRow/styles/panel = SubResource("result_row")
 NoirResultMe/base_type = &"PanelContainer"

@@ -1,0 +1,163 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/result/result_wide.gd" id="script"]
+[ext_resource type="PackedScene" path="res://src/ui/components/portrait/club_bust.tscn" id="bust"]
+[ext_resource type="Texture2D" path="res://assets/art/noir/halls/city.webp" id="city"]
+[ext_resource type="Theme" path="res://src/ui/theme/noir_theme.tres" id="theme"]
+
+[sub_resource type="Gradient" id="mask_fade"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="mask"]
+gradient = SubResource("mask_fade")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="warm"]
+colors = PackedColorArray(1, 0.77, 0.4, 0.34, 1, 0.55, 0.15, 0)
+interpolation_mode = 2
+
+[sub_resource type="GradientTexture2D" id="lamp"]
+gradient = SubResource("warm")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.98, 0.5)
+
+[node name="ResultWide" type="MarginContainer" node_paths=PackedStringArray("hero_slot", "dock_slot", "title_slot", "table_slot", "scroll", "busts")]
+offset_right = 1800.0
+offset_bottom = 1130.0
+size_flags_vertical = 3
+theme = ExtResource("theme")
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 12
+script = ExtResource("script")
+hero_slot = NodePath("Columns/Left/Hero")
+dock_slot = NodePath("Columns/Left/Dock")
+title_slot = NodePath("Columns/Right/Box/Title")
+table_slot = NodePath("Columns/Right/Box/Scroll/Table")
+scroll = NodePath("Columns/Right/Box/Scroll")
+busts = [NodePath("Columns/Left/Stage/People/Bust1"), NodePath("Columns/Left/Stage/People/Bust2"), NodePath("Columns/Left/Stage/People/Bust3")]
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 40
+
+[node name="Left" type="VBoxContainer" parent="Columns"]
+custom_minimum_size = Vector2(700, 0)
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Stage" type="Control" parent="Columns/Left"]
+clip_contents = true
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Mask" type="TextureRect" parent="Columns/Left/Stage"]
+clip_children = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -60.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("mask")
+expand_mode = 1
+
+[node name="City" type="TextureRect" parent="Columns/Left/Stage/Mask"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("city")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Lamp" type="TextureRect" parent="Columns/Left/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 90.0
+offset_right = -90.0
+offset_bottom = 60.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("lamp")
+expand_mode = 1
+
+[node name="People" type="HBoxContainer" parent="Columns/Left/Stage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = -40
+alignment = 1
+
+[node name="Bust1" parent="Columns/Left/Stage/People" instance=ExtResource("bust")]
+layout_mode = 2
+size_flags_horizontal = 3
+fade = 0.12
+
+[node name="Bust2" parent="Columns/Left/Stage/People" instance=ExtResource("bust")]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+fade = 0.12
+
+[node name="Bust3" parent="Columns/Left/Stage/People" instance=ExtResource("bust")]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+fade = 0.12
+
+[node name="Hero" type="VBoxContainer" parent="Columns/Left"]
+layout_mode = 2
+
+[node name="Dock" type="VBoxContainer" parent="Columns/Left"]
+layout_mode = 2
+
+[node name="Right" type="PanelContainer" parent="Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirResultSheet"
+
+[node name="Box" type="VBoxContainer" parent="Columns/Right"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="VBoxContainer" parent="Columns/Right/Box"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Scroll" type="ScrollContainer" parent="Columns/Right/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Table" type="VBoxContainer" parent="Columns/Right/Box/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8

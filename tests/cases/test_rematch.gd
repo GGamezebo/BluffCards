@@ -65,13 +65,13 @@ func test_dock_never_moves_and_keeps_its_words_whole() -> void:
 	for size: Vector2i in [Vector2i(720, 1278), Vector2i(720, 1558), Vector2i(2048, 1280)]:
 		var scene := await _open(size)
 		var home: Rect2 = scene.home_button.get_global_rect()
-		var dock: Rect2 = scene.get_node("Column/Frame/ActionDock").get_global_rect()
+		var dock: Rect2 = scene.action_dock.get_global_rect()
 		var rows: Array = scene.places_box.get_children()
 		for state: Dictionary in [{"state": "offer"}, open([3], false), open([3, 0], true), open([1, 2, 3, 0], true), open([3], false), {"state": "closed"}, {"state": "none"}]:
 			await _say(scene, state)
 			var label := "%s %s" % [size, state]
 			expect_eq(scene.home_button.get_global_rect(), home, "home stays: " + label)
-			expect_eq(scene.get_node("Column/Frame/ActionDock").get_global_rect(), dock, "the dock stays: " + label)
+			expect_eq(scene.action_dock.get_global_rect(), dock, "the dock stays: " + label)
 			for button: Button in [scene.again_button, scene.rematch.call_button, scene.rematch.cancel_button]:
 				if button.is_visible_in_tree():
 					expect(button.size.x >= button.get_minimum_size().x and button.size.x >= 100.0 and button.size.y >= 88.0, "room for %s: %s" % [button.name, label])
