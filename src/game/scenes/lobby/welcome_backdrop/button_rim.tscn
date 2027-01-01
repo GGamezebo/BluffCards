@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/scenes/lobby/welcome_backdrop/button_rim.gd" id="1_script"]
+[ext_resource type="Shader" path="res://src/game/scenes/lobby/welcome_backdrop/button_rim.gdshader" id="2_shader"]
+[ext_resource type="Resource" path="res://src/common/tilt.tres" id="3_tilt"]
+
+[sub_resource type="ShaderMaterial" id="rim_mat"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/margin = 8.0
+
+[node name="ButtonRim" type="ColorRect"]
+material = SubResource("rim_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -8.0
+offset_top = -8.0
+offset_right = 8.0
+offset_bottom = 8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+tilt = ExtResource("3_tilt")

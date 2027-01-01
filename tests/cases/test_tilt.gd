@@ -218,6 +218,44 @@ func test_welcome_light_and_smoke() -> void:
 	await tree.process_frame
 
 
+## The offer of the welcome: its two buttons shine and light the smoke where they really stand.
+func test_welcome_buttons_glow_with_the_lean() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(720, 1558)
+	tree.root.add_child(viewport)
+	var lobby: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	lobby.profile = PlayerProfile.new()
+	viewport.add_child(lobby)
+	lobby.initialize(lobby._default_data())
+	lobby.profile.apply({"user_id": "glow", "named": false})
+	var backdrop: WelcomeBackdrop = lobby._backdrop
+	backdrop.glow_sec = 0.1
+	expect_eq(backdrop.button_light(), 0.0, "no glow before the offer")
+	lobby._challenge.backs[0].pressed.emit()
+	await tree.create_timer(lobby._challenge.flip_sec + 0.4).timeout
+	expect_eq(backdrop.button_light(), 1.0, "the buttons shine with the offer")
+	var lamp := backdrop.smoke.material as ShaderMaterial
+	var play: Button = lobby._offer.get_node("Play")
+	var skip: Button = lobby.get_node("Welcome/Box/SkipSlot/Skip")
+	for pair: Array in [[play, "play"], [skip, "skip"]]:
+		var rect: Rect2 = pair[0].get_global_rect()
+		expect_eq([lamp.get_shader_parameter(pair[1] + "_at"), lamp.get_shader_parameter(pair[1] + "_half")], [rect.get_center(), rect.size * 0.5], "the light stands at %s" % pair[1])
+		expect_eq(pair[0].get_child(0), pair[0].get_node("Rim"), "the outline lies under the tail")
+	var rim: ButtonRim = play.get_node("Rim")
+	backdrop.tilt.lean = Vector2(1, 0)
+	backdrop._process(0.0)
+	rim._process(0.0)
+	expect_eq(lamp.get_shader_parameter("button_shift"), Vector2(backdrop.glow_shift.x, 0), "the glow slides with the lean")
+	expect_eq((rim.material as ShaderMaterial).get_shader_parameter("lean"), Vector2(1, 0), "so does the glint")
+	expect(rim.material != skip.get_node("Rim").material, "each outline has its own light")
+	backdrop.tilt.lean = Vector2.ZERO
+	lobby._welcome.hide()
+	expect(not rim.is_processing(), "hidden, it rests")
+	lobby.deinit()
+	viewport.queue_free()
+	await tree.process_frame
+
+
 class _Counter extends TiltSource:
 	var begun: int = 0
 	var ended: int = 0

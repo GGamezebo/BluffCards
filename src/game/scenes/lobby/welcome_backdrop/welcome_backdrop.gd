@@ -25,6 +25,10 @@ extends Control
 @export var light_sec: float = 1.1
 ## The light goes out when a card is opened.
 @export var light_out_sec: float = 0.6
+## The glow of the offer's buttons comes up in this time.
+@export var glow_sec: float = 0.7
+## Path of that glow at a full lean, design px.
+@export var glow_shift: Vector2 = Vector2(38.0, 26.0)
 @export_group("Nodes")
 @export var band: Control
 @export var art: Control
@@ -34,6 +38,7 @@ extends Control
 
 var _strength: float = 1.0
 var _tween: Tween
+var _glow: Tween
 
 
 func _ready() -> void:
@@ -56,6 +61,7 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	art.offset_transform_position = -tilt.lean * art_shift
 	_plume().set_shader_parameter("shift", -tilt.lean * smoke_shift)
+	_lamp().set_shader_parameter("button_shift", tilt.lean * glow_shift)
 
 
 ## Where the band with the art stands and which cards are lit (global rects).
@@ -66,6 +72,26 @@ func place(band_rect: Rect2, cards: Rect2) -> void:
 	_lamp().set_shader_parameter("light_at", middle)
 	_lamp().set_shader_parameter("light_half", cards.size * 0.5)
 	_plume().set_shader_parameter("source", middle)
+
+
+## Where the buttons of the offer stand (global rects).
+func place_buttons(play_rect: Rect2, skip_rect: Rect2) -> void:
+	_lamp().set_shader_parameter("play_at", play_rect.get_center() - global_position)
+	_lamp().set_shader_parameter("play_half", play_rect.size * 0.5)
+	_lamp().set_shader_parameter("skip_at", skip_rect.get_center() - global_position)
+	_lamp().set_shader_parameter("skip_half", skip_rect.size * 0.5)
+
+
+## The offer is here: its buttons light the smoke around them.
+func glow() -> void:
+	if _glow != null:
+		_glow.kill()
+	_glow = create_tween()
+	_glow.tween_method(_set_glow, 0.0, 1.0, glow_sec).set_trans(Tween.TRANS_SINE)
+
+
+func button_light() -> float:
+	return _smoke("buttons")
 
 
 ## The smoke starts to creep and the light at the cards comes up.
@@ -125,6 +151,10 @@ func _set_spread(value: float) -> void:
 
 func _set_light(value: float) -> void:
 	_lamp().set_shader_parameter("light", value)
+
+
+func _set_glow(value: float) -> void:
+	_lamp().set_shader_parameter("buttons", value)
 
 
 func _set_smoke(share: float) -> void:

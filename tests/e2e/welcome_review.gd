@@ -72,6 +72,11 @@ func _shoot_welcome(lobby: Node, out: String, size: String) -> void:
 	await _save(out, "open", size)
 	await create_timer(1.6).timeout
 	await _save(out, "offer", size)
+	for lean: Array in [[Vector2(-1, 0), "offer-left"], [Vector2(1, 0), "offer-right"]]:
+		lobby._backdrop.tilt.lean = lean[0]
+		await create_timer(0.1).timeout
+		await _save(out, lean[1], size)
+	lobby._backdrop.tilt.lean = Vector2.ZERO
 
 
 func _save(out: String, label: String, size: String) -> void:

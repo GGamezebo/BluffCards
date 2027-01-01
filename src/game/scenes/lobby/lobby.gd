@@ -145,6 +145,8 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(_challenge.item_rect_changed, _fit_backdrop)
 	_listener.add(_challenge.fan.item_rect_changed, _fit_backdrop)
 	_listener.add($Welcome/Box/Hero.item_rect_changed, _fit_backdrop)
+	for part: Control in [_offer, _offer.get_node("Play"), $Welcome/Box/SkipSlot, $Welcome/Box/SkipSlot/Skip]:
+		_listener.add(part.item_rect_changed, _fit_backdrop)
 	_listener.add(_welcome.visibility_changed, _play_welcome)
 	_listener.add(_offer.get_node("Play").pressed, _start_lesson)
 	_listener.add($Welcome/Box/SkipSlot/Skip.pressed, _decline_lesson)
@@ -712,6 +714,7 @@ func _play_welcome() -> void:
 func _fit_backdrop() -> void:
 	var slot := _challenge.get_parent() as Control
 	_backdrop.place(slot.get_global_rect(), _challenge.cards_rect())
+	_backdrop.place_buttons((_offer.get_node("Play") as Control).get_global_rect(), ($Welcome/Box/SkipSlot/Skip as Control).get_global_rect())
 
 
 func _offer_lesson() -> void:
@@ -720,6 +723,7 @@ func _offer_lesson() -> void:
 	$Welcome/Box/SkipSlot.show()
 	_offer.modulate.a = 0.0
 	create_tween().tween_property(_offer, "modulate:a", 1.0, offer_fade_sec)
+	_backdrop.glow()
 
 
 func _decline_lesson() -> void:

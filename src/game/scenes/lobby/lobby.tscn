@@ -64,6 +64,7 @@
 [ext_resource type="PackedScene" path="res://src/ui/components/settings_button/settings_button.tscn" id="60_gear"]
 [ext_resource type="PackedScene" path="res://src/ui/dialogs/settings_dialog/settings_dialog.tscn" id="61_settings"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/first_intro.tscn" id="56_intro"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/welcome_backdrop/button_rim.tscn" id="102_rim"]
 [ext_resource type="PackedScene" path="res://src/game/scenes/lobby/welcome_backdrop/welcome_backdrop.tscn" id="99_backdrop"]
 [ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button.tscn" id="100_cloud"]
 [ext_resource type="PackedScene" path="res://src/ui/components/cloud_button/cloud_button_gold.tscn" id="101_gold"]
@@ -1722,6 +1723,9 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Поиграй со мной!\nПокажу, как играть\nи блефовать"
 
+[node name="Rim" parent="Welcome/Box/Offer/Play" index="0" instance=ExtResource("102_rim")]
+layout_mode = 1
+
 [node name="SkipSlot" type="Control" parent="Welcome/Box"]
 visible = false
 custom_minimum_size = Vector2(0, 92)
@@ -1738,6 +1742,10 @@ offset_top = 26.0
 offset_right = 10.0
 offset_bottom = 118.0
 text = "Пропустить"
+
+[node name="Rim" parent="Welcome/Box/SkipSlot/Skip" index="0" instance=ExtResource("102_rim")]
+layout_mode = 1
+power = 0.8
 
 [node name="TitleDialog" parent="." instance=ExtResource("title_dialog")]
 visible = false

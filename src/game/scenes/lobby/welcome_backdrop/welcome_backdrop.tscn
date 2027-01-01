@@ -36,6 +36,7 @@ resource_local_to_scene = true
 shader = ExtResource("5_smoke")
 shader_parameter/strength = 0.62
 shader_parameter/light = 1.0
+shader_parameter/buttons = 0.0
 
 [node name="WelcomeBackdrop" type="Control" node_paths=PackedStringArray("band", "art", "plume", "plume_rect", "smoke")]
 layout_mode = 3
