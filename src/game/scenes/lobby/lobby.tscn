@@ -1702,83 +1702,25 @@ mouse_filter = 2
 [node name="Challenge" parent="Welcome/Box/Hero" instance=ExtResource("56_intro")]
 layout_mode = 1
 spotlight = true
-invite_caption = "Три короля.\nВеришь?"
+invite_caption = "Переверни\nлюбую карту"
 bluff_caption = "Ну всё,\nпопалась!"
 
-[node name="Invite" type="PanelContainer" parent="Welcome/Box/Hero"]
-visible = false
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.74
-anchor_top = 1.0
-anchor_right = 0.74
-anchor_bottom = 1.0
-offset_left = -10.0
-offset_right = -10.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_type_variation = &"NoirBubble"
-script = ExtResource("90_comic")
-
-[node name="TailSlot" type="Control" parent="Welcome/Box/Hero/Invite"]
+[node name="OfferPlace" type="Control" parent="Welcome/Box"]
+editor_description = "Holds the place of the offer and the way out until a card is opened: nothing moves then."
+custom_minimum_size = Vector2(0, 308)
 layout_mode = 2
 mouse_filter = 2
-
-[node name="Tail" type="Control" parent="Welcome/Box/Hero/Invite/TailSlot"]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -18.0
-offset_right = -18.0
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Fill" type="Polygon2D" parent="Welcome/Box/Hero/Invite/TailSlot/Tail"]
-color = Color(0.051, 0.122, 0.125, 1)
-polygon = PackedVector2Array(4, -14, -30, -20, 4, 8)
-
-[node name="Edge" type="Line2D" parent="Welcome/Box/Hero/Invite/TailSlot/Tail"]
-points = PackedVector2Array(1.5, -15, -30, -20, 1.5, 9)
-width = 3.0
-default_color = Color(0.851, 0.702, 0.4, 1)
-antialiased = true
-
-[node name="Text" type="Label" parent="Welcome/Box/Hero/Invite"]
-layout_mode = 2
-theme_type_variation = &"NoirBubbleGoldSmall"
-text = "Покажу, как играть
-и блефовать."
-horizontal_alignment = 1
-
-[node name="Prompt" type="CenterContainer" parent="Welcome/Box"]
-custom_minimum_size = Vector2(0, 270)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Box" type="PanelContainer" parent="Welcome/Box/Prompt"]
-layout_mode = 2
-mouse_filter = 2
-theme_type_variation = &"NoirBubble"
-script = ExtResource("90_comic")
-
-[node name="Text" type="Label" parent="Welcome/Box/Prompt/Box"]
-layout_mode = 2
-theme_type_variation = &"NoirBubbleGold"
-text = "Открой любую карту"
-horizontal_alignment = 1
 
 [node name="Offer" type="VBoxContainer" parent="Welcome/Box"]
 visible = false
-custom_minimum_size = Vector2(0, 152)
+custom_minimum_size = Vector2(0, 190)
 layout_mode = 2
 alignment = 1
 
 [node name="Play" parent="Welcome/Box/Offer" instance=ExtResource("101_gold")]
 layout_mode = 2
 size_flags_horizontal = 4
-text = "Поиграй со мной"
+text = "Поиграй со мной!\nПокажу, как играть\nи блефовать"
 
 [node name="SkipSlot" type="Control" parent="Welcome/Box"]
 visible = false

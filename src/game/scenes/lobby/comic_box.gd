@@ -16,6 +16,8 @@ extends PanelContainer
 @export var pop_pivot: Vector2 = Vector2(-0.25, 4.0)
 ## Scale the box starts from.
 @export var pop_from_scale: float = 0.78
+## Seconds of the fade-out when its words are over.
+@export var leave_sec: float = 0.26
 
 var _tween: Tween
 
@@ -36,10 +38,12 @@ func pop(delay: float = 0.0) -> void:
 	_tween.tween_property(self, "modulate:a", 1.0, fade_sec).from(0.0).set_delay(delay)
 
 
-## A box still waiting for its delay pops in right now; a popping or shown one is left alone.
-func hurry() -> void:
-	if is_waiting():
-		pop()
+## Melts away from where it is; one still waiting for its delay never comes.
+func leave() -> void:
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(self, "modulate:a", 0.0, leave_sec * modulate.a)
 
 
 ## The pop is ahead: its delay has not passed yet.

@@ -56,10 +56,8 @@ var _season_shown := ""
 ## What this device has already shown of «Контракты дня» (`ContractMarks`).
 @export var marks_path: String = "user://contracts.cfg"
 @export_group("Welcome")
-## Seconds between Masha's greeting and her question over the cards.
+## Seconds between Masha's greeting and her «Переверни любую карту» over the cards.
 @export var question_delay: float = 0.45
-## Seconds from the welcome showing to «Открой любую карту», only if no card was opened by then.
-@export var prompt_delay: float = 5.0
 ## Fade-in of the lesson offer after the flip.
 @export var offer_fade_sec: float = 0.24
 
@@ -96,8 +94,6 @@ var _declined := false
 @onready var _backdrop: WelcomeBackdrop = $Welcome/Backdrop
 @onready var _challenge: FirstIntro = $Welcome/Box/Hero/Challenge
 @onready var _title_box: ComicBox = $Welcome/Box/Title
-@onready var _prompt_box: ComicBox = $Welcome/Box/Prompt/Box
-@onready var _invite_box: ComicBox = $Welcome/Box/Hero/Invite
 
 
 var _shelf_keys: Array[String] = []
@@ -144,7 +140,7 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(notices.ev_pushed, _tell_news)
 	_listener.add(games_window.visibility_changed, _tell_news)
 	_listener.add(_challenge.ev_revealed, _offer_lesson)
-	_listener.add(_challenge.ev_picked, _prompt_box.drop)
+	_listener.add(_challenge.ev_picked, _title_box.leave)
 	_listener.add(_challenge.ev_picked, _backdrop.calm)
 	_listener.add(_challenge.item_rect_changed, _fit_backdrop)
 	_listener.add(_challenge.fan.item_rect_changed, _fit_backdrop)
@@ -701,8 +697,8 @@ func _on_company_confirmed() -> void:
 	online_events.ev_create_company.emit(title, _pending_members)
 
 
-## The welcome comes on screen (maybe long after `initialize`, with the signed-in profile): greeting,
-## question, and the prompt for a player who waits. Nothing here blocks a tap.
+## The welcome comes on screen (maybe long after `initialize`, with the signed-in profile): greeting
+## and the request to turn a card. Nothing here blocks a tap.
 func _play_welcome() -> void:
 	if not _welcome.is_visible_in_tree() or _challenge.picked >= 0:
 		return
@@ -710,7 +706,6 @@ func _play_welcome() -> void:
 	_backdrop.play()
 	_title_box.pop()
 	_challenge.play_invite(question_delay)
-	_prompt_box.pop(prompt_delay)
 
 
 ## The art stands in the slot of the layout, the light behind the cards.
@@ -720,13 +715,11 @@ func _fit_backdrop() -> void:
 
 
 func _offer_lesson() -> void:
-	$Welcome/Box/Prompt.hide()
+	$Welcome/Box/OfferPlace.hide()
 	_offer.show()
 	$Welcome/Box/SkipSlot.show()
 	_offer.modulate.a = 0.0
 	create_tween().tween_property(_offer, "modulate:a", 1.0, offer_fade_sec)
-	_invite_box.show()
-	_invite_box.pop()
 
 
 func _decline_lesson() -> void:

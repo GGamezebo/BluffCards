@@ -97,8 +97,8 @@ func _on_pick(index: int) -> void:
 	if picked >= 0:
 		return
 	picked = index
-	# A tap before the question came: it pops in while the card turns, then the verdict answers it.
-	balloon.hurry()
+	# Her request is done; the verdict takes its place once the card is open.
+	balloon.leave()
 	ev_picked.emit()
 	_refresh()
 	_light.illuminate(0.0)
@@ -125,7 +125,7 @@ func _flip_card(index: int, done: Callable) -> void:
 	flip.tween_callback(done)
 
 
-## Masha's question pops in over the cards after `delay` seconds; the cards can be opened meanwhile.
+## Masha's request pops in over the cards after `delay` seconds; the cards can be opened meanwhile.
 func play_invite(delay: float) -> void:
 	balloon.pop(delay)
 

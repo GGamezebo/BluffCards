@@ -159,25 +159,20 @@ func test_spotlight_and_lesson_replay() -> void:
 	var scene := await _open_intro(profile)
 	expect(scene._welcome.visible and not scene._offer.visible, "only the challenge appears first")
 	var skip: Button = scene.get_node("Welcome/Box/SkipSlot/Skip")
-	var prompt: ComicBox = scene._prompt_box
 	var challenge: FirstIntro = scene._challenge
-	expect_eq(prompt.get_node("Text").text, "Открой любую карту", "single flip prompt")
+	expect_eq(challenge.balloon_line.text, "Переверни\nлюбую карту", "her request stands over the cards")
 	expect(not skip.is_visible_in_tree() and not scene._offer.visible, "no early skip")
-	expect_eq(scene.prompt_delay, 5.0, "prompt waits 5 s from the welcome")
-	expect(prompt.is_waiting(), "the prompt waits, invisible")
 	challenge.backs[2].pressed.emit()
 	challenge.backs[0].pressed.emit()
-	expect(prompt.modulate.a == 0.0 and not prompt.is_waiting(), "a pick cancels the prompt")
 	expect(not skip.is_visible_in_tree() and not scene._offer.visible, "wait for the flip")
 	await tree.create_timer(challenge.flip_sec + 0.3).timeout
 	expect(challenge.faces[2].visible and not challenge.faces[0].visible, "only the first tap counts")
 	expect(scene._offer.visible and skip.is_visible_in_tree() and _lessons == 0, "one flip reveals both buttons")
 	var play: Button = scene._offer.get_node("Play")
-	expect_eq(play.text, "Поиграй со мной", "Masha's offer")
+	expect_eq(play.text, "Поиграй со мной!\nПокажу, как играть\nи блефовать", "Masha's offer is one cloud")
 	expect(skip.global_position.x < play.global_position.x and skip.global_position.y > play.get_global_rect().end.y, "the way out lies lower and to the left")
-	var caption: Rect2 = scene._invite_box.get_global_rect()
-	expect(caption.position.y >= challenge.cards_rect().end.y - 12.0 and caption.end.y < play.global_position.y, "her words stand between the cards and the buttons")
-	expect(scene.get_viewport_rect().encloses(caption), "whole on screen")
+	expect(play.get_global_rect().position.y >= challenge.cards_rect().end.y, "the offer stands under the cards")
+	expect(scene.get_viewport_rect().encloses(play.get_global_rect()), "whole on screen")
 	skip.pressed.emit()
 	profile.apply({"visited": true})
 	expect(not scene._welcome.visible and not scene.name_dialog.visible, "declining leaves the tables accessible")
@@ -191,74 +186,67 @@ func test_spotlight_and_lesson_replay() -> void:
 	await _close_intro(scene)
 
 
-## The welcome of a guest who signs in after the lobby is open, with short delays.
-func _open_welcome(profile: PlayerProfile, question_delay: float, prompt_delay: float) -> Node:
+## The welcome of a guest who signs in after the lobby is open, with a short delay.
+func _open_welcome(profile: PlayerProfile, question_delay: float) -> Node:
 	var scene := await _open_intro(profile)
-	expect(not scene._prompt_box.is_waiting(), "nothing counts before the welcome shows")
+	expect(not scene._challenge.balloon.is_waiting(), "nothing counts before the welcome shows")
 	scene.question_delay = question_delay
-	scene.prompt_delay = prompt_delay
 	profile.apply({"user_id": "u2", "name": "Хитрый Лис", "named": false})
 	return scene
 
 
-func test_welcome_captions_come_one_by_one_and_move_nothing() -> void:
+func test_welcome_captions_change_and_move_nothing() -> void:
 	var profile := PlayerProfile.new()
-	var scene := await _open_welcome(profile, 0.15, 0.7)
+	var scene := await _open_welcome(profile, 0.15)
 	var title: ComicBox = scene._title_box
-	var question: ComicBox = scene._challenge.balloon
-	var prompt: ComicBox = scene._prompt_box
-	expect(question.is_waiting() and prompt.is_waiting(), "the greeting comes first")
+	var challenge: FirstIntro = scene._challenge
+	var request: ComicBox = challenge.balloon
 	await tree.process_frame
 	await tree.process_frame
-	expect(title.modulate.a > 0.0 and question.is_waiting(), "the greeting pops in at once")
+	expect(title.modulate.a > 0.0 and request.is_waiting(), "the greeting comes first")
 	var title_at := title.get_global_rect()
-	var question_at := question.get_global_rect()
-	await tree.create_timer(0.3).timeout
-	expect(question.modulate.a > 0.0 and prompt.is_waiting(), "then the question, the prompt still waits")
-	var waiting := prompt._tween
+	var cards_at := challenge.cards_rect()
+	await tree.create_timer(0.6).timeout
+	expect_eq([title.modulate.a, request.modulate.a], [1.0, 1.0], "then the request, both stay")
+	var shown := request._tween
 	profile.emit_changed()
 	profile.apply({"balance": 1200})
-	expect(prompt._tween == waiting and question.modulate.a > 0.0, "profile updates replay nothing")
-	await tree.create_timer(0.9).timeout
-	expect_eq(prompt.modulate.a, 1.0, "a player who waits sees the prompt")
-	expect_eq(title.get_global_rect(), title_at, "the greeting did not move")
-	expect_eq(question.get_global_rect(), question_at, "the question did not move")
+	expect(request._tween == shown and request.modulate.a == 1.0, "profile updates replay nothing")
 	scene._welcome.hide()
 	scene._welcome.show()
-	expect(question.is_waiting() and prompt.is_waiting(), "shown again: the delays count from now")
+	expect(request.is_waiting(), "shown again: the delay counts from now")
+	await tree.create_timer(0.7).timeout
+	challenge.backs[1].pressed.emit()
+	await tree.create_timer(title.leave_sec * 0.5).timeout
+	expect(title.modulate.a > 0.0 and title.modulate.a < 1.0 and request.modulate.a > 0.0 and request.modulate.a < 1.0, "both melt away while the card turns")
+	await tree.create_timer(challenge.flip_sec + request.pop_sec).timeout
+	expect_eq([title.modulate.a, request.modulate.a, challenge.balloon_line.text], [0.0, 1.0, "Ну всё,\nпопалась!"], "the verdict takes the place of the request")
+	expect_eq([title.get_global_rect(), challenge.cards_rect()], [title_at, cards_at], "the offer moves nothing")
 	await _close_intro(scene)
 
 
-func test_welcome_tap_before_the_question() -> void:
-	var scene := await _open_welcome(PlayerProfile.new(), 0.4, 0.8)
+func test_welcome_tap_before_the_request() -> void:
+	var scene := await _open_welcome(PlayerProfile.new(), 0.4)
 	var challenge: FirstIntro = scene._challenge
-	var title: ComicBox = scene._title_box
 	await tree.process_frame
-	var title_at := title.get_global_rect()
 	challenge.backs[0].pressed.emit()
 	challenge.backs[1].pressed.emit()
 	expect_eq(challenge.picked, 0, "the cards answer from the first moment, one of them")
-	await tree.process_frame
-	await tree.process_frame
-	expect(challenge.balloon.modulate.a > 0.0, "the question does not wait for its delay any more")
-	await tree.create_timer(challenge.flip_sec + 0.05).timeout
-	expect(challenge.revealed, "the card is open")
-	expect_eq(challenge.balloon_line.text, "Ну всё,\nпопалась!", "the verdict")
+	await tree.create_timer(challenge.flip_sec * 0.8).timeout
+	expect_eq(challenge.balloon.modulate.a, 0.0, "the request does not come any more")
 	await tree.create_timer(0.7).timeout
+	expect_eq([challenge.revealed, challenge.balloon_line.text, challenge.balloon.modulate.a], [true, "Ну всё,\nпопалась!", 1.0], "the verdict")
 	expect_eq(scene._backdrop.light(), 0.0, "the light at the cards is out")
-	expect_eq(scene._prompt_box.modulate.a, 0.0, "no prompt after a tap, its delay is over")
-	expect_eq(scene._invite_box.modulate.a, 1.0, "the offer's caption popped in")
-	expect_eq(title.get_global_rect(), title_at, "the offer takes the prompt's place, nothing moves")
 	scene._welcome.hide()
 	scene._welcome.show()
-	expect(not scene._prompt_box.is_waiting() and challenge.revealed, "shown again: the opened card stays, no replay")
+	expect(not challenge.balloon.is_waiting() and challenge.revealed, "shown again: the opened card stays, no replay")
 	await _close_intro(scene)
 
 
 func test_welcome_left_in_the_middle() -> void:
-	var waiting := await _open_welcome(PlayerProfile.new(), 0.1, 0.2)
+	var waiting := await _open_welcome(PlayerProfile.new(), 0.1)
 	await _close_intro(waiting)
-	var flipping := await _open_welcome(PlayerProfile.new(), 0.1, 0.2)
+	var flipping := await _open_welcome(PlayerProfile.new(), 0.1)
 	flipping._challenge.backs[1].pressed.emit()
 	await _close_intro(flipping)
 	await tree.create_timer(0.6).timeout
