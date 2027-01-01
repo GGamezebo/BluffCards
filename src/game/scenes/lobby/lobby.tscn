@@ -1703,8 +1703,53 @@ mouse_filter = 2
 [node name="Challenge" parent="Welcome/Box/Hero" instance=ExtResource("56_intro")]
 layout_mode = 1
 spotlight = true
-invite_caption = "Переверни\nлюбую карту"
+invite_caption = "Три короля.\nВеришь?"
 bluff_caption = "Ну всё,\nпопалась!"
+
+[node name="Prompt" type="PanelContainer" parent="Welcome/Box/Hero"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.74
+anchor_top = 1.0
+anchor_right = 0.74
+anchor_bottom = 1.0
+offset_left = -10.0
+offset_right = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"NoirBubble"
+script = ExtResource("90_comic")
+
+[node name="TailSlot" type="Control" parent="Welcome/Box/Hero/Prompt"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Tail" type="Control" parent="Welcome/Box/Hero/Prompt/TailSlot"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -18.0
+offset_right = -18.0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fill" type="Polygon2D" parent="Welcome/Box/Hero/Prompt/TailSlot/Tail"]
+color = Color(0.051, 0.122, 0.125, 1)
+polygon = PackedVector2Array(4, -14, -30, -20, 4, 8)
+
+[node name="Edge" type="Line2D" parent="Welcome/Box/Hero/Prompt/TailSlot/Tail"]
+points = PackedVector2Array(1.5, -15, -30, -20, 1.5, 9)
+width = 3.0
+default_color = Color(0.851, 0.702, 0.4, 1)
+antialiased = true
+
+[node name="Text" type="Label" parent="Welcome/Box/Hero/Prompt"]
+layout_mode = 2
+theme_type_variation = &"NoirBubbleGoldSmall"
+text = "Переверни\nлюбую карту"
+horizontal_alignment = 1
 
 [node name="OfferPlace" type="Control" parent="Welcome/Box"]
 editor_description = "Holds the place of the offer and the way out until a card is opened: nothing moves then."

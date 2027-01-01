@@ -110,7 +110,7 @@ antialiased = true
 custom_minimum_size = Vector2(0, 92)
 layout_mode = 2
 theme_type_variation = &"NoirBubbleGold"
-text = "Переверни\nлюбую карту"
+text = "Три короля.\nВеришь?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
