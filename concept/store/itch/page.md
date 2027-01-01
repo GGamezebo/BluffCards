@@ -16,14 +16,16 @@ https://igorion.itch.io/bluffcards. Вся страница на английс�
 | Pricing | No payments |
 | Genre | Card Game |
 | Tags | bluffing, card-game, multiplayer, online, casual, noir, art-deco, russian, godot, mobile |
-| Embed | Click to launch in fullscreen; 1280 × 800; Mobile friendly (Default orientation); Fullscreen button; SharedArrayBuffer выключен |
+| Embed | Click to launch in fullscreen; 540 × 960; Mobile friendly (Default orientation); Fullscreen button; SharedArrayBuffer выключен |
 | Multiplayer | Server-based networked multiplayer, 4–6 игроков |
 | Languages | Russian |
 | Input | Mouse, Touchscreen |
 | Community | Comments |
 | AI disclosure | отвечает владелец: честно отметить, как сделаны графика, звук и код |
 
-Тема: фон `#05080a`, панель `#0b1518`, текст `#f8eed6`, ссылки и кнопки `#d9b366`, шрифт заголовков Georgia-подобный (Playfair Display), баннер `banner.png`, фон `background.png` (по центру, без повтора).
+Тема: фон `#05080a`, панель `#05080a` (края картинок описания в тот же цвет), текст `#f8eed6`, ссылки и кнопки `#d9b366`, шрифт заголовков Georgia-подобный (Playfair Display), баннер `banner.png`, фон `background.png` (по центру, без повтора).
+
+Вёрстка описания для HTML-режима редактора: `description.html`; на месте комментариев `<!-- image: … -->` вставить картинки `build/itch/info-*.jpg`.
 
 ## Описание
 **Three kings. Do you believe it?**
