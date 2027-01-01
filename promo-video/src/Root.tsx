@@ -5,6 +5,7 @@ import { Scene2TheBluff } from "./scenes/Scene2TheBluff";
 import { Scene3RevealClimax } from "./scenes/Scene3RevealClimax";
 import { Scene4LuxuryStakes } from "./scenes/Scene4LuxuryStakes";
 import { Scene5LogoOutro } from "./scenes/Scene5LogoOutro";
+import { NOIR_FRAMES, NoirReel } from "./noir/NoirReel";
 import { FPS, TOTAL_FRAMES } from "./theme";
 
 export const RemotionRoot: React.FC = () => {
@@ -22,6 +23,14 @@ export const RemotionRoot: React.FC = () => {
         id="BluffCardsShorts"
         component={BluffCardsTrailer}
         durationInFrames={TOTAL_FRAMES}
+        fps={FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="NoirReel"
+        component={NoirReel}
+        durationInFrames={NOIR_FRAMES}
         fps={FPS}
         width={1080}
         height={1920}
