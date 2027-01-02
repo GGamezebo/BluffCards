@@ -52,7 +52,7 @@ function say(user, message) {
   const refused = [
     ['PUT', '/v2/storage', planted], ['PUT', '/v2/storage/delete', {object_ids: [{collection: 'bluff', key: 'profile'}]}],
     ['POST', '/v2/storage', {object_ids: [{collection: 'bluff', key: 'profile', user_id: uid}]}], ['GET', '/v2/storage/bluff?limit=10'],
-    ['GET', '/v2/account'], ['PUT', '/v2/account', {display_name: 'past the filter'}], ['DELETE', '/v2/account'],
+    ['GET', '/v2/account'], ['PUT', '/v2/account', {display_name: 'past the filter'}],
     ['GET', '/v2/match?limit=10'], ['GET', '/v2/user?ids=' + otherId], ['GET', '/v2/notification?limit=10'],
     ['GET', '/v2/friend'], ['POST', '/v2/friend?ids=' + otherId], ['POST', '/v2/friend/block?ids=' + otherId],
     ['GET', '/v2/group'], ['POST', '/v2/group', {name: id(), open: true}], ['GET', '/v2/leaderboard/prestige_s1'],
@@ -60,10 +60,11 @@ function say(user, message) {
     ['POST', '/v2/account/link/custom', {id: 'tg_1234567'}], ['POST', '/v2/account/link/device', {id: id()}],
     ['POST', '/v2/account/link/email', {email: 'a@example.com', password: 'longenough'}],
   ];
-  await Promise.all(refused.map(async ([method, path, body]) => {
+  const refuses = async ([method, path, body]) => {
     const res = await ask(method, path, body, me.auth);
     expect(res.status === 403 && res.code === 7, `${method} ${path} is refused: ${res.status} ${JSON.stringify(res.data).slice(0, 120)}`);
-  }));
+  };
+  await Promise.all(refused.map(refuses));
   await Promise.all([['custom', {id: 'tg_' + id()}], ['email', {email: id() + '@example.com', password: 'longenough'}], ['google', {token: 'x'}],
     ['apple', {token: 'x'}], ['steam', {token: 'x'}], ['facebook', {token: 'x'}]].map(async ([kind, body]) => {
     const res = await ask('POST', `/v2/account/authenticate/${kind}?create=true`, body, basic);
@@ -86,6 +87,7 @@ function say(user, message) {
   expect(join.match && join.match.authoritative, 'an own room opens: ' + JSON.stringify([room, join]).slice(0, 300));
   const again = await ask('POST', '/v2/account/session/refresh', {token: me.refresh}, basic);
   expect(again.status === 200, 'a session is refreshed: ' + again.status);
+  await refuses(['DELETE', '/v2/account']); // The last: on an open server it would hide the rest.
   for (const user of [me, other]) expect((await rpc(user, 'bc_delete_account')).ok, 'the account is deleted by the game');
 
   failures.forEach((f) => console.log('[FAIL] ' + f));
