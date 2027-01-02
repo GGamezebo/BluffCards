@@ -1,6 +1,6 @@
 # Страница на itch.io
 
-https://igorion.itch.io/bluffcards. Вся страница на английском (решение владельца), сама игра пока на русском, и страница об этом говорит.
+https://igorion.itch.io/bluffcards. Вся страница на английском (решение владельца), игра на английском и русском (язык берётся с устройства, меняется в настройках).
 Загрузка: `butler push <папка сборки без .import> igorion/bluffcards:html5 --userversion <коммит>`.
 
 Картинки: `python concept/store/itch/gen_pictures.py` → `build/itch/`. Сборка: релизный веб-билд (`build/release-src/build/web`), zip с `index.html` в корне.
@@ -18,7 +18,7 @@ https://igorion.itch.io/bluffcards. Вся страница на английс�
 | Tags | bluffing, multiplayer, online-multiplayer, turn-based, casual, noir, art-deco, 2d, godot |
 | Embed | Embed in page; 540 × 960; Mobile friendly (Default orientation); Fullscreen button; SharedArrayBuffer выключен |
 | Multiplayer | Server-based networked multiplayer, 4–6 игроков |
-| Languages | Russian |
+| Languages | English, Russian |
 | Input | Mouse, Touchscreen |
 | Community | Comments |
 | AI disclosure | отвечает владелец: честно отметить, как сделаны графика, звук и код |
@@ -52,6 +52,6 @@ New to the game? Masha teaches you the rules in a one-on-one first match.
 
 When there are not enough people online, bots fill the empty seats. Chips are for play only: they cannot be bought or cashed out.
 
-**Language: the game itself is in Russian for now.**
+**Languages: English and Russian.** The game follows your device and can be switched in the settings.
 
 *This is an early alpha. Tell us in the comments what you liked and what broke!*
