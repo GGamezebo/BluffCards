@@ -123,25 +123,25 @@ static func _over(image: Image, back: Color) -> Image:
 	return out
 
 
-## The same texture with the picture at half resolution: the header keeps the real size, so it is drawn as large
-## as the full one. Empty = not a picture that can be halved.
-static func half_size(bytes: PackedByteArray, quality: float) -> PackedByteArray:
+## The same texture with the picture `times` smaller on each side: the header keeps the real size, so it is drawn
+## as large as the full one. Empty = not a picture that can be made smaller.
+static func smaller(bytes: PackedByteArray, times: int, quality: float) -> PackedByteArray:
 	if bytes.size() < HEAD + 20 or bytes.decode_u32(HEAD) != DATA_WEBP:
 		return PackedByteArray()
 	var image := Image.new()
 	var size := bytes.decode_u32(HEAD + 16)
 	if image.load_webp_from_buffer(bytes.slice(HEAD + 20, HEAD + 20 + size)) != OK:
 		return PackedByteArray()
-	var half := Vector2i(maxi(1, image.get_width() / 2), maxi(1, image.get_height() / 2))
-	image.resize(half.x, half.y, Image.INTERPOLATE_LANCZOS)
+	var small := Vector2i(maxi(1, image.get_width() / times), maxi(1, image.get_height() / times))
+	image.resize(small.x, small.y, Image.INTERPOLATE_LANCZOS)
 	var levels: Array[PackedByteArray] = [image.save_webp_to_buffer(true, quality)]
 	if bytes.decode_u32(HEAD + 8) > 0:
 		while image.get_width() > 1 or image.get_height() > 1:
 			image.resize(maxi(1, image.get_width() / 2), maxi(1, image.get_height() / 2), Image.INTERPOLATE_BILINEAR)
 			levels.append(image.save_webp_to_buffer(true, quality))
 	var out := bytes.slice(0, HEAD + 16)
-	out.encode_u16(HEAD + 4, half.x)
-	out.encode_u16(HEAD + 6, half.y)
+	out.encode_u16(HEAD + 4, small.x)
+	out.encode_u16(HEAD + 6, small.y)
 	out.encode_u32(HEAD + 8, levels.size() - 1)
 	for level in levels:
 		out.resize(out.size() + 4)

@@ -4,7 +4,8 @@ extends "store_exporter.gd"
 ## Web builds of every store. The page = `platforms/web/head.html` + `platforms/web/<store>.html` (its SDK).
 ## The first download stays small, the look does not change:
 ##   - textures go lossy where nobody sees it (`lean_textures.gd`);
-##   - heavy pictures start at half resolution and the sounds of a game silent; the real ones and the music come
+##   - scripts are not packed one by one: the host's gzip / Brotli packs them together, and tighter;
+##   - heavy pictures start at half resolution (a quarter in windows opened later) and the sounds of a game silent; the real ones and the music come
 ##     in packs that `LatePack` fetches while the player is already in the menu: `first.pck` (the menu and the
 ##     sounds), `art.pck`, `music.pck`;
 ##   - portraits lie beside the page and are fetched one by one (`ClubBust`).
@@ -24,10 +25,16 @@ const SOUNDS := "res://assets/audio/sfx"
 ## Buttons and sheets sound from the first tap.
 const FIRST_HEARD := ["res://assets/audio/sfx/ui/", "res://assets/audio/sfx/chips/",
 	"res://assets/audio/sfx/cards/sheet_in.wav", "res://assets/audio/sfx/cards/sheet_out.wav"]
+## Of those, heard only after a win or a gift.
+const LATER_HEARD := ["res://assets/audio/sfx/chips/pour.wav"]
 ## Where textures live. Portraits (`ClubBust.DIRECTORY`) are never in the pack.
 const ART_ROOTS := ["res://assets", "res://src"]
 ## On screen in the first seconds: their full size comes before everything else.
 const FIRST_SEEN := ["res://assets/art/noir/hero.webp", "res://assets/art/noir/menu/"]
+## Only in windows the player opens, so a smaller stand-in is enough until `art.pck` is here.
+const LATER_SEEN := ["res://assets/art/noir/awards/", "res://assets/art/noir/club_card/", "res://assets/art/noir/cups/",
+	"res://assets/art/noir/level_up/", "res://assets/art/noir/player_path/", "res://assets/art/noir/profile/",
+	"res://assets/art/noir/rewards/", "res://assets/art/reactions/levels/"]
 ## Icons and loading screens: the page and the engine take the files themselves, no scene shows them.
 const LAUNCH := ["res://assets/art/noir/launch/"]
 ## The loading picture of the page. Godot writes its own as a PNG five times heavier.
@@ -181,7 +188,7 @@ func _export_art(packs: Dictionary, late: Array) -> void:
 		var full: PackedByteArray = lean.get(imported, FileAccess.get_file_as_bytes(imported))
 		if full.size() < HEAVY:
 			continue
-		var stand_in := Lean.half_size(full, STAND_IN_QUALITY)
+		var stand_in := Lean.smaller(full, 4 if _is_in(source, LATER_SEEN) else 2, STAND_IN_QUALITY)
 		if stand_in.is_empty() or stand_in.size() > full.size() / 2:
 			continue
 		var to := 0 if _is_in(source, FIRST_SEEN) else 1
@@ -195,7 +202,7 @@ func _export_sounds(pack: PCKPacker, refresh: Array) -> void:
 	_collect(SOUNDS, ".sample", sounds)
 	for imported: String in sounds:
 		var source: String = sounds[imported]
-		if _is_in(source, FIRST_HEARD):
+		if _is_in(source, FIRST_HEARD) and not _is_in(source, LATER_HEARD):
 			continue
 		var silent := AudioStreamWAV.new()
 		silent.format = AudioStreamWAV.FORMAT_16_BITS

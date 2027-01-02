@@ -84,9 +84,31 @@ func test_light_texture_looks_the_same_and_its_stand_in_keeps_the_size() -> void
 	expect(not lean.is_empty() and lean.size() < bytes.size() / 2, "much lighter: %d of %d" % [lean.size(), bytes.size()])
 	var full := _texture(bytes)
 	expect(Lean.looks_same(full.get_image(), _texture(lean).get_image()), "the eye sees no difference")
-	var stand_in := _texture(Lean.half_size(lean, 0.8))
+	var stand_in := _texture(Lean.smaller(lean, 2, 0.8))
 	expect_eq(stand_in.get_size(), full.get_size(), "a stand-in is drawn as large as the real one")
 	expect_eq(stand_in.get_image().get_width(), full.get_width() / 2, "at half resolution")
+	var rough := _texture(Lean.smaller(lean, 4, 0.8))
+	expect_eq(rough.get_size(), full.get_size(), "a quarter is drawn as large too")
+	expect_eq(rough.get_image().get_width(), full.get_width() / 4, "at a quarter of the resolution")
+
+
+func test_places_of_the_web_exporter_exist() -> void:
+	for place: String in WebExporter.FIRST_SEEN + WebExporter.LATER_SEEN + WebExporter.FIRST_HEARD + WebExporter.LATER_HEARD:
+		expect(FileAccess.file_exists(place) or DirAccess.dir_exists_absolute(place), place)
+
+
+func test_only_the_web_leaves_something_for_later() -> void:
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	for section in presets.get_sections():
+		if section.ends_with(".options"):
+			continue
+		var web: bool = presets.get_value(section, "platform") == "Web"
+		var mode: int = presets.get_value(section, "script_export_mode")
+		expect_eq(mode, 1 if web else 2, "scripts of %s" % presets.get_value(section, "name"))
+	for other in ["desktop", "mobile", "store"]:
+		var code := FileAccess.get_file_as_string("res://addons/platform_export/%s_exporter.gd" % other)
+		expect(not code.is_empty() and not code.contains("late.json") and not code.contains("lean_textures"), "%s is whole" % other)
 
 
 func test_late_sound_reaches_those_who_hold_the_stand_in() -> void:
