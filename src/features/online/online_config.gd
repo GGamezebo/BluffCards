@@ -12,7 +12,10 @@ const LOCAL_DEFAULTS_PATH := "res://online_local.tres"
 @export var port: int = 7350
 @export var server_key: String = "bluffcards_dev_key"
 @export var use_ssl: bool = false
+## Limit of a request; a long frame takes only a part of it (`PatientHttpAdapter`).
 @export var timeout_sec: int = 6
+## Limit of opening the socket, by the clock: a slow start needs more than the 3 s of the addon.
+@export var socket_timeout_sec: int = 12
 ## Seconds between reconnect attempts when the server is unreachable.
 @export var retry_sec: float = 3.0
 ## Extra suffix for the device id: several game copies on one PC (`-- --profile=2`).

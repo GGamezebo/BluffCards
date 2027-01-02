@@ -170,7 +170,7 @@ func _connect() -> void:
 		_fail_connect("sign_in")
 		return
 	var socket := _client.create_socket()
-	var result: NakamaAsyncResult = await socket.connect_async(_client.session, true)
+	var result: NakamaAsyncResult = await socket.connect_async(_client.session, true, online_config.socket_timeout_sec)
 	if _closing:
 		return
 	if result.is_exception():

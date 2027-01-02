@@ -16,8 +16,13 @@ var _profile: String = ""
 func setup(nakama_node: Node, config: OnlineConfig) -> void:
 	_nakama_node = nakama_node
 	_profile = config.profile
-	nakama = nakama_node.create_client(config.server_key, config.host, config.port, config.scheme(),
-		config.timeout_sec, NakamaLogger.LOG_LEVEL.WARNING)
+	nakama_node.logger._level = NakamaLogger.LOG_LEVEL.WARNING
+	var adapter := PatientHttpAdapter.new()
+	adapter.name = "HttpAdapter"
+	adapter.logger = nakama_node.logger
+	adapter.limit_sec = config.timeout_sec
+	nakama_node.add_child(adapter)
+	nakama = NakamaClient.new(adapter, config.server_key, config.scheme(), config.host, config.port, config.timeout_sec)
 	nakama.auto_retry_count = 1
 
 
@@ -30,7 +35,7 @@ func sign_in_async() -> bool:
 		return true
 	var result: NakamaSession = await nakama.authenticate_device_async(device_id(_profile), null, true)
 	if result == null or result.is_exception():
-		last_error = str(result.get_exception().message) if result != null else "no response"
+		last_error = _error_of(result)
 		session = null
 		return false
 	session = result
@@ -48,13 +53,19 @@ func rpc_async(rpc_id: String, payload: Dictionary = {}) -> Dictionary:
 		return {"error": "offline"}
 	var result = await nakama.rpc_async(session, rpc_id, JSON.stringify(payload))
 	if result == null or result.is_exception():
-		last_error = str(result.get_exception().message) if result != null else "no response"
+		last_error = _error_of(result)
 		return {"error": "offline"}
 	var parsed: Variant = JSON.parse_string(str(result.payload)) if result.payload != null else null
 	if parsed is Dictionary:
 		return parsed
 	last_error = "bad payload"
 	return {"error": "bad_payload"}
+
+
+static func _error_of(result: NakamaAsyncResult) -> String:
+	if result == null:
+		return "no response"
+	return "timeout" if result.was_cancelled() else str(result.get_exception().message)
 
 
 ## Forget the device id (account deleted): the next launch starts a new guest.
