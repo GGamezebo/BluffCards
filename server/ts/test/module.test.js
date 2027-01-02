@@ -99,8 +99,12 @@ const errors = [];
 const logger = {info() {}, debug() {}, warn() {}, error: (...a) => errors.push(a.join(' '))};
 
 const rpcs = {};
-const init = {registerMatch: (n, h) => { init.match = h; }, registerRpc: (n, f) => { rpcs[n] = f; }, registerAfterAuthenticateDevice() {}};
-box.InitModule({env: {}}, logger, nk, init);
+const refusals = {};
+const init = {registerMatch: (n, h) => { init.match = h; }, registerRpc: (n, f) => { rpcs[n] = f; }, registerAfterAuthenticateDevice() {},
+  registerRtBefore: (n, f) => { refusals['socket ' + n] = f; }};
+// Any request to Nakama itself may get a before-hook: remembered by its name.
+const initAll = new Proxy(init, {get: (o, n) => String(n).startsWith('registerBefore') ? (f) => { refusals[n.slice('registerBefore'.length)] = f; } : o[n]});
+box.InitModule({env: {}}, logger, nk, initAll);
 const call = (name, userId, payload) => JSON.parse(rpcs[name]({userId, env: {}}, logger, nk, JSON.stringify(payload || {})));
 const addPlayer = (id, name, chips) => {
   accounts.set(id, {name, wallet: {}});
@@ -779,6 +783,31 @@ expect(['chips', 'prestige_all', 'prestige_s1', 'prestige_s2'].every((b) => !boa
   expect(!box.ownsSeasonTitle(nk,'cup1'),'title expires');
   expectEq(box.settleSeason(nk,logger,'cup2').chips,5000,'late login pays original season');
   nk.storageList=list;nk.storageDelete=del;clock.now=before;
+}
+
+// ---- Nakama's own client API: whatever the game does not use is refused (live: test/direct_api.js)
+{
+  const types = fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'nakama-runtime', 'index.d.ts'), 'utf8');
+  const names = [...new Set(types.match(/registerBefore\w+/g))].map((n) => n.slice('registerBefore'.length));
+  const sockets = types.match(/type RtHookMessage = (.*)/)[1].match(/\w+/g).map((n) => 'socket ' + n);
+  expect(names.length > 70 && sockets.length > 20, 'the requests are read from the types');
+  const used = ['AuthenticateDevice', 'socket MatchJoin', 'socket MatchLeave', 'socket MatchDataSend', 'socket StatusFollow', 'socket StatusUnfollow',
+    'socket Ping', 'socket Pong'];
+  // The types are newer than the server (docker-compose.yml, 3.37.0): registering these there stops its start.
+  // A server that has them has to refuse them too.
+  const notYet = ['AuthenticateProvider', 'Link', 'Unlink', 'ValidatePurchaseSamsung'];
+  expectEq(names.concat(sockets).filter((n) => !refusals[n]).sort(), used.concat(notYet).sort(), 'open = what the game uses, nothing else');
+  // In the server, not in the types.
+  for (const n of ['GetSubscription', 'ListSubscriptions', 'ValidatePurchaseFacebookInstant', 'socket PartyUpdate']) expect(refusals[n], n + ' is refused');
+  expect(!refusals.SessionRefresh, 'a session may be refreshed');
+  const answer = (n, ...data) => { try { return ['let through', refusals[n]({userId: 'tia', env: {}}, logger, nk, ...data)]; } catch (e) { return [e.message, e.code]; } };
+  for (const n in refusals) expectEq(answer(n, {objects: []}), ['forbidden', 7], n);
+  // Requests without a body go on after a null: only a throw stops them.
+  expectEq([answer('DeleteAccount'), answer('GetAccount')], [['forbidden', 7], ['forbidden', 7]], 'without a body too');
+  // Nakama finds the hook by the name written in InitModule: a global function, a call on its own line.
+  const source = fs.readFileSync(path.join(__dirname, '..', 'build', 'module.js'), 'utf8');
+  expectEq((source.match(/^ {4}initializer\.register(Before\w+\(|RtBefore\('\w+', )refuseDirect\);$/gm) || []).length, Object.keys(refusals).length, 'each is a plain call');
+  expect(/^var refuseDirect = function/m.test(source), 'and a global');
 }
 
 failures.forEach((f) => console.log('[FAIL] ' + f));
