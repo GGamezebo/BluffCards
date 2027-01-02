@@ -7,6 +7,7 @@ import { Scene4LuxuryStakes } from "./scenes/Scene4LuxuryStakes";
 import { Scene5LogoOutro } from "./scenes/Scene5LogoOutro";
 import { NOIR_FRAMES, NoirReel } from "./noir/NoirReel";
 import { GAMEPLAY_FRAMES, GameplayReel } from "./gameplay/GameplayReel";
+import { SIDE_FRAMES, SideEffects } from "./ads/SideEffects";
 import { FPS, TOTAL_FRAMES } from "./theme";
 
 export const RemotionRoot: React.FC = () => {
@@ -40,6 +41,14 @@ export const RemotionRoot: React.FC = () => {
         id="GameplayReel"
         component={GameplayReel}
         durationInFrames={GAMEPLAY_FRAMES}
+        fps={FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SideEffects"
+        component={SideEffects}
+        durationInFrames={SIDE_FRAMES}
         fps={FPS}
         width={1080}
         height={1920}

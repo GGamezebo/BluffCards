@@ -55,6 +55,16 @@ def wav(name, gain=1., rate=1.):
     return x / (abs(x).max() + 1e-9) * gain
 
 
+def meow(d=.45, f0=620, f1=900, f2=560, wob=0., mouth=(700, 1900, 800)):
+    """harmonics under a formant that opens and shuts: m-e-ow"""
+    t = T(d); u = t / d; f = np.interp(u, [0, .3, 1], [f0, f1, f2]) * (1 + wob * np.sin(2 * np.pi * 9 * t)); ph = 2 * np.pi * np.cumsum(f) / SR; F = np.interp(u, [0, .35, 1], mouth); y = 0
+    for k in range(1, 15): y = y + np.sin(k * ph) / k ** .6 * (np.exp(-((k * f - F) / 420) ** 2) + .45 * np.exp(-((k * f - 2900) / 600) ** 2) + .1) * (k * f < 15000)
+    y = y * np.minimum(1, u / .12) * np.minimum(1, (1 - u) / .3); return y / (abs(y).max() + 1e-9)
+
+
+def bell(n, d=.7): y = vibes(n, d); return y * np.minimum(1, (d - T(d)) / .25)
+
+
 class Mix:
     def __init__(s, d): s.b = np.zeros((int((d + 3) * SR), 2)); s.d = d
     def add(s, t, x, g=1., pan=0.):

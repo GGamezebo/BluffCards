@@ -3,16 +3,6 @@ import sys
 from synth import *
 m = Mix(29.); at = lambda b: b * .5
 S = lambda b, n, g=.6, r=1., p=0: m.add(at(b), wav(n, 1., r), g, p)
-
-
-def meow(d=.45, f0=620, f1=900, f2=560, wob=0., mouth=(700, 1900, 800)):
-    """harmonics under a formant that opens and shuts: m-e-ow"""
-    t = T(d); u = t / d; f = np.interp(u, [0, .3, 1], [f0, f1, f2]) * (1 + wob * np.sin(2 * np.pi * 9 * t)); ph = 2 * np.pi * np.cumsum(f) / SR; F = np.interp(u, [0, .35, 1], mouth); y = 0
-    for k in range(1, 15): y = y + np.sin(k * ph) / k ** .6 * (np.exp(-((k * f - F) / 420) ** 2) + .45 * np.exp(-((k * f - 2900) / 600) ** 2) + .1) * (k * f < 15000)
-    y = y * np.minimum(1, u / .12) * np.minimum(1, (1 - u) / .3); return y / (abs(y).max() + 1e-9)
-
-
-def bell(n, d=.7): y = vibes(n, d); return y * np.minimum(1, (d - T(d)) / .25)
 def box_(n, g=.3, b=0., p=.2): m.add(at(b), bell(n + 12) * .8, g, p); m.add(at(b), pluck(n, .3, .7, .985), g * .8, -p)
 def toy(a, e, up=0, sad=0, g=.3):
     ch = [(48, 64, 67, 72), (45, 60, 64, 69), (53, 65, 69, 72), (55, 62, 67, 71)] if not sad else [(45, 60, 64, 69), (41, 60, 65, 69), (50, 62, 65, 69), (52, 59, 64, 68)]

@@ -30,7 +30,7 @@ const Clip: React.FC<{ take: Take; n: number }> = ({ take, n }) => (
 );
 
 /** Full-bleed game: `cam` keys = [beat, x, y, zoom] of the point in the middle of the screen. */
-const Full: React.FC<{ take: Take; src: Key[]; cam: Key[]; dim?: number; sat?: number }> = ({ take, src, cam, dim = 1, sat = 1.12 }) => {
+export const Full: React.FC<{ take: Take; src: Key[]; cam: Key[]; dim?: number; sat?: number }> = ({ take, src, cam, dim = 1, sat = 1.12 }) => {
   const f = useCurrentFrame();
   const z = at(f, cam, 3, true);
   const x = Math.min(W - 540 / z, Math.max(540 / z, at(f, cam, 1, true)));
@@ -45,7 +45,7 @@ const Full: React.FC<{ take: Take; src: Key[]; cam: Key[]; dim?: number; sat?: n
 };
 
 /** The game on a phone in space. */
-const Phone: React.FC<{ take: Take; src: Key[]; x?: number; y?: number; s?: number; rx?: number; ry?: number; rz?: number; glow?: string }> = ({ take, src, x = 540, y = 960, s = 0.62, rx = 0, ry = 0, rz = 0, glow = C.gold }) => {
+export const Phone: React.FC<{ take: Take; src: Key[]; x?: number; y?: number; s?: number; rx?: number; ry?: number; rz?: number; glow?: string }> = ({ take, src, x = 540, y = 960, s = 0.62, rx = 0, ry = 0, rz = 0, glow = C.gold }) => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ perspective: 2200 }}>
