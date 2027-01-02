@@ -42,6 +42,7 @@ var _season_shown := ""
 @export var title_dialog: TitleDialog
 @export var gift_dialog: GiftDialog
 @export var avatar_dialog: AvatarDialog
+@export var blocked_dialog: BlockedDialog
 ## «Новые награды»: rewards of levels passed earlier that no window has shown yet.
 @export var reward_show: RewardShow
 ## They are told this long after the menu has come to rest.
@@ -230,6 +231,13 @@ func initialize(data: Dictionary) -> void:
 	_listener.add(settings_dialog.ev_secondary, func() -> void:
 		settings_dialog.close()
 		%AccountDialog.open_dialog("Аккаунт", profile.provider_title(), tr("Привязать аккаунт") if profile.provider == "guest" else "", "Удалить аккаунт"))
+	_listener.add(settings_dialog.blocked_button.pressed, func() -> void:
+		settings_dialog.close()
+		blocked_dialog.open_blocked(profile))
+	_listener.add(blocked_dialog.ev_load, online_events.ev_load_blocked.emit)
+	_listener.add(blocked_dialog.ev_unblock, online_events.ev_unblock.emit)
+	_listener.add(online_events.ev_blocked, blocked_dialog.show_players)
+	_listener.add(online_events.ev_unblocked, blocked_dialog.unblocked)
 	_listener.add(%AccountDialog.ev_primary, _open_link)
 	for provider in %LinkDialog.content.get_children():
 		_listener.add(provider.pressed, _link_provider.bind(provider.text))
@@ -480,6 +488,7 @@ func _open_settings() -> void:
 	settings_dialog.primary_button.show()
 	settings_dialog.secondary_button.text = "Аккаунт"
 	settings_dialog.secondary_button.show()
+	settings_dialog.blocked_button.show()
 	_log.info("settings_open", settings_dialog.levels_summary())
 
 
@@ -530,6 +539,7 @@ func _on_profile_changed() -> void:
 			dialog.close()
 	title_dialog.follow(profile)
 	avatar_dialog.follow(profile)
+	blocked_dialog.follow(profile)
 	# No question and no focus from under an open result, nor over the entry fee just asked.
 	if not content.visible or fee_dialog.visible or gift_dialog.visible or reward_show.is_open():
 		return

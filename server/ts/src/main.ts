@@ -41,6 +41,8 @@ var InitModule: nkruntime.InitModule = function (ctx, logger, nk, initializer) {
   initializer.registerRpc('bc_invite', rpcInvite);
   initializer.registerRpc('bc_report', rpcReport);
   initializer.registerRpc('bc_block', rpcBlock);
+  initializer.registerRpc('bc_unblock', rpcUnblock);
+  initializer.registerRpc('bc_blocked', rpcBlocked);
   initializer.registerRpc('bc_delete_account', rpcDeleteAccount);
   initializer.registerRpc('bc_link', rpcLink);
   initializer.registerRpc('bc_admin_tuning', rpcAdminTuning);

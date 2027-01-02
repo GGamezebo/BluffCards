@@ -1,9 +1,9 @@
 extends SceneTree
 
 ## The club card offline over the real table, and the choice of a title in the account:
-## godot --path . --script res://tests/e2e/club_card_review.gd [-- --sizes=390x844,1280x800 --only=card,menu] → build/club-card/
+## godot --path . --script res://tests/e2e/club_card_review.gd [-- --sizes=390x844,1280x800 --only=card,report] → build/club-card/
 ## Shots: card (4 seats, title), six (6 seats, long name, no title, long minus row, level 100), plain (an older
-## server), sent / incoming / friend / asking, muted, menu, report, block, room (named bot), title (account);
+## server), sent / incoming / friend / asking, muted, report, chosen (a reason and the block), room (named bot), title (account), settings and blocked (the list);
 ## mock = the data of the approved picture (.claude/plans/progress/refs/club-card.png), tilt-* = the city at the
 ## ends of its path. Compare with the picture: --sizes=852x1846 --only=mock, then python build/compare_card.py.
 
@@ -29,11 +29,12 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 	for dimensions in _sizes:
 		root.size = dimensions
-		await _table(dimensions, 4, "public", ["card", "asking", "sent", "incoming", "friend", "muted", "menu", "report", "block", "plain"])
+		await _table(dimensions, 4, "public", ["card", "asking", "sent", "incoming", "friend", "muted", "report", "chosen", "plain"])
 		await _mock(dimensions)
 		await _table(dimensions, 6, "public", ["six"])
 		await _table(dimensions, 4, "friends", ["room"])
 		await _account(dimensions)
+		await _blocked(dimensions)
 	quit()
 
 
@@ -71,14 +72,13 @@ func _table(dimensions: Vector2i, seats: int, kind: String, shots: Array) -> voi
 				card.friend_button.pressed.emit()
 			"muted":
 				card.reactions_button.pressed.emit()
-			"menu":
-				card.menu_button.pressed.emit()
 			"report":
 				card.menu_button.pressed.emit()
-				card.report_button.pressed.emit()
-			"block":
+			"chosen":
 				card.menu_button.pressed.emit()
-				card.block_button.pressed.emit()
+				card.report_reasons[1].button_pressed = true
+				card.report_reasons[1].pressed.emit()
+				card.block_check.button_pressed = true
 		await create_timer(0.35).timeout
 		await _shot(shot, dimensions)
 		if shot == "muted":
@@ -143,6 +143,29 @@ func _account(dimensions: Vector2i) -> void:
 	lobby.account_window.title_button.pressed.emit()
 	await create_timer(0.35).timeout
 	await _shot("title", dimensions)
+	lobby.deinit()
+	lobby.queue_free()
+	await process_frame
+
+
+func _blocked(dimensions: Vector2i) -> void:
+	if not _wanted("blocked"):
+		return
+	var lobby: Node = load("res://src/game/scenes/lobby/lobby.tscn").instantiate()
+	lobby.online_events = OnlineEvents.new()
+	root.add_child(lobby)
+	lobby.initialize(lobby._default_data())
+	lobby.settings_button.pressed.emit()
+	await create_timer(0.35).timeout
+	await _shot("settings", dimensions)
+	lobby.settings_dialog.blocked_button.pressed.emit()
+	lobby.online_events.ev_blocked.emit({"players": [{"id": "a", "name": "Хитрый Лис", "avatar": 7}, {"id": "b", "name": "Александра Великолепная", "avatar": 22}, {"id": "c", "name": "Max", "avatar": 31}]})
+	await create_timer(0.35).timeout
+	await _shot("blocked", dimensions)
+	for id: String in ["a", "b", "c"]:
+		lobby.online_events.ev_unblocked.emit(id, true)
+	await create_timer(0.1).timeout
+	await _shot("blocked-empty", dimensions)
 	lobby.deinit()
 	lobby.queue_free()
 	await process_frame

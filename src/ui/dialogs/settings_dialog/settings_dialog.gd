@@ -13,6 +13,8 @@ extends ModalDialog
 @export var language: LanguageChoice
 ## One option per language, in the order of `language.codes`.
 @export var language_switch: Segmented
+## «Заблокированные игроки»: hidden, the lobby shows it and opens the list.
+@export var blocked_button: Button
 ## Short sound played through the sounds bus when its slider is let go above zero.
 @export var preview: AudioStreamPlayer
 

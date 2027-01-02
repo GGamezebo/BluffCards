@@ -787,26 +787,53 @@ var rpcInvite: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   return ok({sent: sent});
 };
 
+/** Payload {user_id, reason, block?, name?, avatar?}: a complaint for the moderator with the name of that
+ *  moment and the game it was made in; `block` also puts the player on the caller's block list. */
 var rpcReport: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var req = parse(payload);
-  if (!req.user_id || req.user_id === ctx.userId) return fail('bad_user');
-  nk.storageWrite([{
-    collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
-    value: {from: ctx.userId, target: String(req.user_id || ''), reason: String(req.reason || '').slice(0, 40), time: Date.now()},
-    permissionRead: 0, permissionWrite: 0,
-  }]);
-  logger.info('rpc report from=%s target=%s', ctx.userId, String(req.user_id || ''));
+  var userId = ctx.userId as string;
+  var target = String(req.user_id || '');
+  if (!target || target === userId) return fail('bad_user');
+  var seen = seenPlayer(req);
+  try {
+    if (req.block === true) changeBlocked(nk, userId, target, seen);
+    var user = nk.usersGetId([target])[0];
+    nk.storageWrite([{
+      collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
+      value: {from: userId, target: target, name: user ? user.displayName || user.username : seen.name,
+        reason: String(req.reason || '').slice(0, 40), match: activeMatchOf(nk, userId), time: Date.now()},
+      permissionRead: 0, permissionWrite: 0,
+    }]);
+  } catch (e) {
+    logger.warn('rpc report_failed user=%s error=%s', userId, String(e));
+    return fail('busy');
+  }
+  logger.info('rpc report from=%s target=%s block=%s', userId, target, String(req.block === true));
   return ok({ok: true});
 };
 
+/** Payload {user_id}. The game now asks for it inside bc_report; builds already installed call this. */
 var rpcBlock: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
   var userId = ctx.userId as string;
-  var target = String(parse(payload).user_id || '');
+  var req = parse(payload);
+  var target = String(req.user_id || '');
   if (!target || target === userId) return fail('bad_user');
-  var ids = readBlocked(nk, userId);
-  if (ids.indexOf(target) < 0) ids.push(target);
-  writeObject(nk, userId, 'blocked', {ids: ids.slice(-200)});
+  changeBlocked(nk, userId, target, seenPlayer(req));
   return ok({ok: true});
+};
+
+var rpcUnblock: nkruntime.RpcFunction = function (ctx, logger, nk, payload) {
+  var userId = ctx.userId as string;
+  var target = String(parse(payload).user_id || '');
+  if (!target) return fail('bad_user');
+  changeBlocked(nk, userId, target, null);
+  logger.info('rpc unblock user=%s target=%s', userId, target);
+  return ok({ok: true});
+};
+
+/** The caller's block list: {players: [{id, name, avatar}]}. */
+var rpcBlocked: nkruntime.RpcFunction = function (ctx, logger, nk) {
+  return ok({players: blockedPlayers(nk, ctx.userId as string)});
 };
 
 /** Store requirement: delete the account from inside the app. */

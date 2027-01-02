@@ -3,17 +3,16 @@ class_name ClubCard
 extends ModalDialog
 
 ## Club card of a player: portrait, name, chosen title, level, respect and what the table already shows of
-## them, with the two actions under it (friend request, their reactions on / off). «⋯» leads to a report
-## and to blocking. Leaning the phone moves only the night city behind the person (`Tilt`). It knows no table and no server: the owner passes plain data and listens to `ev_*`.
+## them, with the two actions under it (friend request, their reactions on / off). «⋯» opens a report:
+## a reason and, if wanted, «never again with this player». Leaning the phone moves only the night city behind the person (`Tilt`). It knows no table and no server: the owner passes plain data and listens to `ev_*`.
 ## Look: club_card.tscn, art `assets/art/noir/club_card/`.
 
 ## The gold button: a new request or the consent to theirs.
 signal ev_friend
 ## The square button.
 signal ev_reactions
-signal ev_report(reason: String)
-## Confirmed by the player.
-signal ev_block
+## `block` = the player also does not want to meet them again.
+signal ev_report(reason: String, block: bool)
 
 ## What the player is to me; UNKNOWN = the server has not said (the button still works).
 const NONE := "none"
@@ -53,12 +52,11 @@ const UNKNOWN := ""
 @export var reactions_icon: TextureRect
 @export var reactions_label: Label
 @export var menu_button: Button
-@export var menu: ModalDialog
-@export var report_button: Button
-@export var block_button: Button
 @export var report_dialog: ModalDialog
-@export var report_reasons: Container
-@export var block_dialog: ModalDialog
+## One of them is chosen at a time (a `ButtonGroup` of the scene).
+@export var report_reasons: Array[Button] = []
+@export var block_check: Button
+@export var block_mark: Control
 @export_group("Icons")
 @export var icon_add: Texture2D
 @export var icon_sent: Texture2D
@@ -82,24 +80,12 @@ func _ready() -> void:
 	_watch()
 	friend_button.pressed.connect(func() -> void: ev_friend.emit())
 	reactions_button.pressed.connect(func() -> void: ev_reactions.emit())
-	menu_button.pressed.connect(func() -> void: menu.open_dialog(name_label.text))
-	report_button.pressed.connect(func() -> void:
-		menu.close()
-		report_dialog.open_dialog("Пожаловаться", "Почему?", "", "Отмена"))
-	block_button.pressed.connect(func() -> void:
-		menu.close()
-		block_dialog.open_dialog("Заблокировать?", "Вы больше не встретитесь в случайных играх. Эта партия продолжится.", "Заблокировать", "Отмена"))
+	menu_button.pressed.connect(_open_report)
 	report_dialog.ev_secondary.connect(report_dialog.close)
-	block_dialog.ev_secondary.connect(block_dialog.close)
-	block_dialog.ev_primary.connect(func() -> void:
-		block_dialog.close()
-		ev_block.emit())
-	for child in report_reasons.get_children():
-		var reason := child as Button
-		if reason != null:
-			reason.pressed.connect(func() -> void:
-				report_dialog.close()
-				ev_report.emit(reason.text))
+	report_dialog.ev_primary.connect(_send_report)
+	block_check.toggled.connect(func(on: bool) -> void: block_mark.visible = on)
+	for reason in report_reasons:
+		reason.pressed.connect(func() -> void: report_dialog.primary_button.disabled = false)
 
 
 func _exit_tree() -> void:
@@ -109,6 +95,23 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	_lean()
+
+
+## Always from a clean sheet: no reason chosen, no block.
+func _open_report() -> void:
+	for reason in report_reasons:
+		reason.set_pressed_no_signal(false)
+	block_check.button_pressed = false
+	report_dialog.primary_button.disabled = true
+	report_dialog.open_dialog("Пожаловаться", "Почему?", "Отправить", "Отмена")
+
+
+func _send_report() -> void:
+	for reason in report_reasons:
+		if reason.button_pressed:
+			report_dialog.close()
+			ev_report.emit(reason.text, block_check.button_pressed)
+			return
 
 
 func _lean() -> void:
@@ -154,7 +157,7 @@ func show_player(player: Dictionary) -> void:
 	counts_row.visible = cards_row.visible or minus_row.visible
 
 
-## Which actions exist here: a friend request, the reactions switch, «⋯» with the report and blocking.
+## Which actions exist here: a friend request, the reactions switch, «⋯» with the report.
 func set_actions(friend: bool, reactions: bool, moderation: bool) -> void:
 	friend_button.visible = friend
 	reactions_button.visible = reactions
@@ -198,9 +201,7 @@ func open_card() -> void:
 
 ## The card goes with everything opened over it.
 func close() -> void:
-	for layer: ModalDialog in [menu, report_dialog, block_dialog]:
-		if layer.visible:
-			layer.hide()
+	report_dialog.hide()
 	super.close()
 
 

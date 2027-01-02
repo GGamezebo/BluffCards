@@ -57,10 +57,15 @@ signal ev_create_company(company_name: String, members: Array)
 signal ev_edit_company(request: Dictionary)
 @warning_ignore("unused_signal")
 signal ev_invite(code: String, user_ids: Array, company_id: String)
+## A complaint; `block` = never meet again in random games. `seen` = {name, avatar} as the table showed them.
 @warning_ignore("unused_signal")
-signal ev_report(user_id: String, reason: String)
+signal ev_report(user_id: String, reason: String, block: bool, seen: Dictionary)
+## The players this one has blocked. Answered by `ev_blocked`.
 @warning_ignore("unused_signal")
-signal ev_block(user_id: String)
+signal ev_load_blocked
+## Answered by `ev_unblocked`.
+@warning_ignore("unused_signal")
+signal ev_unblock(user_id: String)
 ## The player's own name (the server checks it).
 @warning_ignore("unused_signal")
 signal ev_set_name(player_name: String)
@@ -133,6 +138,11 @@ signal ev_relation(user_id: String, state: String, ask: int)
 ## The end of `ev_add_friend`: the relation as the server has it now, "" = it did not work, may be tried again.
 @warning_ignore("unused_signal")
 signal ev_friend_answer(user_id: String, state: String)
+## {players: [{id, name, avatar}]}, {error} when it failed.
+@warning_ignore("unused_signal")
+signal ev_blocked(data: Dictionary)
+@warning_ignore("unused_signal")
+signal ev_unblocked(user_id: String, done: bool)
 @warning_ignore("unused_signal")
 signal ev_company_created(company: Dictionary)
 ## A friend calls you to a room (socket notification).

@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://8d746u40cxru" path="res://src/ui/dialogs/modal_dialog/modal_dialog.tscn" id="modal"]
+[ext_resource type="Script" path="res://src/game/scenes/lobby/blocked_dialog.gd" id="script"]
+[ext_resource type="PackedScene" path="res://src/game/scenes/lobby/blocked_row.tscn" id="row"]
+
+[node name="BlockedDialog" node_paths=PackedStringArray("scroll", "list") instance=ExtResource("modal")]
+script = ExtResource("script")
+row_scene = ExtResource("row")
+scroll = NodePath("Center/Panel/Box/Content/Scroll")
+list = NodePath("Center/Panel/Box/Content/Scroll/List")
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Box/Content"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Center/Panel/Box/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 10

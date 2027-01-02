@@ -2111,12 +2111,6 @@ msgstr "Could not send the report"
 msgid "Жалоба отправлена"
 msgstr "Report sent"
 
-msgid "Не удалось заблокировать игрока"
-msgstr "Could not block the player"
-
-msgid "Игрок заблокирован"
-msgstr "Player blocked"
-
 msgid "Имя слишком длинное"
 msgstr "The name is too long"
 
@@ -2741,15 +2735,6 @@ msgstr "Report"
 msgid "Почему?"
 msgstr "Why?"
 
-msgid "Заблокировать?"
-msgstr "Block?"
-
-msgid "Вы больше не встретитесь в случайных играх. Эта партия продолжится."
-msgstr "You won't meet again in random games. This game will go on."
-
-msgid "Заблокировать"
-msgstr "Block"
-
 msgid "Заявка\nотправлена"
 msgstr "Request\nsent"
 
@@ -2780,11 +2765,44 @@ msgstr "More"
 msgid "Карты в руке"
 msgstr "Cards in hand"
 
+msgid "Играют в сговоре"
+msgstr "Playing as a team"
+
+msgid "Больше не играть вместе"
+msgstr "Don't play together again"
+
+msgid "Отправить"
+msgstr "Send"
+
+msgid "Жалоба отправлена, игрок заблокирован"
+msgstr "Report sent, player blocked"
+
+msgid "Не удалось разблокировать игрока"
+msgstr "Could not unblock the player"
+
+msgid "Игрок разблокирован"
+msgstr "Player unblocked"
+
+msgid "Заблокированные игроки"
+msgstr "Blocked players"
+
+msgid "Разблокировать"
+msgstr "Unblock"
+
+msgid "Не удалось загрузить список"
+msgstr "Could not load the list"
+
+msgid "Загружаем…"
+msgstr "Loading…"
+
+msgid "Вы никого не заблокировали"
+msgstr "You haven't blocked anyone"
+
+msgid "С ними вы не встретитесь в случайных играх"
+msgstr "You won't meet them in random games"
+
 msgid "Оскорбительный ник"
 msgstr "Offensive name"
-
-msgid "Спам реакциями"
-msgstr "Reaction spam"
 
 msgid "Другое"
 msgstr "Other"

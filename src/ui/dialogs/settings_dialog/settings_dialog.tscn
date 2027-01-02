@@ -12,13 +12,14 @@
 [ext_resource type="Resource" path="res://src/common/language.tres" id="10_language"]
 [ext_resource type="PackedScene" uid="uid://fhygabefjmp1" path="res://src/ui/components/segmented/segmented.tscn" id="11_switch"]
 
-[node name="SettingsDialog" node_paths=PackedStringArray("rows", "language_switch", "preview") instance=ExtResource("1_modal")]
+[node name="SettingsDialog" node_paths=PackedStringArray("rows", "language_switch", "blocked_button", "preview") instance=ExtResource("1_modal")]
 visible = false
 script = ExtResource("2_s")
 levels = ExtResource("3_levels")
 language = ExtResource("10_language")
 language_switch = NodePath("Center/Panel/Box/Content/Language/Switch")
 rows = [NodePath("Center/Panel/Box/Content/Music"), NodePath("Center/Panel/Box/Content/Sounds")]
+blocked_button = NodePath("Center/Panel/Box/Content/Blocked")
 preview = NodePath("Preview")
 
 [node name="Panel" parent="Center"]
@@ -109,6 +110,13 @@ auto_translate_mode = 2
 custom_minimum_size = Vector2(350, 0)
 layout_mode = 2
 options = PackedStringArray("Русский", "English")
+
+[node name="Blocked" type="Button" parent="Center/Panel/Box/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_type_variation = &"NoirLineButton"
+text = "Заблокированные игроки"
 
 [node name="Primary" parent="Center/Panel/Box"]
 visible = false

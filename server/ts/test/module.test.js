@@ -495,6 +495,34 @@ expectEq(relation('uma', 'bot-id'), {state: 'none'}, 'for the sender only');
 expectEq([...store].filter(([k]) => k.includes('unanswered')).map(([, o]) => o.read), [0], 'kept where the client cannot look');
 expectEq([call('bc_report', 'tia', {reason: 'spam'}), call('bc_block', 'tia', {user_id: 'tia'}), call('bc_block', 'tia', {user_id: 'f1'})],
   [{error: 'bad_user'}, {error: 'bad_user'}, {ok: true}], 'moderation needs somebody else');
+{
+  const reports = () => [...store].filter(([k]) => k.startsWith('reports|')).map(([, o]) => JSON.parse(o.value));
+  const blocked = () => call('bc_blocked', 'tia').players;
+  expectEq(blocked().map((p) => [p.id, p.name]), [['f1', 'f1']], 'the list names them');
+  box.setActiveMatch(nk, 'tia', 'match-7');
+  expectEq(call('bc_report', 'tia', {user_id: 'uma', reason: 'Играют в сговоре', name: 'не то имя'}), {ok: true}, 'reported');
+  const last = reports().pop();
+  expectEq([last.from, last.target, last.name, last.reason, last.match], ['tia', 'uma', 'Ума', 'Играют в сговоре', 'match-7'], 'with the real name and the game');
+  expectEq(blocked().length, 1, 'a report alone blocks nobody');
+  call('bc_report', 'tia', {user_id: 'hidden-bot', reason: 'Другое', block: true, name: 'Хитрый Лис', avatar: 12});
+  call('bc_report', 'tia', {user_id: 'uma', reason: 'Другое', block: true, name: 'Ума', avatar: 3});
+  call('bc_report', 'tia', {user_id: 'uma', reason: 'Другое', block: true, name: 'Ума', avatar: 3});
+  expectEq(blocked().map((p) => [p.id, p.name]), [['uma', 'Ума'], ['hidden-bot', 'Хитрый Лис'], ['f1', 'f1']], 'the latest first, once; a bot looks like anybody');
+  expectEq(blocked()[1].avatar, 12, 'with the face that was seen');
+  box.writeObject(nk, 'f2', 'blocked', {ids: ['gone']});
+  expectEq(call('bc_blocked', 'f2').players, [{id: 'gone', name: 'Игрок', avatar: 0}], 'a list from before the names');
+  const write = nk.storageWrite;
+  let clash = 2;
+  nk.storageWrite = (reqs) => { if (clash-- > 0) throw new Error('version check failed'); return write(reqs); };
+  expectEq(call('bc_unblock', 'tia', {user_id: 'uma'}), {ok: true}, 'a clash of two writes is tried again');
+  nk.storageWrite = write;
+  expectEq(call('bc_unblock', 'tia', {user_id: 'hidden-bot'}), {ok: true}, 'unblocked');
+  expectEq(call('bc_unblock', 'tia', {user_id: 'nobody'}), {ok: true}, 'twice is fine');
+  expectEq([blocked().map((p) => p.id), call('bc_unblock', 'tia', {}), call('bc_blocked', 'uma').players], [['f1'], {error: 'bad_user'}, []], 'only the others stay');
+  nk.storageWrite = () => { throw new Error('down'); };
+  expectEq(call('bc_report', 'tia', {user_id: 'uma', reason: 'Другое', block: true}), {error: 'busy'}, 'not saved: said so');
+  nk.storageWrite = write;
+}
 
 // ---- dev tools: only on a server with BC_DEV=1
 {

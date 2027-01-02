@@ -379,8 +379,9 @@ func initialize(data: Dictionary) -> void:
 	_fill_quick_side()
 	_listener.add(club_card.ev_reactions, _toggle_mute)
 	_listener.add(club_card.ev_friend, _add_friend)
-	_listener.add(club_card.ev_report, func(reason: String) -> void: online_events.ev_report.emit(_card_id, reason))
-	_listener.add(club_card.ev_block, func() -> void: online_events.ev_block.emit(_card_id))
+	_listener.add(club_card.ev_report, func(reason: String, block: bool) -> void:
+		var s := _view.seat(_card_seat)
+		online_events.ev_report.emit(_card_id, reason, block, {"name": s.get("name", ""), "avatar": s.get("avatar", 0)}))
 	_listener.add(club_card.ev_closed, func() -> void: _card_id = "")
 	# Masha's plates never cover an open card: they wait for it to close.
 	_listener.add(club_card.visibility_changed, func() -> void: first_games.hold(club_card.visible))

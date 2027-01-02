@@ -1909,6 +1909,54 @@ function readBlocked(nk, userId) {
     var obj = readObject(nk, userId, 'blocked');
     return obj ? obj.value.ids || [] : [];
 }
+function seenPlayer(req) {
+    return { name: String(req.name || '').slice(0, 40), avatar: Math.floor(Number(req.avatar)) || 0 };
+}
+/** Puts a player on the caller's block list or takes them off. Versioned: two quick taps both count. */
+function changeBlocked(nk, userId, target, seen) {
+    for (var attempt = 0;; attempt++) {
+        var obj = readObject(nk, userId, 'blocked');
+        var old = obj ? obj.value.ids || [] : [];
+        var known = obj ? obj.value.seen || {} : {};
+        var ids = old.filter(function (id) { return id !== target; });
+        if (seen)
+            ids.push(target);
+        ids = ids.slice(-200);
+        var kept = {};
+        ids.forEach(function (id) {
+            var row = id === target ? seen : known[id];
+            if (row)
+                kept[id] = row;
+        });
+        try {
+            writeObject(nk, userId, 'blocked', { ids: ids, seen: kept }, obj ? obj.version : '*');
+            return;
+        }
+        catch (e) {
+            if (attempt >= 2)
+                throw e;
+        }
+    }
+}
+/** The caller's block list, the latest first. A player without an account is shown as they were seen. */
+function blockedPlayers(nk, userId) {
+    var obj = readObject(nk, userId, 'blocked');
+    var ids = obj ? (obj.value.ids || []).slice().reverse() : [];
+    var seen = obj ? obj.value.seen || {} : {};
+    var names = {};
+    var avatars = {};
+    for (var i = 0; i < ids.length; i += 100) {
+        var part = ids.slice(i, i + 100);
+        nk.usersGetId(part).forEach(function (u) { names[u.userId] = u.displayName || u.username; });
+        nk.storageRead(part.map(function (id) { return { collection: COLLECTION, key: 'profile', userId: id }; }))
+            .forEach(function (row) { if (typeof row.value.avatar === 'number')
+            avatars[row.userId] = row.value.avatar; });
+    }
+    return ids.map(function (id) {
+        var was = seen[id] || { name: '', avatar: 0 };
+        return { id: id, name: names[id] || was.name || 'Игрок', avatar: id in avatars ? avatars[id] : was.avatar };
+    });
+}
 function newRoomCode() {
     var code = '';
     for (var i = 0; i < ROOM_CODE_LENGTH; i++) {
@@ -5946,28 +5994,55 @@ var rpcInvite = function (ctx, logger, nk, payload) {
     logger.info('rpc invite user=%s code=%s sent=%d', userId, code, sent);
     return ok({ sent: sent });
 };
+/** Payload {user_id, reason, block?, name?, avatar?}: a complaint for the moderator with the name of that
+ *  moment and the game it was made in; `block` also puts the player on the caller's block list. */
 var rpcReport = function (ctx, logger, nk, payload) {
     var req = parse(payload);
-    if (!req.user_id || req.user_id === ctx.userId)
-        return fail('bad_user');
-    nk.storageWrite([{
-            collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
-            value: { from: ctx.userId, target: String(req.user_id || ''), reason: String(req.reason || '').slice(0, 40), time: Date.now() },
-            permissionRead: 0, permissionWrite: 0,
-        }]);
-    logger.info('rpc report from=%s target=%s', ctx.userId, String(req.user_id || ''));
-    return ok({ ok: true });
-};
-var rpcBlock = function (ctx, logger, nk, payload) {
     var userId = ctx.userId;
-    var target = String(parse(payload).user_id || '');
+    var target = String(req.user_id || '');
     if (!target || target === userId)
         return fail('bad_user');
-    var ids = readBlocked(nk, userId);
-    if (ids.indexOf(target) < 0)
-        ids.push(target);
-    writeObject(nk, userId, 'blocked', { ids: ids.slice(-200) });
+    var seen = seenPlayer(req);
+    try {
+        if (req.block === true)
+            changeBlocked(nk, userId, target, seen);
+        var user = nk.usersGetId([target])[0];
+        nk.storageWrite([{
+                collection: 'reports', key: nk.uuidv4(), userId: SYSTEM_USER,
+                value: { from: userId, target: target, name: user ? user.displayName || user.username : seen.name,
+                    reason: String(req.reason || '').slice(0, 40), match: activeMatchOf(nk, userId), time: Date.now() },
+                permissionRead: 0, permissionWrite: 0,
+            }]);
+    }
+    catch (e) {
+        logger.warn('rpc report_failed user=%s error=%s', userId, String(e));
+        return fail('busy');
+    }
+    logger.info('rpc report from=%s target=%s block=%s', userId, target, String(req.block === true));
     return ok({ ok: true });
+};
+/** Payload {user_id}. The game now asks for it inside bc_report; builds already installed call this. */
+var rpcBlock = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var req = parse(payload);
+    var target = String(req.user_id || '');
+    if (!target || target === userId)
+        return fail('bad_user');
+    changeBlocked(nk, userId, target, seenPlayer(req));
+    return ok({ ok: true });
+};
+var rpcUnblock = function (ctx, logger, nk, payload) {
+    var userId = ctx.userId;
+    var target = String(parse(payload).user_id || '');
+    if (!target)
+        return fail('bad_user');
+    changeBlocked(nk, userId, target, null);
+    logger.info('rpc unblock user=%s target=%s', userId, target);
+    return ok({ ok: true });
+};
+/** The caller's block list: {players: [{id, name, avatar}]}. */
+var rpcBlocked = function (ctx, logger, nk) {
+    return ok({ players: blockedPlayers(nk, ctx.userId) });
 };
 /** Store requirement: delete the account from inside the app. */
 var rpcDeleteAccount = function (ctx, logger, nk) {
@@ -6256,6 +6331,8 @@ var InitModule = function (ctx, logger, nk, initializer) {
     initializer.registerRpc('bc_invite', rpcInvite);
     initializer.registerRpc('bc_report', rpcReport);
     initializer.registerRpc('bc_block', rpcBlock);
+    initializer.registerRpc('bc_unblock', rpcUnblock);
+    initializer.registerRpc('bc_blocked', rpcBlocked);
     initializer.registerRpc('bc_delete_account', rpcDeleteAccount);
     initializer.registerRpc('bc_link', rpcLink);
     initializer.registerRpc('bc_admin_tuning', rpcAdminTuning);

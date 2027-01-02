@@ -138,7 +138,8 @@ func initialize(_data: Dictionary) -> void:
 	_listener.add(online_events.ev_edit_company, _on_edit_company)
 	_listener.add(online_events.ev_invite, _on_invite)
 	_listener.add(online_events.ev_report, _on_report)
-	_listener.add(online_events.ev_block, _on_block)
+	_listener.add(online_events.ev_load_blocked, _on_load_blocked)
+	_listener.add(online_events.ev_unblock, _on_unblock)
 	_listener.add(online_events.ev_set_name, _on_set_name)
 	_listener.add(online_events.ev_suggest_name, _on_suggest_name)
 	_listener.add(online_events.ev_link_account, _on_link_account)
@@ -1012,16 +1013,31 @@ func _on_invite(code: String, user_ids: Array, company_id: String) -> void:
 	online_events.ev_toast.emit(tr("Приглашения отправлены · %d") % int(data.get("sent", 0)))
 
 
-func _on_report(user_id: String, reason: String) -> void:
-	var data := await _client.rpc_async("bc_report", {"user_id": user_id, "reason": reason})
-	_log.info("report", {"error": data.get("error", "")})
-	online_events.ev_toast.emit("Не удалось отправить жалобу" if data.has("error") else "Жалоба отправлена")
+func _on_report(user_id: String, reason: String, block: bool, seen: Dictionary) -> void:
+	var data := await _client.rpc_async("bc_report", {"user_id": user_id, "reason": reason, "block": block,
+		"name": seen.get("name", ""), "avatar": seen.get("avatar", 0)})
+	_log.info("report", {"block": block, "error": data.get("error", "")})
+	if data.has("error"):
+		online_events.ev_toast.emit("Не удалось отправить жалобу")
+	else:
+		online_events.ev_toast.emit("Жалоба отправлена, игрок заблокирован" if block else "Жалоба отправлена")
 
 
-func _on_block(user_id: String) -> void:
-	var data := await _client.rpc_async("bc_block", {"user_id": user_id})
-	_log.info("block", {"error": data.get("error", "")})
-	online_events.ev_toast.emit("Не удалось заблокировать игрока" if data.has("error") else "Игрок заблокирован")
+func _on_load_blocked() -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_blocked", {})
+	if epoch == _epoch:
+		online_events.ev_blocked.emit(data)
+
+
+func _on_unblock(user_id: String) -> void:
+	var epoch := _epoch
+	var data := await _client.rpc_async("bc_unblock", {"user_id": user_id})
+	_log.info("unblock", {"error": data.get("error", "")})
+	if epoch != _epoch:
+		return
+	online_events.ev_unblocked.emit(user_id, not data.has("error"))
+	online_events.ev_toast.emit("Не удалось разблокировать игрока" if data.has("error") else "Игрок разблокирован")
 
 
 const NAME_ERRORS := {

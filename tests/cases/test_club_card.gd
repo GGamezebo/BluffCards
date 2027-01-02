@@ -7,6 +7,7 @@ const Sync := preload("res://tests/cases/test_history_sync.gd")
 const TABLE := "res://src/game/scenes/table/table.tscn"
 
 var _sent: Array = []
+var _seen: Dictionary = {}
 ## The number of the last relation question per user id (`ev_load_relation`).
 var _asks: Dictionary = {}
 
@@ -28,8 +29,9 @@ func _open(kind: String = "public", change: Callable = Callable(), dimensions :=
 	events.ev_load_relation.connect(func(id: String, ask: int) -> void:
 		_sent.append("ask " + id)
 		_asks[id] = ask)
-	events.ev_report.connect(func(id: String, reason: String) -> void: _sent.append("report %s %s" % [id, reason]))
-	events.ev_block.connect(func(id: String) -> void: _sent.append("block " + id))
+	events.ev_report.connect(func(id: String, reason: String, block: bool, seen: Dictionary) -> void:
+		_sent.append("report %s %s %s" % [id, reason, block])
+		_seen = seen)
 	events.ev_toast.connect(func(text: String) -> void: _sent.append("toast " + text))
 	var view: Dictionary = _view(scene, 2)
 	view["kind"] = kind
@@ -342,32 +344,44 @@ func test_moderation_layers_and_back() -> void:
 	var card: ClubCard = scene.club_card
 	scene._open_player(1)
 	_sent.clear()
+	var report := card.report_dialog
 	card.menu_button.pressed.emit()
-	expect(card.menu.visible, "«⋯»")
+	expect(report.visible and report.primary_button.disabled, "«⋯»: a report, nothing to send without a reason")
+	report.primary_button.pressed.emit()
+	expect(report.visible and _sent.is_empty(), "no reason, no report")
 	_cancel(scene)
-	expect(not card.menu.visible and card.visible and not scene.menu_dialog.visible, "back: the card")
+	expect(not report.visible and card.visible and not scene.menu_dialog.visible, "back: the card")
 	card.menu_button.pressed.emit()
-	card.block_button.pressed.emit()
-	expect(card.block_dialog.visible and not card.menu.visible, "blocking asks first")
-	_cancel(scene)
-	expect(not card.block_dialog.visible and card.visible and _sent.is_empty(), "cancelled: nothing sent")
+	_choose(card.report_reasons[0])
+	card.block_check.button_pressed = true
+	expect(card.block_mark.visible and not report.primary_button.disabled, "a reason and the mark")
+	report.secondary_button.pressed.emit()
+	expect(card.visible and _sent.is_empty(), "cancelled: nothing sent")
 	card.menu_button.pressed.emit()
-	card.report_button.pressed.emit()
-	card.report_dialog.secondary_button.pressed.emit()
-	expect(card.visible and _sent.is_empty(), "no report either")
+	expect(report.primary_button.disabled and not card.block_check.button_pressed and not card.block_mark.visible, "opened again: a clean sheet")
+	expect(card.report_reasons.all(func(reason: Button) -> bool: return not reason.button_pressed), "no reason left from the last time")
+	_choose(card.report_reasons[0])
+	_choose(card.report_reasons[1])
+	expect(not card.report_reasons[0].button_pressed, "one reason at a time")
+	report.primary_button.pressed.emit()
 	card.menu_button.pressed.emit()
-	card.report_button.pressed.emit()
-	(card.report_reasons.get_child(1) as Button).pressed.emit()
-	card.menu_button.pressed.emit()
-	card.block_button.pressed.emit()
-	card.block_dialog.primary_button.pressed.emit()
-	expect_eq(_sent, ["report u1 Спам реакциями", "block u1"], "each once, no success told by the table")
+	_choose(card.report_reasons[2])
+	card.block_check.button_pressed = true
+	report.primary_button.pressed.emit()
+	expect_eq(_sent, ["report u1 Играют в сговоре false", "report u1 Другое true"], "each once, no success told by the table")
+	var seat: Dictionary = scene.table_view.seat(1)
+	expect_eq([_seen.get("name"), _seen.get("avatar")], [seat["name"], seat["avatar"]], "with the name and the face of the table")
 	expect(card.visible and scene.is_inside_tree(), "the game goes on")
 	_cancel(scene)
 	expect(not card.visible and not scene.menu_dialog.visible, "back closes the card and does not open the way out")
 	_cancel(scene)
 	expect(scene.menu_dialog.visible, "the next one is the table's")
 	await _close(scene)
+
+
+func _choose(reason: Button) -> void:
+	reason.button_pressed = true
+	reason.pressed.emit()
 
 
 func test_mashas_plate_waits_for_the_card() -> void:
@@ -435,14 +449,13 @@ func test_my_move_the_end_and_a_lost_connection_take_the_card_away() -> void:
 	var card: ClubCard = scene.club_card
 	scene._open_player(1)
 	card.menu_button.pressed.emit()
-	card.block_button.pressed.emit()
 	_sent.clear()
 	_show(scene, _view(scene, 3))
 	expect(card.visible, "somebody else's move")
 	_show(scene, _view(scene, 0))
-	expect(not card.visible and not card.block_dialog.visible and _sent.is_empty(), "my move: all layers gone, nothing sent")
+	expect(not card.visible and not card.report_dialog.visible and _sent.is_empty(), "my move: all layers gone, nothing sent")
 	scene._open_player(1)
-	expect(card.visible and not card.menu.visible and not card.block_dialog.visible, "opened again it is only the card")
+	expect(card.visible and not card.report_dialog.visible, "opened again it is only the card")
 	_show(scene, _view(scene, 0))
 	expect(card.visible, "a repeated view of the same move leaves it")
 	scene.match_events.ev_connection.emit(false)
@@ -508,14 +521,31 @@ func test_online_tells_the_real_relation() -> void:
 	client.answer("bc_relation", {"state": "friend"})
 	expect_eq(told, [["a", "friend", 7]], "the answer carries the number of its question")
 	told.clear()
-	online._on_report("a", "Другое")
-	online._on_block("a")
+	online._on_report("a", "Другое", true, {"name": "Аня", "avatar": 4})
+	expect_eq(client.waiting("bc_report")[0].payload, {"user_id": "a", "reason": "Другое", "block": true, "name": "Аня", "avatar": 4}, "one request for both")
 	client.answer("bc_report", {"error": "offline"})
-	client.answer("bc_block", {"error": "offline"})
-	expect_eq(told, ["Не удалось отправить жалобу", "Не удалось заблокировать игрока"], "failures are told as failures")
-	online._on_report("a", "Другое")
+	expect_eq(told, ["Не удалось отправить жалобу"], "a failure is told as a failure")
+	online._on_report("a", "Другое", false, {})
 	client.answer("bc_report", {"ok": true})
 	expect_eq(told.back(), "Жалоба отправлена", "success only after the answer")
+	online._on_report("a", "Другое", true, {})
+	client.answer("bc_report", {"ok": true})
+	expect_eq(told.back(), "Жалоба отправлена, игрок заблокирован", "the block is told too")
+	told.clear()
+	online.online_events.ev_blocked.connect(func(data: Dictionary) -> void: told.append(data))
+	online.online_events.ev_unblocked.connect(func(id: String, done: bool) -> void: told.append([id, done]))
+	online._on_load_blocked()
+	client.answer("bc_blocked", {"players": []})
+	online._on_unblock("a")
+	client.answer("bc_unblock", {"error": "offline"})
+	online._on_unblock("a")
+	client.answer("bc_unblock", {"ok": true})
+	expect_eq(told, [{"players": []}, ["a", false], "Не удалось разблокировать игрока", ["a", true], "Игрок разблокирован"], "the list and the way back")
+	told.clear()
+	online._on_load_blocked()
+	online._epoch += 1
+	client.answer("bc_blocked", {"players": []})
+	expect_eq(told, [], "the list of another account is dropped")
 	online.free()
 
 

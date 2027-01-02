@@ -30,7 +30,9 @@
 atlas = ExtResource("atlas")
 region = Rect2(192, 0, 192, 240)
 
-[node name="ClubCard" node_paths=PackedStringArray("portrait", "art", "city", "number_label", "name_label", "honor_label", "level_row", "level_label", "respect_row", "respect_label", "counts_row", "cards_row", "cards_label", "minus_divider", "minus_row", "minus_label", "actions", "actions_line", "friend_button", "friend_icon", "friend_label", "reactions_button", "reactions_icon", "reactions_label", "menu_button", "menu", "report_button", "block_button", "report_dialog", "report_reasons", "block_dialog") instance=ExtResource("modal")]
+[sub_resource type="ButtonGroup" id="reasons"]
+
+[node name="ClubCard" node_paths=PackedStringArray("portrait", "art", "city", "number_label", "name_label", "honor_label", "level_row", "level_label", "respect_row", "respect_label", "counts_row", "cards_row", "cards_label", "minus_divider", "minus_row", "minus_label", "actions", "actions_line", "friend_button", "friend_icon", "friend_label", "reactions_button", "reactions_icon", "reactions_label", "menu_button", "report_dialog", "report_reasons", "block_check", "block_mark") instance=ExtResource("modal")]
 script = ExtResource("script")
 portrait = NodePath("Center/Panel/Box/Content/Stage/Art/Mask/Portrait")
 art = NodePath("Center/Panel/Box/Content/Stage/Art")
@@ -57,12 +59,10 @@ reactions_button = NodePath("Center/Panel/Box/Content/Actions/Row/Reactions")
 reactions_icon = NodePath("Center/Panel/Box/Content/Actions/Row/Reactions/Row/Icon")
 reactions_label = NodePath("Center/Panel/Box/Content/Actions/Row/Reactions/Row/Text")
 menu_button = NodePath("Center/Panel/Box/Head/Menu")
-menu = NodePath("Menu")
-report_button = NodePath("Menu/Center/Panel/Box/Content/Report")
-block_button = NodePath("Menu/Center/Panel/Box/Content/Block")
 report_dialog = NodePath("ReportDialog")
-report_reasons = NodePath("ReportDialog/Center/Panel/Box/Content")
-block_dialog = NodePath("BlockDialog")
+report_reasons = [NodePath("ReportDialog/Center/Panel/Box/Content/Nick"), NodePath("ReportDialog/Center/Panel/Box/Content/Team"), NodePath("ReportDialog/Center/Panel/Box/Content/Other")]
+block_check = NodePath("ReportDialog/Center/Panel/Box/Content/Block")
+block_mark = NodePath("ReportDialog/Center/Panel/Box/Content/Block/Row/Box/Mark")
 tilt = ExtResource("tilt")
 icon_add = ExtResource("friend_add")
 icon_sent = ExtResource("friend_sent")
@@ -163,8 +163,8 @@ text = "№ 004 728"
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 size_flags_vertical = 4
-tooltip_text = "Ещё"
-accessibility_name = "Ещё"
+tooltip_text = "Пожаловаться"
+accessibility_name = "Пожаловаться"
 focus_mode = 0
 theme_type_variation = &"NoirFlat"
 
@@ -611,26 +611,9 @@ visible = false
 [node name="Secondary" parent="Center/Panel/Box"]
 visible = false
 
-[node name="Menu" parent="." instance=ExtResource("modal")]
-visible = false
-layout_mode = 1
-
-[node name="Report" type="Button" parent="Menu/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"NoirLineButton"
-text = "Пожаловаться"
-
-[node name="Block" type="Button" parent="Menu/Center/Panel/Box/Content"]
-custom_minimum_size = Vector2(0, 88)
-layout_mode = 2
-focus_mode = 0
-theme_type_variation = &"NoirDangerButton"
-text = "Заблокировать"
-
 [node name="ReportDialog" parent="." instance=ExtResource("modal")]
 visible = false
+z_index = 5
 layout_mode = 1
 
 [node name="Nick" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
@@ -638,23 +621,64 @@ custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"NoirRowButton"
+toggle_mode = true
+button_group = SubResource("reasons")
 text = "Оскорбительный ник"
 
-[node name="Spam" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
+[node name="Team" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"NoirRowButton"
-text = "Спам реакциями"
+toggle_mode = true
+button_group = SubResource("reasons")
+text = "Играют в сговоре"
 
 [node name="Other" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
 custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"NoirRowButton"
+toggle_mode = true
+button_group = SubResource("reasons")
 text = "Другое"
 
-[node name="BlockDialog" parent="." instance=ExtResource("modal")]
+[node name="Block" type="Button" parent="ReportDialog/Center/Panel/Box/Content"]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+accessibility_name = "Больше не играть вместе"
+focus_mode = 0
+theme_type_variation = &"NoirFlat"
+toggle_mode = true
+
+[node name="Row" type="HBoxContainer" parent="ReportDialog/Center/Panel/Box/Content/Block"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 18
+
+[node name="Box" type="Panel" parent="ReportDialog/Center/Panel/Box/Content/Block/Row"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"NoirRowMark"
+
+[node name="Mark" type="Label" parent="ReportDialog/Center/Panel/Box/Content/Block/Row/Box"]
 visible = false
 layout_mode = 1
-risky_button = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_type_variation = &"NoirBadge"
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="ReportDialog/Center/Panel/Box/Content/Block/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"NoirName"
+text = "Больше не играть вместе"

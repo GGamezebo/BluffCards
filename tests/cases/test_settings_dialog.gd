@@ -128,3 +128,48 @@ func test_table_locked_and_timer_runs_under_settings() -> void:
 	expect(float(scene.get("_turn_left")) < 10.0, "the turn timer keeps running")
 	scene.set("_turn_left", left)
 	await _close(scene)
+
+
+## «Заблокированные игроки»: only in the lobby; a row leaves on the server's word.
+func test_blocked_players() -> void:
+	var table := await _open("res://src/game/scenes/table/table.tscn")
+	table.settings_button.pressed.emit()
+	expect(not table.settings_dialog.blocked_button.visible, "not at the table")
+	await _close(table)
+	var scene := await _open("res://src/game/scenes/lobby/lobby.tscn")
+	var asked: Array = []
+	scene.online_events.ev_load_blocked.connect(func() -> void: asked.append("load"))
+	scene.online_events.ev_unblock.connect(func(id: String) -> void: asked.append(id))
+	var dialog: BlockedDialog = scene.blocked_dialog
+	scene.settings_button.pressed.emit()
+	scene.settings_dialog.blocked_button.pressed.emit()
+	expect(dialog.visible and not scene.settings_dialog.visible and not dialog.scroll.visible, "the list takes the place of the settings")
+	expect_eq([asked, dialog.body_label.text], [["load"], "Загружаем…"], "asks for the list")
+	scene.online_events.ev_blocked.emit({"error": "offline"})
+	expect(dialog.primary_button.visible, "may be tried again")
+	dialog.primary_button.pressed.emit()
+	expect_eq([asked, dialog.primary_button.visible], [["load", "load"], false], "asked again")
+	var players := []
+	for i in 30:
+		players.append({"id": "p%d" % i, "name": "Игрок с очень длинным именем" if i == 0 else "Игрок", "avatar": i})
+	scene.online_events.ev_blocked.emit({"players": players})
+	await tree.process_frame
+	await tree.process_frame
+	expect_eq(dialog.list.get_child_count(), 30, "everybody is there")
+	expect(scene.get_viewport_rect().encloses(dialog.panel.get_global_rect()), "a long list scrolls inside the screen (%s)" % dialog.panel.get_global_rect())
+	var row: BlockedRow = dialog.list.get_child(0)
+	expect(row.button.get_global_rect().end.x <= dialog.scroll.get_global_rect().end.x + 0.5, "a long name pushes nothing out")
+	row.button.pressed.emit()
+	expect(row.button.disabled and asked.back() == "p0", "asked, no second tap")
+	scene.online_events.ev_unblocked.emit("p0", false)
+	expect(not row.button.disabled and dialog.list.get_child_count() == 30, "refused: may be tried again")
+	scene.online_events.ev_unblocked.emit("p0", true)
+	expect_eq(dialog.list.get_child_count(), 29, "gone on the server's word")
+	scene.online_events.ev_blocked.emit({"players": [players[1]]})
+	scene.online_events.ev_unblocked.emit("p1", true)
+	expect(not dialog.scroll.visible and dialog.body_label.text == "Вы никого не заблокировали", "the last one: an empty list says so")
+	dialog._unhandled_input(_escape())
+	expect(not dialog.visible, "back closes it")
+	scene.online_events.ev_blocked.emit({"players": players})
+	expect(not dialog.visible, "a late answer opens nothing")
+	await _close(scene)

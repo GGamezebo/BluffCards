@@ -312,6 +312,56 @@ function readBlocked(nk: nkruntime.Nakama, userId: string): string[] {
   return obj ? obj.value.ids || [] : [];
 }
 
+/** What the player saw of somebody when blocking or reporting. Only for an id without an account: the live
+ *  name and picture win, and the list must not tell a hidden bot from a person. */
+interface SeenPlayer { name: string; avatar: number; }
+
+function seenPlayer(req: any): SeenPlayer {
+  return {name: String(req.name || '').slice(0, 40), avatar: Math.floor(Number(req.avatar)) || 0};
+}
+
+/** Puts a player on the caller's block list or takes them off. Versioned: two quick taps both count. */
+function changeBlocked(nk: nkruntime.Nakama, userId: string, target: string, seen: SeenPlayer | null): void {
+  for (var attempt = 0; ; attempt++) {
+    var obj = readObject(nk, userId, 'blocked');
+    var old: string[] = obj ? obj.value.ids || [] : [];
+    var known: {[id: string]: SeenPlayer} = obj ? obj.value.seen || {} : {};
+    var ids = old.filter(function (id) { return id !== target; });
+    if (seen) ids.push(target);
+    ids = ids.slice(-200);
+    var kept: {[id: string]: SeenPlayer} = {};
+    ids.forEach(function (id) {
+      var row = id === target ? seen : known[id];
+      if (row) kept[id] = row;
+    });
+    try {
+      writeObject(nk, userId, 'blocked', {ids: ids, seen: kept}, obj ? obj.version : '*');
+      return;
+    } catch (e) {
+      if (attempt >= 2) throw e;
+    }
+  }
+}
+
+/** The caller's block list, the latest first. A player without an account is shown as they were seen. */
+function blockedPlayers(nk: nkruntime.Nakama, userId: string): {id: string; name: string; avatar: number}[] {
+  var obj = readObject(nk, userId, 'blocked');
+  var ids: string[] = obj ? (obj.value.ids || []).slice().reverse() : [];
+  var seen: {[id: string]: SeenPlayer} = obj ? obj.value.seen || {} : {};
+  var names: {[id: string]: string} = {};
+  var avatars: {[id: string]: number} = {};
+  for (var i = 0; i < ids.length; i += 100) {
+    var part = ids.slice(i, i + 100);
+    nk.usersGetId(part).forEach(function (u) { names[u.userId] = u.displayName || u.username; });
+    nk.storageRead(part.map(function (id) { return {collection: COLLECTION, key: 'profile', userId: id}; }))
+      .forEach(function (row) { if (typeof row.value.avatar === 'number') avatars[row.userId] = row.value.avatar; });
+  }
+  return ids.map(function (id) {
+    var was = seen[id] || {name: '', avatar: 0};
+    return {id: id, name: names[id] || was.name || 'Игрок', avatar: id in avatars ? avatars[id] : was.avatar};
+  });
+}
+
 function newRoomCode(): string {
   var code = '';
   for (var i = 0; i < ROOM_CODE_LENGTH; i++) {
