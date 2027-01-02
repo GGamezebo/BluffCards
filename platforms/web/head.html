@@ -46,6 +46,44 @@ body,#status{background:#05080a}
   });
  };
 })();
+// `tools/precompress.py` fills PACKED with files that have a Brotli copy `<file>.br` beside them. A copy is taken only
+// when the host serves it as Brotli, so that the browser unpacks it (seen by the first bytes); otherwise the plain file.
+(()=>{
+ const PACKED=[];
+ if(!PACKED.length)return;
+ const plain=window.fetch.bind(window);
+ const HEADS={wasm:[0,97,115,109],pck:[71,68,80,67]};
+ const open=async(url,head,type,init)=>{
+  const answer=await plain(url,init);
+  if(!answer.ok||!answer.body)return null;
+  const reader=answer.body.getReader(),seen=[];
+  const begin=()=>seen.flatMap(part=>[...part.subarray(0,4)]).slice(0,4);
+  while(begin().length<4){
+   const {done,value}=await reader.read();
+   if(done)break;
+   seen.push(value);
+  }
+  if(begin().join()!==head.join()){
+   reader.cancel().catch(()=>{});
+   return null;
+  }
+  return new Response(new ReadableStream({
+   async pull(out){
+    if(seen.length)return out.enqueue(seen.shift());
+    const {done,value}=await reader.read();
+    done?out.close():out.enqueue(value);
+   },
+   cancel:reason=>reader.cancel(reason),
+  }),{headers:{'Content-Type':type}});
+ };
+ window.fetch=async(target,init)=>{
+  const name=typeof target==='string'?target.split('/').pop():'';
+  if(!PACKED.includes(name))return plain(target,init);
+  const kind=name.split('.').pop();
+  const type=kind==='wasm'?'application/wasm':'application/octet-stream';
+  return await open(target+'.br',HEADS[kind],type,init).catch(()=>null)||plain(target,init);
+ };
+})();
 // Godot keeps its audio context private. Observe its creation once.
 (()=>{
  const key=window.AudioContext?'AudioContext':'webkitAudioContext';

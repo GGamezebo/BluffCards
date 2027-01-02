@@ -104,6 +104,10 @@ foreach ($name in $Target) {
 		$failed += $name
 		continue
 	}
+	if ($t.Brotli) {
+		& $python "$PSScriptRoot\precompress.py" $dir
+		if ($LASTEXITCODE -ne 0) { $failed += $name; continue }
+	}
 	$what = if ($t.File -like "*.apk" -or $t.File -like "*.aab") { $file } else { $dir }
 	$budget = if ($t.Budget) { $t.Budget } else { 0 }
 	& $python "$PSScriptRoot\package_check.py" $what --budget-mb $budget

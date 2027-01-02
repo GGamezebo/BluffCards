@@ -143,6 +143,12 @@ func test_page_has_only_the_sdk_of_its_store() -> void:
 	expect(not WebExporter.page_head("").contains("bcStore"), "the own site has no store")
 
 
+## `tools/precompress.py` writes the list of packed files there.
+func test_page_has_one_place_for_the_packed_files() -> void:
+	for store in ["", "itch", "yandex", "vk"]:
+		expect_eq(WebExporter.page_head(store).count("const PACKED=[];"), 1, "the page of '%s'" % store)
+
+
 func _texture(bytes: PackedByteArray) -> CompressedTexture2D:
 	var path := "user://test_platforms.ctex"
 	var file := FileAccess.open(path, FileAccess.WRITE)

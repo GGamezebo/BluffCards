@@ -120,6 +120,10 @@ def check(target: Path, budget_mb: float, top: int) -> list[str]:
         portraits = sum(p.stat().st_size for p in target.glob("bust-*.webp"))
         print(f" {mb(portraits)} {mb(portraits)} {mb(portraits)}  portraits  (one by one, when seen)")
         print(f"first load: {mb(first_gz).strip()} MB gzip, {mb(first_br or None).strip()} MB Brotli")
+        copies = {name: (target / f"{name}.br").stat().st_size for name in names if (target / f"{name}.br").exists()}
+        if copies:
+            ours = sum(copies.get(name, g) for name, g in zip(names, gz) if name not in late)
+            print(f"with our Brotli copies: {mb(ours).strip()} MB where the host serves .br")
         if budget_mb and first_gz > budget_mb * 1e6:
             problems.append(f"first load is {first_gz / 1e6:.2f} MB, the budget is {budget_mb:g} MB")
     else:

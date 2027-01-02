@@ -3,7 +3,7 @@
 Статус: каркас платформ готов, остальное впереди · [план разработки](roadmap.md)
 
 ## Задачи
-- ✅ Каркас платформ: ветка HFSM, пресет и сборка на каждую (сайт, itch.io, Яндекс Игры, VK, Telegram, APK, Google Play, RuStore, iOS, Windows, Steam); первая загрузка веба 46 → 14,1 МБ gzip. Правило — `.claude/rules/platforms.md`. План — [platforms](../plans/platforms/README.md).
+- ✅ Каркас платформ: ветка HFSM, пресет и сборка на каждую (сайт, itch.io, Яндекс Игры, VK, Telegram, APK, Google Play, RuStore, iOS, Windows, Steam); первая загрузка веба 46 → 14,1 МБ gzip, 10,7 МБ со своим Brotli. Правило — `.claude/rules/platforms.md`. План — [platforms](../plans/platforms/README.md).
 - Собрать впервые: Google Play и RuStore (ключ подписи, для AAB — Gradle-шаблон), iOS (Apple Team ID и Mac).
 - Вход и привязка: Google (Android), Telegram, Apple (вместе с iOS). Восстановление сессии, гость → аккаунт без потери прогресса.
 - ✅ Прямые запросы к Nakama закрыты, кроме нужных игре (`refuseDirect`, `server/README.md` → «Безопасность»): раньше игрок мог сам записать себе «невыплаченный приз», опыт или имя. Вход через провайдера открывает свой запрос вместе с проверкой токена.
